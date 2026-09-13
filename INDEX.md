@@ -1,0 +1,80 @@
+# TB Putra SR - Implementation Documentation Package v0.1
+
+Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting, coding, pengujian, migrasi, dan release TB Putra SR Unified Retail & Distribution System.
+
+## Mandatory Reading Order
+
+1. [AI_CONTEXT.md](<AI_CONTEXT.md>) - aturan kerja untuk AI/coding agent.
+2. [PUBLIC_WEB_ADDENDUM_v1.0.md](<00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md>) - locked amendment untuk website publik, katalog, branding demo, dan WhatsApp inquiry.
+3. [MIGRATION_CUTOVER_ADDENDUM_v1.0.md](<00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md>) - locked amendment untuk legacy import, demo/production data, opening balance, migration, dan cutover.
+4. [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) - active locked delta untuk auth/session, tenant hostname, publication administration, serta DEC-001..DEC-011.
+5. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
+6. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
+7. Baca dokumen authoritative yang relevan pada indeks di bawah.
+8. Tautkan implementasi serta test evidence ke ID yang dikunci.
+
+## Source of Truth by Concern
+
+| Concern | Authority |
+|---|---|
+| Website/katalog publik, public API/data exposure, branding demo, WhatsApp inquiry | Public Website Integration Addendum v1.0 |
+| Environment/seed, legacy import, migration, opening balances, reconciliation, cutover/rollback | Migration & Cutover Addendum v1.0 |
+| Auth/session persistence and transport, trusted hostname resolution, protected publication API, DEC-001..DEC-011 state/enum resolution | Technical Contract Addendum v1.0 |
+| Technology stack, runtime/deployment architecture, repository and testing model | ADR-0001 — Technology Stack & Runtime Architecture |
+| Product scope, goals, priority, release | PRD Final |
+| Observable behavior and test evidence | Acceptance Criteria |
+| Screen, route, UI state, responsive behavior | Wireframe |
+| Endpoint, payload, permission, error, event | Lock API |
+| Table, field, relation, constraint, ledger | Lock Database |
+| Business invariant, approval, rule precedence | Business Rules |
+| Actor flow and operational handoff | Workflow per Modul |
+| Feature existence, origin, priority, dependency | Feature Matrix |
+| Initial decision rationale | Decision Draft |
+
+Untuk topik yang secara eksplisit dicakup ketiga active amendments, addendum terkait mengalahkan pernyataan lama yang bertentangan—termasuk PRD `NG-08` untuk public website dan definisi state/enum yang secara spesifik ditetapkan oleh DEC-001..DEC-011. ADR-0001 authoritative hanya untuk pilihan teknologi/runtime dan tidak dapat mengubah perilaku produk. Untuk hal lain, authority lama tetap berlaku. Security, tenant isolation, ledger integrity, posted-data immutability, server authorization, dan audit tidak dapat dikalahkan oleh konfigurasi atau UI. Jika dua artefak locked benar-benar bertentangan di luar override tersebut, hentikan bagian terdampak dan ajukan change request; jangan memilih diam-diam.
+
+## Generated Project Documents
+
+| Document | File | Purpose |
+|---|---|---|
+| Coding Agent Instructions | [AGENTS.md](<AGENTS.md>) | Persistent repository entry point untuk Codex |
+| AI Context | [AI_CONTEXT.md](<AI_CONTEXT.md>) | Session entry point dan coding guardrails |
+| Public Website Integration Addendum v1.0 | [PUBLIC_WEB_ADDENDUM_v1.0.md](<00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md>) | Limited override dan implementation contract untuk public website |
+| Migration & Cutover Addendum v1.0 | [MIGRATION_CUTOVER_ADDENDUM_v1.0.md](<00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md>) | Legacy file import, data hygiene, opening balance, reconciliation, dan production cutover |
+| Technical Contract Addendum v1.0 | [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk Gate 0 technical gaps dan canonical state decisions |
+| ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
+| PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
+
+## Public Web Reference Assets
+
+| Asset | File | Usage |
+|---|---|---|
+| Existing public demo homepage | [demo-homepage-public.png](<assets/public-web/demo-homepage-public.png>) | Baseline arah visual website publik; bukan production image |
+| Supplied Putra SR logo | [logo-putra-sr.png](<assets/public-web/logo-putra-sr.png>) | Reference brand asset sampai ada approved replacement |
+
+Reference assets hanya mengarahkan public-facing design. Internal operational UI tetap mengikuti Wireframe v0.1.
+
+## Source Document Index
+
+| No. | Document | Markdown | Source Pages | Method |
+|---:|---|---|---:|---|
+| 1 | Decision Draft v0.1 - Integrasi Sistem TB. Putra SR | [01-Decision_Draft_v0.1_TB_Putra_SR.md](<00-decision/01-Decision_Draft_v0.1_TB_Putra_SR.md>) | 10 | PDF geometry and table reconstruction |
+| 2 | Feature Matrix and System Blueprint v0.1 - TB Putra SR | [02-Feature Matrix and System Blueprint v0.1 TB Putra SR.md](<01-feature-matrix/02-Feature Matrix and System Blueprint v0.1 TB Putra SR.md>) | 22 | PDF geometry and table reconstruction |
+| 3 | Workflow per Modul v0.1 - Sales / POS | [03-A-Workflow_Per_Modul_v0.1_Sales_POS_TB_Putra_SR.md](<02-workflows/03-A-Workflow_Per_Modul_v0.1_Sales_POS_TB_Putra_SR.md>) | 10 | PDF geometry and table reconstruction |
+| 4 | Workflow per Modul v0.1 - Payment & Piutang | [03-B-Workflow_Per_Modul_v0.1_Payment_Piutang_TB_Putra_SR.md](<02-workflows/03-B-Workflow_Per_Modul_v0.1_Payment_Piutang_TB_Putra_SR.md>) | 17 | PDF geometry and table reconstruction |
+| 5 | Workflow per Modul v0.1 - Inventory | [03-C-Workflow_Per_Modul_v0.1_Inventory_TB_Putra_SR.md](<02-workflows/03-C-Workflow_Per_Modul_v0.1_Inventory_TB_Putra_SR.md>) | 16 | PDF geometry and table reconstruction |
+| 6 | Workflow per Modul v0.1 - Purchasing | [03-D-Workflow_Per_Modul_v0.1_Purchasing_TB_Putra_SR.md](<02-workflows/03-D-Workflow_Per_Modul_v0.1_Purchasing_TB_Putra_SR.md>) | 12 | PDF geometry and table reconstruction |
+| 7 | Workflow per Modul v0.1 - Delivery | [03-E-Workflow_Per_Modul_v0.1_Delivery_TB_Putra_SR.md](<02-workflows/03-E-Workflow_Per_Modul_v0.1_Delivery_TB_Putra_SR.md>) | 12 | PDF geometry and table reconstruction |
+| 8 | Workflow per Modul v0.1 - Return | [03-F-Workflow_Per_Modul_v0.1_Return_TB_Putra_SR.md](<02-workflows/03-F-Workflow_Per_Modul_v0.1_Return_TB_Putra_SR.md>) | 13 | PDF geometry and table reconstruction |
+| 9 | Workflow per Modul v0.1 - Daily Cash | [03-G-Workflow_Per_Modul_v0.1_Daily_Cash_TB_Putra_SR.md](<02-workflows/03-G-Workflow_Per_Modul_v0.1_Daily_Cash_TB_Putra_SR.md>) | 11 | PDF geometry and table reconstruction |
+| 10 | Workflow per Modul v0.1 - Reporting | [03-H-Workflow_Per_Modul_v0.1_Reporting_TB_Putra_SR.md](<02-workflows/03-H-Workflow_Per_Modul_v0.1_Reporting_TB_Putra_SR.md>) | 11 | PDF geometry and table reconstruction |
+| 11 | Workflow per Modul v0.1 - Master Data / Admin | [03-I-Workflow_Per_Modul_v0.1_Master_Data_Admin_TB_Putra_SR.md](<02-workflows/03-I-Workflow_Per_Modul_v0.1_Master_Data_Admin_TB_Putra_SR.md>) | 11 | PDF geometry and table reconstruction |
+| 12 | Business Rules v0.1 - TB Putra SR | [04-Business_Rules_v0.1_TB_Putra_SR.md](<03-business-rules/04-Business_Rules_v0.1_TB_Putra_SR.md>) | 16 | Existing structured Markdown |
+| 13 | Lock Database v0.1 - TB Putra SR | [05-Lock Database v0.1 TB Putra SR.md](<04-database/05-Lock Database v0.1 TB Putra SR.md>) | 58 | Existing structured Markdown |
+| 14 | Lock API v0.1 - TB Putra SR | [06-Lock API v0.1 TB Putra SR.md](<05-api/06-Lock API v0.1 TB Putra SR.md>) | 26 | Existing structured Markdown |
+| 15 | Wireframe v0.1 - TB Putra SR | [07-Wireframe v0.1 TB Putra SR.md](<06-wireframe/07-Wireframe v0.1 TB Putra SR.md>) | 34 | Existing structured Markdown |
+| 16 | Acceptance Criteria v0.1 - TB Putra SR | [08-Acceptance Criteria v0.1 TB Putra SR.md](<07-acceptance-criteria/08-Acceptance Criteria v0.1 TB Putra SR.md>) | 51 | Existing structured Markdown |
+
+## Package Verification
+
+`MANIFEST.json` menyimpan sumber, SHA256, jumlah halaman, metode konversi, ukuran, hash hasil, metrik pemeriksaan, dan reference-asset integrity. PDF asli tetap menjadi arsip visual/approval; Markdown di paket ini dipakai untuk AI dan coding.
