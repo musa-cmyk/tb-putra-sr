@@ -6,7 +6,7 @@
 **Date:** 2026-09-13  
 **Effective date:** 2026-09-13  
 **Change class:** Additive technical contract; limited explicit override  
-**Approval record:** Activated by explicit Product Owner direction on 2026-09-13; DEC-001..DEC-011 approved as Option A  
+**Approval record:** Activated by explicit Product Owner direction on 2026-09-13; DEC-001..DEC-011 approved as Option A; DEC-F0A-OWNER-01 and DEC-F0A-OWNER-02 approved for F0-A closeout
 **Technical ownership:** Musa Abdullah Muhammad — primary accountable Technical Owner and development/staging/pilot primary on-call  
 **Implementation authority:** F0-A Secure Tenant Context Spine only, explicitly authorized by the Product Owner on 2026-09-13. Later slices and production deployment remain unauthorized.
 **Related ADR:** [ADR-0001](ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md)
@@ -518,6 +518,37 @@ Proposed initial thresholds, all CONFIG with Security approval:
 - AUTH-08/10/11 and session revoke: five sensitive changes per user per hour.
 - Responses include `Retry-After` where safe. Rate-limit keys are keyed hashes, not raw usernames/IPs. Distributed limits fail closed for login/MFA where safe and must not block logout/revocation.
 
+### 3.12 F0-A owner closeout: protected administrator and remote security changes
+
+**LIMITED OVERRIDE DEC-F0A-OWNER-01 — Protected Owner Identity**
+
+- The canonical protected owner-equivalent role code for F0-A access continuity is `SYSTEM_ADMIN`. No additive `OWNER` role, alias, permission, or database state is introduced.
+- Where AC-ADM-01-01..04 or an older workflow/wireframe uses the display terms “Owner”, “Super Admin”, “System Admin”, or “last owner” for F0-A access continuity, the authoritative machine interpretation is an active system role whose exact code is `SYSTEM_ADMIN`.
+- At least one usable `SYSTEM_ADMIN` must remain per company. Usable means: active, non-deleted user with `account_status = 'ACTIVE'`; active, non-deleted `SYSTEM_ADMIN` system role; effective role assignment; effective `COMPANY` `ALLOW` for that same company; and no effective `COMPANY` `DENY` from the user or any effective role.
+- User deactivation, `SYSTEM_ADMIN` role revocation, revocation of its required company scope, adding a conflicting company `DENY`, or any other administrative mutation that would leave zero usable `SYSTEM_ADMIN` users must fail atomically with `STATE_CONFLICT`.
+- Competing mutations that could remove the last two usable administrators must serialize at the database transaction boundary. Exactly one may succeed; the transaction that would leave zero must roll back completely.
+- The `SYSTEM_ADMIN` code/system-role identity cannot be changed or deactivated through generic role administration. Generic IAM-08 permission replacement for `SYSTEM_ADMIN` is prohibited because it could make the final protected administrator unusable. A future authority change requires an explicit governance-approved contract/migration, not a generic runtime edit.
+- UI wording may use “System Administrator” or its localized equivalent, but server-side `SYSTEM_ADMIN` enforcement is authoritative.
+
+This is a narrow override of the ambiguous protected-role label in AC-ADM-01-01..04 and related Master Data/Admin presentation text. It does not make `SYSTEM_ADMIN` a business-domain owner outside the F0-A administrative continuity rule.
+
+**LIMITED OVERRIDE DEC-F0A-OWNER-02 — Revoke affected sessions and require reauthentication**
+
+- A security-sensitive change affecting a user must atomically revoke every affected active `user_sessions` row, its active `refresh_token_families` row, and all token lineage rows; remove any retry ciphertext; increment the session `security_epoch`/`version_no`; and write the existing `auth.session.revoked` audit plus `security.session.revoked` outbox evidence in the initiating transaction.
+- Applicable changes include role assignment/revocation, permission-effective role changes, scope assignment/revocation, MFA factor activation/deactivation, recovery-code rotation, account identity/security changes, account deactivation, and explicit administrative session revocation.
+- An access token issued before that transaction must return `AUTH_SESSION_REVOKED`. An old refresh token must return `AUTH_SESSION_REVOKED`; old CSRF/session state cannot refresh, restore, or silently recover authority.
+- No additive CSRF replacement-token protocol is introduced. The Section 3.2 phrase “rotated ... after privilege/session security changes” is satisfied by revoking the affected session and requiring a new AUTH-01/AUTH-07 authentication flow. That new session receives a new refresh family and fresh `__Host-tbpsr_csrf` value. It is not an in-place rotation of the revoked session.
+- The same-session CSRF binding remains unchanged only for an ordinary successful AUTH-02 refresh that has no intervening security change. AUTH-06 context selection remains a versioned context change and never expands authority.
+- The initiating administrative response may commit successfully, but a browser whose own session was affected must clear in-memory authority and reauthenticate. Any failure remains fail-closed.
+
+This narrowly overrides any older interpretation of AC-ADM-01-03 or TECH-AC-AUTH-007 under which an epoch increment alone, or an undefined in-place CSRF replacement, would allow the affected browser session to regain authority. It does not weaken TECH-AC-AUTH-006 CSRF/Origin checks or the existing refresh-reuse compromise contract.
+
+**ADDITIVE CONTRACT DELTA F0A-UI-001 — Existing role detail response for locked administration UI**
+
+- No new endpoint is added. Existing `GET /api/v1/roles/{id}` / `getRole` includes the current complete permission assignments as `permissions[]` with `permission_id`, canonical `code`, and `effect = ALLOW|DENY`.
+- The response is company-scoped and requires the existing `admin.role.read` permission. It exposes no user assignments, hidden scope names, secrets, or cross-company data.
+- `/admin/access` uses this read model to render the AC-ADM-01-06 semantic permission check state before IAM-08 complete-set replacement. Schedule controls remain labeled, security-sensitive changes show reauthentication impact, inaccessible actions are absent, and server permission/scope/version checks remain authoritative.
+
 ## 4. PUBLIC HOSTNAME RESOLUTION CONTRACT
 
 ### 4.1 `company_hostnames`
@@ -790,6 +821,7 @@ Legend: `—` no semantic change; `A` additive contract; `R` reference/trace upd
 | Trusted hostname registry/resolution | R | A tenant rules | A: `company_hostnames` | A: pre-routing and error contract | A: unknown/staging domain states | A | R | Clarifies Public Web Addendum only |
 | Publication settings/admin APIs | R | A publication validation | A: one setting key; existing public fields unchanged | A: PUB-ADM-001..018 | A: protected preview/publish UI actions | A | R | Extends Public Web Addendum admin gap |
 | DEC-001..DEC-011 state/enum decisions | R | —: invariants preserved | O: exact status additions/omissions only | O/A: exact enum, transition, and derived-label mappings only | O: status-label interpretation only | O/A: canonical state and later evidence mapping | R: canonical summary and authority pointer | — |
+| DEC-F0A-OWNER-01/02 closeout | R: owner-equivalent/session semantics | A: continuity and reauthentication invariant | —: uses existing F0-A tables/fields | O: protected `SYSTEM_ADMIN`; affected-session revocation | O: display label plus reauthentication/impact states | O: AC-ADM-01-01..04 and named TECH evidence interpretation only | R | — |
 | Migration/cutover behavior | — | — | — | — | — | — | R only | Migration/Cutover Addendum unchanged |
 
 ### 7.1 Active additive acceptance criteria
@@ -839,6 +871,8 @@ A separate state addendum would be warranted only if owners choose broad state-m
 - [x] `INDEX.md` authority/mandatory reading order updated.
 - [x] `AI_CONTEXT.md` technology, active-amendment, and canonical state references updated.
 - [x] DEC-001..DEC-011 recorded as owner-approved Option A and LOCKED.
+- [x] DEC-F0A-OWNER-01 locks `SYSTEM_ADMIN` as the protected owner-equivalent and resolves AC-ADM-01-04.
+- [x] DEC-F0A-OWNER-02 locks affected-session revocation plus reauthentication and resolves the AC-ADM-01-03 / TECH-AC-AUTH-007 ambiguity without a CSRF replacement protocol.
 - [x] F0-A implementation explicitly authorized on 2026-09-13; executable OpenAPI/schema/migration/test evidence is generated and tracked by that slice.
 
 ## 9. GATE 0 EXIT CHECKLIST
