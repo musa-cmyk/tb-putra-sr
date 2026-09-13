@@ -1,0 +1,37 @@
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { loadServerConfig } from '../src/index.js';
+
+const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const base = {
+  NODE_ENV: 'test',
+  APP_ENV: 'test',
+  DATABASE_URL: 'postgresql://test:test@127.0.0.1:5432/test',
+  API_ALLOWED_ORIGINS: 'https://ops.test',
+  TRUSTED_PROXY_CIDRS: '127.0.0.1/32',
+  JWT_ISSUER: 'https://api.test',
+  JWT_AUDIENCE: 'tbpsr-test',
+  JWT_PRIVATE_KEY_PEM: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+  JWT_PUBLIC_KEY_PEM: pair.publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+  TOKEN_HMAC_KEY_ID: 'test-hmac-v1',
+  TOKEN_HMAC_KEY_BASE64: randomBytes(32).toString('base64'),
+  ENCRYPTION_KEY_ID: 'test-envelope-v1',
+  ENCRYPTION_KEY_BASE64: randomBytes(32).toString('base64'),
+  PASSWORD_PEPPER_ID: 'test-pepper-v1',
+  PASSWORD_PEPPER: 'test-only-pepper-with-32-characters',
+} satisfies NodeJS.ProcessEnv;
+
+describe('server configuration boundaries', () => {
+  it('uses the approved development/test auth defaults', () => {
+    const config = loadServerConfig(base);
+    expect(config.jwt.accessTtlSeconds).toBe(600);
+    expect(config.auth.sessionIdleSeconds).toBe(43_200);
+    expect(config.auth.sessionAbsoluteSeconds).toBe(604_800);
+    expect(config.auth.challengeTtlSeconds).toBe(300);
+    expect(config.auth.retryRecoverySeconds).toBe(30);
+  });
+
+  it('rejects a TTL beyond the locked access-token maximum', () => {
+    expect(() => loadServerConfig({ ...base, AUTH_ACCESS_TTL_SECONDS: '901' })).toThrow();
+  });
+});

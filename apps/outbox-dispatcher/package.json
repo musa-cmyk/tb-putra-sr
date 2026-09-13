@@ -1,0 +1,25 @@
+{
+  "name": "@tbpsr/outbox-dispatcher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run test"
+  },
+  "dependencies": {
+    "@tbpsr/config": "workspace:*",
+    "@tbpsr/database": "workspace:*",
+    "@tbpsr/observability": "workspace:*",
+    "kysely": "catalog:"
+  },
+  "devDependencies": {
+    "@tbpsr/testing": "workspace:*",
+    "vitest": "5.0.0"
+  }
+}

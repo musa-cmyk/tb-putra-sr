@@ -1,0 +1,157 @@
+import { readFile, readdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const migrationsDirectory = resolve(fileURLToPath(new URL('../migrations', import.meta.url)));
+const ids = {
+  companyA: '20000000-0000-4000-8000-000000000001',
+  companyB: '20000000-0000-4000-8000-000000000002',
+  userA: '20000000-0000-4000-8000-000000000003',
+  userB: '20000000-0000-4000-8000-000000000004',
+  branchA: '20000000-0000-4000-8000-000000000005',
+  sessionA: '20000000-0000-4000-8000-000000000006',
+  familyA: '20000000-0000-4000-8000-000000000007',
+  tokenA: '20000000-0000-4000-8000-000000000008',
+  tokenB: '20000000-0000-4000-8000-000000000009',
+  tokenC: '20000000-0000-4000-8000-000000000010',
+  audit: '20000000-0000-4000-8000-000000000011',
+};
+
+describe('F0-A SQL-first migrations', () => {
+  const db = new PGlite();
+
+  beforeAll(async () => {
+    const files = (await readdir(migrationsDirectory))
+      .filter((file) => file.endsWith('.sql'))
+      .sort();
+    expect(files).toEqual([
+      '000001_organization_context.sql',
+      '000002_identity_access_policy.sql',
+      '000003_auth_session_mfa.sql',
+      '000004_company_hostnames.sql',
+      '000005_control_plane.sql',
+      '000006_permission_catalog.sql',
+    ]);
+    for (const file of files) {
+      await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
+    }
+  }, 60_000);
+
+  afterAll(async () => db.close());
+
+  it('creates only the approved F0-A table inventory', async () => {
+    const result = await db.query<{ tablename: string }>(
+      "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
+    );
+    expect(result.rows.map((row) => row.tablename)).toEqual([
+      'approval_policies',
+      'approval_policy_steps',
+      'audit_logs',
+      'auth_challenges',
+      'branches',
+      'companies',
+      'company_hostnames',
+      'company_settings',
+      'counters',
+      'employees',
+      'idempotency_keys',
+      'outbox_events',
+      'permissions',
+      'reason_codes',
+      'refresh_token_families',
+      'refresh_tokens',
+      'role_permissions',
+      'roles',
+      'user_mfa_factors',
+      'user_mfa_recovery_codes',
+      'user_roles',
+      'user_scopes',
+      'user_sessions',
+      'users',
+      'warehouses',
+    ]);
+    expect(result.rows.some((row) => row.tablename === 'products')).toBe(false);
+  });
+
+  it('installs only the approved F0-A permission catalog', async () => {
+    const result = await db.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM permissions',
+    );
+    expect(result.rows[0]?.count).toBe(23);
+  });
+
+  it('enforces company boundaries at database foreign keys', async () => {
+    await db.exec(`
+      INSERT INTO companies(id, code, name) VALUES
+        ('${ids.companyA}', 'A', 'Company A'), ('${ids.companyB}', 'B', 'Company B');
+      INSERT INTO users(id, company_id, username, account_status, created_by) VALUES
+        ('${ids.userA}', '${ids.companyA}', 'owner-a', 'ACTIVE', '${ids.userA}'),
+        ('${ids.userB}', '${ids.companyB}', 'owner-b', 'ACTIVE', '${ids.userB}');
+      INSERT INTO branches(id, company_id, code, name, address_json, created_by)
+        VALUES ('${ids.branchA}', '${ids.companyA}', 'A1', 'Branch A1', '{}', '${ids.userA}');
+    `);
+    await expect(
+      db.exec(`INSERT INTO warehouses(
+        id, company_id, branch_id, code, name, address_json, created_by
+      ) VALUES (
+        '20000000-0000-4000-8000-000000000099', '${ids.companyB}', '${ids.branchA}',
+        'BAD', 'Cross tenant', '{}', '${ids.userB}'
+      )`),
+    ).rejects.toThrow();
+  });
+
+  it('prevents a refresh lineage fork', async () => {
+    await db.exec(`
+      INSERT INTO user_sessions(
+        id, company_id, user_id, client_type, auth_time, last_seen_at,
+        idle_expires_at, absolute_expires_at, csrf_token_hash, created_by
+      ) VALUES (
+        '${ids.sessionA}', '${ids.companyA}', '${ids.userA}', 'OPERATIONS_WEB', now(), now(),
+        now() + interval '1 hour', now() + interval '1 day', repeat('a',64), '${ids.userA}'
+      );
+      INSERT INTO refresh_token_families(
+        id, company_id, user_session_id, latest_sequence_no, absolute_expires_at, created_by
+      ) VALUES (
+        '${ids.familyA}', '${ids.companyA}', '${ids.sessionA}', 1, now() + interval '1 day', '${ids.userA}'
+      );
+      INSERT INTO refresh_tokens(
+        id, company_id, refresh_token_family_id, sequence_no, token_hash, token_hash_key_id,
+        issued_at, expires_at
+      ) VALUES (
+        '${ids.tokenA}', '${ids.companyA}', '${ids.familyA}', 1, repeat('b',64), 'test-hmac-v1',
+        now(), now() + interval '1 day'
+      );
+      INSERT INTO refresh_tokens(
+        id, company_id, refresh_token_family_id, sequence_no, parent_refresh_token_id,
+        token_hash, token_hash_key_id, issued_at, expires_at
+      ) VALUES (
+        '${ids.tokenB}', '${ids.companyA}', '${ids.familyA}', 2, '${ids.tokenA}',
+        repeat('c',64), 'test-hmac-v1', now(), now() + interval '1 day'
+      );
+    `);
+    await expect(
+      db.exec(`INSERT INTO refresh_tokens(
+        id, company_id, refresh_token_family_id, sequence_no, parent_refresh_token_id,
+        token_hash, token_hash_key_id, issued_at, expires_at
+      ) VALUES (
+        '${ids.tokenC}', '${ids.companyA}', '${ids.familyA}', 3, '${ids.tokenA}',
+        repeat('d',64), 'test-hmac-v1', now(), now() + interval '1 day'
+      )`),
+    ).rejects.toThrow();
+  });
+
+  it('makes audit rows append-only', async () => {
+    await db.exec(`INSERT INTO audit_logs(
+      id, company_id, occurred_at, actor_user_id, actor_type, action, entity_type,
+      entity_id, entry_hash
+    ) VALUES (
+      '${ids.audit}', '${ids.companyA}', now(), '${ids.userA}', 'USER', 'test.created',
+      'test', '${ids.audit}', repeat('e',64)
+    )`);
+    await expect(
+      db.exec(`UPDATE audit_logs SET action='tampered' WHERE id='${ids.audit}'`),
+    ).rejects.toThrow('append-only');
+  });
+});

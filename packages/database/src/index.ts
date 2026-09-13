@@ -1,0 +1,21 @@
+import { Kysely, PostgresDialect } from 'kysely';
+import { Pool, types } from 'pg';
+import type { DatabaseSchema } from './types.js';
+
+types.setTypeParser(20, (value) => value);
+types.setTypeParser(1700, (value) => value);
+
+export type Database = Kysely<DatabaseSchema>;
+export type { DatabaseSchema, JsonValue, Timestamp } from './types.js';
+
+export function createPool(connectionString: string): Pool {
+  return new Pool({
+    connectionString,
+    max: Number(process.env.DB_POOL_MAX ?? '10'),
+    application_name: 'tbpsr-f0a',
+  });
+}
+
+export function createDatabase(pool: Pool): Database {
+  return new Kysely<DatabaseSchema>({ dialect: new PostgresDialect({ pool }) });
+}

@@ -1,0 +1,47 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+allowBuilds:
+  argon2: true
+  esbuild: true
+  unrs-resolver: true
+
+catalog:
+  '@electric-sql/pglite': 0.5.8
+  '@fastify/cookie': 11.1.2
+  '@fastify/cors': 11.3.0
+  '@fastify/helmet': 13.1.1
+  '@fastify/rate-limit': 11.2.0
+  '@hookform/resolvers': 5.9.1
+  '@nestjs/common': 12.0.1
+  '@nestjs/core': 12.0.1
+  '@nestjs/platform-fastify': 12.0.1
+  '@opentelemetry/api': 1.9.1
+  '@tanstack/react-query': 5.102.8
+  '@types/pg': 8.23.1
+  '@types/supertest': 7.2.1
+  argon2: 0.45.1
+  decimal.js: 10.6.0
+  fastify: 5.12.1
+  jose: 6.2.12
+  kysely: 0.29.5
+  lru-cache: 11.5.2
+  next: 16.3.5
+  openapi-fetch: 0.17.0
+  otpauth: 9.5.2
+  pg: 8.23.0
+  pino: 10.3.1
+  react: 19.3.0
+  react-dom: 19.3.0
+  react-hook-form: 7.88.0
+  reflect-metadata: 0.2.2
+  rxjs: 7.8.2
+  supertest: 7.2.2
+  tldts: 7.4.12
+  uuid: 14.0.2
+  zod: 4.6.4
+
+minimumReleaseAgeExclude:
+  - zod@4.6.4

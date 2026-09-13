@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
+import { AuthenticationModule } from './modules/authentication/authentication.module.js';
+import { HealthModule } from './modules/health/health.module.js';
+import { HostnameResolutionModule } from './modules/hostname-resolution/hostname-resolution.module.js';
+import { AuthenticationGuard, AuthorizationGuard } from './modules/identity-access/auth.guard.js';
+import { IdentityAccessModule } from './modules/identity-access/identity-access.module.js';
+import { OrganizationContextModule } from './modules/organization-context/organization-context.module.js';
+
+@Module({
+  imports: [
+    InfrastructureModule,
+    AuthenticationModule,
+    IdentityAccessModule,
+    OrganizationContextModule,
+    HostnameResolutionModule,
+    AuditModule,
+    HealthModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useExisting: AuthenticationGuard },
+    { provide: APP_GUARD, useExisting: AuthorizationGuard },
+  ],
+})
+export class AppModule {}

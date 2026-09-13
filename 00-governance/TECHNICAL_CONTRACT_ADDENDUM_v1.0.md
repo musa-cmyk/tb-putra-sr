@@ -8,7 +8,7 @@
 **Change class:** Additive technical contract; limited explicit override  
 **Approval record:** Activated by explicit Product Owner direction on 2026-09-13; DEC-001..DEC-011 approved as Option A  
 **Technical ownership:** Musa Abdullah Muhammad — primary accountable Technical Owner and development/staging/pilot primary on-call  
-**Implementation authority:** None. This document does not authorize F0-A, application code, scaffold, executable migration, or runtime configuration.  
+**Implementation authority:** F0-A Secure Tenant Context Spine only, explicitly authorized by the Product Owner on 2026-09-13. Later slices and production deployment remain unauthorized.
 **Related ADR:** [ADR-0001](ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md)
 
 ## 1. Purpose and authority
@@ -839,7 +839,7 @@ A separate state addendum would be warranted only if owners choose broad state-m
 - [x] `INDEX.md` authority/mandatory reading order updated.
 - [x] `AI_CONTEXT.md` technology, active-amendment, and canonical state references updated.
 - [x] DEC-001..DEC-011 recorded as owner-approved Option A and LOCKED.
-- [ ] Generate executable OpenAPI/schema/migration/test evidence during a later explicitly authorized implementation slice. This is not a Gate 0 documentation blocker.
+- [x] F0-A implementation explicitly authorized on 2026-09-13; executable OpenAPI/schema/migration/test evidence is generated and tracked by that slice.
 
 ## 9. GATE 0 EXIT CHECKLIST
 
@@ -853,4 +853,4 @@ A separate state addendum would be warranted only if owners choose broad state-m
 - [x] named technical owner and development/staging/pilot primary on-call assigned (`ADR-TBD-01`)
 - [x] F0-A is contractually ready for explicit implementation authorization
 
-**Current result:** Gate 0 is **READY TO CLOSE**. No BLOCKER-F0A remains. F0-A remains NOT AUTHORIZED until the Product Owner explicitly approves the proposed implementation contract. Production backup/on-call rotation is a future go-live item and no additional maintainer is assumed until explicitly recorded.
+**Current result:** Gate 0 is **APPROVED AND CLOSED**. No BLOCKER-F0A remains. The Product Owner explicitly authorized the approved F0-A Secure Tenant Context Spine implementation contract on 2026-09-13. Production backup/on-call rotation is a future go-live item and no additional maintainer is assumed until explicitly recorded.

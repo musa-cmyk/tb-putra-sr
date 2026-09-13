@@ -1,0 +1,15 @@
+node_modules/
+.turbo/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+.npm-cache/
+.pnpm-store/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+evidence/f0-a/runtime/

@@ -1,0 +1,124 @@
+import { generateKeyPairSync } from 'node:crypto';
+import type { ServerConfig } from '@tbpsr/config';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { describe, expect, it, vi } from 'vitest';
+import { AppError } from '../../src/common/contracts.js';
+import { HttpExceptionFilter } from '../../src/common/http-exception.filter.js';
+import { AuthRateLimiter } from '../../src/modules/authentication/auth-rate-limiter.service.js';
+import {
+  AuthTransportService,
+  CSRF_COOKIE,
+  REFRESH_COOKIE,
+} from '../../src/modules/authentication/auth-transport.service.js';
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const config = {
+  nodeEnv: 'test',
+  appEnv: 'test',
+  databaseUrl: 'postgresql://test:test@localhost/test',
+  apiPort: 4000,
+  allowedOrigins: ['https://ops.test'],
+  trustedProxyCidrs: ['127.0.0.1/32'],
+  trustedHostHeader: 'x-tbpsr-routed-host',
+  jwt: {
+    issuer: 'https://api.test',
+    audience: 'test',
+    privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+    accessTtlSeconds: 600,
+  },
+  tokenHmac: { keyId: 'test', key: Buffer.alloc(32, 1) },
+  encryption: { keyId: 'test', key: Buffer.alloc(32, 2) },
+  password: { pepperId: 'test', pepper: 'test-pepper-long-enough-for-tests' },
+  hostnameCache: { positiveTtlSeconds: 300, negativeTtlSeconds: 60 },
+  auth: {
+    sessionIdleSeconds: 43_200,
+    sessionAbsoluteSeconds: 604_800,
+    challengeTtlSeconds: 300,
+    retryRecoverySeconds: 30,
+    maxActiveSessions: 5,
+  },
+} as const satisfies ServerConfig;
+
+describe('F0-A secure refresh transport', () => {
+  const transport = new AuthTransportService(config);
+
+  it('requires allowed origin, same-origin metadata, and double-submit CSRF', () => {
+    const valid = {
+      headers: {
+        origin: 'https://ops.test',
+        'sec-fetch-site': 'same-origin',
+        'x-csrf-token': 'same-token',
+      },
+      cookies: { [CSRF_COOKIE]: 'same-token' },
+    } as unknown as FastifyRequest;
+    expect(() => transport.assertTrustedBrowserRequest(valid, true)).not.toThrow();
+    const invalid = {
+      headers: {
+        origin: 'https://evil.test',
+        'sec-fetch-site': 'cross-site',
+        'x-csrf-token': 'same-token',
+      },
+      cookies: { [CSRF_COOKIE]: 'same-token' },
+    } as unknown as FastifyRequest;
+    expect(() => transport.assertTrustedBrowserRequest(invalid, true)).toThrowError(
+      expect.objectContaining({ code: 'AUTH_CSRF_FAILED' }),
+    );
+  });
+
+  it('sets host-only Secure Strict cookies and keeps refresh HttpOnly', () => {
+    const setCookie = vi.fn();
+    const reply = { setCookie } as unknown as FastifyReply;
+    transport.setSessionCookies(
+      reply,
+      'refresh-secret',
+      'csrf-secret',
+      new Date(Date.now() + 60_000).toISOString(),
+    );
+    expect(setCookie).toHaveBeenCalledWith(
+      REFRESH_COOKIE,
+      'refresh-secret',
+      expect.objectContaining({ secure: true, httpOnly: true, sameSite: 'strict', path: '/' }),
+    );
+    expect(setCookie).toHaveBeenCalledWith(
+      CSRF_COOKIE,
+      'csrf-secret',
+      expect.objectContaining({ secure: true, httpOnly: false, sameSite: 'strict', path: '/' }),
+    );
+    for (const call of setCookie.mock.calls) expect(call[2]).not.toHaveProperty('domain');
+  });
+
+  it('rate-limits keyed login failures without blocking an independent source', () => {
+    const limiter = new AuthRateLimiter(config);
+    for (let index = 0; index < 5; index += 1) limiter.recordLoginFailure('owner', 'source-a');
+    expect(() => limiter.checkLogin('owner', 'source-a')).toThrowError(
+      expect.objectContaining({ status: 429, code: 'AUTH_RATE_LIMITED' }),
+    );
+    expect(() => limiter.checkLogin('owner', 'source-b')).not.toThrow();
+  });
+
+  it('adds Retry-After to stable authentication rate-limit errors', () => {
+    const header = vi.fn();
+    const send = vi.fn<(payload: unknown) => void>();
+    const status = vi.fn(() => ({ send }));
+    const reply = { header, status } as unknown as FastifyReply;
+    const request = { id: '10000000-0000-4000-8000-000000000099' } as FastifyRequest;
+    const host = {
+      switchToHttp: () => ({ getRequest: () => request, getResponse: () => reply }),
+    } as never;
+    new HttpExceptionFilter().catch(
+      new AppError(429, 'AUTH_RATE_LIMITED', 'Authentication rate limit exceeded', true),
+      host,
+    );
+    expect(header).toHaveBeenCalledWith('Retry-After', '60');
+    expect(status).toHaveBeenCalledWith(429);
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0]?.[0]).toMatchObject({ error: { code: 'AUTH_RATE_LIMITED' } });
+  });
+
+  it('refuses an in-memory authentication limiter in production', () => {
+    expect(() => new AuthRateLimiter({ ...config, appEnv: 'production' })).toThrow(
+      'Production distributed authentication rate-limit store remains CONFIG/TBD',
+    );
+  });
+});

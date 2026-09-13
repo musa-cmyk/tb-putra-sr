@@ -1,0 +1,17 @@
+{
+  "name": "@tbpsr/api-contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm run lint",
+    "typecheck": "pnpm run lint",
+    "lint": "redocly lint --config ../../redocly.yaml openapi/v1/openapi.yaml",
+    "test": "vitest run test"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.52.1",
+    "vitest": "5.0.0",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,9 @@
+https://ops.localhost {
+  tls internal
+  reverse_proxy operations:3000
+}
+
+https://public.localhost {
+  tls internal
+  reverse_proxy public:3001
+}

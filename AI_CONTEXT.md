@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, dan Gate 0 READY TO CLOSE tanpa BLOCKER-F0A. Production codebase belum dibuat dan F0-A tetap belum diotorisasi sampai Product Owner menyetujui implementation contract secara eksplisit.  
+**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah diotorisasi untuk implementasi pada 2026-09-13. Scope lain tetap tidak terotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -264,7 +264,7 @@ The following remain `CONFIG`: exact package patches, final supported PostgreSQL
 
 Production backup/on-call rotation is future `ADR-TBD-03` and must be defined before production go-live if additional coverage is required. Until explicitly recorded, do not assume any additional maintainer, backup, delegate, or on-call participant. This future item does not block F0-A.
 
-Do not create a scaffold until the Product Owner explicitly authorizes the F0-A implementation slice.
+F0-A Secure Tenant Context Spine is the only authorized implementation slice. Do not extend the scaffold or runtime into later product, public-catalog, migration, or operational modules without a new explicit authorization.
 
 Technology choices may not change PostgreSQL-compatible semantics, `/api/v1`, OpenAPI 3.1, route/screen contracts, canonical states, permission/scope behavior, atomicity, or Acceptance Criteria.
 

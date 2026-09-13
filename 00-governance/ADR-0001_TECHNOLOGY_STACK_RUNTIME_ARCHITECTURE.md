@@ -9,7 +9,7 @@
 **Development/staging/pilot primary on-call:** Musa Abdullah Muhammad  
 **Scope:** Gate 0 technology and runtime architecture  
 **Approval record:** Accepted by explicit Product Owner direction on 2026-09-13.  
-**Implementation authority:** None. Acceptance locks the architecture but does not authorize F0-A, scaffold, application code, executable migrations, or runtime configuration.  
+**Implementation authority:** F0-A Secure Tenant Context Spine only, explicitly authorized by the Product Owner on 2026-09-13. Later slices and production deployment remain unauthorized.
 **Evaluation record:** [ADR-0001 proposal](ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE_PROPOSAL.md)
 
 ## 1. Context
@@ -342,4 +342,4 @@ Production backup/on-call rotation may be defined before production go-live. Unt
 
 ADR-0001 is ACCEPTED. Any reversal requires a superseding ADR under Section 11.
 
-Acceptance of ADR-0001 does not itself authorize implementation. The Technical Contract Addendum must be active, its Gate 0 checklist must be reviewed, and the Product Owner must explicitly authorize the F0-A implementation slice. ADR-TBD-01 is resolved; ADR-TBD-03 is a production go-live concern and does not block F0-A.
+Acceptance of ADR-0001 did not itself authorize implementation. The Technical Contract Addendum is active, Gate 0 is closed, and the Product Owner explicitly authorized the F0-A Secure Tenant Context Spine implementation slice on 2026-09-13. That authorization is limited to F0-A. ADR-TBD-01 is resolved; ADR-TBD-03 is a production go-live concern and does not block F0-A.

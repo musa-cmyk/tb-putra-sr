@@ -1,0 +1,72 @@
+import { loadServerConfig } from '@tbpsr/config';
+import { createDatabase, createPool, type Database } from '@tbpsr/database';
+import { logger } from '@tbpsr/observability';
+import { sql } from 'kysely';
+
+export async function runMaintenanceOnce(db: Database): Promise<Record<string, number>> {
+  return db.transaction().execute(async (trx) => {
+    const sessions = await sql<{ id: string }>`
+      UPDATE user_sessions SET status='REVOKED', revoked_at=now(), revocation_reason='SESSION_EXPIRED',
+        security_epoch=security_epoch+1, version_no=version_no+1, updated_at=now()
+      WHERE status='ACTIVE' AND (idle_expires_at<=now() OR absolute_expires_at<=now())
+      RETURNING id
+    `.execute(trx);
+    const families = await sql<{ id: string }>`
+      UPDATE refresh_token_families f SET status='REVOKED', revoked_at=now(), revocation_reason='SESSION_EXPIRED',
+        version_no=f.version_no+1, updated_at=now()
+      FROM user_sessions s WHERE f.user_session_id=s.id AND f.status='ACTIVE' AND s.status<>'ACTIVE'
+      RETURNING f.id
+    `.execute(trx);
+    const tokens = await sql<{ id: string }>`
+      UPDATE refresh_tokens SET revoked_at=COALESCE(revoked_at,now()),
+        revocation_reason=COALESCE(revocation_reason,'SESSION_EXPIRED'), retry_token_ciphertext=NULL,
+        retry_encryption_key_id=NULL, retry_recoverable_until=NULL,
+        version_no=version_no+CASE WHEN revoked_at IS NULL THEN 1 ELSE 0 END, updated_at=now()
+      WHERE refresh_token_family_id IN (SELECT id FROM refresh_token_families WHERE status<>'ACTIVE')
+        AND (revoked_at IS NULL OR retry_token_ciphertext IS NOT NULL)
+      RETURNING id
+    `.execute(trx);
+    const retrySecrets = await sql<{ id: string }>`
+      UPDATE refresh_tokens SET retry_token_ciphertext=NULL, retry_encryption_key_id=NULL,
+        retry_recoverable_until=NULL, version_no=version_no+1, updated_at=now()
+      WHERE retry_token_ciphertext IS NOT NULL AND retry_recoverable_until<=now()
+      RETURNING id
+    `.execute(trx);
+    const challenges = await sql<{ id: string }>`
+      UPDATE auth_challenges SET status='EXPIRED', version_no=version_no+1, updated_at=now()
+      WHERE status='PENDING' AND expires_at<=now() RETURNING id
+    `.execute(trx);
+    const idempotency = await sql<{
+      id: string;
+    }>`DELETE FROM idempotency_keys WHERE expires_at<=now() RETURNING id`.execute(trx);
+    return {
+      sessions_expired: sessions.rows.length,
+      families_revoked: families.rows.length,
+      tokens_revoked: tokens.rows.length,
+      retry_secrets_erased: retrySecrets.rows.length,
+      challenges_expired: challenges.rows.length,
+      idempotency_keys_purged: idempotency.rows.length,
+    };
+  });
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  const config = loadServerConfig();
+  const pool = createPool(config.databaseUrl);
+  const db = createDatabase(pool);
+  const interval = Number(process.env.MAINTENANCE_INTERVAL_MS ?? '60000');
+  const run = async () => {
+    try {
+      logger.info(await runMaintenanceOnce(db), 'auth maintenance completed');
+    } catch (error) {
+      logger.error({ err: error }, 'auth maintenance failed');
+    }
+  };
+  await run();
+  setInterval(() => {
+    void run();
+  }, interval).unref();
+  process.on('SIGTERM', () => {
+    void db.destroy();
+  });
+}

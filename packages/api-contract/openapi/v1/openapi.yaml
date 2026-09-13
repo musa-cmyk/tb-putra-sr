@@ -1,0 +1,1369 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: TB Putra SR Unified Retail & Distribution API
+  version: 0.1.0-f0a
+  description: Contract-first F0-A Secure Tenant Context Spine. Later business modules are intentionally absent.
+servers:
+  - url: /
+tags:
+  - { name: Authentication }
+  - { name: Context }
+  - { name: IAM }
+  - { name: Administration }
+  - { name: Hostname }
+  - { name: Audit }
+  - { name: Health }
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: AUTH-01
+      x-authorization: anonymous-on-verified-operations-hostname
+      x-idempotency-required: true
+      tags: [Authentication]
+      security: []
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/RequestId' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/AccessSuccess' }
+        '202': { $ref: '#/components/responses/MfaChallengeSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/refresh:
+    post:
+      operationId: AUTH-02
+      x-authorization: refresh-session-self
+      x-idempotency-required: true
+      tags: [Authentication]
+      security: [{ refreshCookie: [] }]
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/CsrfToken' },
+          { $ref: '#/components/parameters/RequestId' },
+        ]
+      responses:
+        '200': { $ref: '#/components/responses/AccessSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/logout:
+    post:
+      operationId: AUTH-03
+      x-authorization: bearer-or-refresh-session-self
+      x-idempotency-required: true
+      tags: [Authentication]
+      security: [{ bearerAuth: [] }, { refreshCookie: [] }]
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/CsrfToken' },
+          { $ref: '#/components/parameters/RequestId' },
+        ]
+      responses:
+        '204': { description: Session revoked and host cookies cleared }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/mfa/verify:
+    post:
+      operationId: AUTH-07
+      x-authorization: login-mfa-challenge
+      x-idempotency-required: true
+      tags: [Authentication]
+      security: []
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/RequestId' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/MfaVerifyRequest' } } },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/AccessSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/me:
+    get:
+      operationId: AUTH-04
+      x-authorization: authenticated-self
+      tags: [Authentication]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '401': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/contexts:
+    get:
+      operationId: AUTH-05
+      x-authorization: authenticated-self
+      tags: [Context]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '401': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/context:
+    post:
+      operationId: AUTH-06
+      x-authorization: authenticated-self
+      x-idempotency-required: true
+      tags: [Context]
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/ContextSelectionRequest' } },
+            },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/mfa/totp/enroll:
+    post:
+      operationId: AUTH-08
+      x-authorization: authenticated-self-recent-auth
+      x-idempotency-required: true
+      tags: [Authentication]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        {
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      properties: { label: { type: string, maxLength: 96 } },
+                    },
+                },
+            },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '401': { $ref: '#/components/responses/Error' },
+          '429': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/mfa/totp/confirm:
+    post:
+      operationId: AUTH-09
+      x-authorization: authenticated-self-enrollment-challenge
+      x-idempotency-required: true
+      tags: [Authentication]
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/MfaConfirmRequest' } } },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '401': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/mfa/recovery-codes/rotate:
+    post:
+      operationId: AUTH-10
+      x-authorization: authenticated-self-step-up
+      x-idempotency-required: true
+      tags: [Authentication]
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '401': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/mfa/{factorId}/deactivate:
+    post:
+      operationId: AUTH-11
+      x-authorization: authenticated-self-step-up
+      x-idempotency-required: true
+      tags: [Authentication]
+      parameters:
+        [
+          { $ref: '#/components/parameters/FactorId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/sessions:
+    get:
+      operationId: AUTH-12
+      x-authorization: authenticated-self
+      tags: [Authentication]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ListSuccess' },
+          '401': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/me/sessions/{sessionId}/revoke:
+    post:
+      operationId: AUTH-13
+      x-authorization: authenticated-self
+      x-idempotency-required: true
+      tags: [Authentication]
+      parameters:
+        [
+          { $ref: '#/components/parameters/SessionId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/permissions:
+    get:
+      operationId: IAM-01
+      x-required-permission: admin.permission.read
+      tags: [IAM]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ListSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/users/{userId}/roles:
+    get:
+      operationId: IAM-02
+      x-required-permission: admin.user_role.read
+      tags: [IAM]
+      parameters:
+        [{ $ref: '#/components/parameters/UserId' }, { $ref: '#/components/parameters/CompanyId' }]
+      responses: { '200': { $ref: '#/components/responses/ListSuccess' } }
+    post:
+      operationId: IAM-03
+      x-required-permission: admin.user_role.assign
+      x-idempotency-required: true
+      tags: [IAM]
+      parameters:
+        [
+          { $ref: '#/components/parameters/UserId' },
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json: { schema: { $ref: '#/components/schemas/RoleAssignmentRequest' } },
+            },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/users/{userId}/roles/{roleId}:
+    delete:
+      operationId: IAM-04
+      x-required-permission: admin.user_role.revoke
+      x-idempotency-required: true
+      tags: [IAM]
+      parameters:
+        [
+          { $ref: '#/components/parameters/UserId' },
+          { $ref: '#/components/parameters/RoleId' },
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '404': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/users/{userId}/scopes:
+    get:
+      operationId: IAM-05
+      x-required-permission: admin.user_scope.read
+      tags: [IAM]
+      parameters:
+        [{ $ref: '#/components/parameters/UserId' }, { $ref: '#/components/parameters/CompanyId' }]
+      responses: { '200': { $ref: '#/components/responses/ListSuccess' } }
+    post:
+      operationId: IAM-06
+      x-required-permission: admin.user_scope.assign
+      x-idempotency-required: true
+      tags: [IAM]
+      parameters:
+        [
+          { $ref: '#/components/parameters/UserId' },
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json: { schema: { $ref: '#/components/schemas/ScopeAssignmentRequest' } },
+            },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/users/{userId}/scopes/{scopeKey}:
+    delete:
+      operationId: IAM-07
+      x-required-permission: admin.user_scope.revoke
+      x-idempotency-required: true
+      tags: [IAM]
+      parameters:
+        [
+          { $ref: '#/components/parameters/UserId' },
+          { $ref: '#/components/parameters/ScopeKey' },
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '404': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/roles/{roleId}/permissions:
+    put:
+      operationId: IAM-08
+      x-required-permission: admin.role_permission.manage
+      x-idempotency-required: true
+      tags: [IAM]
+      parameters:
+        [
+          { $ref: '#/components/parameters/RoleId' },
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json: { schema: { $ref: '#/components/schemas/RolePermissionRequest' } },
+            },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/users/{userId}/sessions/revoke:
+    post:
+      operationId: IAM-09
+      x-required-permission: admin.user_session.revoke
+      x-idempotency-required: true
+      tags: [IAM]
+      parameters:
+        [
+          { $ref: '#/components/parameters/UserId' },
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/AdminSessionRevokeRequest' } },
+            },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ObjectSuccess' },
+          '409': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/users:
+    get:
+      {
+        operationId: listUsers,
+        x-required-permission: admin.user.read,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/PageLimit' },
+            { $ref: '#/components/parameters/PageCursor' },
+          ],
+        responses: { '200': { $ref: '#/components/responses/ListSuccess' } },
+      }
+    post:
+      {
+        operationId: createUser,
+        x-required-permission: admin.user.create,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/UserCreateRequest' } } },
+          },
+        responses: { '201': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/users/{id}:
+    parameters:
+      [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/CompanyId' }]
+    get:
+      {
+        operationId: getUser,
+        x-required-permission: admin.user.read,
+        tags: [Administration],
+        responses:
+          {
+            '200': { $ref: '#/components/responses/ObjectSuccess' },
+            '404': { $ref: '#/components/responses/Error' },
+          },
+      }
+    patch:
+      {
+        operationId: updateUser,
+        x-required-permission: admin.user.update,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/UserUpdateRequest' } } },
+          },
+        responses:
+          {
+            '200': { $ref: '#/components/responses/ObjectSuccess' },
+            '409': { $ref: '#/components/responses/Error' },
+          },
+      }
+  /api/v1/users/{id}/deactivate:
+    post:
+      {
+        operationId: deactivateUser,
+        x-required-permission: admin.user.deactivate,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/Id' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+          },
+        responses:
+          {
+            '200': { $ref: '#/components/responses/ObjectSuccess' },
+            '409': { $ref: '#/components/responses/Error' },
+          },
+      }
+  /api/v1/roles:
+    get:
+      {
+        operationId: listRoles,
+        x-required-permission: admin.role.read,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/PageLimit' },
+            { $ref: '#/components/parameters/PageCursor' },
+          ],
+        responses: { '200': { $ref: '#/components/responses/ListSuccess' } },
+      }
+    post:
+      {
+        operationId: createRole,
+        x-required-permission: admin.role.create,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/RoleCreateRequest' } } },
+          },
+        responses: { '201': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/roles/{id}:
+    parameters:
+      [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/CompanyId' }]
+    get:
+      {
+        operationId: getRole,
+        x-required-permission: admin.role.read,
+        tags: [Administration],
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+    patch:
+      {
+        operationId: updateRole,
+        x-required-permission: admin.role.update,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/RoleUpdateRequest' } } },
+          },
+        responses:
+          {
+            '200': { $ref: '#/components/responses/ObjectSuccess' },
+            '409': { $ref: '#/components/responses/Error' },
+          },
+      }
+  /api/v1/roles/{id}/deactivate:
+    post:
+      {
+        operationId: deactivateRole,
+        x-required-permission: admin.role.deactivate,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/Id' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+          },
+        responses:
+          {
+            '200': { $ref: '#/components/responses/ObjectSuccess' },
+            '409': { $ref: '#/components/responses/Error' },
+          },
+      }
+  /api/v1/approval-policies:
+    get:
+      {
+        operationId: listApprovalPolicies,
+        x-required-permission: admin.approval_policy.read,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/PageLimit' },
+            { $ref: '#/components/parameters/PageCursor' },
+          ],
+        responses: { '200': { $ref: '#/components/responses/ListSuccess' } },
+      }
+    post:
+      {
+        operationId: createApprovalPolicy,
+        x-required-permission: admin.approval_policy.create,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/ApprovalPolicyRequest' } },
+              },
+          },
+        responses: { '201': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/approval-policies/{id}:
+    parameters:
+      [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/CompanyId' }]
+    get:
+      {
+        operationId: getApprovalPolicy,
+        x-required-permission: admin.approval_policy.read,
+        tags: [Administration],
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+    patch:
+      {
+        operationId: updateApprovalPolicy,
+        x-required-permission: admin.approval_policy.update,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/ApprovalPolicyUpdateRequest' } },
+              },
+          },
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/approval-policies/{id}/deactivate:
+    post:
+      {
+        operationId: deactivateApprovalPolicy,
+        x-required-permission: admin.approval_policy.deactivate,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/Id' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+          },
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/approval-policies/{policyId}/steps:
+    get:
+      {
+        operationId: listApprovalPolicySteps,
+        x-required-permission: admin.approval_policy.read,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/PolicyId' },
+            { $ref: '#/components/parameters/CompanyId' },
+          ],
+        responses: { '200': { $ref: '#/components/responses/ListSuccess' } },
+      }
+    post:
+      {
+        operationId: createApprovalPolicyStep,
+        x-required-permission: admin.approval_policy.create,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/PolicyId' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json: { schema: { $ref: '#/components/schemas/ApprovalStepRequest' } },
+              },
+          },
+        responses: { '201': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/approval-policies/{policyId}/steps/{stepId}:
+    patch:
+      {
+        operationId: updateApprovalPolicyStep,
+        x-required-permission: admin.approval_policy.update,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/PolicyId' },
+            { $ref: '#/components/parameters/StepId' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/ApprovalStepUpdateRequest' } },
+              },
+          },
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/approval-policies/{policyId}/steps/{stepId}/deactivate:
+    post:
+      {
+        operationId: deactivateApprovalPolicyStep,
+        x-required-permission: admin.approval_policy.deactivate,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/PolicyId' },
+            { $ref: '#/components/parameters/StepId' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+          },
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/publication/hostnames:
+    get:
+      {
+        operationId: PUB-ADM-015,
+        x-required-permission: public.hostname.manage,
+        tags: [Hostname],
+        parameters: [{ $ref: '#/components/parameters/CompanyId' }],
+        responses: { '200': { $ref: '#/components/responses/ListSuccess' } },
+      }
+    post:
+      {
+        operationId: PUB-ADM-016,
+        x-required-permission: public.hostname.manage,
+        x-idempotency-required: true,
+        tags: [Hostname],
+        parameters:
+          [
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/HostnameCreateRequest' } },
+              },
+          },
+        responses: { '201': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/publication/hostnames/{hostnameId}/verify:
+    post:
+      {
+        operationId: PUB-ADM-017,
+        x-required-permission: public.hostname.manage,
+        x-idempotency-required: true,
+        tags: [Hostname],
+        parameters:
+          [
+            { $ref: '#/components/parameters/HostnameId' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/HostnameVerifyRequest' } },
+              },
+          },
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/publication/hostnames/{hostnameId}/revoke:
+    post:
+      {
+        operationId: PUB-ADM-018,
+        x-required-permission: public.hostname.manage,
+        x-idempotency-required: true,
+        tags: [Hostname],
+        parameters:
+          [
+            { $ref: '#/components/parameters/HostnameId' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/HostnameRevokeRequest' } },
+              },
+          },
+        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+      }
+  /api/v1/audit-logs:
+    get:
+      operationId: CTL-07
+      x-required-permission: audit.read
+      tags: [Audit]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/PageLimit' },
+        ]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/ListSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+        }
+  /health/live:
+    get:
+      {
+        operationId: healthLive,
+        x-authorization: anonymous-health-check,
+        tags: [Health],
+        security: [],
+        responses:
+          {
+            '200':
+              {
+                description: Process is live,
+                content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } },
+              },
+          },
+      }
+  /health/ready:
+    get:
+      {
+        operationId: healthReady,
+        x-authorization: anonymous-health-check,
+        tags: [Health],
+        security: [],
+        responses:
+          {
+            '200':
+              {
+                description: Required dependencies are ready,
+                content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } },
+              },
+            '503': { $ref: '#/components/responses/Error' },
+          },
+      }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    refreshCookie: { type: apiKey, in: cookie, name: __Host-tbpsr_refresh }
+  parameters:
+    RequestId:
+      { name: X-Request-Id, in: header, required: false, schema: { type: string, format: uuid } }
+    IdempotencyKey:
+      {
+        name: Idempotency-Key,
+        in: header,
+        required: true,
+        schema: { type: string, minLength: 1, maxLength: 128 },
+      }
+    CsrfToken:
+      { name: X-CSRF-Token, in: header, required: true, schema: { type: string, minLength: 32 } }
+    CompanyId:
+      { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+    IfMatch:
+      {
+        name: If-Match,
+        in: header,
+        required: false,
+        description: Required unless expected_version is supplied in the request body.,
+        schema: { type: string, pattern: '^(W/)?"?v?[1-9][0-9]*"?$' },
+      }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    RoleId: { name: roleId, in: path, required: true, schema: { type: string, format: uuid } }
+    PolicyId: { name: policyId, in: path, required: true, schema: { type: string, format: uuid } }
+    StepId: { name: stepId, in: path, required: true, schema: { type: string, format: uuid } }
+    SessionId: { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
+    FactorId: { name: factorId, in: path, required: true, schema: { type: string, format: uuid } }
+    HostnameId:
+      { name: hostnameId, in: path, required: true, schema: { type: string, format: uuid } }
+    ScopeKey: { name: scopeKey, in: path, required: true, schema: { type: string, minLength: 1 } }
+    PageLimit:
+      {
+        name: limit,
+        in: query,
+        required: false,
+        schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+      }
+    PageCursor: { name: cursor, in: query, required: false, schema: { type: string, format: uuid } }
+  schemas:
+    Meta:
+      type: object
+      additionalProperties: false
+      required: [request_id, server_time]
+      properties:
+        {
+          request_id: { type: string, format: uuid },
+          server_time: { type: string, format: date-time },
+          page_size: { type: integer },
+          next_cursor: { type: [string, 'null'] },
+        }
+    GenericObject: { type: object, additionalProperties: true }
+    ObjectEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { $ref: '#/components/schemas/GenericObject' },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
+    ListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { type: array, items: { $ref: '#/components/schemas/GenericObject' } },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
+    AccessData:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          token_type,
+          access_token,
+          expires_in,
+          expires_at,
+          refresh_expires_at,
+          session_id,
+          mfa_level,
+        ]
+      properties:
+        token_type: { const: Bearer }
+        access_token: { type: string }
+        expires_in: { type: integer, maximum: 900 }
+        expires_at: { type: string, format: date-time }
+        refresh_expires_at: { type: string, format: date-time }
+        session_id: { type: string, format: uuid }
+        mfa_level: { enum: [NONE, TOTP, RECOVERY] }
+    AccessEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { $ref: '#/components/schemas/AccessData' },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password, client_type]
+      properties:
+        {
+          username: { type: string, maxLength: 96 },
+          password: { type: string, writeOnly: true },
+          client_type: { enum: [OPERATIONS_WEB, POS_WEB, DRIVER_WEB] },
+          client_name: { type: string, maxLength: 160 },
+        }
+    MfaVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [challenge_id, challenge_token, method, code]
+      properties:
+        {
+          challenge_id: { type: string, format: uuid },
+          challenge_token: { type: string, writeOnly: true },
+          method: { enum: [TOTP, RECOVERY] },
+          code: { type: string, writeOnly: true },
+        }
+    MfaChallengeEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          {
+            type: object,
+            additionalProperties: false,
+            required: [challenge_id, challenge_token, allowed_methods, expires_at],
+            properties:
+              {
+                challenge_id: { type: string, format: uuid },
+                challenge_token: { type: string, writeOnly: true },
+                allowed_methods: { type: array, items: { enum: [TOTP, RECOVERY] } },
+                expires_at: { type: string, format: date-time },
+              },
+          }
+        meta: { $ref: '#/components/schemas/Meta' }
+    VersionRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        properties: { expected_version: { type: integer, minimum: 1 } },
+      }
+    ContextSelectionRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [company_id],
+        properties:
+          {
+            company_id: { type: string, format: uuid },
+            branch_id: { type: [string, 'null'], format: uuid },
+            warehouse_id: { type: [string, 'null'], format: uuid },
+            counter_id: { type: [string, 'null'], format: uuid },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    MfaConfirmRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [factor_id, challenge_id, challenge_token, code],
+        properties:
+          {
+            factor_id: { type: string, format: uuid },
+            challenge_id: { type: string, format: uuid },
+            challenge_token: { type: string, writeOnly: true },
+            code: { type: string, writeOnly: true },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    RoleAssignmentRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [role_id, effective_from],
+        properties:
+          {
+            role_id: { type: string, format: uuid },
+            effective_from: { type: string, format: date-time },
+            effective_to: { type: [string, 'null'], format: date-time },
+          },
+      }
+    ScopeAssignmentRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [scope_type, scope_id, effect],
+        properties:
+          {
+            scope_type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] },
+            scope_id: { type: string, format: uuid },
+            effect: { enum: [ALLOW, DENY] },
+          },
+      }
+    RolePermissionRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [permissions],
+        properties:
+          {
+            expected_version: { type: integer, minimum: 1 },
+            permissions:
+              {
+                type: array,
+                items:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    required: [permission_id, effect],
+                    properties:
+                      {
+                        permission_id: { type: string, format: uuid },
+                        effect: { enum: [ALLOW, DENY] },
+                      },
+                  },
+              },
+          },
+      }
+    AdminSessionRevokeRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [reason],
+        properties:
+          {
+            session_id: { type: string, format: uuid },
+            expected_version: { type: integer, minimum: 1 },
+            reason: { type: string, minLength: 3, maxLength: 160 },
+          },
+      }
+    UserCreateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [username],
+        properties:
+          {
+            employee_id: { type: [string, 'null'], format: uuid },
+            username: { type: string, maxLength: 96 },
+            email: { type: [string, 'null'], format: email },
+          },
+      }
+    UserUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        properties:
+          {
+            employee_id: { type: [string, 'null'], format: uuid },
+            username: { type: string, maxLength: 96 },
+            email: { type: [string, 'null'], format: email },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    RoleCreateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [code, name],
+        properties:
+          { code: { type: string, maxLength: 48 }, name: { type: string, maxLength: 96 } },
+      }
+    RoleUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        properties:
+          {
+            code: { type: string, maxLength: 48 },
+            name: { type: string, maxLength: 96 },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    ApprovalPolicyRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [module, action_code, scope_type, condition_json, effective_from],
+        properties:
+          {
+            module: { type: string },
+            action_code: { type: string },
+            scope_type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] },
+            scope_id: { type: [string, 'null'], format: uuid },
+            condition_json: { type: object },
+            effective_from: { type: string, format: date-time },
+            effective_to: { type: [string, 'null'], format: date-time },
+          },
+      }
+    ApprovalPolicyUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        properties:
+          {
+            module: { type: string },
+            action_code: { type: string },
+            scope_type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] },
+            scope_id: { type: [string, 'null'], format: uuid },
+            condition_json: { type: object },
+            effective_from: { type: string, format: date-time },
+            effective_to: { type: [string, 'null'], format: date-time },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    ApprovalStepRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [step_no],
+        properties:
+          {
+            step_no: { type: integer, minimum: 1 },
+            approver_role_id: { type: [string, 'null'], format: uuid },
+            min_approvals: { type: integer, minimum: 1, default: 1 },
+            allow_self_approval: { type: boolean, default: false },
+            sla_minutes: { type: [integer, 'null'], minimum: 1 },
+          },
+      }
+    ApprovalStepUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        properties:
+          {
+            step_no: { type: integer, minimum: 1 },
+            approver_role_id: { type: [string, 'null'], format: uuid },
+            min_approvals: { type: integer, minimum: 1 },
+            allow_self_approval: { type: boolean },
+            sla_minutes: { type: [integer, 'null'], minimum: 1 },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    HostnameCreateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [hostname, site_type, hostname_type, verification_method],
+        properties:
+          {
+            hostname: { type: string, maxLength: 253 },
+            site_type: { enum: [PUBLIC, OPERATIONS] },
+            hostname_type: { enum: [PRIMARY, ALIAS, STAGING] },
+            redirect_to_primary: { type: boolean },
+            verification_method: { enum: [DNS_TXT, MANAGED_DOMAIN, STAGING_SYSTEM] },
+          },
+      }
+    HostnameVerifyRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [verification_token],
+        properties:
+          {
+            verification_token: { type: string, writeOnly: true },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    HostnameRevokeRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [reason],
+        properties:
+          {
+            reason: { type: string, minLength: 3, maxLength: 160 },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    Health:
+      {
+        type: object,
+        required: [status],
+        properties:
+          {
+            status: { const: ok },
+            dependencies: { type: object, additionalProperties: { type: string } },
+          },
+      }
+    ErrorEnvelope:
+      type: object
+      required: [error, meta]
+      properties:
+        error:
+          {
+            type: object,
+            required: [code, message, retryable],
+            properties:
+              {
+                code: { type: string },
+                message: { type: string },
+                retryable: { type: boolean },
+                rule_code: { type: string },
+                field_errors:
+                  {
+                    type: array,
+                    items:
+                      {
+                        type: object,
+                        required: [field, code, message],
+                        properties:
+                          {
+                            field: { type: string },
+                            code: { type: string },
+                            message: { type: string },
+                          },
+                      },
+                  },
+              },
+          }
+        meta: { $ref: '#/components/schemas/Meta' }
+  responses:
+    ObjectSuccess:
+      {
+        description: Successful command or object read,
+        content: { application/json: { schema: { $ref: '#/components/schemas/ObjectEnvelope' } } },
+      }
+    ListSuccess:
+      {
+        description: Successful list,
+        content: { application/json: { schema: { $ref: '#/components/schemas/ListEnvelope' } } },
+      }
+    AccessSuccess:
+      {
+        description: Access token issued; refresh token is Set-Cookie only,
+        headers: { Set-Cookie: { schema: { type: string } } },
+        content: { application/json: { schema: { $ref: '#/components/schemas/AccessEnvelope' } } },
+      }
+    MfaChallengeSuccess:
+      {
+        description: Password accepted and MFA required,
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/MfaChallengeEnvelope' } } },
+      }
+    Error:
+      {
+        description: Error envelope,
+        content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } },
+      }
+security:
+  - bearerAuth: []

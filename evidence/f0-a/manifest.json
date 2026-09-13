@@ -1,0 +1,567 @@
+{
+  "schema_version": "1.0",
+  "slice": "F0-A Secure Tenant Context Spine",
+  "build": "f0-a-dfbca7f-worktree",
+  "baseline_commit": "dfbca7ffcb2a0ee11e98c5dc860d488d50ad5852",
+  "generated_at": "2026-09-13T11:40:25+07:00",
+  "environment": {
+    "name": "local-pglite-chromium153",
+    "node": "24.20.0",
+    "pnpm": "11.19.0",
+    "postgresql_test_runtime": "PGlite 0.5.8",
+    "browser": "Chromium 153.0.8010.12",
+    "business_data": "none; isolated test fixtures only"
+  },
+  "results": {
+    "format": "PASS",
+    "lint": "PASS (14/14)",
+    "typecheck": "PASS (20/20)",
+    "tests": "PASS (13 files, 53 tests)",
+    "coverage": {
+      "statements_percent": 65,
+      "branches_percent": 54.39,
+      "functions_percent": 66.33,
+      "lines_percent": 66.93
+    },
+    "build": "PASS (14/14)",
+    "e2e": "PASS (4/4)",
+    "dependency_audit": "PASS (no known vulnerabilities)",
+    "openapi_3_1": "PASS"
+  },
+  "evidence_sets": {
+    "contract": {
+      "actor_role": "anonymous and authenticated contract caller as applicable",
+      "company_context": "company identity is token/server-derived; anonymous company_id is forbidden",
+      "request_id": "generated or supplied UUID is asserted in the standard envelope",
+      "resource_document_ids": "operationId/path/schema inventory in packages/api-contract/openapi/v1/openapi.yaml",
+      "version": "OpenAPI 3.1.0; generated client output",
+      "posting_event_ids": "not applicable; F0-A has no posting",
+      "data_snapshot": "packages/api-contract/test/contract.test.ts and apps/api/test/contract/http.integration.test.ts",
+      "expected": "only approved F0-A paths, unique operationIds, declared authorization/idempotency, stable envelopes",
+      "actual": "contract lint and four contract tests pass; out-of-scope product route returns safe 404"
+    },
+    "auth": {
+      "actor_role": "active company user; system administrator for administrative revocation",
+      "company_context": "TEST_IDS company/branch/warehouse/counter; cross-company fixture is isolated",
+      "request_id": "runtime-generated UUID is linked through audit/outbox and asserted in tests",
+      "resource_document_ids": "session, refresh family/token, MFA challenge/factor/recovery IDs generated per isolated test",
+      "version": "session security_epoch and mutable-row versions are asserted",
+      "posting_event_ids": "authentication audit and outbox UUIDs generated atomically and row-count asserted",
+      "data_snapshot": "apps/api/test/security/spine.integration.test.ts and auth-transport.test.ts",
+      "expected": "secure login/MFA/rotation/revocation with reuse detection, CSRF protection, rate bounds, and no secret persistence",
+      "actual": "rotation is single-lineage, retries are deterministic, reuse compromises the family, and unsafe transport produces zero mutation"
+    },
+    "tenant_admin": {
+      "actor_role": "System Admin/Owner with exact F0-A permission and effective scope",
+      "company_context": "10000000-0000-4000-8000-000000000001 plus isolated other-company negative fixture",
+      "request_id": "runtime-generated actor request UUID is stored on audit/outbox rows",
+      "resource_document_ids": "test user/role/scope/policy/step UUIDs; no business document IDs",
+      "version": "If-Match/version conflicts and increments are asserted",
+      "posting_event_ids": "audit and outbox UUIDs are asserted; no ledger posting IDs exist in F0-A",
+      "data_snapshot": "apps/api/test/security/admin.integration.test.ts and spine.integration.test.ts",
+      "expected": "DENY wins, hierarchy and tenant boundaries hold, commands are idempotent/concurrent-safe/atomic",
+      "actual": "cross-tenant and stale actions fail without partial effects; successful commands commit resource, audit, idempotency, and outbox together"
+    },
+    "hostname": {
+      "actor_role": "anonymous public request plus authorized public.hostname.manage administrator",
+      "company_context": "resolved only from exact verified environment-safe hostname",
+      "request_id": "runtime-generated request UUID is present for control-plane audit/outbox evidence",
+      "resource_document_ids": "company_hostname UUID generated per isolated test",
+      "version": "hostname row version is enforced on verify/revoke",
+      "posting_event_ids": "control-plane audit/outbox UUIDs generated atomically",
+      "data_snapshot": "apps/api/test/security/spine.integration.test.ts and e2e/public-boundary.spec.ts",
+      "expected": "no anonymous tenant override, no fallback, cache invalidation, spoofing and environment isolation",
+      "actual": "only exact VERIFIED host resolves; unknown/pending/revoked/spoofed/direct-service hosts fail closed"
+    },
+    "ui": {
+      "actor_role": "anonymous login user and authenticated operations user",
+      "company_context": "no business data on login; effective selected context remains server-issued",
+      "request_id": "UI API error model carries meta.request_id for support trace",
+      "resource_document_ids": "not applicable to static UI evidence",
+      "version": "Next.js 16.3.5 / React 19.3.0",
+      "posting_event_ids": "not applicable",
+      "data_snapshot": "apps/operations-web/test/login.test.tsx, packages/ui/test/components.test.tsx, and e2e/auth.spec.ts",
+      "expected": "keyboard, labels, announced errors, non-color states, localization, 44px targets, and 360px layout",
+      "actual": "component and Chromium desktop/mobile checks pass with no critical horizontal overflow"
+    },
+    "operations": {
+      "actor_role": "background worker/dispatcher service identity",
+      "company_context": "company_id remains attached to every outbox event",
+      "request_id": "correlation_id and causation_id are retained from source command",
+      "resource_document_ids": "outbox/auth-session UUIDs generated per isolated test",
+      "version": "attempt count and retry/retention timestamps are asserted",
+      "posting_event_ids": "outbox event ID is claimed once and deduplicated by sink contract",
+      "data_snapshot": "apps/outbox-dispatcher/test/dispatcher.test.ts and apps/worker/test/maintenance.test.ts",
+      "expected": "atomic source events, bounded retry, deduplication, expiry/revocation cleanup, no payload leakage in logs",
+      "actual": "publish-once and retry tests pass; maintenance deletes recoverable token ciphertext atomically"
+    },
+    "performance": {
+      "actor_role": "authorized tenant administrator in isolated local test",
+      "company_context": "single indexed F0-A tenant fixture",
+      "request_id": "runtime-generated request UUID",
+      "resource_document_ids": "tenant-scoped users/roles in PGlite snapshot",
+      "version": "current row versions",
+      "posting_event_ids": "audit/outbox event UUIDs for command timing",
+      "data_snapshot": "apps/api/test/security/admin.integration.test.ts local timing assertions",
+      "expected": "list P95 <=500ms and ordinary command P95 <=1.5s with no command failure",
+      "actual": "local indexed baseline passes; pilot-volume/concurrency approval is intentionally deferred"
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-GEN-001",
+      "evidence_name": "AC-GEN-001__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "standard success/meta request envelope is contract-defined and transport-tested"
+    },
+    {
+      "id": "AC-GEN-002",
+      "evidence_name": "AC-GEN-002__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "stable redacted errors with request_id pass HTTP snapshots"
+    },
+    {
+      "id": "AC-GEN-003",
+      "evidence_name": "AC-GEN-003__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "cross-company reads/mutations disclose no foreign data"
+    },
+    {
+      "id": "AC-GEN-004",
+      "evidence_name": "AC-GEN-004__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "effective operational hierarchy is checked server-side and reflected in UI guards"
+    },
+    {
+      "id": "AC-GEN-005",
+      "evidence_name": "AC-GEN-005__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "missing permission returns FORBIDDEN without resource/audit-success/outbox mutation"
+    },
+    {
+      "id": "AC-GEN-006",
+      "evidence_name": "AC-GEN-006__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS-F0A-SCOPE",
+      "result": "PASS_F0A_FOUNDATION_SCOPE",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "self-approval prohibition is persisted/versioned; approval-request execution is outside approved F0-A"
+    },
+    {
+      "id": "AC-GEN-007",
+      "evidence_name": "AC-GEN-007__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "generic update schemas expose no canonical status/active transition"
+    },
+    {
+      "id": "AC-GEN-008",
+      "evidence_name": "AC-GEN-008__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "stale version returns VERSION_CONFLICT and preserves committed data"
+    },
+    {
+      "id": "AC-GEN-009",
+      "evidence_name": "AC-GEN-009__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "same key/hash returns original status/body/resource with no duplicate write"
+    },
+    {
+      "id": "AC-GEN-010",
+      "evidence_name": "AC-GEN-010__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "same key with changed payload returns IDEMPOTENCY_CONFLICT and no mutation"
+    },
+    {
+      "id": "AC-GEN-011",
+      "evidence_name": "AC-GEN-011__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "fault after intermediate resource work rolls resource/audit/idempotency/outbox back"
+    },
+    {
+      "id": "AC-GEN-014",
+      "evidence_name": "AC-GEN-014__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "operations",
+      "expected_vs_actual": "source mutation produces one correlated outbox event and replay produces none"
+    },
+    {
+      "id": "AC-GEN-015",
+      "evidence_name": "AC-GEN-015__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "sensitive success/denial audit fields and redacted before/after are asserted"
+    },
+    {
+      "id": "AC-GEN-016",
+      "evidence_name": "AC-GEN-016__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "passwords/tokens/MFA secrets/recovery values are absent or redacted from persistence and logs"
+    },
+    {
+      "id": "AC-GEN-019",
+      "evidence_name": "AC-GEN-019__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "stable scoped cursor pagination returns ordered non-duplicated pages"
+    },
+    {
+      "id": "AC-GEN-025",
+      "evidence_name": "AC-GEN-025__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS-LOCAL-BASELINE",
+      "result": "PASS_LOCAL_BASELINE",
+      "evidence_set": "performance",
+      "expected_vs_actual": "local indexed list P95 meets 500ms; pilot-scale rerun remains required"
+    },
+    {
+      "id": "AC-GEN-026",
+      "evidence_name": "AC-GEN-026__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS-LOCAL-BASELINE",
+      "result": "PASS_LOCAL_BASELINE",
+      "evidence_set": "performance",
+      "expected_vs_actual": "local ordinary command P95 meets 1.5s with zero measured failures; pilot rerun remains required"
+    },
+    {
+      "id": "AC-GEN-027",
+      "evidence_name": "AC-GEN-027__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "hostname",
+      "expected_vs_actual": "unavailable production hostname verification returns DEPENDENCY_UNAVAILABLE with no partial effects"
+    },
+    {
+      "id": "AC-GEN-028",
+      "evidence_name": "AC-GEN-028__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "configured excess returns 429/Retry-After while an independent source remains permitted"
+    },
+    {
+      "id": "AC-GEN-031",
+      "evidence_name": "AC-GEN-031__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "shared loading/empty/error/forbidden/conflict patterns do not expose unsafe actions"
+    },
+    {
+      "id": "AC-GEN-032",
+      "evidence_name": "AC-GEN-032__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "keyboard order, visible focus, labels and announced errors pass component/browser checks"
+    },
+    {
+      "id": "AC-GEN-033",
+      "evidence_name": "AC-GEN-033__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "notices/statuses expose semantic text and icons independent of color"
+    },
+    {
+      "id": "AC-GEN-034",
+      "evidence_name": "AC-GEN-034__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "44px targets and 360x640 layout pass Chromium without critical clipping/overflow"
+    },
+    {
+      "id": "AC-GEN-035",
+      "evidence_name": "AC-GEN-035__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "id-ID/en-US switch preserves canonical IDs/enums and Intl numeric semantics"
+    },
+    {
+      "id": "AC-GEN-036",
+      "evidence_name": "AC-GEN-036__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "operations",
+      "expected_vs_actual": "request/correlation/causation IDs propagate across transport, context, audit and outbox without stack leakage"
+    },
+    {
+      "id": "AC-AUTH-01-01",
+      "evidence_name": "AC-AUTH-01-01__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "login is anonymous-safe and contains no business data"
+    },
+    {
+      "id": "AC-AUTH-01-02",
+      "evidence_name": "AC-AUTH-01-02__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "permission/scope denial exposes no hidden action/data and produces no business write"
+    },
+    {
+      "id": "AC-AUTH-01-03",
+      "evidence_name": "AC-AUTH-01-03__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "valid credentials create one secure family and advance to MFA/context as applicable"
+    },
+    {
+      "id": "AC-AUTH-01-04",
+      "evidence_name": "AC-AUTH-01-04__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "invalid/inactive/MFA/reuse cases use non-enumerating errors and block unsafe continuation"
+    },
+    {
+      "id": "AC-AUTH-01-05",
+      "evidence_name": "AC-AUTH-01-05__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "login replay cannot duplicate families and revocation prevents refresh"
+    },
+    {
+      "id": "AC-AUTH-01-06",
+      "evidence_name": "AC-AUTH-01-06__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "password-manager fields, Enter submit, focus, errors and 360px viewport pass"
+    },
+    {
+      "id": "AC-CTX-01-01",
+      "evidence_name": "AC-CTX-01-01__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "context enumeration returns only effective ALLOW minus DENY choices"
+    },
+    {
+      "id": "AC-CTX-01-02",
+      "evidence_name": "AC-CTX-01-02__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "direct ungranted selection is rejected server-side with no mutation"
+    },
+    {
+      "id": "AC-CTX-01-03",
+      "evidence_name": "AC-CTX-01-03__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "server validates company/branch/warehouse/counter combination and issues matching context claims"
+    },
+    {
+      "id": "AC-CTX-01-04",
+      "evidence_name": "AC-CTX-01-04__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "impossible/inactive/hidden contexts fail without leaking hidden names"
+    },
+    {
+      "id": "AC-CTX-01-05",
+      "evidence_name": "AC-CTX-01-05__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "revoked/stale context returns scope/session conflict and prior context is not retained"
+    },
+    {
+      "id": "AC-CTX-01-06",
+      "evidence_name": "AC-CTX-01-06__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "stacked labeled context controls and primary Continue action are keyboard/mobile safe"
+    },
+    {
+      "id": "AC-ADM-01-01",
+      "evidence_name": "AC-ADM-01-01__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "tenant administration exposes identity, role, ALLOW/DENY, permission and audit views only to authorized callers"
+    },
+    {
+      "id": "AC-ADM-01-02",
+      "evidence_name": "AC-ADM-01-02__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "unauthorized UI/API administration is denied without writes"
+    },
+    {
+      "id": "AC-ADM-01-03",
+      "evidence_name": "AC-ADM-01-03__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "INVITED/deactivate, role/scope assignment/revocation and permission replacement are versioned, audited, idempotent and session-aware; scope history is immutable audit per locked schema"
+    },
+    {
+      "id": "AC-ADM-01-04",
+      "evidence_name": "AC-ADM-01-04__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "unknown permission, hidden/cross-company scope and invalid interval/elevation paths are rejected"
+    },
+    {
+      "id": "AC-ADM-01-05",
+      "evidence_name": "AC-ADM-01-05__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "stale permission replacement conflicts, DENY remains deterministic and session epoch invalidates stale access"
+    },
+    {
+      "id": "AC-ADM-01-06",
+      "evidence_name": "AC-ADM-01-06__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "ui",
+      "expected_vs_actual": "administration uses labeled semantic controls, impact text and responsive keyboard-operable layout"
+    },
+    {
+      "id": "TECH-AC-AUTH-001",
+      "evidence_name": "TECH-AC-AUTH-001__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "identical login has one session/family/root and no secret in audit/idempotency/log JSON"
+    },
+    {
+      "id": "TECH-AC-AUTH-002",
+      "evidence_name": "TECH-AC-AUTH-002__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "refresh consumes parent and creates exactly one successor under transaction/uniqueness"
+    },
+    {
+      "id": "TECH-AC-AUTH-003",
+      "evidence_name": "TECH-AC-AUTH-003__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "recovery-window retry returns successor; changed/late replay compromises family/session and emits audit/outbox"
+    },
+    {
+      "id": "TECH-AC-AUTH-004",
+      "evidence_name": "TECH-AC-AUTH-004__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "self/admin/logout revocation is idempotent, blocks refresh and expires secure cookies"
+    },
+    {
+      "id": "TECH-AC-AUTH-005",
+      "evidence_name": "TECH-AC-AUTH-005__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "MFA challenge expires/locks at limit; TOTP/recovery use and disclosure are bounded and redacted"
+    },
+    {
+      "id": "TECH-AC-AUTH-006",
+      "evidence_name": "TECH-AC-AUTH-006__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "Origin/Fetch-Metadata/double-submit CSRF failures cause zero session/token mutation"
+    },
+    {
+      "id": "TECH-AC-AUTH-007",
+      "evidence_name": "TECH-AC-AUTH-007__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "AUTH-04..06 expose effective ALLOW/DENY/context and selection never expands authorization"
+    },
+    {
+      "id": "TECH-AC-AUTH-008",
+      "evidence_name": "TECH-AC-AUTH-008__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "wrong company/hierarchy and stale session version are rejected without partial effect"
+    },
+    {
+      "id": "TECH-AC-HOST-001",
+      "evidence_name": "TECH-AC-HOST-001__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "hostname",
+      "expected_vs_actual": "one exact VERIFIED host resolves one company and anonymous company_id cannot influence resolution"
+    },
+    {
+      "id": "TECH-AC-HOST-002",
+      "evidence_name": "TECH-AC-HOST-002__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "hostname",
+      "expected_vs_actual": "unknown/pending/revoked/spoofed hosts return safe 404 without fallback tenant data"
+    },
+    {
+      "id": "TECH-AC-HOST-003",
+      "evidence_name": "TECH-AC-HOST-003__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "hostname",
+      "expected_vs_actual": "create/verify/revoke invalidates positive/negative cache and canonical lookup remains fail-safe"
+    },
+    {
+      "id": "TECH-AC-HOST-004",
+      "evidence_name": "TECH-AC-HOST-004__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "hostname",
+      "expected_vs_actual": "environment mismatch/direct service URL resolves no tenant and exposes no data"
+    },
+    {
+      "id": "API-AC-01",
+      "evidence_name": "API-AC-01__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "all F0-A business routes enforce token company and effective scope"
+    },
+    {
+      "id": "API-AC-03",
+      "evidence_name": "API-AC-03__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "contract lint finds no mutation missing authorization or idempotency declarations"
+    },
+    {
+      "id": "API-AC-04",
+      "evidence_name": "API-AC-04__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "generic PATCH schemas cannot modify canonical state"
+    },
+    {
+      "id": "API-AC-06",
+      "evidence_name": "API-AC-06__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "identical retries return the original result; changed payload conflicts"
+    },
+    {
+      "id": "API-AC-07",
+      "evidence_name": "API-AC-07__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "tenant_admin",
+      "expected_vs_actual": "If-Match/body version stale writes return VERSION_CONFLICT"
+    },
+    {
+      "id": "API-AC-09",
+      "evidence_name": "API-AC-09__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "error responses keep stable code/request_id and omit internal stack/details"
+    },
+    {
+      "id": "API-AC-10",
+      "evidence_name": "API-AC-10__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "operations",
+      "expected_vs_actual": "outbox row exists exactly once per committed source mutation and rolls back with it"
+    },
+    {
+      "id": "API-AC-13",
+      "evidence_name": "API-AC-13__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "auth",
+      "expected_vs_actual": "sensitive values are hashed/encrypted/redacted and never returned in list/audit/log outputs"
+    },
+    {
+      "id": "API-AC-14",
+      "evidence_name": "API-AC-14__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS",
+      "result": "PASS",
+      "evidence_set": "contract",
+      "expected_vs_actual": "OpenAPI 3.1 validates and generated TypeScript client typechecks/builds"
+    },
+    {
+      "id": "API-AC-15",
+      "evidence_name": "API-AC-15__f0-a-dfbca7f__local-pglite-chromium153__20260913T114025+0700__PASS-LOCAL-BASELINE",
+      "result": "PASS_LOCAL_BASELINE",
+      "evidence_set": "performance",
+      "expected_vs_actual": "F0-A local budgets pass; pilot-volume evidence approval remains a later environment gate"
+    }
+  ]
+}

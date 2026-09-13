@@ -1,0 +1,82 @@
+name: tbpsr-f0a
+services:
+  postgres:
+    image: postgres:17.9-bookworm
+    environment:
+      POSTGRES_DB: tbpsr
+      POSTGRES_USER: tbpsr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    healthcheck:
+      {
+        test: ['CMD-SHELL', 'pg_isready -U tbpsr -d tbpsr'],
+        interval: 5s,
+        timeout: 5s,
+        retries: 12,
+      }
+    networks: [spine]
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/api', START_COMMAND: 'pnpm --filter @tbpsr/api start' }
+    env_file: ../../.env
+    environment:
+      DATABASE_URL: postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr
+      TRUSTED_PROXY_CIDRS: 172.28.0.0/16
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [spine]
+  operations:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args:
+        {
+          TARGET: '@tbpsr/operations-web',
+          START_COMMAND: 'pnpm --filter @tbpsr/operations-web start',
+        }
+    environment: { INTERNAL_API_BASE: 'http://api:4000' }
+    depends_on: [api]
+    networks: [spine]
+  public:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/public-web', START_COMMAND: 'pnpm --filter @tbpsr/public-web start' }
+    networks: [spine]
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/worker', START_COMMAND: 'pnpm --filter @tbpsr/worker start' }
+    env_file: ../../.env
+    environment: { DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr' }
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [spine]
+  outbox-dispatcher:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args:
+        {
+          TARGET: '@tbpsr/outbox-dispatcher',
+          START_COMMAND: 'pnpm --filter @tbpsr/outbox-dispatcher start',
+        }
+    env_file: ../../.env
+    environment: { DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr' }
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [spine]
+  gateway:
+    image: caddy:2.11.2-alpine
+    ports: ['443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [operations, public]
+    networks: [spine]
+networks:
+  spine:
+    ipam: { config: [{ subnet: 172.28.0.0/16 }] }
+volumes:
+  postgres-data:
+  caddy-data:

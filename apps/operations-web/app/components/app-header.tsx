@@ -1,0 +1,42 @@
+'use client';
+
+import Link from 'next/link';
+import { LanguageSwitch, useLocale } from '../lib/i18n';
+import { useSession } from '../providers';
+
+export function AppHeader() {
+  const { profile, logout } = useSession();
+  const { t } = useLocale();
+  const context = profile?.session.context;
+  return (
+    <header className="topbar">
+      <div className="topbar-inner">
+        <strong>TB Putra SR</strong>
+        <nav aria-label="Primary navigation">
+          <Link href="/">{t('home')}</Link>
+          <Link href="/select-context">{t('context')}</Link>
+          <Link href="/security">{t('security')}</Link>
+          {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
+            <Link href="/admin/access">{t('access')}</Link>
+          ) : null}
+          {profile?.permissions.includes('audit.read') ? (
+            <Link href="/admin/audit">{t('audit')}</Link>
+          ) : null}
+        </nav>
+        <span className="context-chip" aria-label={t('context')}>
+          {context?.branch_id ? t('selectedBranch') : t('company')}
+        </span>
+        <LanguageSwitch />
+        <button
+          className="secondary"
+          type="button"
+          onClick={() => {
+            void logout();
+          }}
+        >
+          {t('logout')}
+        </button>
+      </div>
+    </header>
+  );
+}
