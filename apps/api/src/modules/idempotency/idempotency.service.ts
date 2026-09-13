@@ -11,6 +11,7 @@ interface IdempotencyRow {
   resource_id: string | null;
   response_code: number | null;
   response_json: JsonValue | null;
+  expires_at: Date;
 }
 
 export interface IdempotencyClaim {
@@ -72,12 +73,16 @@ export class IdempotencyService {
       trx,
     );
     const existing = await sql<IdempotencyRow>`
-      SELECT id, request_hash, resource_type, resource_id, response_code, response_json
+      SELECT id, request_hash, resource_type, resource_id, response_code, response_json, expires_at
       FROM idempotency_keys
       WHERE company_id = ${input.companyId} AND scope = ${input.scope} AND key_value = ${input.key}
       FOR UPDATE
     `.execute(trx);
-    const row = existing.rows[0];
+    let row = existing.rows[0];
+    if (row && row.expires_at <= new Date()) {
+      await sql`DELETE FROM idempotency_keys WHERE id = ${row.id}`.execute(trx);
+      row = undefined;
+    }
     if (row) {
       if (row.request_hash !== input.requestHash) {
         throw new AppError(

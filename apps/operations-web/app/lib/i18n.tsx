@@ -86,6 +86,10 @@ const messages = {
     thisSession: 'Sesi ini',
     revokeSession: 'Cabut sesi',
     securityCommandFailed: 'Perintah keamanan gagal.',
+    securityReauthenticationRequired: 'Autentikasi ulang diperlukan.',
+    securityReauthenticationExplanation:
+      'Perubahan keamanan ini telah mencabut sesi lama. Simpan kode pemulihan, lalu masuk kembali untuk memperoleh sesi dan status CSRF baru.',
+    signInAgain: 'Masuk kembali',
     auditTrail: 'Jejak audit',
     auditImmutable: 'Log audit tidak dapat diubah atau dihapus. Nilai sensitif tidak ditampilkan.',
     loadingAudit: 'Memuat jejak audit…',
@@ -197,6 +201,10 @@ const messages = {
     thisSession: 'This session',
     revokeSession: 'Revoke session',
     securityCommandFailed: 'The security command failed.',
+    securityReauthenticationRequired: 'Reauthentication is required.',
+    securityReauthenticationExplanation:
+      'This security change revoked the old session. Save the recovery codes, then sign in again to establish a new session and CSRF state.',
+    signInAgain: 'Sign in again',
     auditTrail: 'Audit trail',
     auditImmutable: 'Audit logs cannot be changed or deleted. Sensitive values are not shown.',
     loadingAudit: 'Loading audit trail…',

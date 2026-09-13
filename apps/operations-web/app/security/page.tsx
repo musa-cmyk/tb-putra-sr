@@ -33,7 +33,7 @@ interface Confirmation {
 }
 
 export default function SecurityPage() {
-  const { accessToken, profile, refreshProfile, logout } = useSession();
+  const { accessToken, profile, logout } = useSession();
   const { t, formatDateTime } = useLocale();
   const companyId = profile?.session.context.company_id;
   const queryClient = useQueryClient();
@@ -41,6 +41,7 @@ export default function SecurityPage() {
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [code, setCode] = useState('');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [reauthenticationRequired, setReauthenticationRequired] = useState(false);
   const sessions = useQuery({
     queryKey: ['sessions'],
     enabled: Boolean(accessToken),
@@ -101,7 +102,7 @@ export default function SecurityPage() {
       setRecoveryCodes(result.recovery_codes);
       setEnrollment(null);
       setCode('');
-      await refreshProfile();
+      setReauthenticationRequired(true);
     }
   }
   async function revoke(session: SessionRow) {
@@ -133,98 +134,116 @@ export default function SecurityPage() {
             </ul>
           </Notice>
         ) : null}
-        <section className="card stack" style={{ marginTop: '1rem' }}>
-          <h2>{t('multiFactorAuthentication')}</h2>
-          <p>
-            {t('status')}:{' '}
-            <StatusBadge>{profile?.user.mfa_enabled ? 'ACTIVE' : t('notEnabled')}</StatusBadge>
-          </p>
-          {!profile?.user.mfa_enabled && !enrollment ? (
+        {reauthenticationRequired ? (
+          <Notice>
+            <strong>{t('securityReauthenticationRequired')}</strong>
+            <p>{t('securityReauthenticationExplanation')}</p>
             <Button
               type="button"
               onClick={() => {
-                void enroll();
+                void logout();
               }}
             >
-              {t('startTotp')}
+              {t('signInAgain')}
             </Button>
-          ) : null}
-          {enrollment ? (
-            <div className="form-stack">
-              <p>{t('totpInstruction')}</p>
-              <code className="mono">{enrollment.secret}</code>
-              <Field
-                id="totp-confirm"
-                label={t('sixDigitCode')}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-              />
-              <Button
-                type="button"
-                disabled={!code.trim()}
-                onClick={() => {
-                  void confirm();
-                }}
-              >
-                {t('confirmMfa')}
-              </Button>
-            </div>
-          ) : null}
-        </section>
-        <section className="card stack" style={{ marginTop: '1rem' }}>
-          <h2>{t('activeSessions')}</h2>
-          {sessions.isLoading ? <p role="status">{t('loadingSessions')}</p> : null}
-          {sessions.isError ? <Notice kind="error">{t('sessionsUnavailable')}</Notice> : null}
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t('device')}</th>
-                  <th>{t('status')}</th>
-                  <th>{t('signedInAt')}</th>
-                  <th>{t('idleExpiry')}</th>
-                  <th>
-                    <span className="sr-only">{t('action')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.data?.map((session) => (
-                  <tr key={session.id}>
-                    <td>
-                      {session.client_name ?? session.client_type}
-                      {session.current ? (
-                        <>
-                          <br />
-                          <strong>{t('thisSession')}</strong>
-                        </>
-                      ) : null}
-                    </td>
-                    <td>
-                      <StatusBadge>{session.status}</StatusBadge>
-                    </td>
-                    <td>{formatDateTime(session.auth_time)}</td>
-                    <td>{formatDateTime(session.idle_expires_at)}</td>
-                    <td>
-                      <Button
-                        className="danger"
-                        type="button"
-                        disabled={session.status !== 'ACTIVE'}
-                        onClick={() => {
-                          void revoke(session);
-                        }}
-                      >
-                        {t('revokeSession')}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+          </Notice>
+        ) : null}
+        {!reauthenticationRequired ? (
+          <>
+            <section className="card stack" style={{ marginTop: '1rem' }}>
+              <h2>{t('multiFactorAuthentication')}</h2>
+              <p>
+                {t('status')}:{' '}
+                <StatusBadge>{profile?.user.mfa_enabled ? 'ACTIVE' : t('notEnabled')}</StatusBadge>
+              </p>
+              {!profile?.user.mfa_enabled && !enrollment ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    void enroll();
+                  }}
+                >
+                  {t('startTotp')}
+                </Button>
+              ) : null}
+              {enrollment ? (
+                <div className="form-stack">
+                  <p>{t('totpInstruction')}</p>
+                  <code className="mono">{enrollment.secret}</code>
+                  <Field
+                    id="totp-confirm"
+                    label={t('sixDigitCode')}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    disabled={!code.trim()}
+                    onClick={() => {
+                      void confirm();
+                    }}
+                  >
+                    {t('confirmMfa')}
+                  </Button>
+                </div>
+              ) : null}
+            </section>
+            <section className="card stack" style={{ marginTop: '1rem' }}>
+              <h2>{t('activeSessions')}</h2>
+              {sessions.isLoading ? <p role="status">{t('loadingSessions')}</p> : null}
+              {sessions.isError ? <Notice kind="error">{t('sessionsUnavailable')}</Notice> : null}
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t('device')}</th>
+                      <th>{t('status')}</th>
+                      <th>{t('signedInAt')}</th>
+                      <th>{t('idleExpiry')}</th>
+                      <th>
+                        <span className="sr-only">{t('action')}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sessions.data?.map((session) => (
+                      <tr key={session.id}>
+                        <td>
+                          {session.client_name ?? session.client_type}
+                          {session.current ? (
+                            <>
+                              <br />
+                              <strong>{t('thisSession')}</strong>
+                            </>
+                          ) : null}
+                        </td>
+                        <td>
+                          <StatusBadge>{session.status}</StatusBadge>
+                        </td>
+                        <td>{formatDateTime(session.auth_time)}</td>
+                        <td>{formatDateTime(session.idle_expires_at)}</td>
+                        <td>
+                          <Button
+                            className="danger"
+                            type="button"
+                            disabled={session.status !== 'ACTIVE'}
+                            onClick={() => {
+                              void revoke(session);
+                            }}
+                          >
+                            {t('revokeSession')}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </>
+        ) : null}
       </PageShell>
     </Protected>
   );

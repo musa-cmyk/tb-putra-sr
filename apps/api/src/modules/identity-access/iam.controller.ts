@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import {
@@ -73,6 +84,7 @@ export class IamController {
   }
 
   @Post('users/:userId/roles')
+  @HttpCode(200)
   @RequirePermission('admin.user_role.assign')
   async assignRole(
     @Req() request: AuthenticatedRequest,
@@ -92,6 +104,7 @@ export class IamController {
   }
 
   @Delete('users/:userId/roles/:roleId')
+  @HttpCode(200)
   @RequirePermission('admin.user_role.revoke')
   async revokeRole(
     @Req() request: AuthenticatedRequest,
@@ -112,6 +125,7 @@ export class IamController {
   }
 
   @Post('users/:userId/scopes')
+  @HttpCode(200)
   @RequirePermission('admin.user_scope.assign')
   async assignScope(
     @Req() request: AuthenticatedRequest,
@@ -126,6 +140,7 @@ export class IamController {
   }
 
   @Delete('users/:userId/scopes/:scopeKey')
+  @HttpCode(200)
   @RequirePermission('admin.user_scope.revoke')
   async revokeScope(
     @Req() request: AuthenticatedRequest,
@@ -140,6 +155,7 @@ export class IamController {
   }
 
   @Put('roles/:roleId/permissions')
+  @HttpCode(200)
   @RequirePermission('admin.role_permission.manage')
   async replacePermissions(
     @Req() request: AuthenticatedRequest,
@@ -161,6 +177,7 @@ export class IamController {
   }
 
   @Post('users/:userId/sessions/revoke')
+  @HttpCode(200)
   @RequirePermission('admin.user_session.revoke')
   async revokeSessions(
     @Req() request: AuthenticatedRequest,

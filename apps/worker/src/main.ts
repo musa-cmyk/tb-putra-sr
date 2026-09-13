@@ -36,6 +36,15 @@ export async function runMaintenanceOnce(db: Database): Promise<Record<string, n
       UPDATE auth_challenges SET status='EXPIRED', version_no=version_no+1, updated_at=now()
       WHERE status='PENDING' AND expires_at<=now() RETURNING id
     `.execute(trx);
+    const pendingFactors = await sql<{ id: string }>`
+      UPDATE user_mfa_factors f SET status='REVOKED', revoked_at=now(), revoked_by=f.user_id,
+        revocation_reason='ENROLLMENT_EXPIRED', version_no=f.version_no+1, updated_at=now(),
+        updated_by=f.user_id
+      FROM auth_challenges ch
+      WHERE ch.user_mfa_factor_id=f.id AND ch.purpose='MFA_ENROLLMENT'
+        AND ch.status='EXPIRED' AND f.status='PENDING'
+      RETURNING f.id
+    `.execute(trx);
     const idempotency = await sql<{
       id: string;
     }>`DELETE FROM idempotency_keys WHERE expires_at<=now() RETURNING id`.execute(trx);
@@ -45,6 +54,7 @@ export async function runMaintenanceOnce(db: Database): Promise<Record<string, n
       tokens_revoked: tokens.rows.length,
       retry_secrets_erased: retrySecrets.rows.length,
       challenges_expired: challenges.rows.length,
+      pending_factors_revoked: pendingFactors.rows.length,
       idempotency_keys_purged: idempotency.rows.length,
     };
   });

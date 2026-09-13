@@ -43,7 +43,21 @@ export function totpCode(secret: string, timeMs = Date.now(), stepSeconds = 30):
 }
 
 export function verifyTotp(secret: string, code: string, timeMs = Date.now()): boolean {
-  return [-1, 0, 1].some((window) => totpCode(secret, timeMs + window * 30_000) === code);
+  return matchingTotpCounter(secret, code, timeMs) !== null;
+}
+
+export function matchingTotpCounter(
+  secret: string,
+  code: string,
+  timeMs = Date.now(),
+): number | null {
+  for (const window of [-1, 0, 1]) {
+    const candidateTime = timeMs + window * 30_000;
+    if (totpCode(secret, candidateTime) === code) {
+      return Math.floor(candidateTime / 30_000);
+    }
+  }
+  return null;
 }
 
 export function generateRecoveryCodes(count = 10): string[] {

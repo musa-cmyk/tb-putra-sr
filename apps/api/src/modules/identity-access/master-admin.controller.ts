@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import type { JsonValue } from '@tbpsr/database';
 import { z } from 'zod';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
@@ -169,6 +180,7 @@ export class UsersController {
   }
 
   @Post(':id/deactivate')
+  @HttpCode(200)
   @RequirePermission('admin.user.deactivate')
   async deactivate(
     @Req() request: AuthenticatedRequest,
@@ -243,6 +255,7 @@ export class RolesController {
     );
   }
   @Post(':id/deactivate')
+  @HttpCode(200)
   @RequirePermission('admin.role.deactivate')
   async deactivate(
     @Req() request: AuthenticatedRequest,
@@ -319,6 +332,7 @@ export class ApprovalPoliciesController {
     );
   }
   @Post(':id/deactivate')
+  @HttpCode(200)
   @RequirePermission('admin.approval_policy.deactivate')
   async deactivate(
     @Req() request: AuthenticatedRequest,
@@ -387,6 +401,7 @@ export class ApprovalPoliciesController {
     );
   }
   @Post(':policyId/steps/:stepId/deactivate')
+  @HttpCode(200)
   @RequirePermission('admin.approval_policy.deactivate')
   async deactivateStep(
     @Req() request: AuthenticatedRequest,

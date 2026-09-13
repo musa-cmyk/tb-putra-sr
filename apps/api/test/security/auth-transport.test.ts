@@ -37,6 +37,20 @@ const config = {
     challengeTtlSeconds: 300,
     retryRecoverySeconds: 30,
     maxActiveSessions: 5,
+    clockSkewSeconds: 60,
+    mfaMaxAttempts: 5,
+    recentAuthSeconds: 900,
+    rateLimits: {
+      loginUserFailures: 5,
+      loginSourceAttempts: 30,
+      loginWindowSeconds: 900,
+      refreshAttempts: 10,
+      refreshWindowSeconds: 60,
+      mfaAttempts: 10,
+      mfaWindowSeconds: 900,
+      sensitiveAttempts: 5,
+      sensitiveWindowSeconds: 3_600,
+    },
   },
 } as const satisfies ServerConfig;
 
@@ -107,7 +121,15 @@ describe('F0-A secure refresh transport', () => {
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => reply }),
     } as never;
     new HttpExceptionFilter().catch(
-      new AppError(429, 'AUTH_RATE_LIMITED', 'Authentication rate limit exceeded', true),
+      new AppError(
+        429,
+        'AUTH_RATE_LIMITED',
+        'Authentication rate limit exceeded',
+        true,
+        [],
+        undefined,
+        60,
+      ),
       host,
     );
     expect(header).toHaveBeenCalledWith('Retry-After', '60');

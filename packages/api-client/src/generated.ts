@@ -769,6 +769,30 @@ export interface components {
             name?: string;
             expected_version?: number;
         };
+        RoleDetailData: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            system_role: boolean;
+            active: boolean;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            permissions: {
+                /** Format: uuid */
+                permission_id: string;
+                code: string;
+                /** @enum {unknown} */
+                effect: "ALLOW" | "DENY";
+            }[];
+        };
+        RoleDetailEnvelope: {
+            data: components["schemas"]["RoleDetailData"];
+            meta: components["schemas"]["Meta"];
+        };
         ApprovalPolicyRequest: {
             module: string;
             action_code: string;
@@ -865,6 +889,15 @@ export interface components {
                 "application/json": components["schemas"]["ObjectEnvelope"];
             };
         };
+        /** @description Role detail including the current complete permission assignment set */
+        RoleDetailSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["RoleDetailEnvelope"];
+            };
+        };
         /** @description Successful list */
         ListSuccess: {
             headers: {
@@ -921,6 +954,8 @@ export interface components {
         ScopeKey: string;
         PageLimit: number;
         PageCursor: string;
+        /** @description Opaque stable cursor containing the last occurred_at and audit id tuple. */
+        AuditCursor: string;
     };
     requestBodies: never;
     headers: never;
@@ -1514,7 +1549,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["ObjectSuccess"];
+            200: components["responses"]["RoleDetailSuccess"];
         };
     };
     updateRole: {
@@ -1831,6 +1866,12 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: components["parameters"]["PageLimit"];
+                /** @description Opaque stable cursor containing the last occurred_at and audit id tuple. */
+                cursor?: components["parameters"]["AuditCursor"];
+                action?: string;
+                entity_type?: string;
+                entity_id?: string;
+                actor_user_id?: string;
             };
             header: {
                 "X-Company-Id": components["parameters"]["CompanyId"];

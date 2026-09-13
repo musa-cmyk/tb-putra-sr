@@ -6,11 +6,11 @@ import {
   decryptSecret,
   encryptSecret,
   hmacHex,
+  matchingTotpCounter,
   randomOpaqueToken,
   signAccessToken,
   verifyAccessToken,
   verifyPassword,
-  verifyTotp,
   type AccessClaims,
 } from '@tbpsr/security';
 import { sql, type Transaction } from 'kysely';
@@ -165,7 +165,7 @@ export class AuthService {
           ) VALUES (
             ${challengeId}, ${user.company_id}, ${user.id}, ${factor.rows[0].id}, 'LOGIN_MFA',
             ${hmacHex(challengeToken, this.config.tokenHmac.key)}, ${this.config.tokenHmac.keyId},
-            5, ${expiresAt}, ${requestId}
+            ${this.config.auth.mfaMaxAttempts}, ${expiresAt}, ${requestId}
           )
         `.execute(trx);
         const safe = {
@@ -233,7 +233,7 @@ export class AuthService {
       } satisfies AuthFlowResult;
     });
     if (result.status === 200) {
-      await sql`UPDATE users SET last_login_at = now(), updated_at = now() WHERE id = ${user.id}`.execute(
+      await sql`UPDATE users SET last_login_at=now(),updated_at=now() WHERE id=${user.id} AND company_id=${user.company_id}`.execute(
         this.db,
       );
     }
@@ -270,6 +270,8 @@ export class AuthService {
         expires_at: Date;
         purpose: string;
         secret_ciphertext: Buffer | null;
+        factor_status: string;
+        factor_last_used_at: Date | null;
         account_status: string;
         active: boolean;
         username: string;
@@ -278,14 +280,15 @@ export class AuthService {
       }>`
         SELECT ch.id, ch.user_id, ch.user_mfa_factor_id, ch.status, ch.attempt_count,
                ch.max_attempts, ch.expires_at, ch.purpose, f.secret_ciphertext,
+               f.status AS factor_status, f.last_used_at AS factor_last_used_at,
                u.account_status, u.active, u.username, u.password_hash, u.mfa_enabled
         FROM auth_challenges ch
         JOIN users u ON u.id = ch.user_id AND u.company_id = ch.company_id
-        LEFT JOIN user_mfa_factors f ON f.id = ch.user_mfa_factor_id AND f.company_id = ch.company_id
+        JOIN user_mfa_factors f ON f.id = ch.user_mfa_factor_id AND f.company_id = ch.company_id
         WHERE ch.id = ${input.challenge_id} AND ch.company_id = ${companyId}
           AND ch.challenge_hash_key_id = ${this.config.tokenHmac.keyId}
           AND ch.challenge_token_hash = ${challengeFingerprint}
-        FOR UPDATE OF ch, u
+        FOR UPDATE OF ch, u, f
       `.execute(trx);
       const challenge = selected.rows[0];
       if (!challenge || challenge.purpose !== 'LOGIN_MFA') {
@@ -315,11 +318,20 @@ export class AuthService {
         await this.idempotency.abandon(trx, claim.id);
         return authError(401, 'AUTH_CHALLENGE_EXPIRED', 'MFA challenge expired');
       }
+      if (challenge.factor_status !== 'ACTIVE') {
+        await this.idempotency.abandon(trx, claim.id);
+        return authError(401, 'AUTH_MFA_INVALID', 'MFA verification failed');
+      }
       let verified = false;
+      let totpCounter: number | null = null;
       let recoveryId: string | null = null;
       if (input.method === 'TOTP' && challenge.secret_ciphertext) {
         const secret = decryptSecret(challenge.secret_ciphertext, this.config.encryption.key);
-        verified = verifyTotp(secret, input.code);
+        totpCounter = matchingTotpCounter(secret, input.code);
+        const priorCounter = challenge.factor_last_used_at
+          ? Math.floor(challenge.factor_last_used_at.getTime() / 30_000)
+          : null;
+        verified = totpCounter !== null && (priorCounter === null || totpCounter > priorCounter);
       } else if (input.method === 'RECOVERY' && challenge.user_mfa_factor_id) {
         const recovery = await sql<{ id: string }>`
           SELECT id FROM user_mfa_recovery_codes
@@ -399,8 +411,10 @@ export class AuthService {
         UPDATE auth_challenges SET status='CONSUMED', verified_at=${verifiedAt}, consumed_at=${verifiedAt},
           version_no=version_no+1, updated_at=${verifiedAt} WHERE id=${challenge.id}
       `.execute(trx);
+      const factorUsedAt = totpCounter === null ? verifiedAt : new Date(totpCounter * 30_000);
       await sql`
-        UPDATE user_mfa_factors SET last_used_at=${verifiedAt}, updated_at=${verifiedAt}
+        UPDATE user_mfa_factors SET
+          last_used_at=${factorUsedAt}, updated_at=${verifiedAt}
           WHERE id=${challenge.user_mfa_factor_id}
       `.execute(trx);
       if (recoveryId) {
@@ -462,6 +476,14 @@ export class AuthService {
       } satisfies AuthFlowResult;
     });
     if (isInternalAuthError(result)) throw new AppError(result.status, result.code, result.message);
+    if (result.status === 200) {
+      await sql`
+        UPDATE users u SET last_login_at=now(),updated_at=now()
+        FROM auth_challenges ch
+        WHERE ch.id=${input.challenge_id} AND ch.company_id=${companyId}
+          AND u.id=ch.user_id AND u.company_id=ch.company_id
+      `.execute(this.db);
+    }
     return result;
   }
 
@@ -472,11 +494,13 @@ export class AuthService {
     requestId: string,
   ): Promise<AuthFlowResult> {
     const tokenHash = hmacHex(refreshToken, this.config.tokenHmac.key);
-    this.rateLimiter.checkRefresh(tokenHash);
     const requestHash = this.idempotency.requestHash({ token_fingerprint: tokenHash });
     const result = await this.db.transaction().execute(async (trx) => {
       const selected = await this.selectRefresh(trx, tokenHash);
-      if (!selected) return authError(401, 'AUTH_REFRESH_INVALID', 'Refresh token is invalid');
+      if (!selected) {
+        this.rateLimiter.checkRefresh(tokenHash);
+        return authError(401, 'AUTH_REFRESH_INVALID', 'Refresh token is invalid');
+      }
       if (hmacHex(csrfToken, this.config.tokenHmac.key) !== selected.csrf_token_hash) {
         return authError(403, 'AUTH_CSRF_FAILED', 'CSRF validation failed');
       }
@@ -491,6 +515,7 @@ export class AuthService {
         await this.compromiseFamily(trx, selected, requestId);
         return authError(401, 'AUTH_REFRESH_REUSED', 'Refresh token reuse was detected');
       }
+      this.rateLimiter.checkRefresh(tokenHash);
       if (!this.refreshStateUsable(selected)) {
         return authError(401, 'AUTH_SESSION_REVOKED', 'Session is no longer active');
       }
@@ -631,6 +656,7 @@ export class AuthService {
       claims = verifyAccessToken(token, this.config.jwt.publicKeyPem, {
         issuer: this.config.jwt.issuer,
         audience: this.config.jwt.audience,
+        clockSkewSeconds: this.config.auth.clockSkewSeconds,
       });
     } catch (error) {
       const expired = error instanceof Error && error.message === 'expired token';
@@ -853,6 +879,9 @@ export class AuthService {
     mfaLevel: 'NONE' | 'TOTP' | 'RECOVERY',
     mfaVerifiedAt: Date | null,
   ): Promise<SessionIssue> {
+    await sql`SELECT id FROM users WHERE id=${user.id} AND company_id=${user.company_id} FOR UPDATE`.execute(
+      trx,
+    );
     const active = await sql<{ count: number }>`
       SELECT count(*)::int AS count FROM user_sessions
       WHERE company_id = ${user.company_id} AND user_id = ${user.id} AND status = 'ACTIVE'

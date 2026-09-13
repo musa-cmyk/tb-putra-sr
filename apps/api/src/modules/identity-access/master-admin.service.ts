@@ -5,8 +5,13 @@ import { sql, type Transaction } from 'kysely';
 import { AppError, type ActorContext } from '../../common/contracts.js';
 import { DATABASE } from '../../infrastructure/tokens.js';
 import { AuditService } from '../audit/audit.service.js';
+import { revokeAffectedUserSessions } from '../authentication/session-revocation.js';
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import {
+  assertUsableSystemAdministratorRemains,
+  lockSystemAdministratorContinuity,
+} from './system-admin-continuity.js';
 
 interface PageInput {
   limit: number;
@@ -133,6 +138,11 @@ export class MasterAdminService {
         RETURNING id, employee_id, username, email, account_status, mfa_enabled, active, version_no
       `.execute(trx);
       const response = updated.rows[0]!;
+      await revokeAffectedUserSessions(trx, this.audit, this.outbox, {
+        actor,
+        userId: id,
+        reason: 'USER_SECURITY_CHANGED',
+      });
       await this.record(
         trx,
         actor,
@@ -162,6 +172,7 @@ export class MasterAdminService {
       if (Number(before.version_no) !== expectedVersion) this.versionConflict();
       if (id === actor.userId)
         throw new AppError(409, 'STATE_CONFLICT', 'The current user cannot deactivate itself');
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const response =
         before.active === false
           ? before
@@ -173,8 +184,14 @@ export class MasterAdminService {
             RETURNING id, employee_id, username, email, account_status, mfa_enabled, active, version_no
           `.execute(trx)
             ).rows[0]!;
-      if (before.active !== false)
-        await this.revokeAllUserSessions(trx, actor, id, 'USER_DEACTIVATED');
+      await assertUsableSystemAdministratorRemains(trx, actor.companyId);
+      if (before.active !== false) {
+        await revokeAffectedUserSessions(trx, this.audit, this.outbox, {
+          actor,
+          userId: id,
+          reason: 'USER_DEACTIVATED',
+        });
+      }
       await this.record(
         trx,
         actor,
@@ -209,7 +226,14 @@ export class MasterAdminService {
     `.execute(this.db);
     const row = result.rows[0];
     if (!row) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
-    return this.serializeDates(row);
+    const permissions = await sql<{ permission_id: string; code: string; effect: string }>`
+      SELECT rp.permission_id,p.code,rp.effect
+      FROM role_permissions rp
+      JOIN permissions p ON p.id=rp.permission_id
+      WHERE rp.company_id=${companyId} AND rp.role_id=${id}
+      ORDER BY p.module,p.code
+    `.execute(this.db);
+    return { ...this.serializeDates(row), permissions: permissions.rows };
   }
 
   async createRole(
@@ -745,30 +769,6 @@ export class MasterAdminService {
 
   private versionConflict(): never {
     throw new AppError(409, 'VERSION_CONFLICT', 'Resource version is stale');
-  }
-
-  private async revokeAllUserSessions(
-    trx: Transaction<DatabaseSchema>,
-    actor: ActorContext,
-    userId: string,
-    reason: string,
-  ): Promise<void> {
-    const sessions = await sql<{
-      id: string;
-    }>`SELECT id FROM user_sessions WHERE company_id=${actor.companyId} AND user_id=${userId} AND status='ACTIVE' FOR UPDATE`.execute(
-      trx,
-    );
-    for (const session of sessions.rows) {
-      await sql`UPDATE user_sessions SET status='REVOKED', revoked_at=now(), revoked_by=${actor.userId}, revocation_reason=${reason}, security_epoch=security_epoch+1, version_no=version_no+1, updated_at=now(), updated_by=${actor.userId} WHERE id=${session.id}`.execute(
-        trx,
-      );
-      await sql`UPDATE refresh_token_families SET status='REVOKED', revoked_at=now(), revoked_by=${actor.userId}, revocation_reason=${reason}, version_no=version_no+1, updated_at=now(), updated_by=${actor.userId} WHERE user_session_id=${session.id} AND status='ACTIVE'`.execute(
-        trx,
-      );
-      await sql`UPDATE refresh_tokens SET revoked_at=COALESCE(revoked_at, now()), revocation_reason=COALESCE(revocation_reason, ${reason}), retry_token_ciphertext=NULL, retry_encryption_key_id=NULL, retry_recoverable_until=NULL, version_no=version_no+CASE WHEN revoked_at IS NULL THEN 1 ELSE 0 END, updated_at=now() WHERE refresh_token_family_id IN (SELECT id FROM refresh_token_families WHERE user_session_id=${session.id})`.execute(
-        trx,
-      );
-    }
   }
 
   private async record(

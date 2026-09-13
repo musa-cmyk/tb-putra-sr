@@ -39,7 +39,8 @@ describe('F0-A transactional outbox dispatcher', () => {
     const eventId = randomUUID();
     await sql`
       INSERT INTO outbox_events(id, company_id, occurred_at, aggregate_type, aggregate_id, event_type, payload_json)
-      VALUES (${eventId}, ${TEST_IDS.company}, now(), 'user_session', ${randomUUID()}, 'security.failure', '{}'::jsonb)
+      VALUES (${eventId}, ${TEST_IDS.company}, now(), 'user_session', ${randomUUID()}, 'security.failure',
+        ${JSON.stringify({ event_id: eventId })}::jsonb)
     `.execute(db);
     const sink = vi.fn(async () => {
       throw new Error('temporary sink failure');
@@ -60,5 +61,15 @@ describe('F0-A transactional outbox dispatcher', () => {
       last_error: 'temporary sink failure',
       delayed: true,
     });
+    await sql`UPDATE outbox_events SET next_attempt_at=now() WHERE id=${eventId}`.execute(db);
+    const delivered: string[] = [];
+    const successSink = vi.fn(async (event: { id: string }) => {
+      delivered.push(event.id);
+    });
+    expect(await dispatchOnce(db, successSink)).toEqual({ published: 1, failed: 0 });
+    expect(delivered).toEqual([eventId]);
+    expect(successSink).toHaveBeenCalledWith(
+      expect.objectContaining({ id: eventId, payload_json: { event_id: eventId } }),
+    );
   });
 });

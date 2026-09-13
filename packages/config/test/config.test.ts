@@ -29,9 +29,27 @@ describe('server configuration boundaries', () => {
     expect(config.auth.sessionAbsoluteSeconds).toBe(604_800);
     expect(config.auth.challengeTtlSeconds).toBe(300);
     expect(config.auth.retryRecoverySeconds).toBe(30);
+    expect(config.auth.clockSkewSeconds).toBe(60);
+    expect(config.auth.mfaMaxAttempts).toBe(5);
+    expect(config.auth.recentAuthSeconds).toBe(900);
+    expect(config.auth.rateLimits).toEqual({
+      loginUserFailures: 5,
+      loginSourceAttempts: 30,
+      loginWindowSeconds: 900,
+      refreshAttempts: 10,
+      refreshWindowSeconds: 60,
+      mfaAttempts: 10,
+      mfaWindowSeconds: 900,
+      sensitiveAttempts: 5,
+      sensitiveWindowSeconds: 3_600,
+    });
   });
 
   it('rejects a TTL beyond the locked access-token maximum', () => {
     expect(() => loadServerConfig({ ...base, AUTH_ACCESS_TTL_SECONDS: '901' })).toThrow();
+  });
+
+  it('rejects clock skew above the locked maximum', () => {
+    expect(() => loadServerConfig({ ...base, AUTH_CLOCK_SKEW_SECONDS: '61' })).toThrow();
   });
 });

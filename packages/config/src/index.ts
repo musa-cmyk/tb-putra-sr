@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const positiveInt = z.coerce.number().int().positive();
+const nonNegativeInt = z.coerce.number().int().nonnegative();
 const base64Key = z.string().transform((value, context) => {
   const bytes = Buffer.from(value, 'base64');
   if (bytes.length !== 32) {
@@ -47,6 +48,18 @@ const serverEnvironmentSchema = z
     AUTH_CHALLENGE_TTL_SECONDS: positiveInt.max(600).default(300),
     AUTH_RETRY_RECOVERY_SECONDS: positiveInt.max(60).default(30),
     AUTH_MAX_ACTIVE_SESSIONS: positiveInt.default(5),
+    AUTH_CLOCK_SKEW_SECONDS: nonNegativeInt.max(60).default(60),
+    AUTH_MFA_MAX_ATTEMPTS: positiveInt.max(10).default(5),
+    AUTH_RECENT_AUTH_SECONDS: positiveInt.max(3_600).default(900),
+    AUTH_LOGIN_USER_FAILURE_LIMIT: positiveInt.default(5),
+    AUTH_LOGIN_SOURCE_ATTEMPT_LIMIT: positiveInt.default(30),
+    AUTH_LOGIN_WINDOW_SECONDS: positiveInt.default(900),
+    AUTH_REFRESH_RATE_LIMIT: positiveInt.default(10),
+    AUTH_REFRESH_RATE_WINDOW_SECONDS: positiveInt.default(60),
+    AUTH_MFA_RATE_LIMIT: positiveInt.default(10),
+    AUTH_MFA_RATE_WINDOW_SECONDS: positiveInt.default(900),
+    AUTH_SENSITIVE_RATE_LIMIT: positiveInt.default(5),
+    AUTH_SENSITIVE_RATE_WINDOW_SECONDS: positiveInt.default(3_600),
   })
   .superRefine((value, context) => {
     if (value.AUTH_SESSION_IDLE_SECONDS > value.AUTH_SESSION_ABSOLUTE_SECONDS) {
@@ -106,6 +119,20 @@ export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env) {
       challengeTtlSeconds: value.AUTH_CHALLENGE_TTL_SECONDS,
       retryRecoverySeconds: value.AUTH_RETRY_RECOVERY_SECONDS,
       maxActiveSessions: value.AUTH_MAX_ACTIVE_SESSIONS,
+      clockSkewSeconds: value.AUTH_CLOCK_SKEW_SECONDS,
+      mfaMaxAttempts: value.AUTH_MFA_MAX_ATTEMPTS,
+      recentAuthSeconds: value.AUTH_RECENT_AUTH_SECONDS,
+      rateLimits: {
+        loginUserFailures: value.AUTH_LOGIN_USER_FAILURE_LIMIT,
+        loginSourceAttempts: value.AUTH_LOGIN_SOURCE_ATTEMPT_LIMIT,
+        loginWindowSeconds: value.AUTH_LOGIN_WINDOW_SECONDS,
+        refreshAttempts: value.AUTH_REFRESH_RATE_LIMIT,
+        refreshWindowSeconds: value.AUTH_REFRESH_RATE_WINDOW_SECONDS,
+        mfaAttempts: value.AUTH_MFA_RATE_LIMIT,
+        mfaWindowSeconds: value.AUTH_MFA_RATE_WINDOW_SECONDS,
+        sensitiveAttempts: value.AUTH_SENSITIVE_RATE_LIMIT,
+        sensitiveWindowSeconds: value.AUTH_SENSITIVE_RATE_WINDOW_SECONDS,
+      },
     },
   } as const;
 }

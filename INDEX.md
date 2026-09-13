@@ -7,7 +7,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 1. [AI_CONTEXT.md](<AI_CONTEXT.md>) - aturan kerja untuk AI/coding agent.
 2. [PUBLIC_WEB_ADDENDUM_v1.0.md](<00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md>) - locked amendment untuk website publik, katalog, branding demo, dan WhatsApp inquiry.
 3. [MIGRATION_CUTOVER_ADDENDUM_v1.0.md](<00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md>) - locked amendment untuk legacy import, demo/production data, opening balance, migration, dan cutover.
-4. [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) - active locked delta untuk auth/session, tenant hostname, publication administration, serta DEC-001..DEC-011.
+4. [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) - active locked delta untuk auth/session, tenant hostname, publication administration, DEC-001..DEC-011, serta DEC-F0A-OWNER-01/02.
 5. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
 6. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
 7. Baca dokumen authoritative yang relevan pada indeks di bawah.
@@ -19,7 +19,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 |---|---|
 | Website/katalog publik, public API/data exposure, branding demo, WhatsApp inquiry | Public Website Integration Addendum v1.0 |
 | Environment/seed, legacy import, migration, opening balances, reconciliation, cutover/rollback | Migration & Cutover Addendum v1.0 |
-| Auth/session persistence and transport, trusted hostname resolution, protected publication API, DEC-001..DEC-011 state/enum resolution | Technical Contract Addendum v1.0 |
+| Auth/session persistence and transport, protected `SYSTEM_ADMIN` continuity, affected-session reauthentication, trusted hostname resolution, protected publication API, DEC-001..DEC-011 state/enum resolution | Technical Contract Addendum v1.0 |
 | Technology stack, runtime/deployment architecture, repository and testing model | ADR-0001 — Technology Stack & Runtime Architecture |
 | Product scope, goals, priority, release | PRD Final |
 | Observable behavior and test evidence | Acceptance Criteria |
@@ -41,7 +41,7 @@ Untuk topik yang secara eksplisit dicakup ketiga active amendments, addendum ter
 | AI Context | [AI_CONTEXT.md](<AI_CONTEXT.md>) | Session entry point dan coding guardrails |
 | Public Website Integration Addendum v1.0 | [PUBLIC_WEB_ADDENDUM_v1.0.md](<00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md>) | Limited override dan implementation contract untuk public website |
 | Migration & Cutover Addendum v1.0 | [MIGRATION_CUTOVER_ADDENDUM_v1.0.md](<00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md>) | Legacy file import, data hygiene, opening balance, reconciliation, dan production cutover |
-| Technical Contract Addendum v1.0 | [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk Gate 0 technical gaps dan canonical state decisions |
+| Technical Contract Addendum v1.0 | [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk Gate 0 technical gaps, canonical state decisions, dan F0-A owner closeout |
 | ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
 

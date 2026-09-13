@@ -4,8 +4,14 @@ import { sql, type Transaction } from 'kysely';
 import { AppError, type ActorContext } from '../../common/contracts.js';
 import { DATABASE } from '../../infrastructure/tokens.js';
 import { AuditService } from '../audit/audit.service.js';
+import { revokeAffectedUserSessions } from '../authentication/session-revocation.js';
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import { AccessPolicyService, type EffectiveScope } from './access-policy.service.js';
+import {
+  assertUsableSystemAdministratorRemains,
+  lockSystemAdministratorContinuity,
+} from './system-admin-continuity.js';
 
 type ScopeType = 'COMPANY' | 'BRANCH' | 'WAREHOUSE' | 'COUNTER';
 type Effect = 'ALLOW' | 'DENY';
@@ -14,6 +20,7 @@ type Effect = 'ALLOW' | 'DENY';
 export class IamAdministrationService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
+    private readonly access: AccessPolicyService,
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
     private readonly outbox: OutboxService,
@@ -45,7 +52,8 @@ export class IamAdministrationService {
       active_now: boolean;
     }>`
       SELECT r.id AS role_id, r.code, r.name, ur.effective_from, ur.effective_to,
-             (ur.effective_from <= now() AND (ur.effective_to IS NULL OR ur.effective_to > now())) AS active_now
+             (ur.effective_from <= now() AND (ur.effective_to IS NULL OR ur.effective_to > now())
+              AND r.active=true AND r.deleted_at IS NULL) AS active_now
       FROM user_roles ur
       JOIN roles r ON r.id=ur.role_id AND r.company_id=ur.company_id
       WHERE ur.company_id=${companyId} AND ur.user_id=${userId}
@@ -75,10 +83,14 @@ export class IamAdministrationService {
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
       await this.assertUserAndRole(trx, actor.companyId, userId, input.role_id);
+      await this.assertRoleWithinActorAuthority(trx, actor, input.role_id);
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       await sql`
         INSERT INTO user_roles(company_id, user_id, role_id, effective_from, effective_to, created_by)
         VALUES (${actor.companyId}, ${userId}, ${input.role_id}, ${input.effective_from}, ${input.effective_to ?? null}, ${actor.userId})
       `.execute(trx);
+      await assertUsableSystemAdministratorRemains(trx, actor.companyId);
+      await this.revokeUserSessions(trx, actor, userId, 'ROLE_ASSIGNED');
       const response = {
         user_id: userId,
         role_id: input.role_id,
@@ -115,6 +127,7 @@ export class IamAdministrationService {
         requestHash,
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const changed = await sql<{ effective_from: Date; effective_to: Date }>`
         UPDATE user_roles SET effective_to=now()
         WHERE company_id=${actor.companyId} AND user_id=${userId} AND role_id=${roleId}
@@ -122,6 +135,8 @@ export class IamAdministrationService {
         RETURNING effective_from, effective_to
       `.execute(trx);
       if (!changed.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+      await assertUsableSystemAdministratorRemains(trx, actor.companyId);
+      await this.revokeUserSessions(trx, actor, userId, 'ROLE_REVOKED');
       const response = {
         user_id: userId,
         role_id: roleId,
@@ -162,6 +177,7 @@ export class IamAdministrationService {
       JOIN user_roles ur ON ur.role_id=r.id AND ur.company_id=r.company_id
       WHERE us.company_id=${companyId} AND ur.user_id=${userId}
         AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
+        AND r.active=true AND r.deleted_at IS NULL
       ORDER BY source, scope_type, scope_id, effect
     `.execute(this.db);
     return result.rows.map((row) => ({
@@ -189,10 +205,14 @@ export class IamAdministrationService {
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
       await this.assertUser(trx, actor.companyId, userId);
       await this.assertScopeTarget(trx, actor.companyId, input.scope_type, input.scope_id);
+      await this.assertActorCanManageScope(trx, actor, input.scope_type, input.scope_id);
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       await sql`
         INSERT INTO user_scopes(company_id, user_id, role_id, scope_type, scope_id, effect, created_by)
         VALUES (${actor.companyId}, ${userId}, NULL, ${input.scope_type}, ${input.scope_id}, ${input.effect}, ${actor.userId})
       `.execute(trx);
+      await assertUsableSystemAdministratorRemains(trx, actor.companyId);
+      await this.revokeUserSessions(trx, actor, userId, 'SCOPE_ASSIGNED');
       const response = {
         user_id: userId,
         ...input,
@@ -229,6 +249,7 @@ export class IamAdministrationService {
         requestHash,
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const removed = await sql<{ scope_type: ScopeType; scope_id: string; effect: Effect }>`
         DELETE FROM user_scopes
         WHERE company_id=${actor.companyId} AND user_id=${userId} AND role_id IS NULL
@@ -236,6 +257,8 @@ export class IamAdministrationService {
         RETURNING scope_type, scope_id, effect
       `.execute(trx);
       if (!removed.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+      await assertUsableSystemAdministratorRemains(trx, actor.companyId);
+      await this.revokeUserSessions(trx, actor, userId, 'SCOPE_REVOKED');
       const response = { user_id: userId, ...removed.rows[0], revoked: true };
       await this.recordMutation(
         trx,
@@ -275,14 +298,21 @@ export class IamAdministrationService {
         requestHash,
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
-      const role = await sql<{ version_no: number; system_role: boolean }>`
-        SELECT version_no, system_role FROM roles
+      const role = await sql<{ version_no: number; system_role: boolean; code: string }>`
+        SELECT version_no, system_role, code FROM roles
         WHERE id=${roleId} AND company_id=${actor.companyId} AND deleted_at IS NULL FOR UPDATE
       `.execute(trx);
       const row = role.rows[0];
       if (!row) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
       if (row.version_no !== expectedVersion)
         throw new AppError(409, 'VERSION_CONFLICT', 'Resource version is stale');
+      if (row.system_role && row.code === 'SYSTEM_ADMIN') {
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'SYSTEM_ADMIN authority is protected from generic permission replacement',
+        );
+      }
       if (new Set(normalized.map((item) => item.permission_id)).size !== normalized.length) {
         throw AppError.validation(
           'permissions',
@@ -298,6 +328,7 @@ export class IamAdministrationService {
         if (existing.rows.length !== ids.length)
           throw AppError.validation('permissions', 'UNKNOWN_PERMISSION', 'Unknown permission');
       }
+      await this.assertPermissionsWithinActorAuthority(trx, actor, normalized);
       const before = await sql<{ permission_id: string; effect: Effect }>`
         SELECT permission_id, effect FROM role_permissions
         WHERE company_id=${actor.companyId} AND role_id=${roleId} ORDER BY permission_id
@@ -315,6 +346,7 @@ export class IamAdministrationService {
         UPDATE roles SET version_no=version_no+1, updated_at=now(), updated_by=${actor.userId}
         WHERE id=${roleId} AND company_id=${actor.companyId}
       `.execute(trx);
+      await this.revokeRoleSessions(trx, actor, roleId, 'ROLE_PERMISSIONS_CHANGED');
       const response = { role_id: roleId, permissions: normalized, version_no: row.version_no + 1 };
       await this.recordMutation(
         trx,
@@ -409,6 +441,206 @@ export class IamAdministrationService {
             trx,
           );
     if (!result.rows[0]?.valid) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+  }
+
+  private async assertRoleWithinActorAuthority(
+    trx: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    roleId: string,
+  ): Promise<void> {
+    const permissions = await sql<{ permission_id: string; effect: Effect }>`
+      SELECT permission_id, effect FROM role_permissions
+      WHERE company_id=${actor.companyId} AND role_id=${roleId}
+    `.execute(trx);
+    await this.assertPermissionsWithinActorAuthority(trx, actor, permissions.rows);
+
+    const roleScopes = await sql<EffectiveScope>`
+      SELECT 'ROLE'::text AS source, role_id AS source_id, scope_type, scope_id, effect
+      FROM user_scopes
+      WHERE company_id=${actor.companyId} AND role_id=${roleId} AND effect='ALLOW'
+    `.execute(trx);
+    for (const scope of roleScopes.rows) {
+      await this.assertActorCanManageScope(trx, actor, scope.scope_type, scope.scope_id);
+    }
+  }
+
+  private async revokeUserSessions(
+    trx: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    userId: string,
+    reason: string,
+  ): Promise<void> {
+    await revokeAffectedUserSessions(trx, this.audit, this.outbox, { actor, userId, reason });
+  }
+
+  private async revokeRoleSessions(
+    trx: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    roleId: string,
+    reason: string,
+  ): Promise<void> {
+    const users = await sql<{ user_id: string }>`
+      SELECT DISTINCT user_id FROM user_roles
+      WHERE company_id=${actor.companyId} AND role_id=${roleId}
+        AND effective_from<=now() AND (effective_to IS NULL OR effective_to>now())
+    `.execute(trx);
+    for (const user of users.rows) {
+      await this.revokeUserSessions(trx, actor, user.user_id, reason);
+    }
+  }
+
+  private async assertPermissionsWithinActorAuthority(
+    trx: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    assignments: Array<{ permission_id: string; effect: Effect }>,
+  ): Promise<void> {
+    const allowedIds = assignments
+      .filter((assignment) => assignment.effect === 'ALLOW')
+      .map((assignment) => assignment.permission_id);
+    if (!allowedIds.length) return;
+    const actorPermissions = await sql<{ id: string; has_allow: boolean; has_deny: boolean }>`
+      SELECT p.id, bool_or(rp.effect='ALLOW') AS has_allow, bool_or(rp.effect='DENY') AS has_deny
+      FROM user_roles ur
+      JOIN roles r ON r.id=ur.role_id AND r.company_id=ur.company_id
+        AND r.active=true AND r.deleted_at IS NULL
+      JOIN role_permissions rp ON rp.role_id=r.id AND rp.company_id=r.company_id
+      JOIN permissions p ON p.id=rp.permission_id
+      WHERE ur.company_id=${actor.companyId} AND ur.user_id=${actor.userId}
+        AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
+        AND p.id=ANY(${allowedIds}::uuid[])
+      GROUP BY p.id
+    `.execute(trx);
+    const effective = new Set(
+      actorPermissions.rows
+        .filter((permission) => permission.has_allow && !permission.has_deny)
+        .map((permission) => permission.id),
+    );
+    if (allowedIds.some((permissionId) => !effective.has(permissionId))) {
+      throw new AppError(403, 'FORBIDDEN', 'Cannot grant permissions outside the actor authority');
+    }
+  }
+
+  private async assertActorCanManageScope(
+    trx: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    scopeType: ScopeType,
+    scopeId: string,
+  ): Promise<void> {
+    const actorScopes = await sql<EffectiveScope>`
+      SELECT 'USER'::text AS source, us.user_id AS source_id,
+             us.scope_type, us.scope_id, us.effect
+      FROM user_scopes us
+      WHERE us.company_id=${actor.companyId} AND us.user_id=${actor.userId}
+      UNION ALL
+      SELECT 'ROLE'::text AS source, us.role_id AS source_id,
+             us.scope_type, us.scope_id, us.effect
+      FROM user_scopes us
+      JOIN user_roles ur ON ur.company_id=us.company_id AND ur.role_id=us.role_id
+      JOIN roles r ON r.id=ur.role_id AND r.company_id=ur.company_id
+        AND r.active=true AND r.deleted_at IS NULL
+      WHERE us.company_id=${actor.companyId} AND ur.user_id=${actor.userId}
+        AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
+    `.execute(trx);
+    let branchId: string | null = null;
+    let warehouseId: string | null = null;
+    let counterId: string | null = null;
+    if (scopeType === 'BRANCH') branchId = scopeId;
+    if (scopeType === 'WAREHOUSE') {
+      const target = await sql<{ branch_id: string }>`
+        SELECT branch_id FROM warehouses
+        WHERE id=${scopeId} AND company_id=${actor.companyId} AND active=true AND deleted_at IS NULL
+      `.execute(trx);
+      branchId = target.rows[0]?.branch_id ?? null;
+      warehouseId = scopeId;
+    }
+    if (scopeType === 'COUNTER') {
+      const target = await sql<{ branch_id: string; default_warehouse_id: string }>`
+        SELECT branch_id, default_warehouse_id FROM counters
+        WHERE id=${scopeId} AND company_id=${actor.companyId} AND active=true AND deleted_at IS NULL
+      `.execute(trx);
+      branchId = target.rows[0]?.branch_id ?? null;
+      warehouseId = target.rows[0]?.default_warehouse_id ?? null;
+      counterId = scopeId;
+    }
+    if (
+      !this.access.isContextAllowed(
+        actorScopes.rows,
+        actor.companyId,
+        branchId,
+        warehouseId,
+        counterId,
+      )
+    ) {
+      throw new AppError(403, 'SCOPE_FORBIDDEN', 'Resource is outside the effective scope');
+    }
+    await this.assertNoDeniedDescendant(trx, actor.companyId, actorScopes.rows, scopeType, scopeId);
+  }
+
+  private async assertNoDeniedDescendant(
+    trx: Transaction<DatabaseSchema>,
+    companyId: string,
+    actorScopes: EffectiveScope[],
+    scopeType: ScopeType,
+    scopeId: string,
+  ): Promise<void> {
+    const denied = actorScopes.filter((scope) => scope.effect === 'DENY');
+    if (!denied.length || scopeType === 'COUNTER') return;
+    if (scopeType === 'COMPANY') {
+      throw new AppError(
+        403,
+        'SCOPE_FORBIDDEN',
+        'Cannot delegate a scope containing an effective DENY',
+      );
+    }
+    const deniedWarehouses = denied
+      .filter((scope) => scope.scope_type === 'WAREHOUSE')
+      .map((scope) => scope.scope_id);
+    const deniedCounters = denied
+      .filter((scope) => scope.scope_type === 'COUNTER')
+      .map((scope) => scope.scope_id);
+    if (scopeType === 'BRANCH') {
+      const nested = await sql<{ denied: boolean }>`
+        SELECT (
+          EXISTS(
+            SELECT 1 FROM warehouses
+            WHERE company_id=${companyId} AND branch_id=${scopeId}
+              AND id=ANY(${deniedWarehouses}::uuid[])
+          ) OR EXISTS(
+            SELECT 1 FROM counters
+            WHERE company_id=${companyId} AND branch_id=${scopeId}
+              AND id=ANY(${deniedCounters}::uuid[])
+          )
+        ) AS denied
+      `.execute(trx);
+      if (nested.rows[0]?.denied) {
+        throw new AppError(
+          403,
+          'SCOPE_FORBIDDEN',
+          'Cannot delegate a scope containing an effective DENY',
+        );
+      }
+    }
+    if (scopeType === 'WAREHOUSE') {
+      if (
+        deniedWarehouses.includes(scopeId) ||
+        (deniedCounters.length > 0 &&
+          (
+            await sql<{ denied: boolean }>`
+              SELECT EXISTS(
+                SELECT 1 FROM counters
+                WHERE company_id=${companyId} AND default_warehouse_id=${scopeId}
+                  AND id=ANY(${deniedCounters}::uuid[])
+              ) AS denied
+            `.execute(trx)
+          ).rows[0]?.denied)
+      ) {
+        throw new AppError(
+          403,
+          'SCOPE_FORBIDDEN',
+          'Cannot delegate a scope containing an effective DENY',
+        );
+      }
+    }
   }
 
   private async recordMutation(

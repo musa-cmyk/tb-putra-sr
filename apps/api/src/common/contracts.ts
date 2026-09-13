@@ -61,6 +61,7 @@ export class AppError extends Error {
     readonly retryable = false,
     readonly fieldErrors: Array<{ field: string; code: string; message: string }> = [],
     readonly ruleCode?: string,
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
   }

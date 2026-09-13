@@ -15,5 +15,8 @@
     "@tbpsr/security": "workspace:*",
     "kysely": "catalog:",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tbpsr/testing": "workspace:*"
   }
 }

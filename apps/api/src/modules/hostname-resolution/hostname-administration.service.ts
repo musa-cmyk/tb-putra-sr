@@ -327,7 +327,7 @@ export class HostnameAdministrationService {
   }
 
   private async verifyOwnership(row: HostAdminRow, token: string): Promise<void> {
-    if (this.config.appEnv !== 'production') return;
+    if (this.config.appEnv === 'development' || this.config.appEnv === 'test') return;
     if (row.verification_method !== 'DNS_TXT') {
       throw new AppError(
         503,

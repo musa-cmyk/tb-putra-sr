@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah diotorisasi untuk implementasi pada 2026-09-13. Scope lain tetap tidak terotorisasi.
+**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah diotorisasi untuk implementasi/closeout pada 2026-09-13. DEC-F0A-OWNER-01/02 telah LOCKED; F0-A belum boleh dinyatakan ACCEPTED/LOCKED sebelum seluruh blocker non-CI ditutup dan PostgreSQL-native CI evidence dinilai. Scope lain tetap tidak terotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -216,6 +216,13 @@ Implementasi WAJIB mematuhi semua berikut:
 | `stock_reservations.status` | `ACTIVE, PARTIAL, CONSUMED, RELEASED, EXPIRED, CANCELLED`; no persisted `PENDING`; `PARTIALLY_CONSUMED` is a display alias for `PARTIAL` |
 
 Do not reintroduce an older alias as a database/API enum. Status changes remain explicit commands; derived labels must retain their canonical source IDs and freshness.
+
+### Owner-approved F0-A closeout decisions
+
+- `DEC-F0A-OWNER-01`: `SYSTEM_ADMIN` adalah canonical protected owner-equivalent untuk continuity F0-A. Jangan membuat role `OWNER`. Minimal satu pengguna `SYSTEM_ADMIN` yang aktif, usable, memiliki effective company `ALLOW`, dan tidak terkena company `DENY` harus selalu tersisa. Deactivation, role/scope removal, conflicting DENY, atau permission stripping yang membuat jumlahnya nol wajib gagal atomically dan server-side; generic permission replacement terhadap `SYSTEM_ADMIN` dilarang.
+- `DEC-F0A-OWNER-02`: role, permission-effective, scope, MFA/security, dan account-security change wajib revoke affected sessions, refresh families, dan token lineage secara atomik, lalu require reauthentication. Old access/refresh/CSRF state tidak boleh mengembalikan authority. Tidak ada additive CSRF replacement-token protocol; login baru membuat session dan CSRF state baru.
+
+Kedua keputusan ini adalah narrow limited override dalam Technical Contract Addendum. Mereka menyelesaikan ambiguity AC-ADM-01-03/04 dan TECH-AC-AUTH-007 hanya untuk perilaku F0-A yang disebutkan; contract lain tetap unchanged.
 
 ## 6. Scope and Priority Discipline
 

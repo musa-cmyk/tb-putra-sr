@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
 import {
   parseExpectedVersion,
@@ -54,6 +54,7 @@ export class MeController {
   }
 
   @Post('context')
+  @HttpCode(200)
   async selectContext(
     @Req() request: AuthenticatedRequest,
     @Headers('idempotency-key') key: string,
@@ -77,6 +78,7 @@ export class MeController {
   }
 
   @Post('mfa/totp/enroll')
+  @HttpCode(200)
   async enrollTotp(
     @Req() request: AuthenticatedRequest,
     @Headers('idempotency-key') key: string,
@@ -87,6 +89,7 @@ export class MeController {
   }
 
   @Post('mfa/totp/confirm')
+  @HttpCode(200)
   async confirmTotp(
     @Req() request: AuthenticatedRequest,
     @Headers('idempotency-key') key: string,
@@ -106,6 +109,7 @@ export class MeController {
   }
 
   @Post('mfa/recovery-codes/rotate')
+  @HttpCode(200)
   async rotateRecoveryCodes(
     @Req() request: AuthenticatedRequest,
     @Headers('idempotency-key') key: string,
@@ -123,6 +127,7 @@ export class MeController {
   }
 
   @Post('mfa/:factorId/deactivate')
+  @HttpCode(200)
   async deactivateMfa(
     @Req() request: AuthenticatedRequest,
     @Param('factorId') factorId: string,
@@ -147,6 +152,7 @@ export class MeController {
   }
 
   @Post('sessions/:sessionId/revoke')
+  @HttpCode(200)
   async revokeSession(
     @Req() request: AuthenticatedRequest,
     @Param('sessionId') sessionId: string,

@@ -33,6 +33,7 @@ describe('F0-A SQL-first migrations', () => {
       '000004_company_hostnames.sql',
       '000005_control_plane.sql',
       '000006_permission_catalog.sql',
+      '000007_f0a_hardening_constraints.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -140,6 +141,84 @@ describe('F0-A SQL-first migrations', () => {
         repeat('d',64), 'test-hmac-v1', now(), now() + interval '1 day'
       )`),
     ).rejects.toThrow();
+  });
+
+  it('enforces session/family/token expiry boundaries and contiguous lineage', async () => {
+    await expect(
+      db.exec(`INSERT INTO refresh_token_families(
+        id,company_id,user_session_id,latest_sequence_no,absolute_expires_at,created_by
+      ) VALUES (
+        '20000000-0000-4000-8000-000000000018','${ids.companyA}','${ids.sessionA}',1,
+        now()+interval '2 days','${ids.userA}'
+      )`),
+    ).rejects.toThrow('must not exceed session expiry');
+    await expect(
+      db.exec(`INSERT INTO refresh_tokens(
+        id,company_id,refresh_token_family_id,sequence_no,parent_refresh_token_id,
+        token_hash,token_hash_key_id,issued_at,expires_at
+      ) VALUES (
+        '20000000-0000-4000-8000-000000000019','${ids.companyA}','${ids.familyA}',4,
+        '${ids.tokenB}',repeat('8',64),'test-hmac-v1',now(),now()+interval '1 hour'
+      )`),
+    ).rejects.toThrow('must follow its parent');
+  });
+
+  it('rejects incomplete selected-session hierarchy at the database boundary', async () => {
+    await expect(
+      db.exec(`INSERT INTO user_sessions(
+        id, company_id, user_id, client_type, auth_time, last_seen_at,
+        idle_expires_at, absolute_expires_at, csrf_token_hash, selected_warehouse_id, created_by
+      ) VALUES (
+        '20000000-0000-4000-8000-000000000012', '${ids.companyA}', '${ids.userA}',
+        'OPERATIONS_WEB', now(), now(), now() + interval '1 hour', now() + interval '1 day',
+        repeat('f',64), '20000000-0000-4000-8000-000000000099', '${ids.userA}'
+      )`),
+    ).rejects.toThrow();
+  });
+
+  it('rejects a selected counter whose default warehouse differs from the session warehouse', async () => {
+    const warehouseOne = '20000000-0000-4000-8000-000000000014';
+    const warehouseTwo = '20000000-0000-4000-8000-000000000015';
+    const counter = '20000000-0000-4000-8000-000000000016';
+    await db.exec(`
+      INSERT INTO warehouses(id,company_id,branch_id,code,name,address_json,created_by) VALUES
+        ('${warehouseOne}','${ids.companyA}','${ids.branchA}','W1','Warehouse 1','{}','${ids.userA}'),
+        ('${warehouseTwo}','${ids.companyA}','${ids.branchA}','W2','Warehouse 2','{}','${ids.userA}');
+      INSERT INTO counters(id,company_id,branch_id,code,name,default_warehouse_id,created_by)
+      VALUES ('${counter}','${ids.companyA}','${ids.branchA}','C1','Counter 1','${warehouseOne}','${ids.userA}');
+    `);
+    await expect(
+      db.exec(`INSERT INTO user_sessions(
+        id,company_id,user_id,client_type,auth_time,last_seen_at,idle_expires_at,
+        absolute_expires_at,selected_branch_id,selected_warehouse_id,selected_counter_id,
+        csrf_token_hash,created_by
+      ) VALUES (
+        '20000000-0000-4000-8000-000000000017','${ids.companyA}','${ids.userA}',
+        'OPERATIONS_WEB',now(),now(),now()+interval '1 hour',now()+interval '1 day',
+        '${ids.branchA}','${warehouseTwo}','${counter}',repeat('9',64),'${ids.userA}'
+      )`),
+    ).rejects.toThrow();
+  });
+
+  it('rejects overlapping effective intervals for the same user and role', async () => {
+    const roleId = '20000000-0000-4000-8000-000000000013';
+    await db.exec(`
+      INSERT INTO roles(id, company_id, code, name, created_by)
+      VALUES ('${roleId}', '${ids.companyA}', 'OVERLAP_TEST', 'Overlap test', '${ids.userA}');
+      INSERT INTO user_roles(company_id, user_id, role_id, effective_from, effective_to, created_by)
+      VALUES (
+        '${ids.companyA}', '${ids.userA}', '${roleId}',
+        '2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z', '${ids.userA}'
+      );
+    `);
+    await expect(
+      db.exec(`INSERT INTO user_roles(
+        company_id, user_id, role_id, effective_from, effective_to, created_by
+      ) VALUES (
+        '${ids.companyA}', '${ids.userA}', '${roleId}',
+        '2026-01-15T00:00:00Z', '2026-03-01T00:00:00Z', '${ids.userA}'
+      )`),
+    ).rejects.toThrow('must not overlap');
   });
 
   it('makes audit rows append-only', async () => {

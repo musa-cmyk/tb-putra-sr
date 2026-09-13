@@ -22,7 +22,9 @@ export default defineConfig({
           {
             command:
               'node apps/public-web/node_modules/next/dist/bin/next dev apps/public-web --hostname 127.0.0.1 --port 3001',
-            url: 'http://127.0.0.1:3001/',
+            // The F0-A public root intentionally returns 404 for every unknown host.
+            // Next's image endpoint returns a readiness-safe 400 once the server is up.
+            url: 'http://127.0.0.1:3001/_next/image',
             reuseExistingServer: !process.env.CI,
           },
         ],

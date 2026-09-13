@@ -51,13 +51,15 @@ export class AuditService {
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`audit:${input.companyId}`}, 0))`.execute(
       trx,
     );
-    const previous = await sql<{ entry_hash: string }>`
-      SELECT entry_hash FROM audit_logs
+    const previous = await sql<{ entry_hash: string; occurred_at: Date }>`
+      SELECT entry_hash,occurred_at FROM audit_logs
       WHERE company_id = ${input.companyId}
       ORDER BY occurred_at DESC, id DESC LIMIT 1
     `.execute(trx);
     const id = randomUUID();
-    const occurredAt = new Date().toISOString();
+    const wallClock = Date.now();
+    const previousTime = previous.rows[0]?.occurred_at.getTime() ?? 0;
+    const occurredAt = new Date(Math.max(wallClock, previousTime + 1)).toISOString();
     const before = input.before === undefined ? null : redact(input.before);
     const after = input.after === undefined ? null : redact(input.after);
     const prevHash = previous.rows[0]?.entry_hash ?? null;
@@ -71,6 +73,9 @@ export class AuditService {
       entity_id: input.entityId,
       request_id: input.requestId,
       occurred_at: occurredAt,
+      branch_id: input.branchId ?? null,
+      reason_code_id: input.reasonCodeId ?? null,
+      ip_hash: input.ipHash ?? null,
       prev_hash: prevHash,
       before_json: before,
       after_json: after,

@@ -78,6 +78,77 @@ select {
 label {
   font-weight: 700;
 }
+.permission-tree fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  min-width: 0;
+}
+.permission-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 1rem;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 0.75rem 0;
+}
+.permission-row:last-child {
+  border-bottom: 0;
+}
+.permission-row p {
+  margin: 0.3rem 0 0;
+}
+.permission-row > *,
+.grid > *,
+.three-grid > * {
+  min-width: 0;
+}
+.permission-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.permission-row input[type='checkbox'] {
+  width: 22px;
+  min-height: 22px;
+}
+.identity-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.identity-summary div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+.identity-summary dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+.identity-summary dd {
+  margin: 0.25rem 0 0;
+}
+.stack-list {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.25rem;
+}
+.stack-list li {
+  display: grid;
+  gap: 0.5rem;
+}
+.stack-list .mono,
+.permission-row .mono {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.danger-zone {
+  border: 2px solid var(--danger);
+  border-radius: 10px;
+  padding: 1rem;
+}
 .field {
   display: grid;
   gap: 0.38rem;
@@ -115,6 +186,8 @@ label {
   border-radius: 14px;
   padding: clamp(1rem, 3vw, 2rem);
   box-shadow: 0 8px 28px rgb(21 33 27 / 8%);
+  min-width: 0;
+  max-width: 100%;
 }
 .form-stack,
 .stack {
@@ -224,6 +297,8 @@ label {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 table {
   width: 100%;
@@ -254,6 +329,7 @@ th {
 }
 .sr-only {
   position: absolute;
+  left: 0;
   width: 1px;
   height: 1px;
   padding: 0;
@@ -266,7 +342,9 @@ th {
 @media (max-width: 760px) {
   .auth-layout,
   .grid,
-  .three-grid {
+  .three-grid,
+  .identity-summary,
+  .permission-row {
     grid-template-columns: 1fr;
   }
   .auth-brand {

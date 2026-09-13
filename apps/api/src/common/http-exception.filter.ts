@@ -70,7 +70,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       logger.error({ err: exception, request_id: request.id }, 'unhandled request error');
     }
     reply.header('X-Request-ID', request.id);
-    if (error.code === 'AUTH_RATE_LIMITED') reply.header('Retry-After', '60');
+    if (error.code === 'AUTH_RATE_LIMITED' && error.retryAfterSeconds !== undefined) {
+      reply.header('Retry-After', String(error.retryAfterSeconds));
+    }
     void reply.status(error.status).send({
       error: {
         code: error.code,

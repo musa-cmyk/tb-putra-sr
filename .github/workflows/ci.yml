@@ -33,6 +33,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
       - run: pnpm db:verify
+      - run: pnpm test:postgres
+        env:
+          RUN_POSTGRES_INTEGRATION: 'true'
       - run: pnpm openapi:lint
       - run: pnpm openapi:generate
       - run: git diff --exit-code -- packages/api-client/src/generated.ts

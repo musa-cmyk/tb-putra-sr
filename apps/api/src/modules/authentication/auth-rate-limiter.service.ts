@@ -22,12 +22,20 @@ export class AuthRateLimiter {
   checkLogin(username: string, source: string): void {
     const userKey = this.key(`login-user:${username.toLowerCase()}:${source}`);
     const sourceKey = this.key(`login-source:${source}`);
-    this.assertBelow(userKey, 5);
-    this.consume(sourceKey, 30, 15 * 60_000);
+    this.assertBelow(userKey, this.config.auth.rateLimits.loginUserFailures);
+    this.consume(
+      sourceKey,
+      this.config.auth.rateLimits.loginSourceAttempts,
+      this.config.auth.rateLimits.loginWindowSeconds * 1_000,
+    );
   }
 
   recordLoginFailure(username: string, source: string): void {
-    this.consume(this.key(`login-user:${username.toLowerCase()}:${source}`), 5, 15 * 60_000);
+    this.consume(
+      this.key(`login-user:${username.toLowerCase()}:${source}`),
+      this.config.auth.rateLimits.loginUserFailures,
+      this.config.auth.rateLimits.loginWindowSeconds * 1_000,
+    );
   }
 
   clearLoginFailures(username: string, source: string): void {
@@ -35,15 +43,27 @@ export class AuthRateLimiter {
   }
 
   checkRefresh(sessionOrTokenHash: string): void {
-    this.consume(this.key(`refresh:${sessionOrTokenHash}`), 10, 60_000);
+    this.consume(
+      this.key(`refresh:${sessionOrTokenHash}`),
+      this.config.auth.rateLimits.refreshAttempts,
+      this.config.auth.rateLimits.refreshWindowSeconds * 1_000,
+    );
   }
 
   checkMfa(userId: string): void {
-    this.consume(this.key(`mfa:${userId}`), 10, 15 * 60_000);
+    this.consume(
+      this.key(`mfa:${userId}`),
+      this.config.auth.rateLimits.mfaAttempts,
+      this.config.auth.rateLimits.mfaWindowSeconds * 1_000,
+    );
   }
 
   checkSensitive(userId: string): void {
-    this.consume(this.key(`sensitive:${userId}`), 5, 60 * 60_000);
+    this.consume(
+      this.key(`sensitive:${userId}`),
+      this.config.auth.rateLimits.sensitiveAttempts,
+      this.config.auth.rateLimits.sensitiveWindowSeconds * 1_000,
+    );
   }
 
   private key(value: string): string {
@@ -59,7 +79,7 @@ export class AuthRateLimiter {
         : { count: current.count + 1, resetsAt: current.resetsAt };
     this.counters.set(key, next);
     if (next.count > limit) {
-      throw new AppError(429, 'AUTH_RATE_LIMITED', 'Authentication rate limit exceeded', true);
+      throw this.rateLimitError(next.resetsAt, now);
     }
   }
 
@@ -71,7 +91,19 @@ export class AuthRateLimiter {
       return;
     }
     if (current.count >= limit) {
-      throw new AppError(429, 'AUTH_RATE_LIMITED', 'Authentication rate limit exceeded', true);
+      throw this.rateLimitError(current.resetsAt, Date.now());
     }
+  }
+
+  private rateLimitError(resetsAt: number, now: number): AppError {
+    return new AppError(
+      429,
+      'AUTH_RATE_LIMITED',
+      'Authentication rate limit exceeded',
+      true,
+      [],
+      undefined,
+      Math.max(1, Math.ceil((resetsAt - now) / 1_000)),
+    );
   }
 }

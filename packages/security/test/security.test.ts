@@ -1,10 +1,11 @@
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   decryptSecret,
   encryptSecret,
   generateTotpSecret,
   hashPassword,
+  matchingTotpCounter,
   normalizeHostname,
   signAccessToken,
   totpCode,
@@ -70,6 +71,59 @@ describe('F0-A cryptographic controls', () => {
     const secret = generateTotpSecret();
     const code = totpCode(secret, 1_700_000_000_000);
     expect(verifyTotp(secret, code, 1_700_000_000_000)).toBe(true);
+    expect(matchingTotpCounter(secret, code, 1_700_000_000_000)).toBe(
+      Math.floor(1_700_000_000_000 / 30_000),
+    );
+  });
+
+  it('rejects correctly signed JWTs with a wrong header or malformed required claims', () => {
+    const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const privateKey = pair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+    const publicKey = pair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const signed = (header: object, claims: object) => {
+      const body = `${Buffer.from(JSON.stringify(header)).toString('base64url')}.${Buffer.from(
+        JSON.stringify(claims),
+      ).toString('base64url')}`;
+      const signature = createSign('RSA-SHA256').update(body).end().sign(privateKey, 'base64url');
+      return `${body}.${signature}`;
+    };
+    const validClaims = {
+      iss: 'https://api.test',
+      aud: 'tbpsr',
+      sub: 'user-id',
+      session_id: 'session-id',
+      company_id: 'company-id',
+      security_epoch: 1,
+      iat: 1_000,
+      nbf: 1_000,
+      exp: 1_600,
+      jti: 'token-id',
+    };
+    const expected = { issuer: 'https://api.test', audience: 'tbpsr', clockSkewSeconds: 0 };
+    expect(() =>
+      verifyAccessToken(
+        signed({ alg: 'RS256', typ: 'NOT-JWT' }, validClaims),
+        publicKey,
+        expected,
+        1_001,
+      ),
+    ).toThrow('invalid token');
+    expect(() =>
+      verifyAccessToken(
+        signed({ alg: 'RS256', typ: 'JWT' }, { ...validClaims, security_epoch: 0 }),
+        publicKey,
+        expected,
+        1_001,
+      ),
+    ).toThrow('invalid token');
+    expect(() =>
+      verifyAccessToken(
+        signed({ alg: 'RS256', typ: 'JWT' }, { ...validClaims, exp: '1600' }),
+        publicKey,
+        expected,
+        1_001,
+      ),
+    ).toThrow('invalid token');
   });
 });
 

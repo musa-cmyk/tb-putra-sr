@@ -8,7 +8,7 @@ import {
   generateRecoveryCodes,
   generateTotpSecret,
   hmacHex,
-  verifyTotp,
+  matchingTotpCounter,
 } from '@tbpsr/security';
 import { sql, type Transaction } from 'kysely';
 import { AppError, type ActorContext } from '../../common/contracts.js';
@@ -18,6 +18,7 @@ import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { AuthRateLimiter } from './auth-rate-limiter.service.js';
 import { isInternalAuthError, type InternalAuthError } from './auth.types.js';
+import { revokeAffectedUserSessions } from './session-revocation.js';
 
 interface FactorRow {
   id: string;
@@ -101,7 +102,7 @@ export class MfaService {
         ) VALUES (
           ${challengeId}, ${actor.companyId}, ${actor.userId}, ${actor.sessionId}, ${factorId},
           'MFA_ENROLLMENT', ${hmacHex(challengeToken, this.config.tokenHmac.key)},
-          ${this.config.tokenHmac.keyId}, 5, ${expiresAt}, ${actor.requestId}
+          ${this.config.tokenHmac.keyId}, ${this.config.auth.mfaMaxAttempts}, ${expiresAt}, ${actor.requestId}
         )
       `.execute(trx);
       const safe = {
@@ -214,7 +215,8 @@ export class MfaService {
           };
         }
         const secret = decryptSecret(row.secret_ciphertext, this.config.encryption.key);
-        if (!verifyTotp(secret, input.code)) {
+        const totpCounter = matchingTotpCounter(secret, input.code);
+        if (totpCounter === null) {
           await this.failedChallengeAttempt(
             trx,
             input.challenge_id,
@@ -251,7 +253,8 @@ export class MfaService {
         `.execute(trx);
         }
         await sql`
-        UPDATE user_mfa_factors SET status='ACTIVE', verified_at=now(), version_no=version_no+1,
+        UPDATE user_mfa_factors SET status='ACTIVE', verified_at=now(),
+          last_used_at=${new Date(totpCounter * 30_000)}, version_no=version_no+1,
           updated_at=now(), updated_by=${actor.userId} WHERE id=${row.id}
       `.execute(trx);
         await sql`
@@ -271,6 +274,11 @@ export class MfaService {
           { status: row.status },
           response,
         );
+        await revokeAffectedUserSessions(trx, this.audit, this.outbox, {
+          actor,
+          userId: actor.userId,
+          reason: 'MFA_FACTOR_ACTIVATED',
+        });
         await this.idempotency.complete(trx, {
           id: claim.id,
           actorId: actor.userId,
@@ -341,6 +349,11 @@ export class MfaService {
         null,
         response,
       );
+      await revokeAffectedUserSessions(trx, this.audit, this.outbox, {
+        actor,
+        userId: actor.userId,
+        reason: 'MFA_RECOVERY_CODES_ROTATED',
+      });
       await this.idempotency.complete(trx, {
         id: claim.id,
         actorId: actor.userId,
@@ -428,6 +441,13 @@ export class MfaService {
         { status: row.status },
         response,
       );
+      if (row.status !== 'REVOKED') {
+        await revokeAffectedUserSessions(trx, this.audit, this.outbox, {
+          actor,
+          userId: actor.userId,
+          reason: 'MFA_FACTOR_DEACTIVATED',
+        });
+      }
       await this.idempotency.complete(trx, {
         id: claim.id,
         actorId: actor.userId,
@@ -447,7 +467,7 @@ export class MfaService {
     `.execute(this.db);
     const row = selected.rows[0];
     const latest = Math.max(row?.auth_time.getTime() ?? 0, row?.mfa_verified_at?.getTime() ?? 0);
-    if (Date.now() - latest > 15 * 60_000) {
+    if (Date.now() - latest > this.config.auth.recentAuthSeconds * 1_000) {
       throw new AppError(401, 'AUTH_REAUTH_REQUIRED', 'Recent authentication is required');
     }
   }
@@ -486,13 +506,28 @@ export class MfaService {
   ): Promise<Record<string, JsonValue>> {
     if (typeof safe.factor_id !== 'string')
       throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'Enrollment result unavailable');
-    const selected = await sql<{ secret_ciphertext: Buffer; status: string }>`
-      SELECT secret_ciphertext, status FROM user_mfa_factors
-      WHERE id=${safe.factor_id} AND company_id=${actor.companyId} AND user_id=${actor.userId}
-      FOR UPDATE
+    if (typeof safe.challenge_id !== 'string')
+      throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'Enrollment result unavailable');
+    const selected = await sql<{
+      secret_ciphertext: Buffer;
+      status: string;
+      challenge_status: string;
+      expires_at: Date;
+    }>`
+      SELECT f.secret_ciphertext,f.status,ch.status AS challenge_status,ch.expires_at
+      FROM user_mfa_factors f
+      JOIN auth_challenges ch ON ch.id=${safe.challenge_id}
+        AND ch.user_mfa_factor_id=f.id AND ch.company_id=f.company_id
+      WHERE f.id=${safe.factor_id} AND f.company_id=${actor.companyId} AND f.user_id=${actor.userId}
+      FOR UPDATE OF f,ch
     `.execute(trx);
     const row = selected.rows[0];
-    if (!row || row.status !== 'PENDING')
+    if (
+      !row ||
+      row.status !== 'PENDING' ||
+      row.challenge_status !== 'PENDING' ||
+      row.expires_at <= new Date()
+    )
       throw new AppError(409, 'STATE_CONFLICT', 'Enrollment is no longer pending');
     return this.enrollmentResponse(
       safe,

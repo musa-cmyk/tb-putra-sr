@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
   "slice": "F0-A Secure Tenant Context Spine",
-  "build": "f0-a-dfbca7f-worktree",
-  "baseline_commit": "dfbca7ffcb2a0ee11e98c5dc860d488d50ad5852",
-  "generated_at": "2026-09-13T11:40:25+07:00",
+  "build": "f0-a-hardening-8f5587b-worktree",
+  "baseline_commit": "8f5587b2f75fec76d6e875facdbd003f32d8105b",
+  "generated_at": "2026-09-13T20:56:32+07:00",
   "environment": {
-    "name": "local-pglite-chromium153",
-    "node": "24.20.0",
+    "name": "local-pglite-chromium153-node24.19",
+    "node": "24.19.0 (locked 24.20.0 pending CI)",
     "pnpm": "11.19.0",
     "postgresql_test_runtime": "PGlite 0.5.8",
     "browser": "Chromium 153.0.8010.12",
@@ -16,17 +16,69 @@
     "format": "PASS",
     "lint": "PASS (14/14)",
     "typecheck": "PASS (20/20)",
-    "tests": "PASS (13 files, 53 tests)",
+    "tests": "PASS (15 files, 74 tests); PostgreSQL-native file/6 tests skipped and PENDING-CI",
     "coverage": {
-      "statements_percent": 65,
-      "branches_percent": 54.39,
-      "functions_percent": 66.33,
-      "lines_percent": 66.93
+      "statements_percent": 69.99,
+      "branches_percent": 60.57,
+      "functions_percent": 70.37,
+      "lines_percent": 72.02
     },
     "build": "PASS (14/14)",
-    "e2e": "PASS (4/4)",
+    "e2e": "PASS (10/10 desktop/mobile authorized and negative paths)",
     "dependency_audit": "PASS (no known vulnerabilities)",
-    "openapi_3_1": "PASS"
+    "openapi_3_1": "PASS",
+    "postgresql_native": "PENDING-CI"
+  },
+  "hardening_review": {
+    "verdict": "LOCAL_COMPLIANCE_READY_FOR_CI",
+    "lock_recommendation": "PENDING_POSTGRESQL_NATIVE_CI",
+    "postgresql_native": "PENDING-CI",
+    "review_evidence": "evidence/f0-a/review-hardening.md",
+    "owner_closeout_evidence": "evidence/f0-a/owner-closeout.md",
+    "continuation_verified_at": "2026-09-13T20:56:32+07:00",
+    "resume_integrity_verified_at": "2026-09-14T06:12:09+07:00",
+    "closeout_criteria": [
+      {
+        "id": "AC-ADM-01-03",
+        "result": "PASS_OWNER_RESOLVED",
+        "reason": "Applicable remote security changes atomically revoke affected sessions and refresh lineage"
+      },
+      {
+        "id": "AC-ADM-01-04",
+        "result": "PASS_OWNER_RESOLVED",
+        "reason": "SYSTEM_ADMIN is the protected owner-equivalent and at least one usable administrator must remain"
+      },
+      {
+        "id": "TECH-AC-AUTH-007",
+        "result": "PASS_OWNER_RESOLVED",
+        "reason": "Old access, refresh, session, and CSRF state cannot recover authority; reauthentication creates fresh state"
+      },
+      {
+        "id": "AC-CTX-01-01",
+        "result": "PASS_BROWSER_EVIDENCE",
+        "reason": "Authorized context loading and server-filtered choices were exercised in desktop and mobile browsers"
+      },
+      {
+        "id": "AC-CTX-01-06",
+        "result": "PASS_BROWSER_EVIDENCE",
+        "reason": "Keyboard selection, conflict recovery, accessibility, and 360x640 layout were exercised"
+      },
+      {
+        "id": "AC-ADM-01-01",
+        "result": "PASS_BROWSER_EVIDENCE",
+        "reason": "Authorized identity, role, permission, ALLOW/DENY scope, and audit views were exercised"
+      },
+      {
+        "id": "AC-ADM-01-02",
+        "result": "PASS_BROWSER_EVIDENCE",
+        "reason": "Unauthorized controls were absent, no unauthorized reads/writes occurred, and direct API access failed closed"
+      },
+      {
+        "id": "AC-ADM-01-06",
+        "result": "PASS_BROWSER_EVIDENCE",
+        "reason": "Semantic permission controls, impact text, conflict recovery, accessibility, and mobile layout were exercised"
+      }
+    ]
   },
   "evidence_sets": {
     "contract": {
@@ -80,9 +132,9 @@
       "resource_document_ids": "not applicable to static UI evidence",
       "version": "Next.js 16.3.5 / React 19.3.0",
       "posting_event_ids": "not applicable",
-      "data_snapshot": "apps/operations-web/test/login.test.tsx, packages/ui/test/components.test.tsx, and e2e/auth.spec.ts",
+      "data_snapshot": "apps/operations-web/test/login.test.tsx, packages/ui/test/components.test.tsx, e2e/auth.spec.ts, and e2e/f0a-closeout.spec.ts",
       "expected": "keyboard, labels, announced errors, non-color states, localization, 44px targets, and 360px layout",
-      "actual": "component and Chromium desktop/mobile checks pass with no critical horizontal overflow"
+      "actual": "component and 10 Chromium desktop/mobile checks pass, including authorized and negative context/admin paths, axe scans, and no critical horizontal overflow"
     },
     "operations": {
       "actor_role": "background worker/dispatcher service identity",
@@ -93,7 +145,7 @@
       "posting_event_ids": "outbox event ID is claimed once and deduplicated by sink contract",
       "data_snapshot": "apps/outbox-dispatcher/test/dispatcher.test.ts and apps/worker/test/maintenance.test.ts",
       "expected": "atomic source events, bounded retry, deduplication, expiry/revocation cleanup, no payload leakage in logs",
-      "actual": "publish-once and retry tests pass; maintenance deletes recoverable token ciphertext atomically"
+      "actual": "at-least-once retry preserves event ID/payload for consumer deduplication; maintenance deletes recoverable token ciphertext atomically"
     },
     "performance": {
       "actor_role": "authorized tenant administrator in isolated local test",

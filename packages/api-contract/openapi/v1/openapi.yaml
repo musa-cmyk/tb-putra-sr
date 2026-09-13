@@ -568,7 +568,7 @@ paths:
         operationId: getRole,
         x-required-permission: admin.role.read,
         tags: [Administration],
-        responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
+        responses: { '200': { $ref: '#/components/responses/RoleDetailSuccess' } },
       }
     patch:
       {
@@ -880,6 +880,21 @@ paths:
         [
           { $ref: '#/components/parameters/CompanyId' },
           { $ref: '#/components/parameters/PageLimit' },
+          { $ref: '#/components/parameters/AuditCursor' },
+          { name: action, in: query, required: false, schema: { type: string, maxLength: 64 } },
+          {
+            name: entity_type,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 64 },
+          },
+          { name: entity_id, in: query, required: false, schema: { type: string, format: uuid } },
+          {
+            name: actor_user_id,
+            in: query,
+            required: false,
+            schema: { type: string, format: uuid },
+          },
         ]
       responses:
         {
@@ -963,6 +978,14 @@ components:
         schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
       }
     PageCursor: { name: cursor, in: query, required: false, schema: { type: string, format: uuid } }
+    AuditCursor:
+      {
+        name: cursor,
+        in: query,
+        required: false,
+        description: Opaque stable cursor containing the last occurred_at and audit id tuple.,
+        schema: { type: string, minLength: 1, maxLength: 512 },
+      }
   schemas:
     Meta:
       type: object
@@ -1199,6 +1222,37 @@ components:
             expected_version: { type: integer, minimum: 1 },
           },
       }
+    RoleDetailData:
+      type: object
+      additionalProperties: false
+      required:
+        [id, code, name, system_role, active, version_no, created_at, updated_at, permissions]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, maxLength: 48 }
+        name: { type: string, maxLength: 96 }
+        system_role: { type: boolean }
+        active: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        permissions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [permission_id, code, effect]
+            properties:
+              permission_id: { type: string, format: uuid }
+              code: { type: string, maxLength: 96 }
+              effect: { enum: [ALLOW, DENY] }
+    RoleDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/RoleDetailData' }
+        meta: { $ref: '#/components/schemas/Meta' }
     ApprovalPolicyRequest:
       {
         type: object,
@@ -1342,6 +1396,12 @@ components:
       {
         description: Successful command or object read,
         content: { application/json: { schema: { $ref: '#/components/schemas/ObjectEnvelope' } } },
+      }
+    RoleDetailSuccess:
+      {
+        description: Role detail including the current complete permission assignment set,
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/RoleDetailEnvelope' } } },
       }
     ListSuccess:
       {

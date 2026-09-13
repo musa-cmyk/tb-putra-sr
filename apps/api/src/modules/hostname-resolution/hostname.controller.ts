@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import {
@@ -65,6 +65,7 @@ export class HostnameController {
   }
 
   @Post(':hostnameId/verify')
+  @HttpCode(200)
   async verify(
     @Req() request: AuthenticatedRequest,
     @Param('hostnameId') hostnameId: string,
@@ -85,6 +86,7 @@ export class HostnameController {
   }
 
   @Post(':hostnameId/revoke')
+  @HttpCode(200)
   async revoke(
     @Req() request: AuthenticatedRequest,
     @Param('hostnameId') hostnameId: string,
