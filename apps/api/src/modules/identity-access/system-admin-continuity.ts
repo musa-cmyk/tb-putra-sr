@@ -6,14 +6,22 @@ export async function lockSystemAdministratorContinuity(
   trx: Transaction<DatabaseSchema>,
   companyId: string,
 ): Promise<void> {
-  const company = await sql<{ id: string }>`
-    SELECT id
-    FROM companies
-    WHERE id=${companyId}
-    FOR UPDATE
+  await sql`
+    SELECT pg_advisory_xact_lock(
+      hashtextextended(${`system-admin-continuity:${companyId}`}, 0)
+    )
   `.execute(trx);
-  if (!company.rows[0]) {
-    throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+}
+
+export async function assertSystemAdministratorRoleRemovalAllowed(
+  trx: Transaction<DatabaseSchema>,
+  companyId: string,
+  userId: string,
+  roleId: string,
+): Promise<void> {
+  const result = await usableSystemAdministrators(trx, companyId, { userId, roleId });
+  if ((result.rows[0]?.usable_admins ?? 0) < 1) {
+    continuityConflict();
   }
 }
 
@@ -21,7 +29,19 @@ export async function assertUsableSystemAdministratorRemains(
   trx: Transaction<DatabaseSchema>,
   companyId: string,
 ): Promise<void> {
-  const result = await sql<{ usable_admins: number }>`
+  const result = await usableSystemAdministrators(trx, companyId);
+
+  if ((result.rows[0]?.usable_admins ?? 0) < 1) {
+    continuityConflict();
+  }
+}
+
+function usableSystemAdministrators(
+  trx: Transaction<DatabaseSchema>,
+  companyId: string,
+  excludedRoleAssignment?: { userId: string; roleId: string },
+) {
+  return sql<{ usable_admins: number }>`
     SELECT count(DISTINCT ur.user_id)::int AS usable_admins
     FROM user_roles ur
     JOIN roles r ON r.id=ur.role_id AND r.company_id=ur.company_id
@@ -30,7 +50,13 @@ export async function assertUsableSystemAdministratorRemains(
       AND r.code='SYSTEM_ADMIN' AND r.system_role=true
       AND r.active=true AND r.deleted_at IS NULL
       AND u.active=true AND u.account_status='ACTIVE' AND u.deleted_at IS NULL
-      AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
+      AND ur.effective_from<=statement_timestamp()
+      AND (ur.effective_to IS NULL OR ur.effective_to>statement_timestamp())
+      AND NOT (
+        ${excludedRoleAssignment?.userId ?? null}::uuid IS NOT NULL
+        AND ur.user_id=${excludedRoleAssignment?.userId ?? null}::uuid
+        AND ur.role_id=${excludedRoleAssignment?.roleId ?? null}::uuid
+      )
       AND EXISTS (
         SELECT 1
         FROM user_scopes allow_scope
@@ -49,8 +75,8 @@ export async function assertUsableSystemAdministratorRemains(
               WHERE active_role.company_id=${companyId}
                 AND active_role.user_id=ur.user_id
                 AND active_role_row.active=true AND active_role_row.deleted_at IS NULL
-                AND active_role.effective_from<=now()
-                AND (active_role.effective_to IS NULL OR active_role.effective_to>now())
+                AND active_role.effective_from<=statement_timestamp()
+                AND (active_role.effective_to IS NULL OR active_role.effective_to>statement_timestamp())
             )
           )
       )
@@ -72,18 +98,18 @@ export async function assertUsableSystemAdministratorRemains(
               WHERE active_role.company_id=${companyId}
                 AND active_role.user_id=ur.user_id
                 AND active_role_row.active=true AND active_role_row.deleted_at IS NULL
-                AND active_role.effective_from<=now()
-                AND (active_role.effective_to IS NULL OR active_role.effective_to>now())
+                AND active_role.effective_from<=statement_timestamp()
+                AND (active_role.effective_to IS NULL OR active_role.effective_to>statement_timestamp())
             )
           )
       )
   `.execute(trx);
+}
 
-  if ((result.rows[0]?.usable_admins ?? 0) < 1) {
-    throw new AppError(
-      409,
-      'STATE_CONFLICT',
-      'At least one active SYSTEM_ADMIN with effective company scope must remain',
-    );
-  }
+function continuityConflict(): never {
+  throw new AppError(
+    409,
+    'STATE_CONFLICT',
+    'At least one active SYSTEM_ADMIN with effective company scope must remain',
+  );
 }

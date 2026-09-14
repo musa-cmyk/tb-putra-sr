@@ -9,6 +9,7 @@ import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { AccessPolicyService, type EffectiveScope } from './access-policy.service.js';
 import {
+  assertSystemAdministratorRoleRemovalAllowed,
   assertUsableSystemAdministratorRemains,
   lockSystemAdministratorContinuity,
 } from './system-admin-continuity.js';
@@ -128,10 +129,12 @@ export class IamAdministrationService {
         requestHash,
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
+      await assertSystemAdministratorRoleRemovalAllowed(trx, actor.companyId, userId, roleId);
       const changed = await sql<{ effective_from: Date; effective_to: Date }>`
-        UPDATE user_roles SET effective_to=now()
+        UPDATE user_roles SET effective_to=statement_timestamp()
         WHERE company_id=${actor.companyId} AND user_id=${userId} AND role_id=${roleId}
-          AND effective_from<=now() AND (effective_to IS NULL OR effective_to>now())
+          AND effective_from<=statement_timestamp()
+          AND (effective_to IS NULL OR effective_to>statement_timestamp())
         RETURNING effective_from, effective_to
       `.execute(trx);
       if (!changed.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');

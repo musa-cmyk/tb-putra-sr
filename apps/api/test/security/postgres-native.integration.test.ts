@@ -7,6 +7,7 @@ import { IdempotencyService } from '../../src/modules/idempotency/idempotency.se
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { IamAdministrationService } from '../../src/modules/identity-access/iam-administration.service.js';
 import { MasterAdminService } from '../../src/modules/identity-access/master-admin.service.js';
+import { lockSystemAdministratorContinuity } from '../../src/modules/identity-access/system-admin-continuity.js';
 import { OutboxService } from '../../src/modules/outbox/outbox.service.js';
 
 const runNative = process.env.RUN_POSTGRES_INTEGRATION === 'true';
@@ -149,6 +150,34 @@ describe.skipIf(!runNative)('F0-A PostgreSQL-native contract verification', () =
     const settled = await Promise.allSettled([insertAt(1), insertAt(2)]);
     expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
+  });
+
+  it('uses one canonical company advisory-lock domain for continuity mutations', async () => {
+    let releaseLock!: () => void;
+    let reportLocked!: () => void;
+    const release = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    const locked = new Promise<void>((resolve) => {
+      reportLocked = resolve;
+    });
+    const holder = db.transaction().execute(async (trx) => {
+      await lockSystemAdministratorContinuity(trx, companyId);
+      reportLocked();
+      await release;
+    });
+    await locked;
+    try {
+      const competing = await sql<{ acquired: boolean }>`
+        SELECT pg_try_advisory_xact_lock(
+          hashtextextended(${`system-admin-continuity:${companyId}`}, 0)
+        ) AS acquired
+      `.execute(db);
+      expect(competing.rows[0]?.acquired).toBe(false);
+    } finally {
+      releaseLock();
+      await holder;
+    }
   });
 
   it.each([
