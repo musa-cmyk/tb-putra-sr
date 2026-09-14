@@ -6,11 +6,15 @@ export async function lockSystemAdministratorContinuity(
   trx: Transaction<DatabaseSchema>,
   companyId: string,
 ): Promise<void> {
-  await sql`
-    SELECT pg_advisory_xact_lock(
-      hashtextextended(${`system-admin-continuity:${companyId}`}, 0)
-    )
+  const company = await sql<{ id: string }>`
+    SELECT id
+    FROM companies
+    WHERE id=${companyId}
+    FOR UPDATE
   `.execute(trx);
+  if (!company.rows[0]) {
+    throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+  }
 }
 
 export async function assertUsableSystemAdministratorRemains(

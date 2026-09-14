@@ -198,6 +198,10 @@ describe.skipIf(!runNative)('F0-A PostgreSQL-native contract verification', () =
     ]);
     expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const rejected = settled.find((result) => result.status === 'rejected');
+    expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).toMatchObject({
+      code: 'STATE_CONFLICT',
+    });
     const usable = await sql<{ count: number }>`
       SELECT count(DISTINCT ur.user_id)::int AS count
       FROM user_roles ur
