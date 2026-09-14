@@ -74,6 +74,7 @@ export class IamAdministrationService {
   ): Promise<Record<string, JsonValue>> {
     const requestHash = this.idempotency.requestHash({ userId, ...input });
     return this.db.transaction().execute(async (trx) => {
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
         actorId: actor.userId,
@@ -84,7 +85,6 @@ export class IamAdministrationService {
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
       await this.assertUserAndRole(trx, actor.companyId, userId, input.role_id);
       await this.assertRoleWithinActorAuthority(trx, actor, input.role_id);
-      await lockSystemAdministratorContinuity(trx, actor.companyId);
       await sql`
         INSERT INTO user_roles(company_id, user_id, role_id, effective_from, effective_to, created_by)
         VALUES (${actor.companyId}, ${userId}, ${input.role_id}, ${input.effective_from}, ${input.effective_to ?? null}, ${actor.userId})
@@ -119,6 +119,7 @@ export class IamAdministrationService {
   ): Promise<Record<string, JsonValue>> {
     const requestHash = this.idempotency.requestHash({ userId, roleId });
     return this.db.transaction().execute(async (trx) => {
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
         actorId: actor.userId,
@@ -127,7 +128,6 @@ export class IamAdministrationService {
         requestHash,
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
-      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const changed = await sql<{ effective_from: Date; effective_to: Date }>`
         UPDATE user_roles SET effective_to=now()
         WHERE company_id=${actor.companyId} AND user_id=${userId} AND role_id=${roleId}
@@ -195,6 +195,7 @@ export class IamAdministrationService {
   ): Promise<Record<string, JsonValue>> {
     const requestHash = this.idempotency.requestHash({ userId, ...input });
     return this.db.transaction().execute(async (trx) => {
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
         actorId: actor.userId,
@@ -206,7 +207,6 @@ export class IamAdministrationService {
       await this.assertUser(trx, actor.companyId, userId);
       await this.assertScopeTarget(trx, actor.companyId, input.scope_type, input.scope_id);
       await this.assertActorCanManageScope(trx, actor, input.scope_type, input.scope_id);
-      await lockSystemAdministratorContinuity(trx, actor.companyId);
       await sql`
         INSERT INTO user_scopes(company_id, user_id, role_id, scope_type, scope_id, effect, created_by)
         VALUES (${actor.companyId}, ${userId}, NULL, ${input.scope_type}, ${input.scope_id}, ${input.effect}, ${actor.userId})
@@ -241,6 +241,7 @@ export class IamAdministrationService {
     const decoded = this.parseScopeKey(scopeKey);
     const requestHash = this.idempotency.requestHash({ userId, ...decoded });
     return this.db.transaction().execute(async (trx) => {
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
         actorId: actor.userId,
@@ -249,7 +250,6 @@ export class IamAdministrationService {
         requestHash,
       });
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
-      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const removed = await sql<{ scope_type: ScopeType; scope_id: string; effect: Effect }>`
         DELETE FROM user_scopes
         WHERE company_id=${actor.companyId} AND user_id=${userId} AND role_id IS NULL

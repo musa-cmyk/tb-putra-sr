@@ -166,13 +166,13 @@ export class MasterAdminService {
   ): Promise<Record<string, JsonValue>> {
     const requestHash = this.idempotency.requestHash({ id, expectedVersion });
     return this.db.transaction().execute(async (trx) => {
+      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const claim = await this.claim(trx, actor, 'admin.user.deactivate', key, requestHash);
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
       const before = await this.lockUser(trx, actor.companyId, id);
       if (Number(before.version_no) !== expectedVersion) this.versionConflict();
       if (id === actor.userId)
         throw new AppError(409, 'STATE_CONFLICT', 'The current user cannot deactivate itself');
-      await lockSystemAdministratorContinuity(trx, actor.companyId);
       const response =
         before.active === false
           ? before

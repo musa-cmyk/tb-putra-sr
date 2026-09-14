@@ -151,71 +151,92 @@ describe.skipIf(!runNative)('F0-A PostgreSQL-native contract verification', () =
     expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
   });
 
-  it('serializes concurrent removals so one usable SYSTEM_ADMIN remains', async () => {
-    const continuityCompanyId = randomUUID();
-    const managerId = randomUUID();
-    const adminOneId = randomUUID();
-    const adminTwoId = randomUUID();
-    const systemRoleId = randomUUID();
-    await sql`
-      INSERT INTO companies(id,code,name)
-      VALUES (${continuityCompanyId},${`PG-CONT-${continuityCompanyId.slice(0, 8)}`},'PostgreSQL continuity test')
-    `.execute(db);
-    await sql`
-      INSERT INTO users(id,company_id,username,account_status,active,created_by)
-      VALUES
-        (${managerId},${continuityCompanyId},${`pg-manager-${managerId.slice(0, 8)}`},'ACTIVE',true,${managerId}),
-        (${adminOneId},${continuityCompanyId},${`pg-admin-one-${adminOneId.slice(0, 8)}`},'ACTIVE',true,${managerId}),
-        (${adminTwoId},${continuityCompanyId},${`pg-admin-two-${adminTwoId.slice(0, 8)}`},'ACTIVE',true,${managerId})
-    `.execute(db);
-    await sql`
-      INSERT INTO roles(id,company_id,code,name,system_role,created_by)
-      VALUES (${systemRoleId},${continuityCompanyId},'SYSTEM_ADMIN','System Administrator',true,${managerId})
-    `.execute(db);
-    await sql`
-      INSERT INTO user_roles(company_id,user_id,role_id,effective_from,created_by)
-      VALUES
-        (${continuityCompanyId},${adminOneId},${systemRoleId},now(),${managerId}),
-        (${continuityCompanyId},${adminTwoId},${systemRoleId},now(),${managerId})
-    `.execute(db);
-    await sql`
-      INSERT INTO user_scopes(company_id,user_id,scope_type,scope_id,effect,created_by)
-      VALUES
-        (${continuityCompanyId},${adminOneId},'COMPANY',${continuityCompanyId},'ALLOW',${managerId}),
-        (${continuityCompanyId},${adminTwoId},'COMPANY',${continuityCompanyId},'ALLOW',${managerId})
-    `.execute(db);
-    const actor = {
-      userId: managerId,
-      companyId: continuityCompanyId,
-      sessionId: randomUUID(),
-      securityEpoch: 1,
-      requestId: randomUUID(),
-    };
+  it.each([
+    ['role removals', 'ROLE'],
+    ['user deactivations', 'DEACTIVATE'],
+    ['company-scope removals', 'SCOPE'],
+  ] as const)(
+    'serializes concurrent %s so one usable SYSTEM_ADMIN remains without deadlock',
+    async (_label, mutationType) => {
+      const continuityCompanyId = randomUUID();
+      const managerId = randomUUID();
+      const adminOneId = randomUUID();
+      const adminTwoId = randomUUID();
+      const systemRoleId = randomUUID();
+      await sql`
+        INSERT INTO companies(id,code,name)
+        VALUES (${continuityCompanyId},${`PG-CONT-${continuityCompanyId.slice(0, 8)}`},'PostgreSQL continuity test')
+      `.execute(db);
+      await sql`
+        INSERT INTO users(id,company_id,username,account_status,active,created_by)
+        VALUES
+          (${managerId},${continuityCompanyId},${`pg-manager-${managerId.slice(0, 8)}`},'ACTIVE',true,${managerId}),
+          (${adminOneId},${continuityCompanyId},${`pg-admin-one-${adminOneId.slice(0, 8)}`},'ACTIVE',true,${managerId}),
+          (${adminTwoId},${continuityCompanyId},${`pg-admin-two-${adminTwoId.slice(0, 8)}`},'ACTIVE',true,${managerId})
+      `.execute(db);
+      await sql`
+        INSERT INTO roles(id,company_id,code,name,system_role,created_by)
+        VALUES (${systemRoleId},${continuityCompanyId},'SYSTEM_ADMIN','System Administrator',true,${managerId})
+      `.execute(db);
+      await sql`
+        INSERT INTO user_roles(company_id,user_id,role_id,effective_from,created_by)
+        VALUES
+          (${continuityCompanyId},${adminOneId},${systemRoleId},now(),${managerId}),
+          (${continuityCompanyId},${adminTwoId},${systemRoleId},now(),${managerId})
+      `.execute(db);
+      await sql`
+        INSERT INTO user_scopes(company_id,user_id,scope_type,scope_id,effect,created_by)
+        VALUES
+          (${continuityCompanyId},${adminOneId},'COMPANY',${continuityCompanyId},'ALLOW',${managerId}),
+          (${continuityCompanyId},${adminTwoId},'COMPANY',${continuityCompanyId},'ALLOW',${managerId})
+      `.execute(db);
+      const actor = {
+        userId: managerId,
+        companyId: continuityCompanyId,
+        sessionId: randomUUID(),
+        securityEpoch: 1,
+        requestId: randomUUID(),
+      };
+      const companyScopeKey = Buffer.from(`COMPANY:${continuityCompanyId}:ALLOW`).toString(
+        'base64url',
+      );
+      const mutation = (adminId: string) => {
+        if (mutationType === 'ROLE') {
+          return iam.revokeRole(actor, adminId, systemRoleId, `pg-role-${adminId}`);
+        }
+        if (mutationType === 'DEACTIVATE') {
+          return admin.deactivateUser(actor, `pg-deactivate-${adminId}`, adminId, 1);
+        }
+        return iam.revokeScope(actor, adminId, companyScopeKey, `pg-scope-${adminId}`);
+      };
 
-    const settled = await Promise.allSettled([
-      admin.deactivateUser(actor, `pg-deactivate-${adminOneId}`, adminOneId, 1),
-      iam.revokeRole(actor, adminTwoId, systemRoleId, `pg-revoke-${adminTwoId}`),
-    ]);
-    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
-    const rejected = settled.find((result) => result.status === 'rejected');
-    expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).toMatchObject({
-      code: 'STATE_CONFLICT',
-    });
-    const usable = await sql<{ count: number }>`
-      SELECT count(DISTINCT ur.user_id)::int AS count
-      FROM user_roles ur
-      JOIN roles r ON r.id=ur.role_id AND r.company_id=ur.company_id
-      JOIN users u ON u.id=ur.user_id AND u.company_id=ur.company_id
-      WHERE ur.company_id=${continuityCompanyId}
-        AND r.code='SYSTEM_ADMIN' AND r.system_role=true AND r.active=true
-        AND u.active=true AND u.account_status='ACTIVE'
-        AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
-        AND EXISTS(SELECT 1 FROM user_scopes us
-          WHERE us.company_id=${continuityCompanyId} AND us.user_id=ur.user_id
-            AND us.scope_type='COMPANY' AND us.scope_id=${continuityCompanyId}
-            AND us.effect='ALLOW')
-    `.execute(db);
-    expect(usable.rows[0]?.count).toBe(1);
-  });
+      const settled = await Promise.allSettled([mutation(adminOneId), mutation(adminTwoId)]);
+      expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
+      const rejected = settled.find((result) => result.status === 'rejected');
+      expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).toMatchObject({
+        code: 'STATE_CONFLICT',
+      });
+      expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).not.toMatchObject(
+        {
+          code: '40P01',
+        },
+      );
+      const usable = await sql<{ count: number }>`
+        SELECT count(DISTINCT ur.user_id)::int AS count
+        FROM user_roles ur
+        JOIN roles r ON r.id=ur.role_id AND r.company_id=ur.company_id
+        JOIN users u ON u.id=ur.user_id AND u.company_id=ur.company_id
+        WHERE ur.company_id=${continuityCompanyId}
+          AND r.code='SYSTEM_ADMIN' AND r.system_role=true AND r.active=true
+          AND u.active=true AND u.account_status='ACTIVE'
+          AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
+          AND EXISTS(SELECT 1 FROM user_scopes us
+            WHERE us.company_id=${continuityCompanyId} AND us.user_id=ur.user_id
+              AND us.scope_type='COMPANY' AND us.scope_id=${continuityCompanyId}
+              AND us.effect='ALLOW')
+      `.execute(db);
+      expect(usable.rows[0]?.count).toBe(1);
+    },
+  );
 });
