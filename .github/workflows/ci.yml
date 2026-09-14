@@ -31,6 +31,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24.20.0, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tbpsr/database build
       - run: pnpm db:migrate
       - run: pnpm db:verify
       - run: pnpm test:postgres
