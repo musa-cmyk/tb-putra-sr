@@ -6,7 +6,17 @@ types.setTypeParser(20, (value) => value);
 types.setTypeParser(1700, (value) => value);
 
 export type Database = Kysely<DatabaseSchema>;
-export type { DatabaseSchema, JsonValue, Timestamp } from './types.js';
+export type {
+  ApprovalAction,
+  ApprovalActionsTable,
+  ApprovalPoliciesTable,
+  ApprovalRequestStatus,
+  ApprovalRequestsTable,
+  ApprovalScopeType,
+  DatabaseSchema,
+  JsonValue,
+  Timestamp,
+} from './types.js';
 
 export function createPool(connectionString: string): Pool {
   return new Pool({

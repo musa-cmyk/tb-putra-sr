@@ -19,7 +19,7 @@ const ids = {
   audit: '20000000-0000-4000-8000-000000000011',
 };
 
-describe('F0-A SQL-first migrations', () => {
+describe('F0-A and F0-B.1 SQL-first migrations', () => {
   const db = new PGlite();
 
   beforeAll(async () => {
@@ -34,6 +34,7 @@ describe('F0-A SQL-first migrations', () => {
       '000005_control_plane.sql',
       '000006_permission_catalog.sql',
       '000007_f0a_hardening_constraints.sql',
+      '000008_f0b_approval_execution_foundation.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -42,13 +43,15 @@ describe('F0-A SQL-first migrations', () => {
 
   afterAll(async () => db.close());
 
-  it('creates only the approved F0-A table inventory', async () => {
+  it('creates only the approved F0-A and F0-B.1 table inventory', async () => {
     const result = await db.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
     );
     expect(result.rows.map((row) => row.tablename)).toEqual([
+      'approval_actions',
       'approval_policies',
       'approval_policy_steps',
+      'approval_requests',
       'audit_logs',
       'auth_challenges',
       'branches',
@@ -73,14 +76,46 @@ describe('F0-A SQL-first migrations', () => {
       'users',
       'warehouses',
     ]);
-    expect(result.rows.some((row) => row.tablename === 'products')).toBe(false);
+    expect(
+      result.rows.some((row) =>
+        ['products', 'product_skus', 'sku_units', 'inventory_ledger'].includes(row.tablename),
+      ),
+    ).toBe(false);
   });
 
-  it('installs only the approved F0-A permission catalog', async () => {
+  it('installs only the approved F0-A and F0-B.1 permission catalog', async () => {
     const result = await db.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM permissions',
     );
-    expect(result.rows[0]?.count).toBe(23);
+    expect(result.rows[0]?.count).toBe(25);
+    const approvals = await db.query<{ code: string }>(
+      "SELECT code FROM permissions WHERE code LIKE 'approval.%' ORDER BY code",
+    );
+    expect(approvals.rows.map((row) => row.code)).toEqual([
+      'approval.action.create',
+      'approval.request.read',
+    ]);
+  });
+
+  it('does not seed approval business data or role assignments', async () => {
+    const result = await db.query<{
+      policies: number;
+      requests: number;
+      actions: number;
+      role_permissions: number;
+    }>(`
+      SELECT
+        (SELECT count(*)::int FROM approval_policies) AS policies,
+        (SELECT count(*)::int FROM approval_requests) AS requests,
+        (SELECT count(*)::int FROM approval_actions) AS actions,
+        (SELECT count(*)::int FROM role_permissions) AS role_permissions
+    `);
+    expect(result.rows[0]).toEqual({
+      policies: 0,
+      requests: 0,
+      actions: 0,
+      role_permissions: 0,
+    });
   });
 
   it('enforces company boundaries at database foreign keys', async () => {

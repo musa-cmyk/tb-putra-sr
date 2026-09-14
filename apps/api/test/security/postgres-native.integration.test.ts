@@ -268,4 +268,123 @@ describe.skipIf(!runNative)('F0-A PostgreSQL-native contract verification', () =
       expect(usable.rows[0]?.count).toBe(1);
     },
   );
+
+  it('serializes concurrent open approval requests for one subject and action', async () => {
+    const roleId = randomUUID();
+    const policyId = randomUUID();
+    const subjectId = randomUUID();
+    const actionCode = `postgres.approval.${randomUUID()}`;
+    await sql`
+      INSERT INTO roles(id,company_id,code,name,created_by)
+      VALUES (${roleId},${companyId},${`PG_APPROVER_${roleId.slice(0, 8)}`},'PostgreSQL approver',${userId})
+    `.execute(db);
+    await sql`
+      INSERT INTO approval_policies(
+        id,company_id,module,action_code,scope_type,condition_json,expires_after_minutes,
+        effective_from,created_by
+      ) VALUES (
+        ${policyId},${companyId},'postgres-native',${actionCode},'COMPANY','{}'::jsonb,60,
+        now(),${userId}
+      )
+    `.execute(db);
+    const insertRequest = (id: string, documentNo: string) =>
+      sql`
+        INSERT INTO approval_requests(
+          id,company_id,document_no,created_by,approval_policy_id,approval_policy_version_no,
+          policy_snapshot_json,subject_type,subject_id,action_code,scope_type,scope_id,
+          proposed_payload_json,payload_schema_version,payload_hash,requested_by,requested_at,
+          current_approver_role_id,step_started_at,expires_at,correlation_id
+        ) VALUES (
+          ${id},${companyId},${documentNo},${userId},${policyId},1,'{}'::jsonb,
+          'POSTGRES_NATIVE_SUBJECT',${subjectId},${actionCode},'COMPANY',${companyId},
+          '{}'::jsonb,1,${'a'.repeat(64)},${userId},now(),${roleId},now(),
+          now()+interval '60 minutes',${id}
+        )
+      `.execute(db);
+    const settled = await Promise.allSettled([
+      insertRequest(randomUUID(), `PG-APR-${randomUUID()}`),
+      insertRequest(randomUUID(), `PG-APR-${randomUUID()}`),
+    ]);
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const count = await sql<{ count: number }>`
+      SELECT count(*)::int AS count FROM approval_requests
+      WHERE company_id=${companyId} AND subject_type='POSTGRES_NATIVE_SUBJECT'
+        AND subject_id=${subjectId} AND action_code=${actionCode}
+        AND status IN ('PENDING','IN_REVIEW')
+    `.execute(db);
+    expect(count.rows[0]?.count).toBe(1);
+  });
+
+  it('serializes overlapping approval policy intervals at the database boundary', async () => {
+    const actionCode = `postgres.policy.${randomUUID()}`;
+    const insertPolicy = (id: string, effectiveFrom: string, effectiveTo: string) =>
+      sql`
+        INSERT INTO approval_policies(
+          id,company_id,module,action_code,scope_type,condition_json,effective_from,effective_to,
+          created_by
+        ) VALUES (
+          ${id},${companyId},'postgres-native',${actionCode},'COMPANY','{}'::jsonb,
+          ${effectiveFrom},${effectiveTo},${userId}
+        )
+      `.execute(db);
+    const settled = await Promise.allSettled([
+      insertPolicy(randomUUID(), '2026-01-01T00:00:00Z', '2026-03-01T00:00:00Z'),
+      insertPolicy(randomUUID(), '2026-02-01T00:00:00Z', '2026-04-01T00:00:00Z'),
+    ]);
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const rejected = settled.find((result) => result.status === 'rejected');
+    expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).toMatchObject({
+      code: '23514',
+    });
+  });
+
+  it('enforces approval request and action immutability in PostgreSQL', async () => {
+    const roleId = randomUUID();
+    const policyId = randomUUID();
+    const requestId = randomUUID();
+    const actionId = randomUUID();
+    const actionCode = `postgres.immutable.${randomUUID()}`;
+    await sql`
+      INSERT INTO roles(id,company_id,code,name,created_by)
+      VALUES (${roleId},${companyId},${`PG_IMMUTABLE_${roleId.slice(0, 8)}`},'PostgreSQL immutable approver',${userId})
+    `.execute(db);
+    await sql`
+      INSERT INTO approval_policies(
+        id,company_id,module,action_code,scope_type,condition_json,effective_from,created_by
+      ) VALUES (${policyId},${companyId},'postgres-native',${actionCode},'COMPANY','{}'::jsonb,now(),${userId})
+    `.execute(db);
+    await sql`
+      INSERT INTO approval_requests(
+        id,company_id,document_no,created_by,approval_policy_id,approval_policy_version_no,
+        policy_snapshot_json,subject_type,subject_id,action_code,scope_type,scope_id,
+        proposed_payload_json,payload_schema_version,payload_hash,requested_by,requested_at,
+        current_approver_role_id,step_started_at,correlation_id
+      ) VALUES (
+        ${requestId},${companyId},${`PG-IMM-${requestId}`},${userId},${policyId},1,
+        '{}'::jsonb,'POSTGRES_NATIVE_SUBJECT',${randomUUID()},${actionCode},'COMPANY',
+        ${companyId},'{}'::jsonb,1,${'b'.repeat(64)},${userId},now(),${roleId},now(),${requestId}
+      )
+    `.execute(db);
+    await expect(
+      sql`UPDATE approval_requests SET proposed_payload_json='{"changed":true}'::jsonb,
+        version_no=2 WHERE id=${requestId}`.execute(db),
+    ).rejects.toThrow('immutable');
+    await sql`
+      INSERT INTO approval_actions(
+        id,company_id,occurred_at,approval_request_id,step_no,actor_id,actor_role_id,action,
+        scope_type,scope_id,request_version_before,request_version_after,correlation_id
+      ) VALUES (
+        ${actionId},${companyId},now(),${requestId},1,${userId},${roleId},'APPROVE',
+        'COMPANY',${companyId},1,2,${actionId}
+      )
+    `.execute(db);
+    await expect(
+      sql`UPDATE approval_actions SET comment='tampered' WHERE id=${actionId}`.execute(db),
+    ).rejects.toThrow('append-only');
+    await expect(
+      sql`DELETE FROM approval_actions WHERE id=${actionId}`.execute(db),
+    ).rejects.toThrow('append-only');
+  });
 });

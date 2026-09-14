@@ -3,6 +3,10 @@ import type { ColumnType, Generated } from 'kysely';
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+export type ApprovalScopeType = 'COMPANY' | 'BRANCH' | 'WAREHOUSE' | 'COUNTER';
+export type ApprovalRequestStatus =
+  'PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | 'RETURNED' | 'CANCELLED' | 'EXPIRED';
+export type ApprovalAction = 'APPROVE' | 'REJECT' | 'RETURN' | 'CANCEL';
 
 export interface CompaniesTable {
   id: string;
@@ -128,6 +132,82 @@ export interface IdempotencyKeysTable {
   updated_by: string | null;
 }
 
+export interface ApprovalPoliciesTable {
+  id: string;
+  company_id: string;
+  module: string;
+  action_code: string;
+  scope_type: ApprovalScopeType;
+  scope_id: string | null;
+  condition_json: JsonValue;
+  expires_after_minutes: number | null;
+  effective_from: Timestamp;
+  effective_to: Timestamp | null;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+}
+
+export interface ApprovalRequestsTable {
+  id: string;
+  company_id: string;
+  document_no: string;
+  status: Generated<ApprovalRequestStatus>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  posted_at: Timestamp | null;
+  posted_by: string | null;
+  approval_policy_id: string;
+  approval_policy_version_no: number;
+  policy_snapshot_json: JsonValue;
+  subject_type: string;
+  subject_id: string;
+  subject_version_no: number | null;
+  action_code: string;
+  scope_type: ApprovalScopeType;
+  scope_id: string;
+  proposed_payload_json: JsonValue;
+  payload_schema_version: number;
+  payload_hash: string;
+  requested_by: string;
+  requested_at: Timestamp;
+  current_step_no: Generated<number>;
+  current_approver_role_id: string | null;
+  step_started_at: Timestamp;
+  sla_due_at: Timestamp | null;
+  expires_at: Timestamp | null;
+  decision_at: Timestamp | null;
+  reason_code_id: string | null;
+  note: string | null;
+  supersedes_approval_request_id: string | null;
+  correlation_id: string;
+}
+
+export interface ApprovalActionsTable {
+  id: string;
+  company_id: string;
+  occurred_at: Timestamp;
+  created_at: Generated<Timestamp>;
+  approval_request_id: string;
+  step_no: number;
+  actor_id: string;
+  actor_role_id: string;
+  action: ApprovalAction;
+  comment: string | null;
+  scope_type: ApprovalScopeType;
+  scope_id: string;
+  request_version_before: number;
+  request_version_after: number;
+  correlation_id: string;
+}
+
 export interface DatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
@@ -135,4 +215,7 @@ export interface DatabaseSchema {
   refresh_token_families: RefreshTokenFamiliesTable;
   refresh_tokens: RefreshTokensTable;
   idempotency_keys: IdempotencyKeysTable;
+  approval_policies: ApprovalPoliciesTable;
+  approval_requests: ApprovalRequestsTable;
+  approval_actions: ApprovalActionsTable;
 }
