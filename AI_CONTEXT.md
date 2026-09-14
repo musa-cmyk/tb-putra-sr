@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah **ACCEPTED/LOCKED** pada 2026-09-14 setelah workflow final lulus di Node.js `24.20.0` dan PostgreSQL `17.9`. DEC-F0A-OWNER-01/02 telah LOCKED dan terverifikasi. Tidak ada vertical slice lanjutan atau production go-live yang terotorisasi.
+**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 dan F0-B Approval Execution Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah **ACCEPTED/LOCKED** pada 2026-09-14 setelah workflow final lulus di Node.js `24.20.0` dan PostgreSQL `17.9`. DEC-F0A-OWNER-01/02 serta DEC-F0B-01 telah LOCKED. F0-B contractually READY FOR IMPLEMENTATION tetapi implementasinya belum diotorisasi; F1-A dan production go-live juga belum diotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -17,6 +17,7 @@ Active **LOCKED AMENDMENTS** yang wajib dibaca sebelum PRD:
 - `00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md`
 - `00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md`
 - `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md`
+- `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`
 
 Accepted technology authority yang wajib dibaca:
 
@@ -45,10 +46,11 @@ Tujuan utama bukan menyalin RootScripts dan Toqoo, melainkan menggabungkan kemam
 3. `00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md`
 4. `00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md`
 5. `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md`
-6. `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md`
-7. `08-prd/PRD_FINAL.md`
-8. Dokumen authoritative yang relevan dengan task.
-9. Acceptance criterion IDs yang harus lulus.
+6. `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`
+7. `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md`
+8. `08-prd/PRD_FINAL.md`
+9. Dokumen authoritative yang relevan dengan task.
+10. Acceptance criterion IDs yang harus lulus.
 
 ### 2.2 Otoritas per jenis keputusan
 
@@ -57,6 +59,7 @@ Tujuan utama bukan menyalin RootScripts dan Toqoo, melainkan menggabungkan kemam
 | Website/katalog publik, public API/data exposure, branding demo, WhatsApp inquiry | `00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md` |
 | Environment data, seed, legacy file, import, migration, opening balance, deployment/cutover/rollback | `00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md` |
 | Auth/session persistence/transport, hostname-to-company trust, publication admin, DEC-001..DEC-011 | `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md` |
+| Approval request/action execution, CTL-01..03, maker-checker runtime, SLA/overdue, optional expiration, DEC-F0B-01 | `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md` |
 | Technology stack, runtime, repository, deployment, testing architecture | `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md` |
 | Scope, tujuan, prioritas, release | `08-prd/PRD_FINAL.md` |
 | Test, observable outcome, release evidence | `07-acceptance-criteria/08-Acceptance Criteria v0.1 TB Putra SR.md` |
@@ -223,6 +226,12 @@ Do not reintroduce an older alias as a database/API enum. Status changes remain 
 - `DEC-F0A-OWNER-02`: role, permission-effective, scope, MFA/security, dan account-security change wajib revoke affected sessions, refresh families, dan token lineage secara atomik, lalu require reauthentication. Old access/refresh/CSRF state tidak boleh mengembalikan authority. Tidak ada additive CSRF replacement-token protocol; login baru membuat session dan CSRF state baru.
 
 Kedua keputusan ini adalah narrow limited override dalam Technical Contract Addendum. Mereka menyelesaikan ambiguity AC-ADM-01-03/04 dan TECH-AC-AUTH-007 hanya untuk perilaku F0-A yang disebutkan; contract lain tetap unchanged.
+
+### Owner-approved F0-B approval execution decision
+
+- `DEC-F0B-01`: `approval_policy_steps.sla_minutes` hanya menentukan SLA/indikator overdue dan tidak mengubah status. Request tetap `PENDING` atau `IN_REVIEW` setelah SLA breach dan checker boleh bertindak selama request belum expired. Automatic expiration memakai optional versioned policy value `expires_after_minutes`; null berarti tidak ada expiration. Deadline menghasilkan terminal `EXPIRED` secara fail-closed, tidak pernah mengaktifkan/mengubah subject, dan wajib menulis audit serta outbox `approval.expired` secara atomik.
+
+Kontrak exact approval request/action, CTL-01..03, subject adapter, expiration race, authorization, audit, outbox, dan evidence berada pada `F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`. Addendum tersebut tidak mengotorisasi implementasi F0-B atau F1-A tanpa persetujuan eksplisit baru.
 
 ## 6. Scope and Priority Discipline
 
@@ -409,7 +418,7 @@ Implement schema/API/UI/tests as required, verify permission/scope/state/idempot
 
 F0-A Secure Tenant Context Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup repository/CI/test scaffold, organization context, identity/session/MFA, RBAC dan scope dengan DENY-wins, hostname boundary, optimistic concurrency, idempotency, audit, transactional outbox, bootstrap control, serta UI login/context/admin yang disetujui.
 
-Belum ada vertical slice berikutnya yang diotorisasi. Jangan memulai Product/SKU/UOM, pricing, public catalog, legacy import, Sales/POS, inventory ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru. Setiap perbaikan terhadap baseline F0-A yang locked harus tetap sempit, memiliki evidence regresi, dan mengikuti change protocol.
+F0-B Approval Execution Spine telah mempunyai kontrak ACTIVE/LOCKED dan dinyatakan READY FOR IMPLEMENTATION, tetapi implementasinya **belum diotorisasi**. Jangan membuat migration/runtime F0-B, dan jangan memulai F1-A Product/SKU/UOM, pricing, public catalog, legacy import, Sales/POS, inventory ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru. Setiap perbaikan terhadap baseline F0-A yang locked harus tetap sempit, memiliki evidence regresi, dan mengikuti change protocol.
 
 ---
 

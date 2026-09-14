@@ -8,10 +8,11 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 2. [PUBLIC_WEB_ADDENDUM_v1.0.md](<00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md>) - locked amendment untuk website publik, katalog, branding demo, dan WhatsApp inquiry.
 3. [MIGRATION_CUTOVER_ADDENDUM_v1.0.md](<00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md>) - locked amendment untuk legacy import, demo/production data, opening balance, migration, dan cutover.
 4. [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) - active locked delta untuk auth/session, tenant hostname, publication administration, DEC-001..DEC-011, serta DEC-F0A-OWNER-01/02.
-5. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
-6. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
-7. Baca dokumen authoritative yang relevan pada indeks di bawah.
-8. Tautkan implementasi serta test evidence ke ID yang dikunci.
+5. [F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md](<00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md>) - active locked additive contract untuk approval execution, CTL-01..03, dan DEC-F0B-01 SLA/expiration.
+6. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
+7. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
+8. Baca dokumen authoritative yang relevan pada indeks di bawah.
+9. Tautkan implementasi serta test evidence ke ID yang dikunci.
 
 ## Source of Truth by Concern
 
@@ -20,6 +21,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 | Website/katalog publik, public API/data exposure, branding demo, WhatsApp inquiry | Public Website Integration Addendum v1.0 |
 | Environment/seed, legacy import, migration, opening balances, reconciliation, cutover/rollback | Migration & Cutover Addendum v1.0 |
 | Auth/session persistence and transport, protected `SYSTEM_ADMIN` continuity, affected-session reauthentication, trusted hostname resolution, protected publication API, DEC-001..DEC-011 state/enum resolution | Technical Contract Addendum v1.0 |
+| Approval request/action execution, CTL-01..03, maker-checker runtime, SLA/overdue, optional expiration, and `DEC-F0B-01` | F0-B Approval Execution Addendum v1.0 |
 | Technology stack, runtime/deployment architecture, repository and testing model | ADR-0001 — Technology Stack & Runtime Architecture |
 | Product scope, goals, priority, release | PRD Final |
 | Observable behavior and test evidence | Acceptance Criteria |
@@ -31,7 +33,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 | Feature existence, origin, priority, dependency | Feature Matrix |
 | Initial decision rationale | Decision Draft |
 
-Untuk topik yang secara eksplisit dicakup ketiga active amendments, addendum terkait mengalahkan pernyataan lama yang bertentangan—termasuk PRD `NG-08` untuk public website dan definisi state/enum yang secara spesifik ditetapkan oleh DEC-001..DEC-011. ADR-0001 authoritative hanya untuk pilihan teknologi/runtime dan tidak dapat mengubah perilaku produk. Untuk hal lain, authority lama tetap berlaku. Security, tenant isolation, ledger integrity, posted-data immutability, server authorization, dan audit tidak dapat dikalahkan oleh konfigurasi atau UI. Jika dua artefak locked benar-benar bertentangan di luar override tersebut, hentikan bagian terdampak dan ajukan change request; jangan memilih diam-diam.
+Untuk topik yang secara eksplisit dicakup keempat active amendments, addendum terkait mengalahkan pernyataan lama yang bertentangan—termasuk PRD `NG-08` untuk public website, definisi state/enum yang secara spesifik ditetapkan oleh DEC-001..DEC-011, serta pemisahan SLA/expiration yang ditetapkan DEC-F0B-01. ADR-0001 authoritative hanya untuk pilihan teknologi/runtime dan tidak dapat mengubah perilaku produk. Untuk hal lain, authority lama tetap berlaku. Security, tenant isolation, ledger integrity, posted-data immutability, server authorization, dan audit tidak dapat dikalahkan oleh konfigurasi atau UI. Jika dua artefak locked benar-benar bertentangan di luar override tersebut, hentikan bagian terdampak dan ajukan change request; jangan memilih diam-diam.
 
 ## Generated Project Documents
 
@@ -42,6 +44,7 @@ Untuk topik yang secara eksplisit dicakup ketiga active amendments, addendum ter
 | Public Website Integration Addendum v1.0 | [PUBLIC_WEB_ADDENDUM_v1.0.md](<00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md>) | Limited override dan implementation contract untuk public website |
 | Migration & Cutover Addendum v1.0 | [MIGRATION_CUTOVER_ADDENDUM_v1.0.md](<00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md>) | Legacy file import, data hygiene, opening balance, reconciliation, dan production cutover |
 | Technical Contract Addendum v1.0 | [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk Gate 0 technical gaps, canonical state decisions, dan F0-A owner closeout |
+| F0-B Approval Execution Addendum v1.0 | [F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md](<00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk approval execution, CTL-01..03, dan DEC-F0B-01 |
 | ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
 
