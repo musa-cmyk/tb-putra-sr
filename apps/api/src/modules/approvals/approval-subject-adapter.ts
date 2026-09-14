@@ -1,0 +1,94 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  ApprovalScopeType,
+  DatabaseSchema,
+  JsonValue,
+} from '@tbpsr/database';
+import type { Transaction } from 'kysely';
+import type { ActorContext } from '../../common/contracts.js';
+import { AppError } from '../../common/contracts.js';
+
+export interface ApprovalSubjectScope {
+  scopeType: ApprovalScopeType;
+  scopeId: string;
+  branchId?: string | null;
+  warehouseId?: string | null;
+  counterId?: string | null;
+}
+
+export interface ApprovalSubjectState {
+  companyId: string;
+  versionNo: number | null;
+  scope: ApprovalSubjectScope;
+  data: unknown;
+}
+
+export interface ApprovalAdapterContext {
+  transaction: Transaction<DatabaseSchema>;
+  actor: ActorContext;
+  actionCode: string;
+  subjectId: string;
+  subject: ApprovalSubjectState;
+}
+
+export interface ApprovalSubjectAdapter {
+  readonly subjectType: string;
+  readonly module: string;
+  readonly supportedActionCodes: readonly string[];
+  readonly requiresSubjectVersion: boolean;
+
+  makerPermission(actionCode: string): string;
+  supportsPayloadSchemaVersion(actionCode: string, schemaVersion: number): boolean;
+  readSubject(
+    transaction: Transaction<DatabaseSchema>,
+    input: { actor: ActorContext; subjectId: string; actionCode: string },
+  ): Promise<ApprovalSubjectState | null>;
+  authorizeSubjectRead(context: ApprovalAdapterContext): Promise<boolean>;
+  canonicalizeProposal(context: ApprovalAdapterContext, proposal: unknown): Promise<JsonValue>;
+  validateProposal(
+    context: ApprovalAdapterContext,
+    proposal: JsonValue,
+    schemaVersion: number,
+  ): Promise<void>;
+  matchesPolicyCondition(
+    context: ApprovalAdapterContext,
+    proposal: JsonValue,
+    condition: JsonValue,
+  ): Promise<boolean>;
+  safeSubjectSummary(context: ApprovalAdapterContext): Promise<JsonValue>;
+  renderSafeProposedChange(
+    context: ApprovalAdapterContext,
+    proposal: JsonValue,
+  ): Promise<JsonValue>;
+}
+
+const codePattern = /^[a-z][a-z0-9_.-]{0,63}$/;
+
+@Injectable()
+export class ApprovalSubjectAdapterRegistry {
+  private readonly adapters = new Map<string, ApprovalSubjectAdapter>();
+
+  register(adapter: ApprovalSubjectAdapter): void {
+    if (!codePattern.test(adapter.subjectType) || !codePattern.test(adapter.module)) {
+      throw new Error('Approval adapter subject type and module must be canonical codes');
+    }
+    if (
+      adapter.supportedActionCodes.length === 0 ||
+      adapter.supportedActionCodes.some((code) => !codePattern.test(code))
+    ) {
+      throw new Error('Approval adapter must declare canonical action codes');
+    }
+    if (this.adapters.has(adapter.subjectType)) {
+      throw new Error(`Approval adapter already registered for ${adapter.subjectType}`);
+    }
+    this.adapters.set(adapter.subjectType, adapter);
+  }
+
+  resolve(subjectType: string, actionCode: string): ApprovalSubjectAdapter {
+    const adapter = this.adapters.get(subjectType);
+    if (!adapter || !adapter.supportedActionCodes.includes(actionCode)) {
+      throw new AppError(409, 'STATE_CONFLICT', 'Approval subject adapter is unavailable');
+    }
+    return adapter;
+  }
+}

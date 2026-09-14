@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, JsonValue } from '@tbpsr/database';
-import { sql } from 'kysely';
+import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
+import { sql, type Transaction } from 'kysely';
 import type { ActorContext } from '../../common/contracts.js';
 import { DATABASE } from '../../infrastructure/tokens.js';
 
@@ -12,11 +12,13 @@ export interface EffectiveScope {
   effect: 'ALLOW' | 'DENY';
 }
 
+type DatabaseExecutor = Database | Transaction<DatabaseSchema>;
+
 @Injectable()
 export class AccessPolicyService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async permissions(actor: ActorContext): Promise<string[]> {
+  async permissions(actor: ActorContext, executor: DatabaseExecutor = this.db): Promise<string[]> {
     const result = await sql<{ code: string; has_allow: boolean; has_deny: boolean }>`
       SELECT p.code,
              bool_or(rp.effect='ALLOW') AS has_allow,
@@ -29,12 +31,16 @@ export class AccessPolicyService {
         AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
       GROUP BY p.code
       ORDER BY p.code
-    `.execute(this.db);
+    `.execute(executor);
     return result.rows.filter((row) => row.has_allow && !row.has_deny).map((row) => row.code);
   }
 
-  async hasPermission(actor: ActorContext, permission: string): Promise<boolean> {
-    return (await this.permissions(actor)).includes(permission);
+  async hasPermission(
+    actor: ActorContext,
+    permission: string,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<boolean> {
+    return (await this.permissions(actor, executor)).includes(permission);
   }
 
   async roles(actor: ActorContext): Promise<Record<string, JsonValue>[]> {
@@ -60,7 +66,7 @@ export class AccessPolicyService {
     }));
   }
 
-  async scopes(actor: ActorContext): Promise<EffectiveScope[]> {
+  async scopes(actor: ActorContext, executor: DatabaseExecutor = this.db): Promise<EffectiveScope[]> {
     const result = await sql<EffectiveScope>`
       SELECT 'USER'::text AS source, us.user_id AS source_id, us.scope_type, us.scope_id, us.effect
       FROM user_scopes us
@@ -73,7 +79,7 @@ export class AccessPolicyService {
       WHERE us.company_id=${actor.companyId} AND ur.user_id=${actor.userId}
         AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
       ORDER BY scope_type, scope_id, effect DESC
-    `.execute(this.db);
+    `.execute(executor);
     return result.rows;
   }
 
@@ -97,8 +103,11 @@ export class AccessPolicyService {
     return matching.some((scope) => scope.effect === 'ALLOW');
   }
 
-  async hasCompanyScope(actor: ActorContext): Promise<boolean> {
-    return this.isContextAllowed(await this.scopes(actor), actor.companyId);
+  async hasCompanyScope(
+    actor: ActorContext,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<boolean> {
+    return this.isContextAllowed(await this.scopes(actor, executor), actor.companyId);
   }
 
   async profile(actor: ActorContext): Promise<Record<string, JsonValue>> {
