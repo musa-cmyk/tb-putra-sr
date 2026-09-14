@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah diotorisasi untuk implementasi/closeout pada 2026-09-13. DEC-F0A-OWNER-01/02 telah LOCKED; F0-A belum boleh dinyatakan ACCEPTED/LOCKED sebelum seluruh blocker non-CI ditutup dan PostgreSQL-native CI evidence dinilai. Scope lain tetap tidak terotorisasi.
+**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah **ACCEPTED/LOCKED** pada 2026-09-14 setelah workflow final lulus di Node.js `24.20.0` dan PostgreSQL `17.9`. DEC-F0A-OWNER-01/02 telah LOCKED dan terverifikasi. Tidak ada vertical slice lanjutan atau production go-live yang terotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -271,7 +271,7 @@ The following remain `CONFIG`: exact package patches, final supported PostgreSQL
 
 Production backup/on-call rotation is future `ADR-TBD-03` and must be defined before production go-live if additional coverage is required. Until explicitly recorded, do not assume any additional maintainer, backup, delegate, or on-call participant. This future item does not block F0-A.
 
-F0-A Secure Tenant Context Spine is the only authorized implementation slice. Do not extend the scaffold or runtime into later product, public-catalog, migration, or operational modules without a new explicit authorization.
+F0-A Secure Tenant Context Spine is **ACCEPTED / LOCKED**. Treat its database/API/security/runtime boundary and evidence under `evidence/f0-a/` as the completed foundation baseline. Do not extend it into later product, public-catalog, migration, or operational modules without a new explicit authorization.
 
 Technology choices may not change PostgreSQL-compatible semantics, `/api/v1`, OpenAPI 3.1, route/screen contracts, canonical states, permission/scope behavior, atomicity, or Acceptance Criteria.
 
@@ -405,19 +405,11 @@ Inspect the repository before selecting implementation patterns. Preserve unrela
 Implement schema/API/UI/tests as required, verify permission/scope/state/idempotency/concurrency/atomicity/audit/outbox/reconciliation, and report evidence plus remaining decisions.
 ```
 
-## 14. First Recommended Coding Task
+## 14. Current implementation authorization boundary
 
-Jika repository baru, ADR-0001 sudah ACCEPTED, Technical Contract Addendum aktif, named technical owner/on-call sudah ditetapkan, dan Product Owner telah memberi otorisasi implementasi eksplisit, mulai dengan **Foundation vertical slice**:
+F0-A Secure Tenant Context Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup repository/CI/test scaffold, organization context, identity/session/MFA, RBAC dan scope dengan DENY-wins, hostname boundary, optimistic concurrency, idempotency, audit, transactional outbox, bootstrap control, serta UI login/context/admin yang disetujui.
 
-1. Repository/CI/test scaffold.
-2. Company, branch, warehouse, counter, user, role, permission, and scope model.
-3. Login/current-user/context API.
-4. Server-side tenant and scope authorization.
-5. Optimistic concurrency, idempotency store, audit, and transactional outbox foundation.
-6. Login/context screens.
-7. Tests for AC-GEN-001..016 yang relevan, khususnya cross-tenant, permission, state guard, version conflict, idempotency, atomic rollback, audit, dan sensitive-data masking.
-
-Jangan memulai POS posting sebelum foundation, product/SKU/UOM, pricing, cash session, inventory ledger, dan payment/AR contract tersedia.
+Belum ada vertical slice berikutnya yang diotorisasi. Jangan memulai Product/SKU/UOM, pricing, public catalog, legacy import, Sales/POS, inventory ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru. Setiap perbaikan terhadap baseline F0-A yang locked harus tetap sempit, memiliki evidence regresi, dan mengikuti change protocol.
 
 ---
 

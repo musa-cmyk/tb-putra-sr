@@ -1,12 +1,13 @@
 # F0-A Secure Tenant Context Spine — Evidence Index
 
 - **Implementation baseline:** `8f5587b2f75fec76d6e875facdbd003f32d8105b`
-- **Review build:** `f0-a-hardening-8f5587b-worktree`
+- **Accepted build:** `2ccecfcbd14c8997bbc8797d073633cb1e2d1f57`
 - **Review environment:** local Windows host; package runner reports Node.js `24.19.0`, pnpm `11.19.0`, PGlite `0.5.8`, Chromium `153.0.8010.12`
-- **Required CI runtime:** Node.js `24.20.0`, PostgreSQL `17.9`
-- **Review timestamp:** `2026-09-13T20:56:32+07:00`
+- **Verified CI runtime:** Node.js `24.20.0`, pnpm `11.19.0`, PostgreSQL `17.9`
+- **Final acceptance timestamp:** `2026-09-14T08:28:27+07:00`
+- **Status:** **ACCEPTED / LOCKED**
 
-The machine-readable evidence manifest is [`manifest.json`](manifest.json). The full review findings are in [`review-hardening.md`](review-hardening.md), and the approved owner-decision closeout is in [`owner-closeout.md`](owner-closeout.md).
+The machine-readable evidence manifest is [`manifest.json`](manifest.json). The full review findings are in [`review-hardening.md`](review-hardening.md), the approved owner-decision closeout is in [`owner-closeout.md`](owner-closeout.md), and the final CI acceptance record is in [`final-acceptance.md`](final-acceptance.md).
 
 ## Verification summary
 
@@ -21,14 +22,11 @@ The machine-readable evidence manifest is [`manifest.json`](manifest.json). The 
 | Production builds | PASS — 14/14 tasks |
 | Browser E2E | PASS — 10/10 Chromium tests on desktop and 360x640 projects, including authorized and negative context/admin paths |
 | Later-module route check | PASS — `/api/v1/products` remains a safe 404 |
-| PostgreSQL 17.9 migration/integration verification | **PENDING-CI** — no Docker, Podman, PostgreSQL server, or PostgreSQL client is installed on this host |
+| PostgreSQL 17.9 migration/integration verification | **PASS-CI — 9/9 PostgreSQL-native cases under Node.js 24.20.0** |
 
 ## Acceptance position
 
-All non-CI F0-A blockers are closed and the repository is ready for CI. F0-A is not yet recommended for ACCEPTED/LOCKED status until:
-
-1. the configured CI run proves the migration/native integration suite on PostgreSQL `17.9` under Node.js `24.20.0`; and
-2. the successful CI evidence is reviewed before the owner explicitly accepts and locks F0-A.
+The final GitHub Actions workflow completed fully green on the accepted build. All F0-A blockers are closed and F0-A is **ACCEPTED / LOCKED**.
 
 `DEC-F0A-OWNER-01` and `DEC-F0A-OWNER-02` are implemented and tested. AC-CTX-01-01/06 and AC-ADM-01-01/02/06 now have exercised desktop/mobile browser evidence and are PASS.
 
@@ -44,4 +42,4 @@ pnpm test:e2e
 pnpm test:postgres
 ```
 
-`pnpm test:postgres` deliberately skips locally unless `RUN_POSTGRES_INTEGRATION=true` and a migrated PostgreSQL `17.9` database is supplied. CI supplies both conditions.
+`pnpm test:postgres` deliberately skips locally unless `RUN_POSTGRES_INTEGRATION=true` and a migrated PostgreSQL `17.9` database is supplied. The accepted CI run supplied both conditions and passed all nine generated native cases.

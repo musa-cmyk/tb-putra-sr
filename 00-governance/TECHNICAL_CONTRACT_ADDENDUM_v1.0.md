@@ -888,3 +888,22 @@ A separate state addendum would be warranted only if owners choose broad state-m
 - [x] F0-A is contractually ready for explicit implementation authorization
 
 **Current result:** Gate 0 is **APPROVED AND CLOSED**. No BLOCKER-F0A remains. The Product Owner explicitly authorized the approved F0-A Secure Tenant Context Spine implementation contract on 2026-09-13. Production backup/on-call rotation is a future go-live item and no additional maintainer is assumed until explicitly recorded.
+
+## 10. F0-A final acceptance record
+
+**Status:** **ACCEPTED / LOCKED**
+
+**Acceptance date:** 2026-09-14
+
+**Verified commit:** `2ccecfcbd14c8997bbc8797d073633cb1e2d1f57`
+
+The Product Owner confirmed that the final GitHub Actions workflow completed fully green under the approved Node.js `24.20.0`, pnpm `11.19.0`, and PostgreSQL `17.9` environment. Forward migrations, schema verification, all nine generated PostgreSQL-native cases, formatting, strict lint, type checking, OpenAPI 3.1 validation/generation, security/contract tests, builds, dependency audit, and desktop/mobile browser evidence passed.
+
+- [x] `DEC-F0A-OWNER-01` is enforced: `SYSTEM_ADMIN` remains the sole protected owner-equivalent, all company continuity mutations share the canonical transaction-scoped serialization domain, and concurrent role removal, deactivation, or required company-scope removal leaves at least one usable `SYSTEM_ADMIN`.
+- [x] `DEC-F0A-OWNER-02` is enforced: applicable security-sensitive remote changes revoke affected sessions and token lineage atomically; old access, refresh, session, and CSRF state cannot recover authority; reauthentication establishes fresh state.
+- [x] AC-CTX-01-01, AC-CTX-01-06, AC-ADM-01-01, AC-ADM-01-02, and AC-ADM-01-06 have authorized and negative desktop/mobile browser evidence.
+- [x] All 65 F0-A manifest criteria have a passing F0-A disposition; zero are failed or pending.
+- [x] No Product/SKU/UOM, pricing, public-catalog, legacy-import, Sales/POS, inventory-ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, or production-deployment implementation is included.
+- [x] No F0-A blocker remains.
+
+The immutable evidence record is under `evidence/f0-a/`, including `manifest.json` and `final-acceptance.md`. This acceptance locks the implemented F0-A contract boundary; it does not authorize any later vertical slice or production go-live.

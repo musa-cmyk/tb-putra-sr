@@ -2,7 +2,9 @@
 
 **Date:** 2026-09-13  
 **Scope:** F0-A Secure Tenant Context Spine only  
-**PostgreSQL-native status:** PENDING-CI
+**PostgreSQL-native status:** PASS-CI — 9/9 on PostgreSQL 17.9 and Node.js 24.20.0
+
+**Final status:** ACCEPTED / LOCKED
 
 ## Approved canonical decisions
 
@@ -22,10 +24,10 @@
 
 ## Regression evidence
 
-| Requirement | Exercised evidence | Local result |
+| Requirement | Exercised evidence | Result |
 |---|---|---|
 | Last `SYSTEM_ADMIN` deactivation/removal/scope protection | `apps/api/test/security/admin.integration.test.ts` | PASS |
-| Concurrent final-administrator removal | PGlite service race plus PostgreSQL-native advisory-lock case | PASS locally for service behavior; native case PENDING-CI |
+| Concurrent final-administrator removal | PGlite service race plus PostgreSQL-native advisory-lock cases for role removal, deactivation, and company-scope removal | PASS locally and PASS-CI (PostgreSQL 17.9) |
 | Remote role/scope/permission/account changes revoke sessions | `apps/api/test/security/admin.integration.test.ts` | PASS |
 | MFA/security changes revoke affected sessions | `apps/api/test/security/spine.integration.test.ts` | PASS |
 | Old access and refresh rejected | `apps/api/test/security/spine.integration.test.ts` | PASS |
@@ -59,8 +61,12 @@
 - OpenAPI 3.1 lint/generation: PASS and deterministic generated-client hash.
 - Production dependency audit: PASS, no known vulnerabilities.
 
-No non-CI F0-A blocker remains. F0-A must not be marked ACCEPTED/LOCKED until the PostgreSQL `17.9` and Node.js `24.20.0` CI result is successful and reviewed.
+No F0-A blocker remains. The successful PostgreSQL `17.9` and Node.js `24.20.0` CI result has been reviewed; F0-A is **ACCEPTED / LOCKED**.
 
 ## Resume integrity check
 
-At `2026-09-14T06:12:09+07:00`, the preserved worktree passed `pnpm test:security` (39 passed; 6 PostgreSQL-native cases skipped) and `pnpm format:check`. The evidence manifest parsed successfully and retained `PENDING-CI` for native PostgreSQL.
+At `2026-09-14T06:12:09+07:00`, the preserved worktree passed `pnpm test:security` (39 passed; the then-current six PostgreSQL-native cases skipped locally) and `pnpm format:check`. The evidence manifest parsed successfully; native CI was still awaited at that historical checkpoint.
+
+## Final CI closeout
+
+The latest GitHub Actions workflow for commit `2ccecfcbd14c8997bbc8797d073633cb1e2d1f57` completed fully green in the owner-confirmed approved environment. The current native suite expands to nine generated cases and is recorded as **PASS-CI (9/9)**. This closes the historical local-only evidence gap without claiming native execution on the local host.

@@ -1,22 +1,32 @@
 {
   "schema_version": "1.0",
   "slice": "F0-A Secure Tenant Context Spine",
-  "build": "f0-a-hardening-8f5587b-worktree",
+  "build": "f0-a-accepted-2ccecfc",
   "baseline_commit": "8f5587b2f75fec76d6e875facdbd003f32d8105b",
-  "generated_at": "2026-09-13T20:56:32+07:00",
+  "generated_at": "2026-09-14T08:28:27+07:00",
   "environment": {
     "name": "local-pglite-chromium153-node24.19",
-    "node": "24.19.0 (locked 24.20.0 pending CI)",
+    "node": "24.19.0 (historical local runtime; CI verified 24.20.0)",
     "pnpm": "11.19.0",
     "postgresql_test_runtime": "PGlite 0.5.8",
     "browser": "Chromium 153.0.8010.12",
     "business_data": "none; isolated test fixtures only"
   },
+  "ci_environment": {
+    "provider": "GitHub Actions",
+    "workflow": ".github/workflows/ci.yml",
+    "conclusion": "SUCCESS",
+    "verified_commit": "2ccecfcbd14c8997bbc8797d073633cb1e2d1f57",
+    "node": "24.20.0",
+    "pnpm": "11.19.0",
+    "postgresql": "17.9",
+    "evidence_source": "Product Owner confirmed the latest workflow was fully green; no run ID was supplied and none is invented"
+  },
   "results": {
     "format": "PASS",
     "lint": "PASS (14/14)",
     "typecheck": "PASS (20/20)",
-    "tests": "PASS (15 files, 74 tests); PostgreSQL-native file/6 tests skipped and PENDING-CI",
+    "tests": "PASS (15 files, 74 tests locally); PostgreSQL-native suite PASS in CI (9/9)",
     "coverage": {
       "statements_percent": 69.99,
       "branches_percent": 60.57,
@@ -27,16 +37,18 @@
     "e2e": "PASS (10/10 desktop/mobile authorized and negative paths)",
     "dependency_audit": "PASS (no known vulnerabilities)",
     "openapi_3_1": "PASS",
-    "postgresql_native": "PENDING-CI"
+    "postgresql_native": "PASS-CI (9/9 on PostgreSQL 17.9 and Node.js 24.20.0)"
   },
   "hardening_review": {
-    "verdict": "LOCAL_COMPLIANCE_READY_FOR_CI",
-    "lock_recommendation": "PENDING_POSTGRESQL_NATIVE_CI",
-    "postgresql_native": "PENDING-CI",
+    "verdict": "F0A_ACCEPTED_LOCKED",
+    "lock_recommendation": "ACCEPTED_LOCKED",
+    "postgresql_native": "PASS-CI",
     "review_evidence": "evidence/f0-a/review-hardening.md",
     "owner_closeout_evidence": "evidence/f0-a/owner-closeout.md",
+    "final_acceptance_evidence": "evidence/f0-a/final-acceptance.md",
     "continuation_verified_at": "2026-09-13T20:56:32+07:00",
     "resume_integrity_verified_at": "2026-09-14T06:12:09+07:00",
+    "final_acceptance_at": "2026-09-14T08:28:27+07:00",
     "closeout_criteria": [
       {
         "id": "AC-ADM-01-03",
@@ -78,7 +90,17 @@
         "result": "PASS_BROWSER_EVIDENCE",
         "reason": "Semantic permission controls, impact text, conflict recovery, accessibility, and mobile layout were exercised"
       }
-    ]
+    ],
+    "criteria_summary": {
+      "total": 65,
+      "pass": 61,
+      "pass_f0a_foundation_scope": 1,
+      "pass_local_baseline": 3,
+      "failed": 0,
+      "pending": 0
+    },
+    "remaining_blockers": [],
+    "later_module_scope_leakage": false
   },
   "evidence_sets": {
     "contract": {

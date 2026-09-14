@@ -6,11 +6,11 @@
 
 ## Verdict
 
-**LOCAL CONTRACT COMPLIANCE — READY FOR CI; NOT YET READY TO LOCK.**
+**F0-A CONTRACT COMPLIANCE — ACCEPTED / LOCKED.**
 
 The implemented F0-A boundary is materially aligned with the locked DB/API/security contracts after the fixes below. No Product/SKU/UOM, pricing, public catalog, migration, Sales/POS, ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, or production deployment capability was added.
 
-The two previously unresolved contract semantics were resolved by `DEC-F0A-OWNER-01` and `DEC-F0A-OWNER-02`, enforced in the application and added to the active Technical Contract Addendum. The five previously partial context/admin UI criteria now have authorized and negative desktop/mobile browser evidence. PostgreSQL-native evidence remains PENDING-CI.
+The two previously unresolved contract semantics were resolved by `DEC-F0A-OWNER-01` and `DEC-F0A-OWNER-02`, enforced in the application and added to the active Technical Contract Addendum. The five previously partial context/admin UI criteria have authorized and negative desktop/mobile browser evidence. The final GitHub Actions workflow passed the approved PostgreSQL `17.9` and Node.js `24.20.0` environment.
 
 ## Defects corrected
 
@@ -38,7 +38,7 @@ The two previously unresolved contract semantics were resolved by `DEC-F0A-OWNER
 
 ## PostgreSQL-native verification
 
-Local native execution is unavailable: `docker`, `podman`, `psql`, `postgres`, and `initdb` are absent and no PostgreSQL/Docker service is installed. Local native status is therefore **PENDING-CI**, not PASS.
+Local native execution remains unavailable: `docker`, `podman`, `psql`, `postgres`, and `initdb` are absent and no PostgreSQL/Docker service is installed. No local-native PASS is claimed.
 
 The CI workflow is wired to:
 
@@ -49,7 +49,7 @@ The CI workflow is wired to:
 5. prove PostgreSQL `17.9`, concurrent idempotency, concurrent audit-chain serialization, hierarchy constraints, concurrent role-overlap rejection, and concurrent last-`SYSTEM_ADMIN` continuity;
 6. run OpenAPI generation/diff, formatting, lint, type checks, coverage, dependency audit, builds, and E2E.
 
-The workflow is structurally capable of running the suite. Its result has not been observed in this local review.
+The Product Owner confirmed that the latest workflow completed fully green for commit `2ccecfcbd14c8997bbc8797d073633cb1e2d1f57`. The current suite expands to nine generated native cases, including the shared lock-domain assertion and concurrent role-removal, deactivation, and company-scope-removal cases. PostgreSQL-native status is **PASS-CI (9/9)**.
 
 ## Owner closeout decisions applied
 
@@ -60,8 +60,8 @@ The narrow additive overrides are recorded in the active Technical Contract Adde
 
 ## Remaining test and operational risks
 
-- PostgreSQL-specific triggers/advisory-lock races are pending CI.
-- The local package runner reports Node.js `24.19.0`; the locked Node.js `24.20.0` execution is intentionally a CI evidence requirement.
+- PostgreSQL-specific triggers and advisory-lock races passed in CI on PostgreSQL `17.9`.
+- The local package runner reports Node.js `24.19.0`; the approved Node.js `24.20.0` runtime passed in CI.
 - Controller-level line coverage remains lower than service/contract coverage, although the security-critical negative paths have service, HTTP-contract, and browser evidence.
 - Multi-instance hostname-cache invalidation, distributed auth rate limiting, production DNS/TLS verification, production outbox sink/dead-letter policy, and retention/legal-hold destruction jobs remain CONFIG/TBD and fail closed or remain disabled for production.
 - Outbox delivery is intentionally at-least-once; every consumer must deduplicate on `event_id`.
@@ -84,17 +84,17 @@ This checkpoint records the resumed worktree state so a later review can continu
 | 9 | Refresh-token rotation/reuse detection | **COMPLETE** | Single lineage, deterministic recovery-window retry, family compromise on reuse, rate-limit ordering, and atomic audit/outbox behavior are covered. |
 | 10 | Hostname trust/fail-closed behavior | **COMPLETE** | Anonymous company overrides are rejected/ignored, exact verified-host lookup is isolated by environment, and staging/production verifier absence fails closed. |
 | 11 | OpenAPI-to-route parity | **COMPLETE** | OpenAPI 3.1 validation, generated client, route inventory, operation IDs, and runtime status parity are tested. |
-| 12 | Migration ordering/constraints | **PARTIAL** | Forward order through `000007_f0a_hardening_constraints.sql` and PGlite constraints pass; PostgreSQL-native trigger/advisory-lock behavior remains PENDING-CI. |
+| 12 | Migration ordering/constraints | **COMPLETE** | Forward order through `000007_f0a_hardening_constraints.sql`, schema verification, PGlite constraints, and PostgreSQL-native trigger/advisory-lock behavior pass. |
 | 13 | Bootstrap safety/idempotency | **COMPLETE** | Explicit F0 permission allowlist, atomic seed classification, exact replay validation, company serialization, and production refusal are tested; no demo business data exists. |
 | 14 | Stale authorization/cache invalidation | **COMPLETE** | F0-A authorization changes revoke affected sessions/lineage and old security epochs fail closed; hostname mutation invalidates the process cache. Distributed production coordination remains CONFIG, not an F0-A acceptance blocker. |
 | 15 | Session invalidation | **COMPLETE** | Relevant remote changes atomically revoke sessions, families, and token lineage; old access/refresh/CSRF state fails and new login creates fresh state. |
-| 16 | Race conditions | **PARTIAL** | Login caps, role continuity, idempotency, audit chain, and role-overlap serialization are implemented; PostgreSQL-native concurrency proof remains PENDING-CI. |
+| 16 | Race conditions | **COMPLETE** | Login caps, role continuity, idempotency, audit chain, role overlap, and all three `SYSTEM_ADMIN` continuity mutation classes pass PostgreSQL-native concurrency proof. |
 | 17 | Cross-tenant leakage | **COMPLETE** | Negative service/HTTP/hostname tests show no foreign resource names, bodies, or mutation side effects. |
-| 18 | Test coverage gaps | **PARTIAL** | Required local security/service/HTTP/UI paths pass; locked-runtime/native-database execution remains pending CI. |
+| 18 | Test coverage gaps | **COMPLETE** | Required local security/service/HTTP/UI paths and locked-runtime/native-database execution pass; pilot-volume reruns remain a later environment gate. |
 | 19 | Missing negative tests | **COMPLETE** | Last-admin concurrency, old token/CSRF reuse, cross-tenant/DENY paths, hidden unauthorized UI actions, direct API denial, and conflict recovery are covered. |
-| 20 | PostgreSQL-native CI verification readiness | **BLOCKED** | Local native execution is unavailable. CI is ready and explicitly configured for PostgreSQL `17.9`, Node.js `24.20.0`, migrations, schema verification, and all six native cases. |
+| 20 | PostgreSQL-native CI verification | **COMPLETE** | GitHub Actions passed PostgreSQL `17.9`, Node.js `24.20.0`, migrations, schema verification, and all nine generated native cases. |
 
-No review area is **NOT STARTED** and no owner decision remains. The only acceptance evidence blocker is PostgreSQL-native/locked-runtime CI execution; production integrations remain CONFIG/TBD and outside this closeout.
+No review area is **PARTIAL**, **BLOCKED**, or **NOT STARTED**, no owner decision remains, and no F0-A acceptance blocker remains. Production integrations remain CONFIG/TBD and outside this closeout.
 
 ## Continuation verification result
 
@@ -112,6 +112,10 @@ Verified at `2026-09-13T20:56:32+07:00` from the preserved hardening worktree:
 - `pnpm test:db`: PASS, 9/9 migrations/constraint tests on PGlite.
 - `pnpm audit --prod`: PASS, no known vulnerabilities.
 - `pnpm test:security`: PASS, 39 tests; 6 PostgreSQL-native tests skipped.
-- `pnpm test:postgres`: 6/6 tests SKIPPED locally by design; status remains PENDING-CI.
+- `pnpm test:postgres`: the then-current 6/6 native cases were SKIPPED locally by design; this historical local checkpoint is superseded by the final nine-case PASS-CI record below.
 - `pnpm test:e2e`: PASS, 10/10 Chromium desktop/mobile tests, including all five previously partial UI criteria.
 - `pnpm audit --prod`: PASS, no known vulnerabilities.
+
+## Final acceptance update
+
+On 2026-09-14 the Product Owner supplied the successful final GitHub Actions result for commit `2ccecfcbd14c8997bbc8797d073633cb1e2d1f57`. PostgreSQL-native verification is **PASS-CI (9/9)** and the full approved workflow is green. All 65 manifest criteria have a passing F0-A disposition, the five formerly partial UI criteria are closed, and no later-module scope leakage exists. Final verdict: **F0-A ACCEPTED / LOCKED**.
