@@ -70,10 +70,7 @@ class FakeSubjectAdapter implements ApprovalSubjectAdapter {
     return Promise.resolve(this.allowRead);
   }
 
-  canonicalizeProposal(
-    _context: ApprovalAdapterContext,
-    proposal: unknown,
-  ): Promise<JsonValue> {
+  canonicalizeProposal(_context: ApprovalAdapterContext, proposal: unknown): Promise<JsonValue> {
     void _context;
     if (!proposal || typeof proposal !== 'object' || Array.isArray(proposal)) {
       throw AppError.validation('proposal', 'OBJECT_REQUIRED', 'Proposal must be an object');
@@ -309,9 +306,9 @@ describe('F0-B.2 approval request creation service', () => {
     expect(new Date(result.expires_at!).getTime() - new Date(result.requested_at).getTime()).toBe(
       120 * 60_000,
     );
-    expect(new Date(result.sla_due_at!).getTime() - new Date(result.step_started_at).getTime()).toBe(
-      30 * 60_000,
-    );
+    expect(
+      new Date(result.sla_due_at!).getTime() - new Date(result.step_started_at).getTime(),
+    ).toBe(30 * 60_000);
 
     const stored = await sql<{
       policy_snapshot_json: JsonValue;
@@ -390,22 +387,32 @@ describe('F0-B.2 approval request creation service', () => {
       SET sla_minutes = 5, version_no = version_no + 1, updated_at = now(), updated_by = ${userId}
       WHERE approval_policy_id = ${policyId} AND step_no = 1
     `.execute(fixture.db);
-    const stored = await sql<{ policy_snapshot_json: JsonValue; expires_at: Date; sla_due_at: Date }>`
+    const stored = await sql<{
+      policy_snapshot_json: JsonValue;
+      expires_at: Date;
+      sla_due_at: Date;
+    }>`
       SELECT policy_snapshot_json, expires_at, sla_due_at FROM approval_requests WHERE id = ${created.id}
     `.execute(fixture.db);
     const snapshot = objectValue(stored.rows[0]!.policy_snapshot_json);
     expect(snapshot.approval_policy_version_no).toBe(1);
     expect(snapshot.expires_after_minutes).toBe(60);
     expect(snapshot.matched_conditions).toEqual({});
-    expect(snapshot.steps).toEqual(expect.arrayContaining([expect.objectContaining({ step_no: 1, sla_minutes: 30 })]));
-    expect(
-      await fixture.service.create(fixture.actor, 'snapshot-drift', command(fixture)),
-    ).toEqual(created);
+    expect(snapshot.steps).toEqual(
+      expect.arrayContaining([expect.objectContaining({ step_no: 1, sla_minutes: 30 })]),
+    );
+    expect(await fixture.service.create(fixture.actor, 'snapshot-drift', command(fixture))).toEqual(
+      created,
+    );
   });
 
   it('replays the same request and rejects the same key with a different canonical body', async () => {
     await seedPolicy(fixture.db);
-    const first = await fixture.service.create(fixture.actor, 'idempotent-create', command(fixture));
+    const first = await fixture.service.create(
+      fixture.actor,
+      'idempotent-create',
+      command(fixture),
+    );
     const replay = await fixture.service.create(
       fixture.actor,
       'idempotent-create',
@@ -627,9 +634,13 @@ describe('F0-B.2 approval request creation service', () => {
     async (failure) => {
       await seedPolicy(fixture.db);
       if (failure === 'audit') {
-        vi.spyOn(fixture.audit, 'append').mockRejectedValueOnce(new Error('injected audit failure'));
+        vi.spyOn(fixture.audit, 'append').mockRejectedValueOnce(
+          new Error('injected audit failure'),
+        );
       } else if (failure === 'outbox') {
-        vi.spyOn(fixture.outbox, 'append').mockRejectedValueOnce(new Error('injected outbox failure'));
+        vi.spyOn(fixture.outbox, 'append').mockRejectedValueOnce(
+          new Error('injected outbox failure'),
+        );
       } else {
         vi.spyOn(fixture.idempotency, 'complete').mockRejectedValueOnce(
           new Error('injected idempotency failure'),

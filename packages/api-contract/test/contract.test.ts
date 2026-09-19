@@ -72,7 +72,9 @@ describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
     const operation = inbox?.get as {
       parameters: Array<{ name?: string; deprecated?: boolean; description?: string }>;
     };
-    const parameters = new Map(operation.parameters.map((parameter) => [parameter.name, parameter]));
+    const parameters = new Map(
+      operation.parameters.map((parameter) => [parameter.name, parameter]),
+    );
     for (const canonical of ['limit', 'requested_from', 'requested_to']) {
       expect(parameters.get(canonical)?.deprecated).not.toBe(true);
     }
@@ -85,12 +87,18 @@ describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
 
   it('exposes CTL-03 only as the locked idempotent approval action command', async () => {
     const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
-      paths: Record<string, Record<string, {
-        operationId?: string;
-        'x-required-permission'?: string;
-        'x-idempotency-required'?: boolean;
-        parameters?: Array<{ $ref?: string }>;
-      }>>;
+      paths: Record<
+        string,
+        Record<
+          string,
+          {
+            operationId?: string;
+            'x-required-permission'?: string;
+            'x-idempotency-required'?: boolean;
+            parameters?: Array<{ $ref?: string }>;
+          }
+        >
+      >;
     };
     const path = document.paths['/api/v1/approval-requests/{approvalId}/actions'];
     expect(Object.keys(path ?? {})).toEqual(['post']);

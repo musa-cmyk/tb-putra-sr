@@ -66,10 +66,7 @@ class ReadSubjectAdapter implements ApprovalSubjectAdapter {
     return Promise.resolve(!this.deniedSubjects.has(context.subjectId));
   }
 
-  canonicalizeProposal(
-    _context: ApprovalAdapterContext,
-    proposal: unknown,
-  ): Promise<JsonValue> {
+  canonicalizeProposal(_context: ApprovalAdapterContext, proposal: unknown): Promise<JsonValue> {
     void _context;
     return Promise.resolve(proposal as JsonValue);
   }
@@ -191,7 +188,8 @@ async function seedRequest(
     subjectType?: string;
     requestedBy?: string;
     requestedAt?: string;
-    status?: 'PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | 'RETURNED' | 'CANCELLED' | 'EXPIRED';
+    status?:
+      'PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | 'RETURNED' | 'CANCELLED' | 'EXPIRED';
     versionNo?: number;
     scopeType?: 'COMPANY' | 'BRANCH';
     scopeId?: string;
@@ -486,7 +484,12 @@ describe('F0-B.3 approval read APIs', () => {
         }),
       ],
       proposed_change: { label: 'Safe proposed change' },
-      action_history: [expect.objectContaining({ action: 'APPROVE', actor_role: { id: approverRoleId, code: 'APPROVAL_CHECKER', name: 'Approval checker' } })],
+      action_history: [
+        expect.objectContaining({
+          action: 'APPROVE',
+          actor_role: { id: approverRoleId, code: 'APPROVAL_CHECKER', name: 'Approval checker' },
+        }),
+      ],
     });
     expect(JSON.stringify(detail)).not.toContain('top-secret-proposal');
     expect(JSON.stringify(detail)).not.toContain('subject-secret');
@@ -507,7 +510,9 @@ describe('F0-B.3 approval read APIs', () => {
     await expect(fixture.service.detail(fixture.actor, request.id)).rejects.toMatchObject({
       code: 'RESOURCE_NOT_FOUND',
     });
-    await sql`DELETE FROM user_scopes WHERE user_id=${viewerId} AND effect='DENY'`.execute(fixture.db);
+    await sql`DELETE FROM user_scopes WHERE user_id=${viewerId} AND effect='DENY'`.execute(
+      fixture.db,
+    );
     fixture.adapter.subjects.delete(request.subjectId);
     await expect(fixture.service.detail(fixture.actor, request.id)).rejects.toMatchObject({
       code: 'RESOURCE_NOT_FOUND',
@@ -525,7 +530,10 @@ describe('F0-B.3 approval read APIs', () => {
   });
 
   it('fails closed when the persisted subject adapter is unavailable', async () => {
-    const request = await seedRequest(fixture, { subjectType: 'unknown.subject', addSubject: false });
+    const request = await seedRequest(fixture, {
+      subjectType: 'unknown.subject',
+      addSubject: false,
+    });
     await expect(fixture.service.detail(fixture.actor, request.id)).rejects.toMatchObject({
       code: 'STATE_CONFLICT',
     });

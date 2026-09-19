@@ -1,11 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  ApprovalScopeType,
-  Database,
-  DatabaseSchema,
-  JsonValue,
-} from '@tbpsr/database';
+import type { ApprovalScopeType, Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
 import type { ActorContext } from '../../common/contracts.js';
 import { AppError } from '../../common/contracts.js';
@@ -175,15 +170,15 @@ export class ApprovalRequestService {
         throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Approval subject was not found');
       }
       if (readSubject.companyId !== actor.companyId) {
-        throw new AppError(403, 'SCOPE_FORBIDDEN', 'Approval subject is outside the active company');
+        throw new AppError(
+          403,
+          'SCOPE_FORBIDDEN',
+          'Approval subject is outside the active company',
+        );
       }
       const subject: ApprovalSubjectState = {
         ...readSubject,
-        scope: await canonicalApprovalSubjectScope(
-          transaction,
-          actor.companyId,
-          readSubject.scope,
-        ),
+        scope: await canonicalApprovalSubjectScope(transaction, actor.companyId, readSubject.scope),
       };
 
       const context: ApprovalAdapterContext = {
@@ -206,10 +201,7 @@ export class ApprovalRequestService {
         requestedAt,
       );
 
-      const canonicalPayload = await adapter.canonicalizeProposal(
-        context,
-        command.proposedPayload,
-      );
+      const canonicalPayload = await adapter.canonicalizeProposal(context, command.proposedPayload);
       await adapter.validateProposal(context, canonicalPayload, command.payloadSchemaVersion);
 
       const payloadHash = this.idempotency.requestHash(canonicalPayload);
@@ -406,12 +398,7 @@ export class ApprovalRequestService {
         'Payload schema version must be a positive integer',
       );
     }
-    if (
-      !adapter.supportsPayloadSchemaVersion(
-        command.actionCode,
-        command.payloadSchemaVersion,
-      )
-    ) {
+    if (!adapter.supportsPayloadSchemaVersion(command.actionCode, command.payloadSchemaVersion)) {
       throw new AppError(409, 'STATE_CONFLICT', 'Approval payload schema version is unsupported');
     }
     if (
@@ -501,7 +488,11 @@ export class ApprovalRequestService {
         'Current subject version is required',
       );
     }
-    if (subject.versionNo !== null && expectedVersion !== undefined && expectedVersion !== subject.versionNo) {
+    if (
+      subject.versionNo !== null &&
+      expectedVersion !== undefined &&
+      expectedVersion !== subject.versionNo
+    ) {
       throw new AppError(409, 'VERSION_CONFLICT', 'Subject version is stale');
     }
     if (adapter.requiresSubjectVersion && subject.versionNo === null) {
@@ -547,13 +538,7 @@ export class ApprovalRequestService {
     const matches: ApprovalPolicyRow[] = [];
     for (const candidate of candidates) {
       try {
-        if (
-          await adapter.matchesPolicyCondition(
-            context,
-            proposal,
-            candidate.condition_json,
-          )
-        ) {
+        if (await adapter.matchesPolicyCondition(context, proposal, candidate.condition_json)) {
           matches.push(candidate);
         }
       } catch {

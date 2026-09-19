@@ -40,7 +40,11 @@ const querySchema = z
   })
   .strict()
   .superRefine((value, context) => {
-    if (value.page_size !== undefined && value.limit !== undefined && value.page_size !== value.limit) {
+    if (
+      value.page_size !== undefined &&
+      value.limit !== undefined &&
+      value.page_size !== value.limit
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['page_size'],

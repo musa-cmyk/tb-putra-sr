@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  ApprovalScopeType,
-  DatabaseSchema,
-  JsonValue,
-} from '@tbpsr/database';
+import type { ApprovalScopeType, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import type { Transaction } from 'kysely';
 import type { ActorContext } from '../../common/contracts.js';
 import { AppError } from '../../common/contracts.js';

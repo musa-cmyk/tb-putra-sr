@@ -414,10 +414,15 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
 
   it('commits single-step final approval, subject activation, audit, outbox, and idempotency atomically', async () => {
     const seeded = await seedRequest(fixture);
-    const result = await fixture.service.record(fixture.actors.one, seeded.requestId, 'approve-one', {
-      action: 'APPROVE',
-      expectedVersion: 1,
-    });
+    const result = await fixture.service.record(
+      fixture.actors.one,
+      seeded.requestId,
+      'approve-one',
+      {
+        action: 'APPROVE',
+        expectedVersion: 1,
+      },
+    );
     expect(result).toMatchObject({
       action: { action: 'APPROVE', request_version_before: 1, request_version_after: 2 },
       approval: { status: 'APPROVED', version_no: 2, current_approver_role_id: null },
@@ -517,14 +522,19 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     const wrongRole = await seedRequest(fixture);
     await expect(
       fixture.service.record(fixture.actors.wrongRole, wrongRole.requestId, 'wrong-role', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
-    const noPermission = await seedRequest(fixture, { currentRoleId: noPermissionRoleId, steps: [{ roleId: noPermissionRoleId }] });
+    const noPermission = await seedRequest(fixture, {
+      currentRoleId: noPermissionRoleId,
+      steps: [{ roleId: noPermissionRoleId }],
+    });
     await expect(
       fixture.service.record(fixture.actors.noPermission, noPermission.requestId, 'no-permission', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
@@ -540,11 +550,14 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     const denied = await seedRequest(fixture);
     await expect(
       fixture.service.record(fixture.actors.one, denied.requestId, 'explicit-deny', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
-    await sql`DELETE FROM user_roles WHERE user_id=${approverOneId} AND role_id=${denyRoleId}`.execute(fixture.db);
+    await sql`DELETE FROM user_roles WHERE user_id=${approverOneId} AND role_id=${denyRoleId}`.execute(
+      fixture.db,
+    );
     await sql`DELETE FROM role_permissions WHERE role_id=${denyRoleId}`.execute(fixture.db);
     await sql`
       INSERT INTO user_scopes(company_id,user_id,scope_type,scope_id,effect,created_by)
@@ -553,20 +566,25 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     const wrongScope = await seedRequest(fixture);
     await expect(
       fixture.service.record(fixture.actors.one, wrongScope.requestId, 'wrong-scope', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'SCOPE_FORBIDDEN' });
     await expect(
       fixture.service.record(fixture.actors.otherCompany, wrongScope.requestId, 'wrong-company', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
 
-    await sql`DELETE FROM user_scopes WHERE user_id=${approverOneId} AND effect='DENY'`.execute(fixture.db);
+    await sql`DELETE FROM user_scopes WHERE user_id=${approverOneId} AND effect='DENY'`.execute(
+      fixture.db,
+    );
     const self = await seedRequest(fixture, { requestedBy: approverOneId });
     await expect(
       fixture.service.record(fixture.actors.one, self.requestId, 'self-approval', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect((await counts(fixture.db, self.requestId)).actions).toBe(0);
@@ -575,7 +593,8 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     fixture.adapter.denyRead = true;
     await expect(
       fixture.service.record(fixture.actors.one, hidden.requestId, 'hidden-subject', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
     fixture.adapter.denyRead = false;
@@ -590,34 +609,64 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     const rejected = await seedRequest(fixture);
     await expect(
       fixture.service.record(fixture.actors.one, rejected.requestId, 'reject-no-comment', {
-        action: 'REJECT', expectedVersion: 1,
+        action: 'REJECT',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    const rejectResult = await fixture.service.record(fixture.actors.one, rejected.requestId, 'reject', {
-      action: 'REJECT', comment: 'Not acceptable', expectedVersion: 1,
-    });
+    const rejectResult = await fixture.service.record(
+      fixture.actors.one,
+      rejected.requestId,
+      'reject',
+      {
+        action: 'REJECT',
+        comment: 'Not acceptable',
+        expectedVersion: 1,
+      },
+    );
     expect(rejectResult.approval.status).toBe('REJECTED');
-    expect(await subject(fixture.db, rejected.subjectId)).toEqual({ label: 'Before', version_no: 1 });
+    expect(await subject(fixture.db, rejected.subjectId)).toEqual({
+      label: 'Before',
+      version_no: 1,
+    });
 
     const returned = await seedRequest(fixture);
     await expect(
       fixture.service.record(fixture.actors.one, returned.requestId, 'return-no-comment', {
-        action: 'RETURN', expectedVersion: 1,
+        action: 'RETURN',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
-    expect((await fixture.service.record(fixture.actors.one, returned.requestId, 'return', {
-      action: 'RETURN', comment: 'Revise proposal', expectedVersion: 1,
-    })).approval.status).toBe('RETURNED');
-    expect(await subject(fixture.db, returned.subjectId)).toEqual({ label: 'Before', version_no: 1 });
+    expect(
+      (
+        await fixture.service.record(fixture.actors.one, returned.requestId, 'return', {
+          action: 'RETURN',
+          comment: 'Revise proposal',
+          expectedVersion: 1,
+        })
+      ).approval.status,
+    ).toBe('RETURNED');
+    expect(await subject(fixture.db, returned.subjectId)).toEqual({
+      label: 'Before',
+      version_no: 1,
+    });
 
     const cancelled = await seedRequest(fixture);
-    expect((await fixture.service.record(fixture.actors.one, cancelled.requestId, 'cancel', {
-      action: 'CANCEL', expectedVersion: 1,
-    })).approval.status).toBe('CANCELLED');
-    expect(await subject(fixture.db, cancelled.subjectId)).toEqual({ label: 'Before', version_no: 1 });
+    expect(
+      (
+        await fixture.service.record(fixture.actors.one, cancelled.requestId, 'cancel', {
+          action: 'CANCEL',
+          expectedVersion: 1,
+        })
+      ).approval.status,
+    ).toBe('CANCELLED');
+    expect(await subject(fixture.db, cancelled.subjectId)).toEqual({
+      label: 'Before',
+      version_no: 1,
+    });
     await expect(
       fixture.service.record(fixture.actors.two, cancelled.requestId, 'after-terminal', {
-        action: 'APPROVE', expectedVersion: 2,
+        action: 'APPROVE',
+        expectedVersion: 2,
       }),
     ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
   });
@@ -625,8 +674,18 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
   it('replays an identical idempotency key and rejects a changed body without duplicate evidence', async () => {
     const seeded = await seedRequest(fixture);
     const command = { action: 'APPROVE' as const, expectedVersion: 1 };
-    const first = await fixture.service.record(fixture.actors.one, seeded.requestId, 'replay', command);
-    const replay = await fixture.service.record(fixture.actors.one, seeded.requestId, 'replay', command);
+    const first = await fixture.service.record(
+      fixture.actors.one,
+      seeded.requestId,
+      'replay',
+      command,
+    );
+    const replay = await fixture.service.record(
+      fixture.actors.one,
+      seeded.requestId,
+      'replay',
+      command,
+    );
     expect(replay).toEqual(first);
     await expect(
       fixture.service.record(fixture.actors.one, seeded.requestId, 'replay', {
@@ -644,13 +703,17 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
   });
 
   it('serializes concurrent approvers and terminal decisions with one deterministic winner', async () => {
-    const partial = await seedRequest(fixture, { steps: [{ roleId: checkerOneRoleId, minApprovals: 2 }] });
+    const partial = await seedRequest(fixture, {
+      steps: [{ roleId: checkerOneRoleId, minApprovals: 2 }],
+    });
     const approvals = await Promise.allSettled([
       fixture.service.record(fixture.actors.one, partial.requestId, 'race-approve-1', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
       fixture.service.record(fixture.actors.two, partial.requestId, 'race-approve-2', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ]);
     expect(approvals.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
@@ -660,10 +723,14 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     const terminal = await seedRequest(fixture);
     const decisions = await Promise.allSettled([
       fixture.service.record(fixture.actors.one, terminal.requestId, 'race-reject-1', {
-        action: 'REJECT', comment: 'One', expectedVersion: 1,
+        action: 'REJECT',
+        comment: 'One',
+        expectedVersion: 1,
       }),
       fixture.service.record(fixture.actors.two, terminal.requestId, 'race-reject-2', {
-        action: 'REJECT', comment: 'Two', expectedVersion: 1,
+        action: 'REJECT',
+        comment: 'Two',
+        expectedVersion: 1,
       }),
     ]);
     expect(decisions.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
@@ -678,7 +745,8 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     });
     await expect(
       fixture.service.record(fixture.actors.one, seeded.requestId, 'expired', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
     const request = await sql<{ status: string; version_no: number }>`
@@ -716,7 +784,8 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     );
     await expect(
       service.record(fixture.actors.one, seeded.requestId, 'outbox-failure', {
-        action: 'APPROVE', expectedVersion: 1,
+        action: 'APPROVE',
+        expectedVersion: 1,
       }),
     ).rejects.toThrow('Injected outbox failure');
     expect(await subject(fixture.db, seeded.subjectId)).toEqual({ label: 'Before', version_no: 1 });

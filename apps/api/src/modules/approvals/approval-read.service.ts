@@ -264,13 +264,7 @@ export class ApprovalReadService {
       if (!row) throw this.notFound();
 
       const scopes = await this.access.scopes(actor, transaction);
-      const rendered = await this.renderAuthorizedRequest(
-        transaction,
-        actor,
-        row,
-        scopes,
-        true,
-      );
+      const rendered = await this.renderAuthorizedRequest(transaction, actor, row, scopes, true);
       if (!rendered) throw this.notFound();
       const roleIds = await this.effectiveRoleIds(actor, transaction);
       const canAct = await this.access.hasPermission(actor, 'approval.action.create', transaction);
@@ -290,12 +284,7 @@ export class ApprovalReadService {
         data: {
           ...this.listItem(rendered, actor, roleIds, canAct, status, now),
           approval_policy: safePolicy.policy,
-          steps: this.stepProgress(
-            safePolicy.steps,
-            actions,
-            row.current_step_no,
-            status,
-          ),
+          steps: this.stepProgress(safePolicy.steps, actions, row.current_step_no, status),
           proposed_change: proposedChange,
           current_subject: rendered.summary,
           action_history: actions.map((action) => ({
@@ -347,9 +336,7 @@ export class ApprovalReadService {
     transaction: Transaction<DatabaseSchema>,
   ): Promise<Set<string>> {
     const roles = await this.access.roles(actor, transaction);
-    return new Set(
-      roles.flatMap((role) => (typeof role.id === 'string' ? [role.id] : [])),
-    );
+    return new Set(roles.flatMap((role) => (typeof role.id === 'string' ? [role.id] : [])));
   }
 
   private async listCandidates(

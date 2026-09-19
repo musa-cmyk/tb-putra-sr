@@ -894,8 +894,18 @@ paths:
             type: array
             uniqueItems: true
             items: { $ref: '#/components/schemas/ApprovalRequestStatus' }
-        - { name: subject_type, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 48 } }
-        - { name: action_code, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 64 } }
+        - {
+            name: subject_type,
+            in: query,
+            required: false,
+            schema: { type: string, minLength: 1, maxLength: 48 },
+          }
+        - {
+            name: action_code,
+            in: query,
+            required: false,
+            schema: { type: string, minLength: 1, maxLength: 64 },
+          }
         - { name: requested_by, in: query, required: false, schema: { type: string, format: uuid } }
         - name: requested_from
           in: query
@@ -1128,7 +1138,30 @@ components:
         full_name: { type: [string, 'null'] }
     ApprovalListCore:
       type: object
-      required: [id, document_no, status, effective_status, version_no, maker, requested_at, subject_type, subject_id, subject_summary, action_code, scope, current_step_no, current_approver_role_id, step_started_at, sla_due_at, is_overdue, expires_at, is_expired, is_actionable, permitted_actions]
+      required:
+        [
+          id,
+          document_no,
+          status,
+          effective_status,
+          version_no,
+          maker,
+          requested_at,
+          subject_type,
+          subject_id,
+          subject_summary,
+          action_code,
+          scope,
+          current_step_no,
+          current_approver_role_id,
+          step_started_at,
+          sla_due_at,
+          is_overdue,
+          expires_at,
+          is_expired,
+          is_actionable,
+          permitted_actions,
+        ]
       properties:
         id: { type: string, format: uuid }
         document_no: { type: string }
@@ -1160,7 +1193,19 @@ components:
     ApprovalPolicySnapshot:
       type: object
       additionalProperties: false
-      required: [id, version_no, module, action_code, scope_type, scope_id, matched_conditions, effective_from, effective_to, expires_after_minutes]
+      required:
+        [
+          id,
+          version_no,
+          module,
+          action_code,
+          scope_type,
+          scope_id,
+          matched_conditions,
+          effective_from,
+          effective_to,
+          expires_after_minutes,
+        ]
       properties:
         id: { type: string, format: uuid }
         version_no: { type: integer, minimum: 1 }
@@ -1175,7 +1220,17 @@ components:
     ApprovalStepProgress:
       type: object
       additionalProperties: false
-      required: [step_no, approver_role_id, min_approvals, allow_self_approval, sla_minutes, approval_count, is_complete, is_current]
+      required:
+        [
+          step_no,
+          approver_role_id,
+          min_approvals,
+          allow_self_approval,
+          sla_minutes,
+          approval_count,
+          is_complete,
+          is_current,
+        ]
       properties:
         step_no: { type: integer, minimum: 1 }
         approver_role_id: { type: string, format: uuid }
@@ -1188,7 +1243,20 @@ components:
     ApprovalActionHistoryItem:
       type: object
       additionalProperties: false
-      required: [id, occurred_at, step_no, actor, actor_role, action, comment, scope, request_version_before, request_version_after, correlation_id]
+      required:
+        [
+          id,
+          occurred_at,
+          step_no,
+          actor,
+          actor_role,
+          action,
+          comment,
+          scope,
+          request_version_before,
+          request_version_after,
+          correlation_id,
+        ]
       properties:
         id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time }
@@ -1221,7 +1289,21 @@ components:
     ApprovalActionResult:
       type: object
       additionalProperties: false
-      required: [id, approval_request_id, step_no, actor_id, actor_role_id, action, comment, scope_type, scope_id, occurred_at, request_version_before, request_version_after]
+      required:
+        [
+          id,
+          approval_request_id,
+          step_no,
+          actor_id,
+          actor_role_id,
+          action,
+          comment,
+          scope_type,
+          scope_id,
+          occurred_at,
+          request_version_before,
+          request_version_after,
+        ]
       properties:
         id: { type: string, format: uuid }
         approval_request_id: { type: string, format: uuid }
@@ -1238,7 +1320,18 @@ components:
     ApprovalActionState:
       type: object
       additionalProperties: false
-      required: [id, document_no, status, version_no, current_step_no, current_approver_role_id, step_started_at, sla_due_at, decision_at]
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          current_step_no,
+          current_approver_role_id,
+          step_started_at,
+          sla_due_at,
+          decision_at,
+        ]
       properties:
         id: { type: string, format: uuid }
         document_no: { type: string }
@@ -1275,7 +1368,8 @@ components:
             steps: { type: array, items: { $ref: '#/components/schemas/ApprovalStepProgress' } }
             proposed_change: { type: object, additionalProperties: true }
             current_subject: { type: object, additionalProperties: true }
-            action_history: { type: array, items: { $ref: '#/components/schemas/ApprovalActionHistoryItem' } }
+            action_history:
+              { type: array, items: { $ref: '#/components/schemas/ApprovalActionHistoryItem' } }
       unevaluatedProperties: false
     ApprovalListEnvelope:
       type: object

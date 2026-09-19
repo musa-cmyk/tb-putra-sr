@@ -69,7 +69,10 @@ export class AccessPolicyService {
     }));
   }
 
-  async scopes(actor: ActorContext, executor: DatabaseExecutor = this.db): Promise<EffectiveScope[]> {
+  async scopes(
+    actor: ActorContext,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<EffectiveScope[]> {
     const result = await sql<EffectiveScope>`
       SELECT 'USER'::text AS source, us.user_id AS source_id, us.scope_type, us.scope_id, us.effect
       FROM user_scopes us
