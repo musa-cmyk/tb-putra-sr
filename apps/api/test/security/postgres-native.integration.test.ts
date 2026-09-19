@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { createDatabase, createPool, type Database } from '@tbpsr/database';
+import { createDatabase, createPool, type Database, type JsonValue } from '@tbpsr/database';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ActorContext } from '../../src/common/contracts.js';
+import { ApprovalActionService } from '../../src/modules/approvals/approval-action.service.js';
+import type {
+  ApprovalAdapterContext,
+  ApprovalSubjectAdapter,
+  ApprovalSubjectState,
+} from '../../src/modules/approvals/approval-subject-adapter.js';
+import { ApprovalSubjectAdapterRegistry } from '../../src/modules/approvals/approval-subject-adapter.js';
 import { AuditService } from '../../src/modules/audit/audit.service.js';
 import { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
@@ -12,7 +20,84 @@ import { OutboxService } from '../../src/modules/outbox/outbox.service.js';
 
 const runNative = process.env.RUN_POSTGRES_INTEGRATION === 'true';
 
-describe.skipIf(!runNative)('F0-A PostgreSQL-native contract verification', () => {
+class NativeApprovalSubjectAdapter implements ApprovalSubjectAdapter {
+  readonly subjectType = 'postgres.native_subject';
+  readonly module = 'postgres-native';
+  readonly supportedActionCodes = ['postgres.native_subject.change'] as const;
+  readonly requiresSubjectVersion = true;
+
+  makerPermission(): string {
+    return 'approval.request.read';
+  }
+
+  supportsPayloadSchemaVersion(_actionCode: string, version: number): boolean {
+    return version === 1;
+  }
+
+  async readSubject(
+    transaction: Parameters<ApprovalSubjectAdapter['readSubject']>[0],
+    input: Parameters<ApprovalSubjectAdapter['readSubject']>[1],
+  ): Promise<ApprovalSubjectState | null> {
+    const result = await sql<{ company_id: string; version_no: number; username: string }>`
+      SELECT company_id,version_no,username FROM users
+      WHERE company_id=${input.actor.companyId} AND id=${input.subjectId}
+    `.execute(transaction);
+    const row = result.rows[0];
+    return row
+      ? {
+          companyId: row.company_id,
+          versionNo: row.version_no,
+          scope: { scopeType: 'COMPANY', scopeId: row.company_id },
+          data: { username: row.username },
+        }
+      : null;
+  }
+
+  authorizeSubjectRead(_context: ApprovalAdapterContext): Promise<boolean> {
+    void _context;
+    return Promise.resolve(true);
+  }
+
+  canonicalizeProposal(
+    _context: ApprovalAdapterContext,
+    proposal: unknown,
+  ): Promise<JsonValue> {
+    void _context;
+    return Promise.resolve(proposal as JsonValue);
+  }
+
+  validateProposal(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  matchesPolicyCondition(): Promise<boolean> {
+    return Promise.resolve(true);
+  }
+
+  safeSubjectSummary(context: ApprovalAdapterContext): Promise<JsonValue> {
+    const data = context.subject.data as { username: string };
+    return Promise.resolve({ username: data.username });
+  }
+
+  renderSafeProposedChange(
+    _context: ApprovalAdapterContext,
+    proposal: JsonValue,
+  ): Promise<JsonValue> {
+    void _context;
+    return Promise.resolve(proposal);
+  }
+
+  async acquireSubjectLock(context: ApprovalAdapterContext): Promise<void> {
+    await sql`SELECT id FROM users WHERE company_id=${context.actor.companyId}
+      AND id=${context.subjectId} FOR UPDATE`.execute(context.transaction);
+  }
+
+  activateApprovedProposal(): Promise<never> {
+    return Promise.reject(new Error('Native concurrency test does not activate a subject'));
+  }
+}
+
+describe.skipIf(!runNative)('F0-A/F0-B PostgreSQL-native contract verification', () => {
   let db: Database;
   let admin: MasterAdminService;
   let iam: IamAdministrationService;
@@ -386,5 +471,138 @@ describe.skipIf(!runNative)('F0-A PostgreSQL-native contract verification', () =
     await expect(
       sql`DELETE FROM approval_actions WHERE id=${actionId}`.execute(db),
     ).rejects.toThrow('append-only');
+  });
+
+  it('serializes concurrent CTL-03 terminal decisions without deadlock', async () => {
+    const tenantId = randomUUID();
+    const maker = randomUUID();
+    const subjectId = randomUUID();
+    const checkerOne = randomUUID();
+    const checkerTwo = randomUUID();
+    const checkerRole = randomUUID();
+    const policyId = randomUUID();
+    const approvalId = randomUUID();
+    const sessionOne = randomUUID();
+    const sessionTwo = randomUUID();
+    await sql`INSERT INTO companies(id,code,name) VALUES (
+      ${tenantId},${`PG-ACT-${tenantId.slice(0, 8)}`},'PostgreSQL CTL-03 test'
+    )`.execute(db);
+    await sql`
+      INSERT INTO users(id,company_id,username,account_status,active,created_by)
+      VALUES
+        (${maker},${tenantId},${`maker-${maker.slice(0, 8)}`},'ACTIVE',true,${maker}),
+        (${subjectId},${tenantId},${`subject-${subjectId.slice(0, 8)}`},'ACTIVE',true,${maker}),
+        (${checkerOne},${tenantId},${`checker-one-${checkerOne.slice(0, 8)}`},'ACTIVE',true,${maker}),
+        (${checkerTwo},${tenantId},${`checker-two-${checkerTwo.slice(0, 8)}`},'ACTIVE',true,${maker})
+    `.execute(db);
+    await sql`
+      INSERT INTO user_sessions(
+        id,company_id,user_id,status,client_type,auth_time,last_seen_at,idle_expires_at,
+        absolute_expires_at,csrf_token_hash,created_by
+      ) VALUES
+        (${sessionOne},${tenantId},${checkerOne},'ACTIVE','OPERATIONS_WEB',now(),now(),
+          now()+interval '1 hour',now()+interval '1 day',${'c'.repeat(64)},${checkerOne}),
+        (${sessionTwo},${tenantId},${checkerTwo},'ACTIVE','OPERATIONS_WEB',now(),now(),
+          now()+interval '1 hour',now()+interval '1 day',${'d'.repeat(64)},${checkerTwo})
+    `.execute(db);
+    await sql`
+      INSERT INTO roles(id,company_id,code,name,created_by)
+      VALUES (${checkerRole},${tenantId},${`PG_CHECKER_${checkerRole.slice(0, 8)}`},'PG checker',${maker})
+    `.execute(db);
+    await sql`
+      INSERT INTO user_roles(company_id,user_id,role_id,effective_from,created_by)
+      VALUES (${tenantId},${checkerOne},${checkerRole},now()-interval '1 minute',${maker}),
+             (${tenantId},${checkerTwo},${checkerRole},now()-interval '1 minute',${maker})
+    `.execute(db);
+    await sql`
+      INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+      SELECT ${tenantId},${checkerRole},id,'ALLOW',${maker}
+      FROM permissions WHERE code='approval.action.create'
+    `.execute(db);
+    await sql`
+      INSERT INTO user_scopes(company_id,user_id,scope_type,scope_id,effect,created_by)
+      VALUES (${tenantId},${checkerOne},'COMPANY',${tenantId},'ALLOW',${maker}),
+             (${tenantId},${checkerTwo},'COMPANY',${tenantId},'ALLOW',${maker})
+    `.execute(db);
+    await sql`
+      INSERT INTO approval_policies(
+        id,company_id,module,action_code,scope_type,scope_id,condition_json,effective_from,created_by
+      ) VALUES (
+        ${policyId},${tenantId},'postgres-native','postgres.native_subject.change','COMPANY',
+        ${tenantId},'{}'::jsonb,now()-interval '1 minute',${maker}
+      )
+    `.execute(db);
+    const snapshot = {
+      approval_policy_id: policyId,
+      approval_policy_version_no: 1,
+      module: 'postgres-native',
+      action_code: 'postgres.native_subject.change',
+      scope_type: 'COMPANY',
+      scope_id: tenantId,
+      matched_conditions: {},
+      effective_from: '2026-01-01T00:00:00.000Z',
+      effective_to: null,
+      expires_after_minutes: null,
+      steps: [{
+        step_no: 1,
+        approver_role_id: checkerRole,
+        min_approvals: 1,
+        allow_self_approval: false,
+        sla_minutes: null,
+      }],
+    };
+    await sql`
+      INSERT INTO approval_requests(
+        id,company_id,document_no,created_by,approval_policy_id,approval_policy_version_no,
+        policy_snapshot_json,subject_type,subject_id,subject_version_no,action_code,scope_type,
+        scope_id,proposed_payload_json,payload_schema_version,payload_hash,requested_by,
+        requested_at,current_approver_role_id,step_started_at,correlation_id
+      ) VALUES (
+        ${approvalId},${tenantId},${`PG-ACT-${approvalId}`},${maker},${policyId},1,
+        ${JSON.stringify(snapshot)}::jsonb,'postgres.native_subject',${subjectId},1,
+        'postgres.native_subject.change','COMPANY',${tenantId},'{}'::jsonb,1,
+        ${'e'.repeat(64)},${maker},now()-interval '1 minute',${checkerRole},
+        now()-interval '1 minute',${randomUUID()}
+      )
+    `.execute(db);
+    const registry = new ApprovalSubjectAdapterRegistry();
+    registry.register(new NativeApprovalSubjectAdapter());
+    const service = new ApprovalActionService(
+      db,
+      registry,
+      new AccessPolicyService(db),
+      new IdempotencyService(),
+      new AuditService(),
+      new OutboxService(),
+    );
+    const makeActor = (actorId: string, sessionId: string): ActorContext => ({
+      userId: actorId,
+      companyId: tenantId,
+      sessionId,
+      securityEpoch: 1,
+      requestId: randomUUID(),
+    });
+    const settled = await Promise.allSettled([
+      service.record(makeActor(checkerOne, sessionOne), approvalId, randomUUID(), {
+        action: 'REJECT', comment: 'First decision', expectedVersion: 1,
+      }),
+      service.record(makeActor(checkerTwo, sessionTwo), approvalId, randomUUID(), {
+        action: 'REJECT', comment: 'Second decision', expectedVersion: 1,
+      }),
+    ]);
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = settled.find((result) => result.status === 'rejected');
+    expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).toMatchObject({
+      code: 'STATE_CONFLICT',
+    });
+    expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).not.toMatchObject({
+      code: '40P01',
+    });
+    const rows = await sql<{ actions: number; status: string }>`
+      SELECT
+        (SELECT count(*)::int FROM approval_actions WHERE approval_request_id=${approvalId}) AS actions,
+        (SELECT status FROM approval_requests WHERE id=${approvalId}) AS status
+    `.execute(db);
+    expect(rows.rows[0]).toEqual({ actions: 1, status: 'REJECTED' });
   });
 });

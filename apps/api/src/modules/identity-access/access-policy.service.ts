@@ -43,7 +43,10 @@ export class AccessPolicyService {
     return (await this.permissions(actor, executor)).includes(permission);
   }
 
-  async roles(actor: ActorContext): Promise<Record<string, JsonValue>[]> {
+  async roles(
+    actor: ActorContext,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<Record<string, JsonValue>[]> {
     const result = await sql<{
       id: string;
       code: string;
@@ -58,7 +61,7 @@ export class AccessPolicyService {
         AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
         AND r.active=true AND r.deleted_at IS NULL
       ORDER BY r.code
-    `.execute(this.db);
+    `.execute(executor);
     return result.rows.map((row) => ({
       ...row,
       effective_from: row.effective_from.toISOString(),

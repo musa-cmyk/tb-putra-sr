@@ -31,6 +31,24 @@ export interface ApprovalAdapterContext {
   subject: ApprovalSubjectState;
 }
 
+export interface ApprovalSubjectDomainEvent {
+  aggregateType: string;
+  aggregateId: string;
+  eventType: string;
+  payload: Record<string, JsonValue>;
+}
+
+export interface ApprovalSubjectActivationResult {
+  subject: ApprovalSubjectState;
+  safeResult: JsonValue;
+  audit: {
+    action: string;
+    before?: JsonValue;
+    after?: JsonValue;
+  };
+  event: ApprovalSubjectDomainEvent;
+}
+
 export interface ApprovalSubjectAdapter {
   readonly subjectType: string;
   readonly module: string;
@@ -60,6 +78,12 @@ export interface ApprovalSubjectAdapter {
     context: ApprovalAdapterContext,
     proposal: JsonValue,
   ): Promise<JsonValue>;
+  acquireSubjectLock(context: ApprovalAdapterContext): Promise<void>;
+  activateApprovedProposal(
+    context: ApprovalAdapterContext,
+    proposal: JsonValue,
+    schemaVersion: number,
+  ): Promise<ApprovalSubjectActivationResult>;
 }
 
 const codePattern = /^[a-z][a-z0-9_.-]{0,63}$/;

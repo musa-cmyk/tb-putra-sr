@@ -129,6 +129,15 @@ class FakeSubjectAdapter implements ApprovalSubjectAdapter {
   ): Promise<JsonValue> {
     return Promise.resolve(proposal);
   }
+
+  acquireSubjectLock(_context: ApprovalAdapterContext): Promise<void> {
+    void _context;
+    return Promise.resolve();
+  }
+
+  activateApprovedProposal(): Promise<never> {
+    return Promise.reject(new Error('Activation is outside approval-request creation tests'));
+  }
 }
 
 interface Fixture {

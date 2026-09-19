@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 const contractPath = resolve(process.cwd(), 'packages/api-contract/openapi/v1/openapi.yaml');
 
-describe('F0-A OpenAPI 3.1 contract', () => {
-  it('contains exactly the authorized F0-A path families and unique operation IDs', async () => {
+describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
+  it('contains exactly the authorized path families and unique operation IDs', async () => {
     const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
       openapi: string;
       paths: Record<string, Record<string, { operationId?: string }>>;
@@ -52,9 +52,59 @@ describe('F0-A OpenAPI 3.1 contract', () => {
       'PUB-ADM-016',
       'PUB-ADM-017',
       'PUB-ADM-018',
+      'CTL-01',
+      'CTL-02',
+      'CTL-03',
     ]) {
       expect(operations).toContain(id);
     }
+  });
+
+  it('keeps CTL-01 and CTL-02 read-only, redacted, and explicit about compatibility aliases', async () => {
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      paths: Record<string, Record<string, unknown>>;
+      components: { schemas: Record<string, unknown> };
+    };
+    const inbox = document.paths['/api/v1/approval-requests'];
+    const detail = document.paths['/api/v1/approval-requests/{approvalId}'];
+    expect(Object.keys(inbox ?? {})).toEqual(['get']);
+    expect(Object.keys(detail ?? {})).toEqual(['get']);
+    const operation = inbox?.get as {
+      parameters: Array<{ name?: string; deprecated?: boolean; description?: string }>;
+    };
+    const parameters = new Map(operation.parameters.map((parameter) => [parameter.name, parameter]));
+    for (const canonical of ['limit', 'requested_from', 'requested_to']) {
+      expect(parameters.get(canonical)?.deprecated).not.toBe(true);
+    }
+    for (const alias of ['page_size', 'requested_at_gte', 'requested_at_lte']) {
+      expect(parameters.get(alias)).toMatchObject({ deprecated: true });
+      expect(parameters.get(alias)?.description).toContain('alias');
+    }
+    expect(JSON.stringify(document.components.schemas)).not.toContain('proposed_payload_json');
+  });
+
+  it('exposes CTL-03 only as the locked idempotent approval action command', async () => {
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      paths: Record<string, Record<string, {
+        operationId?: string;
+        'x-required-permission'?: string;
+        'x-idempotency-required'?: boolean;
+        parameters?: Array<{ $ref?: string }>;
+      }>>;
+    };
+    const path = document.paths['/api/v1/approval-requests/{approvalId}/actions'];
+    expect(Object.keys(path ?? {})).toEqual(['post']);
+    expect(path?.post).toMatchObject({
+      operationId: 'CTL-03',
+      'x-required-permission': 'approval.action.create',
+      'x-idempotency-required': true,
+    });
+    expect(path?.post?.parameters).toEqual(
+      expect.arrayContaining([
+        { $ref: '#/components/parameters/IdempotencyKey' },
+        { $ref: '#/components/parameters/CompanyId' },
+      ]),
+    );
   });
 
   it('does not accept anonymous tenant identity in the login body', async () => {

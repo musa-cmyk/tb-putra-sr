@@ -2,8 +2,8 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TB Putra SR Unified Retail & Distribution API
-  version: 0.1.0-f0a
-  description: Contract-first F0-A Secure Tenant Context Spine. Later business modules are intentionally absent.
+  version: 0.1.0-f0b4
+  description: Contract-first F0-A Secure Tenant Context Spine with F0-B approval read and action APIs. Later business modules are intentionally absent.
 servers:
   - url: /
 tags:
@@ -12,6 +12,7 @@ tags:
   - { name: IAM }
   - { name: Administration }
   - { name: Hostname }
+  - { name: Approvals }
   - { name: Audit }
   - { name: Health }
 paths:
@@ -871,6 +872,127 @@ paths:
           },
         responses: { '200': { $ref: '#/components/responses/ObjectSuccess' } },
       }
+  /api/v1/approval-requests:
+    get:
+      operationId: CTL-01
+      summary: Read the authorized approval inbox
+      x-required-permission: approval.request.read
+      x-scope-enforcement: verified-company-effective-scope-deny-wins
+      tags: [Approvals]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: visibility
+          in: query
+          required: false
+          schema: { enum: [ASSIGNED, REQUESTED_BY_ME, ALL_VISIBLE], default: ASSIGNED }
+        - name: status
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            uniqueItems: true
+            items: { $ref: '#/components/schemas/ApprovalRequestStatus' }
+        - { name: subject_type, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 48 } }
+        - { name: action_code, in: query, required: false, schema: { type: string, minLength: 1, maxLength: 64 } }
+        - { name: requested_by, in: query, required: false, schema: { type: string, format: uuid } }
+        - name: requested_from
+          in: query
+          required: false
+          description: Canonical inclusive lower bound for requested_at.
+          schema: { type: string, format: date-time }
+        - name: requested_to
+          in: query
+          required: false
+          description: Canonical inclusive upper bound for requested_at.
+          schema: { type: string, format: date-time }
+        - name: requested_at_gte
+          in: query
+          required: false
+          deprecated: true
+          description: Compatibility alias for requested_from. If both are supplied they must be equal.
+          schema: { type: string, format: date-time }
+        - name: requested_at_lte
+          in: query
+          required: false
+          deprecated: true
+          description: Compatibility alias for requested_to. If both are supplied they must be equal.
+          schema: { type: string, format: date-time }
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque stable cursor for the requested_at and id tuple and selected sort.
+          schema: { type: string, minLength: 1, maxLength: 512 }
+        - name: limit
+          in: query
+          required: false
+          description: Canonical page-size parameter.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: page_size
+          in: query
+          required: false
+          deprecated: true
+          description: Compatibility alias for limit. If both are supplied they must be equal.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: sort
+          in: query
+          required: false
+          schema: { enum: [requested_at, -requested_at], default: -requested_at }
+      responses:
+        '200': { $ref: '#/components/responses/ApprovalListSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/approval-requests/{approvalId}:
+    get:
+      operationId: CTL-02
+      summary: Read one authorized approval request
+      x-required-permission: approval.request.read
+      x-scope-enforcement: verified-company-effective-scope-deny-wins
+      tags: [Approvals]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: approvalId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/ApprovalDetailSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/approval-requests/{approvalId}/actions:
+    post:
+      operationId: CTL-03
+      summary: Record an authorized approval action
+      x-required-permission: approval.action.create
+      x-scope-enforcement: verified-company-effective-scope-current-step-role-deny-wins
+      x-idempotency-required: true
+      tags: [Approvals]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/RequestId' }
+        - name: approvalId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalActionRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/ApprovalActionSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/audit-logs:
     get:
       operationId: CTL-07
@@ -987,6 +1109,195 @@ components:
         schema: { type: string, minLength: 1, maxLength: 512 },
       }
   schemas:
+    ApprovalRequestStatus:
+      enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, RETURNED, CANCELLED, EXPIRED]
+    ApprovalScope:
+      type: object
+      additionalProperties: false
+      required: [type, id]
+      properties:
+        type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] }
+        id: { type: string, format: uuid }
+    ApprovalMaker:
+      type: object
+      additionalProperties: false
+      required: [id, username, full_name]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        full_name: { type: [string, 'null'] }
+    ApprovalListCore:
+      type: object
+      required: [id, document_no, status, effective_status, version_no, maker, requested_at, subject_type, subject_id, subject_summary, action_code, scope, current_step_no, current_approver_role_id, step_started_at, sla_due_at, is_overdue, expires_at, is_expired, is_actionable, permitted_actions]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { $ref: '#/components/schemas/ApprovalRequestStatus' }
+        effective_status: { $ref: '#/components/schemas/ApprovalRequestStatus' }
+        version_no: { type: integer, minimum: 1 }
+        maker: { $ref: '#/components/schemas/ApprovalMaker' }
+        requested_at: { type: string, format: date-time }
+        subject_type: { type: string }
+        subject_id: { type: string, format: uuid }
+        subject_summary: { type: object, additionalProperties: true }
+        action_code: { type: string }
+        scope: { $ref: '#/components/schemas/ApprovalScope' }
+        current_step_no: { type: integer, minimum: 1 }
+        current_approver_role_id: { type: [string, 'null'], format: uuid }
+        step_started_at: { type: string, format: date-time }
+        sla_due_at: { type: [string, 'null'], format: date-time }
+        is_overdue: { type: boolean }
+        expires_at: { type: [string, 'null'], format: date-time }
+        is_expired: { type: boolean }
+        is_actionable: { type: boolean }
+        permitted_actions:
+          type: array
+          uniqueItems: true
+          items: { enum: [APPROVE, REJECT, RETURN] }
+    ApprovalListItem:
+      allOf: [{ $ref: '#/components/schemas/ApprovalListCore' }]
+      unevaluatedProperties: false
+    ApprovalPolicySnapshot:
+      type: object
+      additionalProperties: false
+      required: [id, version_no, module, action_code, scope_type, scope_id, matched_conditions, effective_from, effective_to, expires_after_minutes]
+      properties:
+        id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+        module: { type: string }
+        action_code: { type: string }
+        scope_type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] }
+        scope_id: { type: [string, 'null'], format: uuid }
+        matched_conditions: { type: object, additionalProperties: true }
+        effective_from: { type: string, format: date-time }
+        effective_to: { type: [string, 'null'], format: date-time }
+        expires_after_minutes: { type: [integer, 'null'], minimum: 1 }
+    ApprovalStepProgress:
+      type: object
+      additionalProperties: false
+      required: [step_no, approver_role_id, min_approvals, allow_self_approval, sla_minutes, approval_count, is_complete, is_current]
+      properties:
+        step_no: { type: integer, minimum: 1 }
+        approver_role_id: { type: string, format: uuid }
+        min_approvals: { type: integer, minimum: 1 }
+        allow_self_approval: { type: boolean }
+        sla_minutes: { type: [integer, 'null'], minimum: 1 }
+        approval_count: { type: integer, minimum: 0 }
+        is_complete: { type: boolean }
+        is_current: { type: boolean }
+    ApprovalActionHistoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, occurred_at, step_no, actor, actor_role, action, comment, scope, request_version_before, request_version_after, correlation_id]
+      properties:
+        id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        step_no: { type: integer, minimum: 1 }
+        actor: { $ref: '#/components/schemas/ApprovalMaker' }
+        actor_role:
+          type: object
+          additionalProperties: false
+          required: [id, code, name]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            name: { type: string }
+        action: { enum: [APPROVE, REJECT, RETURN, CANCEL] }
+        comment: { type: [string, 'null'] }
+        scope: { $ref: '#/components/schemas/ApprovalScope' }
+        request_version_before: { type: integer, minimum: 1 }
+        request_version_after: { type: integer, minimum: 1 }
+        correlation_id: { type: string, format: uuid }
+    ApprovalActionRequest:
+      type: object
+      additionalProperties: false
+      required: [action, expected_version]
+      properties:
+        action: { enum: [APPROVE, REJECT, RETURN, CANCEL] }
+        comment:
+          type: [string, 'null']
+          description: Required and nonblank for REJECT and RETURN; otherwise optional.
+        expected_version: { type: integer, minimum: 1 }
+    ApprovalActionResult:
+      type: object
+      additionalProperties: false
+      required: [id, approval_request_id, step_no, actor_id, actor_role_id, action, comment, scope_type, scope_id, occurred_at, request_version_before, request_version_after]
+      properties:
+        id: { type: string, format: uuid }
+        approval_request_id: { type: string, format: uuid }
+        step_no: { type: integer, minimum: 1 }
+        actor_id: { type: string, format: uuid }
+        actor_role_id: { type: string, format: uuid }
+        action: { enum: [APPROVE, REJECT, RETURN, CANCEL] }
+        comment: { type: [string, 'null'] }
+        scope_type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] }
+        scope_id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        request_version_before: { type: integer, minimum: 1 }
+        request_version_after: { type: integer, minimum: 2 }
+    ApprovalActionState:
+      type: object
+      additionalProperties: false
+      required: [id, document_no, status, version_no, current_step_no, current_approver_role_id, step_started_at, sla_due_at, decision_at]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { $ref: '#/components/schemas/ApprovalRequestStatus' }
+        version_no: { type: integer, minimum: 2 }
+        current_step_no: { type: integer, minimum: 1 }
+        current_approver_role_id: { type: [string, 'null'], format: uuid }
+        step_started_at: { type: string, format: date-time }
+        sla_due_at: { type: [string, 'null'], format: date-time }
+        decision_at: { type: [string, 'null'], format: date-time }
+    ApprovalActionRecorded:
+      type: object
+      additionalProperties: false
+      required: [action, approval, subject, correlation_id]
+      properties:
+        action: { $ref: '#/components/schemas/ApprovalActionResult' }
+        approval: { $ref: '#/components/schemas/ApprovalActionState' }
+        subject: {}
+        correlation_id: { type: string, format: uuid }
+    ApprovalActionEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/ApprovalActionRecorded' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ApprovalDetail:
+      allOf:
+        - { $ref: '#/components/schemas/ApprovalListCore' }
+        - type: object
+          required: [approval_policy, steps, proposed_change, current_subject, action_history]
+          properties:
+            approval_policy: { $ref: '#/components/schemas/ApprovalPolicySnapshot' }
+            steps: { type: array, items: { $ref: '#/components/schemas/ApprovalStepProgress' } }
+            proposed_change: { type: object, additionalProperties: true }
+            current_subject: { type: object, additionalProperties: true }
+            action_history: { type: array, items: { $ref: '#/components/schemas/ApprovalActionHistoryItem' } }
+      unevaluatedProperties: false
+    ApprovalListEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta, links]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ApprovalListItem' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+        links:
+          type: object
+          additionalProperties: false
+          required: [self, next]
+          properties:
+            self: { type: string }
+            next: { type: [string, 'null'] }
+    ApprovalDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/ApprovalDetail' }
+        meta: { $ref: '#/components/schemas/Meta' }
     Meta:
       type: object
       additionalProperties: false
@@ -1392,6 +1703,22 @@ components:
           }
         meta: { $ref: '#/components/schemas/Meta' }
   responses:
+    ApprovalListSuccess:
+      description: Authorized, scope-filtered approval inbox with safe adapter-rendered summaries.
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/ApprovalListEnvelope' } }
+    ApprovalDetailSuccess:
+      description: Authorized approval detail containing only safe adapter-rendered subject data.
+      headers:
+        ETag:
+          description: Strong version validator in the form "v{version_no}".
+          schema: { type: string, pattern: '^"v[1-9][0-9]*"$' }
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/ApprovalDetailEnvelope' } }
+    ApprovalActionSuccess:
+      description: Approval action appended and the resulting approval/subject state committed atomically.
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/ApprovalActionEnvelope' } }
     ObjectSuccess:
       {
         description: Successful command or object read,

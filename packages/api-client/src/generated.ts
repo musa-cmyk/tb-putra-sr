@@ -576,6 +576,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approval-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the authorized approval inbox */
+        get: operations["CTL-01"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approval-requests/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one authorized approval request */
+        get: operations["CTL-02"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approval-requests/{approvalId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an authorized approval action */
+        post: operations["CTL-03"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -628,6 +679,184 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        ApprovalRequestStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "RETURNED" | "CANCELLED" | "EXPIRED";
+        ApprovalScope: {
+            /** @enum {unknown} */
+            type: "COMPANY" | "BRANCH" | "WAREHOUSE" | "COUNTER";
+            /** Format: uuid */
+            id: string;
+        };
+        ApprovalMaker: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            full_name: string | null;
+        };
+        ApprovalListCore: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: components["schemas"]["ApprovalRequestStatus"];
+            effective_status: components["schemas"]["ApprovalRequestStatus"];
+            version_no: number;
+            maker: components["schemas"]["ApprovalMaker"];
+            /** Format: date-time */
+            requested_at: string;
+            subject_type: string;
+            /** Format: uuid */
+            subject_id: string;
+            subject_summary: {
+                [key: string]: unknown;
+            };
+            action_code: string;
+            scope: components["schemas"]["ApprovalScope"];
+            current_step_no: number;
+            /** Format: uuid */
+            current_approver_role_id: string | null;
+            /** Format: date-time */
+            step_started_at: string;
+            /** Format: date-time */
+            sla_due_at: string | null;
+            is_overdue: boolean;
+            /** Format: date-time */
+            expires_at: string | null;
+            is_expired: boolean;
+            is_actionable: boolean;
+            permitted_actions: ("APPROVE" | "REJECT" | "RETURN")[];
+        };
+        ApprovalListItem: components["schemas"]["ApprovalListCore"];
+        ApprovalPolicySnapshot: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            module: string;
+            action_code: string;
+            /** @enum {unknown} */
+            scope_type: "COMPANY" | "BRANCH" | "WAREHOUSE" | "COUNTER";
+            /** Format: uuid */
+            scope_id: string | null;
+            matched_conditions: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            expires_after_minutes: number | null;
+        };
+        ApprovalStepProgress: {
+            step_no: number;
+            /** Format: uuid */
+            approver_role_id: string;
+            min_approvals: number;
+            allow_self_approval: boolean;
+            sla_minutes: number | null;
+            approval_count: number;
+            is_complete: boolean;
+            is_current: boolean;
+        };
+        ApprovalActionHistoryItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            step_no: number;
+            actor: components["schemas"]["ApprovalMaker"];
+            actor_role: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+            };
+            /** @enum {unknown} */
+            action: "APPROVE" | "REJECT" | "RETURN" | "CANCEL";
+            comment: string | null;
+            scope: components["schemas"]["ApprovalScope"];
+            request_version_before: number;
+            request_version_after: number;
+            /** Format: uuid */
+            correlation_id: string;
+        };
+        ApprovalActionRequest: {
+            /** @enum {unknown} */
+            action: "APPROVE" | "REJECT" | "RETURN" | "CANCEL";
+            /** @description Required and nonblank for REJECT and RETURN; otherwise optional. */
+            comment?: string | null;
+            expected_version: number;
+        };
+        ApprovalActionResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            approval_request_id: string;
+            step_no: number;
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: uuid */
+            actor_role_id: string;
+            /** @enum {unknown} */
+            action: "APPROVE" | "REJECT" | "RETURN" | "CANCEL";
+            comment: string | null;
+            /** @enum {unknown} */
+            scope_type: "COMPANY" | "BRANCH" | "WAREHOUSE" | "COUNTER";
+            /** Format: uuid */
+            scope_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            request_version_before: number;
+            request_version_after: number;
+        };
+        ApprovalActionState: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: components["schemas"]["ApprovalRequestStatus"];
+            version_no: number;
+            current_step_no: number;
+            /** Format: uuid */
+            current_approver_role_id: string | null;
+            /** Format: date-time */
+            step_started_at: string;
+            /** Format: date-time */
+            sla_due_at: string | null;
+            /** Format: date-time */
+            decision_at: string | null;
+        };
+        ApprovalActionRecorded: {
+            action: components["schemas"]["ApprovalActionResult"];
+            approval: components["schemas"]["ApprovalActionState"];
+            subject: unknown;
+            /** Format: uuid */
+            correlation_id: string;
+        };
+        ApprovalActionEnvelope: {
+            data: components["schemas"]["ApprovalActionRecorded"];
+            meta: components["schemas"]["Meta"];
+        };
+        ApprovalDetail: components["schemas"]["ApprovalListCore"] & {
+            approval_policy: components["schemas"]["ApprovalPolicySnapshot"];
+            steps: components["schemas"]["ApprovalStepProgress"][];
+            proposed_change: {
+                [key: string]: unknown;
+            };
+            current_subject: {
+                [key: string]: unknown;
+            };
+            action_history: components["schemas"]["ApprovalActionHistoryItem"][];
+        };
+        ApprovalListEnvelope: {
+            data: components["schemas"]["ApprovalListItem"][];
+            meta: components["schemas"]["Meta"];
+            links: {
+                self: string;
+                next: string | null;
+            };
+        };
+        ApprovalDetailEnvelope: {
+            data: components["schemas"]["ApprovalDetail"];
+            meta: components["schemas"]["Meta"];
+        };
         Meta: {
             /** Format: uuid */
             request_id: string;
@@ -880,6 +1109,35 @@ export interface components {
         };
     };
     responses: {
+        /** @description Authorized, scope-filtered approval inbox with safe adapter-rendered summaries. */
+        ApprovalListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApprovalListEnvelope"];
+            };
+        };
+        /** @description Authorized approval detail containing only safe adapter-rendered subject data. */
+        ApprovalDetailSuccess: {
+            headers: {
+                /** @description Strong version validator in the form "v{version_no}". */
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApprovalDetailEnvelope"];
+            };
+        };
+        /** @description Approval action appended and the resulting approval/subject state committed atomically. */
+        ApprovalActionSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApprovalActionEnvelope"];
+            };
+        };
         /** @description Successful command or object read */
         ObjectSuccess: {
             headers: {
@@ -1860,6 +2118,102 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["ObjectSuccess"];
+        };
+    };
+    "CTL-01": {
+        parameters: {
+            query?: {
+                visibility?: "ASSIGNED" | "REQUESTED_BY_ME" | "ALL_VISIBLE";
+                status?: components["schemas"]["ApprovalRequestStatus"][];
+                subject_type?: string;
+                action_code?: string;
+                requested_by?: string;
+                /** @description Canonical inclusive lower bound for requested_at. */
+                requested_from?: string;
+                /** @description Canonical inclusive upper bound for requested_at. */
+                requested_to?: string;
+                /**
+                 * @deprecated
+                 * @description Compatibility alias for requested_from. If both are supplied they must be equal.
+                 */
+                requested_at_gte?: string;
+                /**
+                 * @deprecated
+                 * @description Compatibility alias for requested_to. If both are supplied they must be equal.
+                 */
+                requested_at_lte?: string;
+                /** @description Opaque stable cursor for the requested_at and id tuple and selected sort. */
+                cursor?: string;
+                /** @description Canonical page-size parameter. */
+                limit?: number;
+                /**
+                 * @deprecated
+                 * @description Compatibility alias for limit. If both are supplied they must be equal.
+                 */
+                page_size?: number;
+                sort?: "requested_at" | "-requested_at";
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ApprovalListSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "CTL-02": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ApprovalDetailSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "CTL-03": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalActionRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ApprovalActionSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     "CTL-07": {
