@@ -1186,7 +1186,7 @@ components:
         permitted_actions:
           type: array
           uniqueItems: true
-          items: { enum: [APPROVE, REJECT, RETURN] }
+          items: { enum: [APPROVE, REJECT, RETURN, CANCEL] }
     ApprovalListItem:
       allOf: [{ $ref: '#/components/schemas/ApprovalListCore' }]
       unevaluatedProperties: false

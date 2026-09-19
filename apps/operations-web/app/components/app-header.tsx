@@ -16,6 +16,9 @@ export function AppHeader() {
           <Link href="/">{t('home')}</Link>
           <Link href="/select-context">{t('context')}</Link>
           <Link href="/security">{t('security')}</Link>
+          {profile?.permissions.includes('approval.request.read') ? (
+            <Link href={{ pathname: '/approvals' }}>{t('approvals')}</Link>
+          ) : null}
           {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
             <Link href="/admin/access">{t('access')}</Link>
           ) : null}

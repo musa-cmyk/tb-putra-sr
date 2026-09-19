@@ -255,6 +255,9 @@ importers:
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.102.8(react@19.3.0)
+      '@tbpsr/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@tbpsr/ui':
         specifier: workspace:*
         version: link:../../packages/ui

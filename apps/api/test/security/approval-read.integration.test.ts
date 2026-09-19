@@ -348,6 +348,7 @@ describe('F0-B.3 approval read APIs', () => {
     expect(result.items[0]).toMatchObject({
       id: assigned.id,
       current_approver_role_id: approverRoleId,
+      permitted_actions: ['APPROVE', 'REJECT', 'RETURN', 'CANCEL'],
     });
     const summary = result.items[0]?.subject_summary;
     if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {

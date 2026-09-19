@@ -14,6 +14,7 @@
   "dependencies": {
     "@hookform/resolvers": "catalog:",
     "@tanstack/react-query": "catalog:",
+    "@tbpsr/api-client": "workspace:*",
     "@tbpsr/ui": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",

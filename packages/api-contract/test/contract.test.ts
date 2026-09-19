@@ -83,6 +83,15 @@ describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
       expect(parameters.get(alias)?.description).toContain('alias');
     }
     expect(JSON.stringify(document.components.schemas)).not.toContain('proposed_payload_json');
+    expect(document.components.schemas).toMatchObject({
+      ApprovalListCore: {
+        properties: {
+          permitted_actions: {
+            items: { enum: ['APPROVE', 'REJECT', 'RETURN', 'CANCEL'] },
+          },
+        },
+      },
+    });
   });
 
   it('exposes CTL-03 only as the locked idempotent approval action command', async () => {

@@ -521,7 +521,7 @@ export class ApprovalReadService {
     const snapshot = this.safePolicySnapshot(row.policy_snapshot_json);
     const step = snapshot.steps.find((item) => item.step_no === row.current_step_no);
     if (!step || (!step.allow_self_approval && row.requested_by === actor.userId)) return [];
-    return ['APPROVE', 'REJECT', 'RETURN'];
+    return ['APPROVE', 'REJECT', 'RETURN', 'CANCEL'];
   }
 
   private safePolicySnapshot(value: JsonValue): {

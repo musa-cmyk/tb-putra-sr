@@ -723,7 +723,7 @@ export interface components {
             expires_at: string | null;
             is_expired: boolean;
             is_actionable: boolean;
-            permitted_actions: ("APPROVE" | "REJECT" | "RETURN")[];
+            permitted_actions: ("APPROVE" | "REJECT" | "RETURN" | "CANCEL")[];
         };
         ApprovalListItem: components["schemas"]["ApprovalListCore"];
         ApprovalPolicySnapshot: {

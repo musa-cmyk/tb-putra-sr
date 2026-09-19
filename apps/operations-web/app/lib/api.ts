@@ -6,6 +6,10 @@ export interface ApiEnvelope<T> {
     page_size?: number;
     next_cursor?: string | null;
   };
+  links?: {
+    self: string;
+    next: string | null;
+  };
 }
 
 interface ErrorEnvelope {
