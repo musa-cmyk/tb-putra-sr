@@ -240,11 +240,15 @@ export class ApprovalActionService {
         }
         await this.assertActorHasNotActed(transaction, actor, row);
 
-        if (command.action === 'APPROVE' && !adapter.supportsPayloadSchemaVersion(
-          row.action_code,
-          row.payload_schema_version,
-        )) {
-          throw new AppError(409, 'STATE_CONFLICT', 'Approval payload schema version is unsupported');
+        if (
+          command.action === 'APPROVE' &&
+          !adapter.supportsPayloadSchemaVersion(row.action_code, row.payload_schema_version)
+        ) {
+          throw new AppError(
+            409,
+            'STATE_CONFLICT',
+            'Approval payload schema version is unsupported',
+          );
         }
 
         let targetStatus = terminalStatusByAction[command.action] ?? 'IN_REVIEW';
@@ -311,8 +315,16 @@ export class ApprovalActionService {
           UPDATE approval_requests
           SET status=${targetStatus}, version_no=${versionAfter}, updated_at=${now.toISOString()},
               updated_by=${actor.userId}, current_step_no=${currentStepNo},
-              current_approver_role_id=${currentRoleId}, step_started_at=${stepStartedAt.toISOString()},
-              sla_due_at=${slaDueAt?.toISOString() ?? null}, decision_at=${decisionAt?.toISOString() ?? null}
+              current_approver_role_id=${currentRoleId},
+              step_started_at=CASE
+                WHEN ${advanced} THEN ${stepStartedAt.toISOString()}::timestamptz
+                ELSE step_started_at
+              END,
+              sla_due_at=CASE
+                WHEN ${advanced} THEN ${slaDueAt?.toISOString() ?? null}::timestamptz
+                ELSE sla_due_at
+              END,
+              decision_at=${decisionAt?.toISOString() ?? null}
           WHERE company_id=${actor.companyId} AND id=${row.id}
         `.execute(transaction);
 
@@ -355,7 +367,11 @@ export class ApprovalActionService {
           entityId: row.id,
           requestId: actor.requestId,
           branchId: authorized.scope.branchId,
-          before: { status: row.status, version_no: row.version_no, current_step_no: row.current_step_no },
+          before: {
+            status: row.status,
+            version_no: row.version_no,
+            current_step_no: row.current_step_no,
+          },
           after: evidence,
         });
         await this.outbox.append(transaction, {
@@ -434,7 +450,9 @@ export class ApprovalActionService {
   }
 
   private async databaseTime(transaction: Transaction<DatabaseSchema>): Promise<Date> {
-    const result = await sql<{ now: Date }>`SELECT transaction_timestamp() AS now`.execute(transaction);
+    const result = await sql<{ now: Date }>`SELECT transaction_timestamp() AS now`.execute(
+      transaction,
+    );
     const now = result.rows[0]?.now;
     if (!now) throw new Error('Database time was unavailable');
     return now;
@@ -508,13 +526,15 @@ export class ApprovalActionService {
       throw new AppError(409, 'STATE_CONFLICT', 'Approval subject scope no longer matches');
     }
     const scopes = await this.access.scopes(actor, transaction);
-    if (!this.access.isContextAllowed(
-      scopes,
-      actor.companyId,
-      scope.branchId,
-      scope.warehouseId,
-      scope.counterId,
-    )) {
+    if (
+      !this.access.isContextAllowed(
+        scopes,
+        actor.companyId,
+        scope.branchId,
+        scope.warehouseId,
+        scope.counterId,
+      )
+    ) {
       throw new AppError(403, 'SCOPE_FORBIDDEN', 'Approval subject scope is not permitted');
     }
     const subject: ApprovalSubjectState = { ...read, scope };
@@ -630,7 +650,8 @@ export class ApprovalActionService {
     }
     if (
       row.subject_version_no !== null &&
-      (activation.subject.versionNo === null || activation.subject.versionNo <= row.subject_version_no)
+      (activation.subject.versionNo === null ||
+        activation.subject.versionNo <= row.subject_version_no)
     ) {
       throw new AppError(409, 'STATE_CONFLICT', 'Activated subject version did not advance');
     }

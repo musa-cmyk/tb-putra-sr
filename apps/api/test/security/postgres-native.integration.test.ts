@@ -58,10 +58,7 @@ class NativeApprovalSubjectAdapter implements ApprovalSubjectAdapter {
     return Promise.resolve(true);
   }
 
-  canonicalizeProposal(
-    _context: ApprovalAdapterContext,
-    proposal: unknown,
-  ): Promise<JsonValue> {
+  canonicalizeProposal(_context: ApprovalAdapterContext, proposal: unknown): Promise<JsonValue> {
     void _context;
     return Promise.resolve(proposal as JsonValue);
   }
@@ -543,13 +540,15 @@ describe.skipIf(!runNative)('F0-A/F0-B PostgreSQL-native contract verification',
       effective_from: '2026-01-01T00:00:00.000Z',
       effective_to: null,
       expires_after_minutes: null,
-      steps: [{
-        step_no: 1,
-        approver_role_id: checkerRole,
-        min_approvals: 1,
-        allow_self_approval: false,
-        sla_minutes: null,
-      }],
+      steps: [
+        {
+          step_no: 1,
+          approver_role_id: checkerRole,
+          min_approvals: 1,
+          allow_self_approval: false,
+          sla_minutes: null,
+        },
+      ],
     };
     await sql`
       INSERT INTO approval_requests(
@@ -584,25 +583,56 @@ describe.skipIf(!runNative)('F0-A/F0-B PostgreSQL-native contract verification',
     });
     const settled = await Promise.allSettled([
       service.record(makeActor(checkerOne, sessionOne), approvalId, randomUUID(), {
-        action: 'REJECT', comment: 'First decision', expectedVersion: 1,
+        action: 'REJECT',
+        comment: 'First decision',
+        expectedVersion: 1,
       }),
       service.record(makeActor(checkerTwo, sessionTwo), approvalId, randomUUID(), {
-        action: 'REJECT', comment: 'Second decision', expectedVersion: 1,
+        action: 'REJECT',
+        comment: 'Second decision',
+        expectedVersion: 1,
       }),
     ]);
-    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    const rejected = settled.find((result) => result.status === 'rejected');
+    const fulfilled = settled.filter((result) => result.status === 'fulfilled');
+    const rejectedResults = settled.filter((result) => result.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejectedResults).toHaveLength(1);
+    const rejected = rejectedResults[0];
     expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).toMatchObject({
       code: 'STATE_CONFLICT',
     });
     expect(rejected && rejected.status === 'rejected' ? rejected.reason : null).not.toMatchObject({
       code: '40P01',
     });
-    const rows = await sql<{ actions: number; status: string }>`
+    const rows = await sql<{
+      actions: number;
+      approval_audits: number;
+      approval_events: number;
+      idempotency_keys: number;
+      status: string;
+      version_no: number;
+      subject_version_no: number;
+    }>`
       SELECT
         (SELECT count(*)::int FROM approval_actions WHERE approval_request_id=${approvalId}) AS actions,
-        (SELECT status FROM approval_requests WHERE id=${approvalId}) AS status
+        (SELECT count(*)::int FROM audit_logs
+          WHERE entity_id=${approvalId} AND action='approval.action.rejected') AS approval_audits,
+        (SELECT count(*)::int FROM outbox_events
+          WHERE aggregate_id=${approvalId} AND event_type='approval.action.recorded') AS approval_events,
+        (SELECT count(*)::int FROM idempotency_keys
+          WHERE company_id=${tenantId} AND scope='F0B.CTL-03') AS idempotency_keys,
+        (SELECT status FROM approval_requests WHERE id=${approvalId}) AS status,
+        (SELECT version_no FROM approval_requests WHERE id=${approvalId}) AS version_no,
+        (SELECT version_no FROM users WHERE id=${subjectId}) AS subject_version_no
     `.execute(db);
-    expect(rows.rows[0]).toEqual({ actions: 1, status: 'REJECTED' });
+    expect(rows.rows[0]).toEqual({
+      actions: 1,
+      approval_audits: 1,
+      approval_events: 1,
+      idempotency_keys: 1,
+      status: 'REJECTED',
+      version_no: 2,
+      subject_version_no: 1,
+    });
   });
 });
