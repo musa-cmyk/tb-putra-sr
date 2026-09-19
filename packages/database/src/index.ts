@@ -17,6 +17,12 @@ export type {
   JsonValue,
   Timestamp,
 } from './types.js';
+export {
+  appendAuditLog,
+  appendOutboxEvent,
+  type AppendAuditLogInput,
+  type AppendOutboxEventInput,
+} from './control-plane.js';
 
 export function createPool(connectionString: string): Pool {
   return new Pool({

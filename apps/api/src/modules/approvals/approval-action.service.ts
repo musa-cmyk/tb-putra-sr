@@ -450,9 +450,7 @@ export class ApprovalActionService {
   }
 
   private async databaseTime(transaction: Transaction<DatabaseSchema>): Promise<Date> {
-    const result = await sql<{ now: Date }>`SELECT transaction_timestamp() AS now`.execute(
-      transaction,
-    );
+    const result = await sql<{ now: Date }>`SELECT clock_timestamp() AS now`.execute(transaction);
     const now = result.rows[0]?.now;
     if (!now) throw new Error('Database time was unavailable');
     return now;

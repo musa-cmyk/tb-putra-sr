@@ -2,9 +2,10 @@ import { loadServerConfig } from '@tbpsr/config';
 import { createDatabase, createPool, type Database } from '@tbpsr/database';
 import { logger } from '@tbpsr/observability';
 import { sql } from 'kysely';
+import { ApprovalExpirationService } from './approval-expiration.js';
 
 export async function runMaintenanceOnce(db: Database): Promise<Record<string, number>> {
-  return db.transaction().execute(async (trx) => {
+  const auth = await db.transaction().execute(async (trx) => {
     const sessions = await sql<{ id: string }>`
       UPDATE user_sessions SET status='REVOKED', revoked_at=now(), revocation_reason='SESSION_EXPIRED',
         security_epoch=security_epoch+1, version_no=version_no+1, updated_at=now()
@@ -58,6 +59,8 @@ export async function runMaintenanceOnce(db: Database): Promise<Record<string, n
       idempotency_keys_purged: idempotency.rows.length,
     };
   });
+  const approvals = await new ApprovalExpirationService(db).runBatch();
+  return { ...auth, approval_requests_expired: approvals.expired };
 }
 
 if (process.env.NODE_ENV !== 'test') {
@@ -67,9 +70,9 @@ if (process.env.NODE_ENV !== 'test') {
   const interval = Number(process.env.MAINTENANCE_INTERVAL_MS ?? '60000');
   const run = async () => {
     try {
-      logger.info(await runMaintenanceOnce(db), 'auth maintenance completed');
+      logger.info(await runMaintenanceOnce(db), 'maintenance completed');
     } catch (error) {
-      logger.error({ err: error }, 'auth maintenance failed');
+      logger.error({ err: error }, 'maintenance failed');
     }
   };
   await run();

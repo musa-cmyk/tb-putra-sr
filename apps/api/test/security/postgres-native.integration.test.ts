@@ -17,6 +17,7 @@ import { IamAdministrationService } from '../../src/modules/identity-access/iam-
 import { MasterAdminService } from '../../src/modules/identity-access/master-admin.service.js';
 import { lockSystemAdministratorContinuity } from '../../src/modules/identity-access/system-admin-continuity.js';
 import { OutboxService } from '../../src/modules/outbox/outbox.service.js';
+import { ApprovalExpirationService } from '../../../worker/src/approval-expiration.js';
 
 const runNative = process.env.RUN_POSTGRES_INTEGRATION === 'true';
 
@@ -632,6 +633,78 @@ describe.skipIf(!runNative)('F0-A/F0-B PostgreSQL-native contract verification',
       idempotency_keys: 1,
       status: 'REJECTED',
       version_no: 2,
+      subject_version_no: 1,
+    });
+
+    const expirationService = new ApprovalExpirationService(db);
+    expect((await expirationService.runBatch()).expired).toBe(0);
+    const committedFirst = await sql<{
+      status: string;
+      actions: number;
+      expiry_events: number;
+    }>`
+      SELECT request.status,
+        (SELECT count(*)::int FROM approval_actions
+          WHERE approval_request_id=request.id) AS actions,
+        (SELECT count(*)::int FROM outbox_events
+          WHERE aggregate_id=request.id AND event_type='approval.expired') AS expiry_events
+      FROM approval_requests request WHERE request.id=${approvalId}
+    `.execute(db);
+    expect(committedFirst.rows[0]).toEqual({
+      status: 'REJECTED',
+      actions: 1,
+      expiry_events: 0,
+    });
+    const expiringApprovalId = randomUUID();
+    await sql`
+      INSERT INTO approval_requests(
+        id,company_id,document_no,created_by,approval_policy_id,approval_policy_version_no,
+        policy_snapshot_json,subject_type,subject_id,subject_version_no,action_code,scope_type,
+        scope_id,proposed_payload_json,payload_schema_version,payload_hash,requested_by,
+        requested_at,current_approver_role_id,step_started_at,expires_at,correlation_id
+      ) VALUES (
+        ${expiringApprovalId},${tenantId},${`PG-ACT-EXP-${expiringApprovalId}`},${maker},
+        ${policyId},1,${JSON.stringify(snapshot)}::jsonb,'postgres.native_subject',${subjectId},1,
+        'postgres.native_subject.change','COMPANY',${tenantId},'{}'::jsonb,1,
+        ${'f'.repeat(64)},${maker},now()-interval '1 minute',${checkerRole},
+        now()-interval '1 minute',clock_timestamp(),${randomUUID()}
+      )
+    `.execute(db);
+    const race = await Promise.allSettled([
+      service.record(makeActor(checkerOne, sessionOne), expiringApprovalId, randomUUID(), {
+        action: 'APPROVE',
+        expectedVersion: 1,
+      }),
+      expirationService.runBatch(),
+    ]);
+    expect(race[0]).toMatchObject({ status: 'rejected', reason: { code: 'STATE_CONFLICT' } });
+    for (const result of race) {
+      if (result.status === 'rejected') expect(result.reason).not.toMatchObject({ code: '40P01' });
+    }
+    const expiryRace = await sql<{
+      status: string;
+      version_no: number;
+      actions: number;
+      audits: number;
+      events: number;
+      subject_version_no: number;
+    }>`
+      SELECT request.status,request.version_no,
+        (SELECT count(*)::int FROM approval_actions
+          WHERE approval_request_id=request.id) AS actions,
+        (SELECT count(*)::int FROM audit_logs
+          WHERE entity_id=request.id AND action='approval.request.expired') AS audits,
+        (SELECT count(*)::int FROM outbox_events
+          WHERE aggregate_id=request.id AND event_type='approval.expired') AS events,
+        (SELECT version_no FROM users WHERE id=${subjectId}) AS subject_version_no
+      FROM approval_requests request WHERE request.id=${expiringApprovalId}
+    `.execute(db);
+    expect(expiryRace.rows[0]).toEqual({
+      status: 'EXPIRED',
+      version_no: 2,
+      actions: 0,
+      audits: 1,
+      events: 1,
       subject_version_no: 1,
     });
   });
