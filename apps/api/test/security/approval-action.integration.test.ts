@@ -605,6 +605,33 @@ describe('F0-B.4 CTL-03 — AC-CMD-14-01..04 and AC-APR-01-03..05', () => {
     expect(denial.rows[0]?.count).toBe(2);
   });
 
+  it('fails closed when the checker session has been revoked', async () => {
+    const seeded = await seedRequest(fixture);
+    await sql`
+      UPDATE user_sessions
+      SET status='REVOKED', revoked_at=now(), revoked_by=${makerId},
+          revocation_reason='SECURITY_CHANGE', security_epoch=security_epoch+1,
+          version_no=version_no+1, updated_at=now(), updated_by=${makerId}
+      WHERE company_id=${companyId} AND id=${fixture.actors.one.sessionId}
+    `.execute(fixture.db);
+
+    await expect(
+      fixture.service.record(fixture.actors.one, seeded.requestId, 'revoked-session', {
+        action: 'APPROVE',
+        expectedVersion: 1,
+      }),
+    ).rejects.toMatchObject({ code: 'AUTHENTICATION_REQUIRED' });
+
+    expect(await counts(fixture.db, seeded.requestId)).toMatchObject({
+      actions: 0,
+      subject_audits: 0,
+      approval_events: 0,
+      subject_events: 0,
+      keys: 0,
+    });
+    expect(await subject(fixture.db, seeded.subjectId)).toEqual({ label: 'Before', version_no: 1 });
+  });
+
   it('requires comments and leaves subjects unchanged for reject, return, and cancel', async () => {
     const rejected = await seedRequest(fixture);
     await expect(

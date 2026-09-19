@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "slice": "F0-B Approval Execution Spine",
+  "status": "ACCEPTED_LOCKED",
+  "accepted_at": "2026-09-20T02:20:34+07:00",
+  "ci_verified_baseline_commit": "eb068b342ee2463a92489910ffa95ffc9ca64a06",
+  "ci": {
+    "provider": "GitHub Actions",
+    "workflow": ".github/workflows/ci.yml",
+    "conclusion": "SUCCESS",
+    "evidence_source": "Product Owner confirmed the latest baseline workflow fully green; no run ID or URL was supplied and none is invented",
+    "node": "24.20.0",
+    "pnpm": "11.19.0",
+    "postgresql": "17.9",
+    "postgresql_native": "PASS-CI (14/14)"
+  },
+  "local_environment": {
+    "node": "24.19.0",
+    "pnpm": "11.19.0",
+    "database_substitute": "PGlite 0.5.8",
+    "real_postgresql_available": false,
+    "business_data": "none; isolated test fixtures only"
+  },
+  "results": {
+    "format": "PASS",
+    "lint": "PASS (21/21 tasks)",
+    "typecheck": "PASS (21/21 tasks)",
+    "openapi_3_1": "PASS",
+    "generated_client_freshness": "PASS",
+    "build": "PASS (14/14 packages)",
+    "tests": "PASS (21 files, 140 tests); 2 PostgreSQL-native files / 14 cases skipped locally",
+    "coverage": {
+      "statements_percent": 73.43,
+      "branches_percent": 67.55,
+      "functions_percent": 74.83,
+      "lines_percent": 75.52
+    },
+    "browser_e2e": "PASS (18/18 desktop/mobile scenarios)",
+    "accessibility": "PASS (axe in approval authorized, denied, conflict, and expired browser paths)",
+    "dependency_audit": "PASS (no known vulnerabilities)",
+    "postgresql_native": "PASS-CI (14/14 on PostgreSQL 17.9)"
+  },
+  "hardening": {
+    "runtime_defects_found": 0,
+    "evidence_gaps_closed": 2,
+    "revoked_session_regression": "PASS",
+    "browser_conflict_regression": "PASS desktop/mobile",
+    "browser_expired_regression": "PASS desktop/mobile",
+    "later_module_scope_leakage": false,
+    "remaining_blockers": []
+  },
+  "criteria": {
+    "pass": [
+      "AC-APR-01-01",
+      "AC-APR-01-02",
+      "AC-APR-01-03",
+      "AC-APR-01-04",
+      "AC-APR-01-05",
+      "AC-APR-01-06",
+      "AC-CMD-14-01",
+      "AC-CMD-14-02",
+      "AC-CMD-14-03",
+      "AC-CMD-14-04"
+    ],
+    "pass_f0b_scope": [
+      "AC-GEN-001",
+      "AC-GEN-002",
+      "AC-GEN-003",
+      "AC-GEN-004",
+      "AC-GEN-005",
+      "AC-GEN-006",
+      "AC-GEN-007",
+      "AC-GEN-008",
+      "AC-GEN-009",
+      "AC-GEN-010",
+      "AC-GEN-011",
+      "AC-GEN-014",
+      "AC-GEN-015",
+      "AC-GEN-016",
+      "AC-GEN-018",
+      "AC-GEN-019",
+      "AC-GEN-031",
+      "AC-GEN-032",
+      "AC-GEN-033",
+      "AC-GEN-034",
+      "AC-GEN-035",
+      "AC-GEN-036",
+      "API-AC-01",
+      "API-AC-02",
+      "API-AC-03",
+      "API-AC-04",
+      "API-AC-06",
+      "API-AC-07",
+      "API-AC-08",
+      "API-AC-09",
+      "API-AC-10",
+      "API-AC-13",
+      "API-AC-14"
+    ],
+    "deferred_non_blocking": ["AC-GEN-025", "AC-GEN-026", "AC-GEN-028", "API-AC-15"],
+    "failed": [],
+    "blocked": []
+  },
+  "evidence_files": [
+    "evidence/f0-b/final-acceptance.md",
+    "evidence/f0-b/hardening-summary.md",
+    "evidence/f0-b/acceptance-criteria.md",
+    "evidence/f0-b/remaining-config-tbd.md"
+  ],
+  "next_slice_authorized": false
+}

@@ -259,3 +259,94 @@ test('AC-APR-01-02 hides approval data and actions when the server denies visibi
   const violations = await new AxeBuilder({ page }).analyze();
   expect(violations.violations).toEqual([]);
 });
+
+test('AC-APR-01-05 reloads current approval data after a version conflict', async ({ page }) => {
+  let detailReads = 0;
+  let actionAttempts = 0;
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login') {
+      await json(
+        route,
+        envelope({ access_token: 'conflict-token', expires_at: '2026-09-20T03:00:00Z' }),
+      );
+    } else if (path === '/api/v1/me') {
+      await json(route, envelope(profile(['approval.request.read', 'approval.action.create'])));
+    } else if (path === '/api/v1/approval-requests') {
+      await json(route, envelope([listItem]));
+    } else if (path === `/api/v1/approval-requests/${approvalId}/actions`) {
+      actionAttempts += 1;
+      await json(
+        route,
+        {
+          error: { code: 'VERSION_CONFLICT', message: 'stale approval version' },
+          meta: { request_id: 'conflict-request' },
+        },
+        409,
+      );
+    } else if (path === `/api/v1/approval-requests/${approvalId}`) {
+      detailReads += 1;
+      await json(route, envelope({ ...detail(), version_no: detailReads > 1 ? 8 : 7 }));
+    } else {
+      await json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+    }
+  });
+
+  await signIn(page);
+  await page.getByRole('link', { name: 'Persetujuan' }).click();
+  await page.getByRole('link', { name: 'APR-UI-0001' }).click();
+  await page.getByRole('button', { name: 'Setujui' }).click();
+  await page.getByRole('button', { name: 'Konfirmasi tindakan' }).click();
+
+  await expect(page.getByText(/VERSION_CONFLICT/)).toBeVisible();
+  await expect(page.getByText(/v8/).first()).toBeVisible();
+  expect(actionAttempts).toBe(1);
+  expect(detailReads).toBeGreaterThanOrEqual(2);
+  await expectNoDocumentOverflow(page);
+  const violations = await new AxeBuilder({ page }).analyze();
+  expect(violations.violations).toEqual([]);
+});
+
+test('AC-APR-01-04 renders an expired request as redacted and non-actionable', async ({ page }) => {
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/v1/auth/login') {
+      await json(
+        route,
+        envelope({ access_token: 'expired-token', expires_at: '2026-09-20T03:00:00Z' }),
+      );
+    } else if (path === '/api/v1/me') {
+      await json(route, envelope(profile(['approval.request.read', 'approval.action.create'])));
+    } else if (path === '/api/v1/approval-requests') {
+      await json(route, envelope([listItem]));
+    } else if (path === `/api/v1/approval-requests/${approvalId}`) {
+      await json(
+        route,
+        envelope({
+          ...detail(),
+          status: 'EXPIRED',
+          effective_status: 'EXPIRED',
+          is_expired: true,
+          is_actionable: false,
+          permitted_actions: [],
+          expires_at: '2026-09-20T01:00:00.000Z',
+        }),
+      );
+    } else {
+      await json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+    }
+  });
+
+  await signIn(page);
+  await page.getByRole('link', { name: 'Persetujuan' }).click();
+  await page.getByRole('link', { name: 'APR-UI-0001' }).click();
+  await expect(
+    page.getByText('Permintaan telah kedaluwarsa dan tidak dapat ditindak.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Setujui' })).toHaveCount(0);
+  await expect(page.getByText('proposed_payload_json')).toHaveCount(0);
+  await expectNoDocumentOverflow(page);
+  const violations = await new AxeBuilder({ page }).analyze();
+  expect(violations.violations).toEqual([]);
+});

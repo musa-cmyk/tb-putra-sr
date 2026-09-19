@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 dan F0-B Approval Execution Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, dan F0-A Secure Tenant Context Spine telah **ACCEPTED/LOCKED** pada 2026-09-14 setelah workflow final lulus di Node.js `24.20.0` dan PostgreSQL `17.9`. DEC-F0A-OWNER-01/02 serta DEC-F0B-01 telah LOCKED. F0-B contractually READY FOR IMPLEMENTATION tetapi implementasinya belum diotorisasi; F1-A dan production go-live juga belum diotorisasi.
+**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 dan F0-B Approval Execution Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, F0-A Secure Tenant Context Spine telah **ACCEPTED/LOCKED** pada 2026-09-14, dan F0-B Approval Execution Spine telah **ACCEPTED/LOCKED** pada 2026-09-20 setelah PostgreSQL-native CI pada Node.js `24.20.0` dan PostgreSQL `17.9` serta final hardening evidence lulus. DEC-F0A-OWNER-01/02 serta DEC-F0B-01 telah LOCKED. F1-A dan production go-live belum diotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -231,7 +231,7 @@ Kedua keputusan ini adalah narrow limited override dalam Technical Contract Adde
 
 - `DEC-F0B-01`: `approval_policy_steps.sla_minutes` hanya menentukan SLA/indikator overdue dan tidak mengubah status. Request tetap `PENDING` atau `IN_REVIEW` setelah SLA breach dan checker boleh bertindak selama request belum expired. Automatic expiration memakai optional versioned policy value `expires_after_minutes`; null berarti tidak ada expiration. Deadline menghasilkan terminal `EXPIRED` secara fail-closed, tidak pernah mengaktifkan/mengubah subject, dan wajib menulis audit serta outbox `approval.expired` secara atomik.
 
-Kontrak exact approval request/action, CTL-01..03, subject adapter, expiration race, authorization, audit, outbox, dan evidence berada pada `F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`. Addendum tersebut tidak mengotorisasi implementasi F0-B atau F1-A tanpa persetujuan eksplisit baru.
+Kontrak exact approval request/action, CTL-01..03, subject adapter, expiration race, authorization, audit, outbox, dan evidence berada pada `F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`. Implementasi F0-B telah selesai dan ACCEPTED/LOCKED berdasarkan persetujuan implementasi terpisah serta evidence `evidence/f0-b/`; addendum dan acceptance ini tidak mengotorisasi F1-A.
 
 ## 6. Scope and Priority Discipline
 
@@ -418,7 +418,7 @@ Implement schema/API/UI/tests as required, verify permission/scope/state/idempot
 
 F0-A Secure Tenant Context Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup repository/CI/test scaffold, organization context, identity/session/MFA, RBAC dan scope dengan DENY-wins, hostname boundary, optimistic concurrency, idempotency, audit, transactional outbox, bootstrap control, serta UI login/context/admin yang disetujui.
 
-F0-B Approval Execution Spine telah mempunyai kontrak ACTIVE/LOCKED dan dinyatakan READY FOR IMPLEMENTATION, tetapi implementasinya **belum diotorisasi**. Jangan membuat migration/runtime F0-B, dan jangan memulai F1-A Product/SKU/UOM, pricing, public catalog, legacy import, Sales/POS, inventory ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru. Setiap perbaikan terhadap baseline F0-A yang locked harus tetap sempit, memiliki evidence regresi, dan mengikuti change protocol.
+F0-B Approval Execution Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup approval database/permission foundation, generic request service dan subject-adapter boundary, `CTL-01..03`, immutable policy/proposal snapshots, maker-checker, multi-step/min-approval execution, atomic subject activation, SLA/expiry worker, serta `/approvals` UI. Evidence final berada pada `evidence/f0-b/`. Jangan mengubah F0-A/F0-B yang locked dan jangan memulai F1-A Product/SKU/UOM, pricing, public catalog, legacy import, Sales/POS, inventory ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru. Setiap perbaikan baseline locked harus tetap sempit, memiliki evidence regresi, dan mengikuti change protocol.
 
 ---
 
