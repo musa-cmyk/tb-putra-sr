@@ -15,7 +15,7 @@ describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
     const paths = Object.keys(document.paths);
     expect(
       paths.some((path) =>
-        /products|skus|sales|inventory|transfers|purchas|delivery|returns|cash|reports/.test(path),
+        /sales|inventory|transfers|purchas|delivery|returns|cash|reports/.test(path),
       ),
     ).toBe(false);
     const operations = Object.values(document.paths).flatMap((path) =>
@@ -73,6 +73,18 @@ describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
       'updateUnit',
       'activateUnit',
       'deactivateUnit',
+      'listProducts',
+      'createProduct',
+      'getProduct',
+      'updateProduct',
+      'activateProduct',
+      'deactivateProduct',
+      'listProductSkus',
+      'createProductSku',
+      'getProductSku',
+      'updateProductSku',
+      'activateProductSku',
+      'deactivateProductSku',
     ]) {
       expect(operations).toContain(id);
     }
@@ -162,6 +174,8 @@ describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
       'CategoryUpdateRequest',
       'BrandUpdateRequest',
       'UnitUpdateRequest',
+      'ProductUpdateRequest',
+      'ProductSkuUpdateRequest',
     ]) {
       const properties = document.components.schemas[schemaName]?.properties;
       expect(properties, `${schemaName} is missing`).toBeDefined();

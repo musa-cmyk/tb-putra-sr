@@ -819,6 +819,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/master/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProducts"];
+        put?: never;
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateProduct"];
+        trace?: never;
+    };
+    "/api/v1/master/products/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/products/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/products/{productId}/skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProductSkus"];
+        put?: never;
+        post: operations["createProductSku"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/skus/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProductSku"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateProductSku"];
+        trace?: never;
+    };
+    "/api/v1/master/skus/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateProductSku"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/skus/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivateProductSku"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -942,6 +1070,111 @@ export interface components {
         };
         VersionCommandRequest: {
             expected_version?: number;
+        };
+        Product: components["schemas"]["ReferenceBase"] & {
+            alias: string | null;
+            /** Format: uuid */
+            category_id: string;
+            /** Format: uuid */
+            brand_id: string | null;
+            description: string | null;
+        };
+        BaseSkuUnit: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unit_id: string;
+            conversion_to_base: string;
+            /** @constant */
+            revision_no: 1;
+            /** Format: date-time */
+            effective_from: string;
+            effective_to: null;
+            allow_sales: boolean;
+            allow_purchase: boolean;
+            /** @constant */
+            active: true;
+        };
+        ProductSku: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            product_id: string;
+            sku: string;
+            /** Format: uuid */
+            base_unit_id: string;
+            purchase_enabled: boolean;
+            sales_enabled: boolean;
+            active: boolean;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            updated_by: string | null;
+            /** Format: date-time */
+            deleted_at: string | null;
+            base_sku_unit?: components["schemas"]["BaseSkuUnit"];
+        };
+        ProductCreateRequest: {
+            code: string;
+            name: string;
+            alias?: string | null;
+            /** Format: uuid */
+            category_id: string;
+            /** Format: uuid */
+            brand_id?: string | null;
+            description?: string | null;
+        };
+        ProductUpdateRequest: {
+            code?: string;
+            name?: string;
+            alias?: string | null;
+            /** Format: uuid */
+            category_id?: string;
+            /** Format: uuid */
+            brand_id?: string | null;
+            description?: string | null;
+            expected_version?: number;
+        };
+        ProductSkuCreateRequest: {
+            sku: string;
+            /** Format: uuid */
+            base_unit_id: string;
+            /** @default true */
+            purchase_enabled: boolean;
+            /** @default true */
+            sales_enabled: boolean;
+        };
+        /** @description base_unit_id is accepted only to return the canonical IMMUTABLE_FIELD error; no rebase occurs. */
+        ProductSkuUpdateRequest: {
+            sku?: string;
+            /** Format: uuid */
+            base_unit_id?: string;
+            purchase_enabled?: boolean;
+            sales_enabled?: boolean;
+            expected_version?: number;
+        };
+        ProductEnvelope: {
+            data: components["schemas"]["Product"];
+            meta: components["schemas"]["Meta"];
+        };
+        ProductListEnvelope: {
+            data: components["schemas"]["Product"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ProductSkuEnvelope: {
+            data: components["schemas"]["ProductSku"];
+            meta: components["schemas"]["Meta"];
+        };
+        ProductSkuListEnvelope: {
+            data: components["schemas"]["ProductSku"][];
+            meta: components["schemas"]["Meta"];
         };
         CategoryEnvelope: {
             data: components["schemas"]["Category"];
@@ -1397,6 +1630,44 @@ export interface components {
         };
     };
     responses: {
+        /** @description Product returned. */
+        ProductSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ProductEnvelope"];
+            };
+        };
+        /** @description Company-scoped Product list. */
+        ProductListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ProductListEnvelope"];
+            };
+        };
+        /** @description Product SKU returned. */
+        ProductSkuSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ProductSkuEnvelope"];
+            };
+        };
+        /** @description Company-scoped nested Product SKU list. */
+        ProductSkuListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ProductSkuListEnvelope"];
+            };
+        };
         /** @description Category returned. */
         CategorySuccess: {
             headers: {
@@ -2973,6 +3244,293 @@ export interface operations {
         requestBody: components["requestBodies"]["VersionCommand"];
         responses: {
             200: components["responses"]["UnitSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque stable code/id cursor. */
+                cursor?: components["parameters"]["ReferenceCursor"];
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+                category_id?: string;
+                brand_id?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProductListSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ProductSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProductSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ProductSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    activateProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["ProductSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deactivateProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["ProductSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listProductSkus: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque stable code/id cursor. */
+                cursor?: components["parameters"]["ReferenceCursor"];
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProductSkuListSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createProductSku: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductSkuCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ProductSkuSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getProductSku: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProductSkuSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateProductSku: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductSkuUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ProductSkuSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    activateProductSku: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["ProductSkuSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deactivateProductSku: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["ProductSkuSuccess"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
