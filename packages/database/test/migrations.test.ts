@@ -20,7 +20,7 @@ const ids = {
   audit: '20000000-0000-4000-8000-000000000011',
 };
 
-describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
+describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
   const db = new PGlite({ extensions: { btree_gist } });
 
   beforeAll(async () => {
@@ -41,6 +41,7 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       '000011_f1a_product_sku_permissions.sql',
       '000012_f1a_sku_unit_conversion_approval.sql',
       '000013_f1a_barcode_assignment.sql',
+      '000014_f2a_inventory_foundation.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -49,7 +50,7 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
 
   afterAll(async () => db.close());
 
-  it('creates only the approved F0-A, F0-B.1, and F1-A.1 table inventory', async () => {
+  it('creates only the approved F0-A, F0-B.1, F1-A.1, and F2-A.1 table inventory', async () => {
     const result = await db.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
     );
@@ -70,6 +71,8 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       'counters',
       'employees',
       'idempotency_keys',
+      'inventory_ledger',
+      'inventory_postings',
       'outbox_events',
       'permissions',
       'product_skus',
@@ -80,6 +83,8 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       'role_permissions',
       'roles',
       'sku_units',
+      'stock_balances',
+      'stock_locations',
       'units',
       'user_mfa_factors',
       'user_mfa_recovery_codes',
@@ -94,8 +99,9 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
         [
           'price_lists',
           'product_publications',
-          'inventory_balances',
-          'inventory_ledger',
+          'stock_reservations',
+          'inventory_adjustments',
+          'stock_opnames',
           'sales_orders',
           'purchase_orders',
         ].includes(row.tablename),

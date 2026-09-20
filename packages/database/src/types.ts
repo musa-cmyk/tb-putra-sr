@@ -329,6 +329,110 @@ export interface BarcodeRegistryTable {
   created_by: string;
 }
 
+export type StockLocationType =
+  'WAREHOUSE' | 'IN_TRANSIT' | 'QUARANTINE' | 'DAMAGED' | 'RETURN_TO_VENDOR';
+
+export interface StockLocationsTable {
+  id: string;
+  company_id: string;
+  branch_id: string | null;
+  warehouse_id: string | null;
+  location_type: StockLocationType;
+  code: string;
+  name: string;
+  sellable: Generated<boolean>;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+}
+
+export type InventoryPostingType =
+  | 'OPENING_BALANCE'
+  | 'STOCK_ADJUSTMENT'
+  | 'STOCK_OPNAME'
+  | 'TRANSFER_DISPATCH'
+  | 'TRANSFER_RECEIPT'
+  | 'PURCHASE_RECEIPT'
+  | 'PURCHASE_RETURN'
+  | 'SALE_ISSUE'
+  | 'SALES_RETURN'
+  | 'WRITE_OFF'
+  | 'REVERSAL';
+
+export interface InventoryPostingsTable {
+  id: string;
+  company_id: string;
+  occurred_at: Timestamp;
+  created_at: Generated<Timestamp>;
+  reference_type: string;
+  reference_id: string;
+  posting_type: InventoryPostingType;
+  idempotency_key: string;
+  correlation_id: string;
+  reversal_of_id: string | null;
+  posted_by: string;
+  source_system: string | null;
+  external_id: string | null;
+}
+
+export type InventoryMovementType =
+  | 'OPENING_BALANCE'
+  | 'ADJUSTMENT_IN'
+  | 'ADJUSTMENT_OUT'
+  | 'OPNAME_VARIANCE'
+  | 'TRANSFER_OUT'
+  | 'TRANSFER_IN'
+  | 'PURCHASE_RECEIPT'
+  | 'PURCHASE_RETURN'
+  | 'SALE_ISSUE'
+  | 'SALES_RETURN_SELLABLE'
+  | 'SALES_RETURN_DAMAGED'
+  | 'WRITE_OFF'
+  | 'REVERSAL';
+
+export interface InventoryLedgerTable {
+  id: string;
+  company_id: string;
+  inventory_posting_id: string;
+  sequence_no: number;
+  occurred_at: Timestamp;
+  posted_at: Generated<Timestamp>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  correlation_id: string;
+  sku_id: string;
+  stock_location_id: string;
+  movement_type: InventoryMovementType;
+  reason_code_id: string | null;
+  qty_delta_base: string;
+  unit_cost: string | null;
+  value_delta: string | null;
+  reference_type: string;
+  reference_id: string;
+  reference_line_id: string | null;
+}
+
+export interface StockBalancesTable {
+  company_id: string;
+  sku_id: string;
+  stock_location_id: string;
+  qty_balance: Generated<string>;
+  reserved_qty: Generated<string>;
+  available_qty: ColumnType<string, never, never>;
+  average_cost: string | null;
+  last_ledger_id: string | null;
+  reconciled_at: Timestamp | null;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface DatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
@@ -346,4 +450,8 @@ export interface DatabaseSchema {
   product_skus: ProductSkusTable;
   sku_units: SkuUnitsTable;
   barcode_registry: BarcodeRegistryTable;
+  stock_locations: StockLocationsTable;
+  inventory_postings: InventoryPostingsTable;
+  inventory_ledger: InventoryLedgerTable;
+  stock_balances: StockBalancesTable;
 }
