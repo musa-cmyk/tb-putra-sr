@@ -19,6 +19,9 @@ export function AppHeader() {
           {profile?.permissions.includes('approval.request.read') ? (
             <Link href={{ pathname: '/approvals' }}>{t('approvals')}</Link>
           ) : null}
+          {profile?.permissions.some((permission) => permission.startsWith('master.')) ? (
+            <Link href={{ pathname: '/master/products' }}>{t('masterData')}</Link>
+          ) : null}
           {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
             <Link href="/admin/access">{t('access')}</Link>
           ) : null}

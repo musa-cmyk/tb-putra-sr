@@ -24,6 +24,8 @@
 }
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--wash);
   color: var(--ink);
 }
@@ -456,6 +458,110 @@ th {
 .focus-feedback:focus {
   outline: none;
 }
+.master-filters,
+.master-results,
+.master-section,
+.master-editor {
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+.master-section {
+  overflow: hidden;
+}
+.master-filter-grid {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+.master-filter-grid.compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.master-pagination,
+.master-tabs,
+.compact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
+.master-section-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.master-section-heading h2 {
+  margin: 0.25rem 0 0;
+}
+.master-definition-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+.master-definition-grid > div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+  min-width: 0;
+}
+.master-definition-grid dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+.master-definition-grid dd {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+.master-card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+button.master-select-card {
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+button.master-select-card.is-selected {
+  border: 3px solid var(--brand);
+  background: #eef9f2;
+}
+.master-subform {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+}
+.check-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.check-field input {
+  width: 22px;
+  min-height: 22px;
+}
+.compact-actions {
+  margin: 0;
+}
+.compact-actions button {
+  min-height: 36px;
+  padding: 0.4rem 0.65rem;
+}
+.conversion-sections {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
 .sr-only {
   position: absolute;
   left: 0;
@@ -477,7 +583,10 @@ th {
   .approval-filter-grid,
   .approval-detail-layout,
   .approval-metadata,
-  .safe-data {
+  .safe-data,
+  .master-filter-grid,
+  .master-filter-grid.compact,
+  .master-definition-grid {
     grid-template-columns: 1fr;
   }
   .auth-brand {
@@ -499,8 +608,14 @@ th {
     flex-direction: column;
   }
   .approval-visibility button,
-  .approval-pagination button {
+  .approval-pagination button,
+  .master-pagination button,
+  .master-tabs button {
     flex: 1 1 100%;
+  }
+  .master-section-heading {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 @media (prefers-reduced-motion: reduce) {
