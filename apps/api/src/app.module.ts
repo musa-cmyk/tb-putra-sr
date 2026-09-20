@@ -6,6 +6,7 @@ import { ApprovalsModule } from './modules/approvals/approvals.module.js';
 import { AuthenticationModule } from './modules/authentication/authentication.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { HostnameResolutionModule } from './modules/hostname-resolution/hostname-resolution.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { AuthenticationGuard, AuthorizationGuard } from './modules/identity-access/auth.guard.js';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module.js';
 import { OrganizationContextModule } from './modules/organization-context/organization-context.module.js';
@@ -20,6 +21,7 @@ import { ReferenceMasterModule } from './modules/reference-master/reference-mast
     HostnameResolutionModule,
     ApprovalsModule,
     ReferenceMasterModule,
+    InventoryModule,
     AuditModule,
     HealthModule,
   ],
