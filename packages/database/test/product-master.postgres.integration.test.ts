@@ -93,11 +93,11 @@ describe.skipIf(!runNative)('F1-A.1 PostgreSQL-native product master constraints
 
   it('installs the PostgreSQL GiST exclusion contract with btree_gist', async () => {
     const result = await pool.query<{ extension_name: string; constraint_type: string }>(`
-      SELECT extension.extname AS extension_name, constraint.contype AS constraint_type
+      SELECT extension.extname AS extension_name, pgcon.contype AS constraint_type
       FROM pg_extension extension
-      CROSS JOIN pg_constraint constraint
+      CROSS JOIN pg_constraint pgcon
       WHERE extension.extname='btree_gist'
-        AND constraint.conname='sku_units_effective_no_overlap_excl'
+        AND pgcon.conname='sku_units_effective_no_overlap_excl'
     `);
     expect(result.rows).toEqual([{ extension_name: 'btree_gist', constraint_type: 'x' }]);
   });
