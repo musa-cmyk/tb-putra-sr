@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const migrationsDirectory = resolve(fileURLToPath(new URL('../migrations', import.meta.url)));
@@ -83,7 +84,7 @@ function insertActionSql(
 }
 
 describe('F0-B.1 approval execution database contract', () => {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { btree_gist } });
 
   beforeAll(async () => {
     const files = (await readdir(migrationsDirectory))

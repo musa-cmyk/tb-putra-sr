@@ -13,9 +13,17 @@ export type {
   ApprovalRequestStatus,
   ApprovalRequestsTable,
   ApprovalScopeType,
+  BarcodeRegistryTable,
+  BarcodeTargetType,
+  BrandsTable,
+  CategoriesTable,
   DatabaseSchema,
   JsonValue,
+  ProductSkusTable,
+  ProductsTable,
+  SkuUnitsTable,
   Timestamp,
+  UnitsTable,
 } from './types.js';
 export {
   appendAuditLog,

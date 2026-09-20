@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const migrationsDirectory = resolve(fileURLToPath(new URL('../migrations', import.meta.url)));
@@ -19,8 +20,8 @@ const ids = {
   audit: '20000000-0000-4000-8000-000000000011',
 };
 
-describe('F0-A and F0-B.1 SQL-first migrations', () => {
-  const db = new PGlite();
+describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
+  const db = new PGlite({ extensions: { btree_gist } });
 
   beforeAll(async () => {
     const files = (await readdir(migrationsDirectory))
@@ -35,6 +36,7 @@ describe('F0-A and F0-B.1 SQL-first migrations', () => {
       '000006_permission_catalog.sql',
       '000007_f0a_hardening_constraints.sql',
       '000008_f0b_approval_execution_foundation.sql',
+      '000009_f1a_product_master_foundation.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -43,7 +45,7 @@ describe('F0-A and F0-B.1 SQL-first migrations', () => {
 
   afterAll(async () => db.close());
 
-  it('creates only the approved F0-A and F0-B.1 table inventory', async () => {
+  it('creates only the approved F0-A, F0-B.1, and F1-A.1 table inventory', async () => {
     const result = await db.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
     );
@@ -54,7 +56,10 @@ describe('F0-A and F0-B.1 SQL-first migrations', () => {
       'approval_requests',
       'audit_logs',
       'auth_challenges',
+      'barcode_registry',
       'branches',
+      'brands',
+      'categories',
       'companies',
       'company_hostnames',
       'company_settings',
@@ -63,11 +68,15 @@ describe('F0-A and F0-B.1 SQL-first migrations', () => {
       'idempotency_keys',
       'outbox_events',
       'permissions',
+      'product_skus',
+      'products',
       'reason_codes',
       'refresh_token_families',
       'refresh_tokens',
       'role_permissions',
       'roles',
+      'sku_units',
+      'units',
       'user_mfa_factors',
       'user_mfa_recovery_codes',
       'user_roles',
@@ -78,7 +87,14 @@ describe('F0-A and F0-B.1 SQL-first migrations', () => {
     ]);
     expect(
       result.rows.some((row) =>
-        ['products', 'product_skus', 'sku_units', 'inventory_ledger'].includes(row.tablename),
+        [
+          'price_lists',
+          'product_publications',
+          'inventory_balances',
+          'inventory_ledger',
+          'sales_orders',
+          'purchase_orders',
+        ].includes(row.tablename),
       ),
     ).toBe(false);
   });

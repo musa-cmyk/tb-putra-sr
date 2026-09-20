@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import type { Database, DatabaseSchema } from '@tbpsr/database';
 import { Kysely, PGliteDialect } from 'kysely';
 
@@ -14,7 +15,7 @@ export async function createTestDatabase(): Promise<{
   pglite: PGlite;
   close: () => Promise<void>;
 }> {
-  const pglite = new PGlite();
+  const pglite = new PGlite({ extensions: { btree_gist } });
   const files = (await readdir(migrationsDirectory)).filter((file) => file.endsWith('.sql')).sort();
   for (const file of files)
     await pglite.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));

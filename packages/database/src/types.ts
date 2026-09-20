@@ -208,6 +208,127 @@ export interface ApprovalActionsTable {
   correlation_id: string;
 }
 
+export interface CategoriesTable {
+  id: string;
+  company_id: string;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+  parent_id: string | null;
+  code: string;
+  name: string;
+  path_cache: string | null;
+}
+
+export interface BrandsTable {
+  id: string;
+  company_id: string;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+  code: string;
+  name: string;
+  description: string | null;
+}
+
+export interface UnitsTable {
+  id: string;
+  company_id: string;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+  code: string;
+  name: string;
+  dimension: string;
+  decimal_scale: Generated<number>;
+}
+
+export interface ProductsTable {
+  id: string;
+  company_id: string;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+  code: string;
+  name: string;
+  alias: string | null;
+  category_id: string;
+  brand_id: string | null;
+  description: string | null;
+}
+
+export interface ProductSkusTable {
+  id: string;
+  company_id: string;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+  product_id: string;
+  sku: string;
+  barcode: string | null;
+  base_unit_id: string;
+  purchase_enabled: Generated<boolean>;
+  sales_enabled: Generated<boolean>;
+  min_stock_default: Generated<string>;
+  max_stock_default: string | null;
+}
+
+export interface SkuUnitsTable {
+  id: string;
+  company_id: string;
+  active: Generated<boolean>;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  deleted_at: Timestamp | null;
+  sku_id: string;
+  unit_id: string;
+  conversion_to_base: string;
+  barcode: string | null;
+  allow_sales: Generated<boolean>;
+  allow_purchase: Generated<boolean>;
+  revision_no: Generated<number>;
+  effective_from: Timestamp;
+  effective_to: Timestamp | null;
+  supersedes_sku_unit_id: string | null;
+}
+
+export type BarcodeTargetType = 'SKU' | 'SKU_UNIT';
+
+export interface BarcodeRegistryTable {
+  id: string;
+  company_id: string;
+  barcode: string;
+  target_type: BarcodeTargetType;
+  product_sku_id: string | null;
+  sku_unit_id: string | null;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+}
+
 export interface DatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
@@ -218,4 +339,11 @@ export interface DatabaseSchema {
   approval_policies: ApprovalPoliciesTable;
   approval_requests: ApprovalRequestsTable;
   approval_actions: ApprovalActionsTable;
+  categories: CategoriesTable;
+  brands: BrandsTable;
+  units: UnitsTable;
+  products: ProductsTable;
+  product_skus: ProductSkusTable;
+  sku_units: SkuUnitsTable;
+  barcode_registry: BarcodeRegistryTable;
 }
