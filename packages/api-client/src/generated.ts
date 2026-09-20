@@ -947,6 +947,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/master/skus/{skuId}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSkuUnitRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/skus/{skuId}/units/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["proposeAlternateSkuUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/sku-units/{skuUnitId}/supersede-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["proposeSkuUnitSupersede"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/sku-units/{skuUnitId}/deactivate-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["proposeSkuUnitDeactivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -1159,6 +1223,142 @@ export interface components {
             purchase_enabled?: boolean;
             sales_enabled?: boolean;
             expected_version?: number;
+        };
+        SkuUnitRevision: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_code: string;
+            unit_name: string;
+            conversion_to_base: string;
+            revision_no: number;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: uuid */
+            supersedes_sku_unit_id: string | null;
+            active: boolean;
+            allow_sales: boolean;
+            allow_purchase: boolean;
+            version_no: number;
+            currently_effective: boolean;
+        };
+        SkuUnitPendingProposal: {
+            /** Format: uuid */
+            approval_request_id: string;
+            document_no: string;
+            /** @enum {unknown} */
+            status: "PENDING" | "IN_REVIEW";
+            version_no: number;
+            /** @enum {unknown} */
+            action_code: "master.sku_unit.create_alternate" | "master.sku_unit.supersede" | "master.sku_unit.deactivate";
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            expires_at: string | null;
+            proposed_change: {
+                /** @enum {unknown} */
+                change_kind: "CREATE_ALTERNATE" | "SUPERSEDE" | "DEACTIVATE";
+                /** Format: uuid */
+                unit_id: string;
+                conversion_to_base: string;
+                allow_sales: boolean;
+                allow_purchase: boolean;
+                /** Format: date-time */
+                effective_from: string;
+                /** Format: date-time */
+                effective_to: string | null;
+            };
+        };
+        SkuUnitLineage: {
+            sku: {
+                /** Format: uuid */
+                id: string;
+                sku: string;
+                /** Format: uuid */
+                base_unit_id: string;
+                version_no: number;
+            };
+            revisions: components["schemas"]["SkuUnitRevision"][];
+            pending: components["schemas"]["SkuUnitPendingProposal"][];
+        };
+        SkuUnitProposalCommon: {
+            conversion_to_base: string;
+            allow_sales: boolean;
+            allow_purchase: boolean;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+            /** @description Current Product SKU aggregate version. */
+            expected_version?: number;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+        };
+        SkuUnitCreateProposalRequest: components["schemas"]["SkuUnitProposalCommon"] & {
+            /** Format: uuid */
+            unit_id: string;
+        };
+        SkuUnitSupersedeProposalRequest: components["schemas"]["SkuUnitProposalCommon"];
+        SkuUnitDeactivateProposalRequest: {
+            /** Format: date-time */
+            effective_from: string;
+            /** @description Current Product SKU aggregate version. */
+            expected_version?: number;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+        };
+        ApprovalRequestCreated: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "PENDING";
+            version_no: number;
+            /** Format: uuid */
+            approval_policy_id: string;
+            approval_policy_version_no: number;
+            /** @constant */
+            subject_type: "master.sku_unit";
+            /** Format: uuid */
+            subject_id: string;
+            subject_version_no: number;
+            /** @enum {unknown} */
+            action_code: "master.sku_unit.create_alternate" | "master.sku_unit.supersede" | "master.sku_unit.deactivate";
+            /** @enum {unknown} */
+            scope_type: "COMPANY" | "BRANCH" | "WAREHOUSE" | "COUNTER";
+            /** Format: uuid */
+            scope_id: string;
+            /** @constant */
+            payload_schema_version: 1;
+            payload_hash: string;
+            /** Format: uuid */
+            requested_by: string;
+            /** Format: date-time */
+            requested_at: string;
+            current_step_no: number;
+            /** Format: uuid */
+            current_approver_role_id: string;
+            /** Format: date-time */
+            step_started_at: string;
+            /** Format: date-time */
+            sla_due_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: uuid */
+            supersedes_approval_request_id: string | null;
+            /** Format: uuid */
+            correlation_id: string;
+        };
+        SkuUnitLineageEnvelope: {
+            data: components["schemas"]["SkuUnitLineage"];
+            meta: components["schemas"]["Meta"];
+        };
+        ApprovalRequestCreatedEnvelope: {
+            data: components["schemas"]["ApprovalRequestCreated"];
+            meta: components["schemas"]["Meta"];
         };
         ProductEnvelope: {
             data: components["schemas"]["Product"];
@@ -1630,6 +1830,24 @@ export interface components {
         };
     };
     responses: {
+        /** @description Company-scoped immutable SKU-unit lineage and safe pending proposals. */
+        SkuUnitLineageSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["SkuUnitLineageEnvelope"];
+            };
+        };
+        /** @description Immutable approval request created; no SKU-unit revision is effective yet. */
+        ApprovalRequestCreatedSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApprovalRequestCreatedEnvelope"];
+            };
+        };
         /** @description Product returned. */
         ProductSuccess: {
             headers: {
@@ -3531,6 +3749,109 @@ export interface operations {
         requestBody: components["requestBodies"]["VersionCommand"];
         responses: {
             200: components["responses"]["ProductSkuSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listSkuUnitRevisions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["SkuUnitLineageSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    proposeAlternateSkuUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkuUnitCreateProposalRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ApprovalRequestCreatedSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    proposeSkuUnitSupersede: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuUnitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkuUnitSupersedeProposalRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ApprovalRequestCreatedSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    proposeSkuUnitDeactivation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuUnitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkuUnitDeactivateProposalRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ApprovalRequestCreatedSuccess"];
+            401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];

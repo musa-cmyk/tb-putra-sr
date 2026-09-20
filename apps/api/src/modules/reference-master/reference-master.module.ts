@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import {
   BrandsController,
@@ -8,16 +9,29 @@ import {
 import { ReferenceMasterService } from './reference-master.service.js';
 import { ProductsController, SkusController } from './product-sku.controller.js';
 import { ProductSkuService } from './product-sku.service.js';
+import {
+  SkuUnitLineageController,
+  SkuUnitRevisionController,
+} from './sku-unit-conversion.controller.js';
+import { SkuUnitConversionService } from './sku-unit-conversion.service.js';
+import { SkuUnitApprovalAdapter } from './sku-unit-approval.adapter.js';
 
 @Module({
-  imports: [ControlPlaneModule],
+  imports: [ControlPlaneModule, ApprovalsModule],
   controllers: [
     CategoriesController,
     BrandsController,
     UnitsController,
     ProductsController,
     SkusController,
+    SkuUnitLineageController,
+    SkuUnitRevisionController,
   ],
-  providers: [ReferenceMasterService, ProductSkuService],
+  providers: [
+    ReferenceMasterService,
+    ProductSkuService,
+    SkuUnitConversionService,
+    SkuUnitApprovalAdapter,
+  ],
 })
 export class ReferenceMasterModule {}

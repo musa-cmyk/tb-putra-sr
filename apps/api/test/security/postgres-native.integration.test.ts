@@ -17,6 +17,10 @@ import { IamAdministrationService } from '../../src/modules/identity-access/iam-
 import { MasterAdminService } from '../../src/modules/identity-access/master-admin.service.js';
 import { lockSystemAdministratorContinuity } from '../../src/modules/identity-access/system-admin-continuity.js';
 import { OutboxService } from '../../src/modules/outbox/outbox.service.js';
+import {
+  SKU_UNIT_CREATE_ACTION,
+  SkuUnitApprovalAdapter,
+} from '../../src/modules/reference-master/sku-unit-approval.adapter.js';
 import { ApprovalExpirationService } from '../../../worker/src/approval-expiration.js';
 
 const runNative = process.env.RUN_POSTGRES_INTEGRATION === 'true';
@@ -707,5 +711,106 @@ describe.skipIf(!runNative)('F0-A/F0-B PostgreSQL-native contract verification',
       events: 1,
       subject_version_no: 1,
     });
+  });
+
+  it('serializes competing SKU-unit lineage activations with exactly one revision and no overlap', async () => {
+    const tenantId = randomUUID();
+    const actorId = randomUUID();
+    const categoryId = randomUUID();
+    const productId = randomUUID();
+    const skuId = randomUUID();
+    const baseUnitId = randomUUID();
+    const alternateUnitId = randomUUID();
+    await sql`INSERT INTO companies(id,code,name) VALUES
+      (${tenantId},${`PG-UOM-${tenantId.slice(0, 8)}`},'PostgreSQL UOM concurrency')`.execute(db);
+    await sql`INSERT INTO users(id,company_id,username,account_status,active,created_by) VALUES
+      (${actorId},${tenantId},${`uom-${actorId.slice(0, 8)}`},'ACTIVE',true,${actorId})`.execute(
+      db,
+    );
+    await sql`INSERT INTO categories(id,company_id,code,name,created_by) VALUES
+      (${categoryId},${tenantId},'UOM','UOM',${actorId})`.execute(db);
+    await sql`INSERT INTO units(id,company_id,code,name,dimension,decimal_scale,created_by) VALUES
+      (${baseUnitId},${tenantId},'EA','Each','COUNT',0,${actorId}),
+      (${alternateUnitId},${tenantId},'CASE','Case','COUNT',0,${actorId})`.execute(db);
+    await sql`INSERT INTO products(id,company_id,code,name,category_id,created_by) VALUES
+      (${productId},${tenantId},'UOM-P','UOM Product',${categoryId},${actorId})`.execute(db);
+    await db.transaction().execute(async (trx) => {
+      await sql`INSERT INTO product_skus(id,company_id,product_id,sku,base_unit_id,created_by)
+        VALUES (${skuId},${tenantId},${productId},'UOM-SKU',${baseUnitId},${actorId})`.execute(trx);
+      await sql`INSERT INTO sku_units(id,company_id,sku_id,unit_id,conversion_to_base,
+        effective_from,created_by) VALUES
+        (${randomUUID()},${tenantId},${skuId},${baseUnitId},1.00000000,
+          now()-interval '1 day',${actorId})`.execute(trx);
+    });
+    const registry = new ApprovalSubjectAdapterRegistry();
+    const adapter = new SkuUnitApprovalAdapter(registry);
+    adapter.onModuleInit();
+    const effectiveFrom = new Date(Date.now() + 60 * 60_000).toISOString();
+    const proposal: JsonValue = {
+      change_kind: 'CREATE_ALTERNATE',
+      sku_id: skuId,
+      unit_id: alternateUnitId,
+      current_sku_unit_id: null,
+      conversion_to_base: '24.00000000',
+      allow_sales: true,
+      allow_purchase: true,
+      effective_from: effectiveFrom,
+      effective_to: null,
+    };
+    const activate = () =>
+      db.transaction().execute(async (trx) => {
+        const context: ApprovalAdapterContext = {
+          transaction: trx,
+          actor: {
+            userId: actorId,
+            companyId: tenantId,
+            sessionId: randomUUID(),
+            securityEpoch: 1,
+            requestId: randomUUID(),
+          },
+          actionCode: SKU_UNIT_CREATE_ACTION,
+          subjectId: skuId,
+          subject: {
+            companyId: tenantId,
+            versionNo: 1,
+            scope: { scopeType: 'COMPANY', scopeId: tenantId },
+            data: {
+              id: skuId,
+              company_id: tenantId,
+              sku: 'UOM-SKU',
+              base_unit_id: baseUnitId,
+              version_no: 1,
+              active: true,
+            },
+          },
+        };
+        await adapter.acquireSubjectLock(context);
+        return adapter.activateApprovedProposal(context, proposal, 1);
+      });
+    const settled = await Promise.allSettled([activate(), activate()]);
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(settled.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const loser = settled.find((result) => result.status === 'rejected');
+    expect(loser && loser.status === 'rejected' ? loser.reason : null).toMatchObject({
+      code: 'STATE_CONFLICT',
+    });
+    expect(loser && loser.status === 'rejected' ? loser.reason : null).not.toMatchObject({
+      code: '40P01',
+    });
+    const result = await sql<{ revisions: number; overlaps: number }>`SELECT
+      count(*)::int AS revisions,
+      (SELECT count(*)::int FROM sku_units left_revision
+       JOIN sku_units right_revision
+         ON right_revision.company_id=left_revision.company_id
+        AND right_revision.sku_id=left_revision.sku_id
+        AND right_revision.unit_id=left_revision.unit_id
+        AND right_revision.id<>left_revision.id
+        AND tstzrange(right_revision.effective_from,right_revision.effective_to,'[)') &&
+            tstzrange(left_revision.effective_from,left_revision.effective_to,'[)')
+       WHERE left_revision.company_id=${tenantId} AND left_revision.sku_id=${skuId}
+         AND left_revision.unit_id=${alternateUnitId}) AS overlaps
+      FROM sku_units WHERE company_id=${tenantId} AND sku_id=${skuId}
+        AND unit_id=${alternateUnitId}`.execute(db);
+    expect(result.rows[0]).toEqual({ revisions: 1, overlaps: 0 });
   });
 });

@@ -85,6 +85,10 @@ describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
       'updateProductSku',
       'activateProductSku',
       'deactivateProductSku',
+      'listSkuUnitRevisions',
+      'proposeAlternateSkuUnit',
+      'proposeSkuUnitSupersede',
+      'proposeSkuUnitDeactivation',
     ]) {
       expect(operations).toContain(id);
     }

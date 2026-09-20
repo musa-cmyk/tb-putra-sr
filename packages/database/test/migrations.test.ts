@@ -39,6 +39,7 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       '000009_f1a_product_master_foundation.sql',
       '000010_f1a_reference_master_permissions.sql',
       '000011_f1a_product_sku_permissions.sql',
+      '000012_f1a_sku_unit_conversion_approval.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -105,7 +106,7 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
     const result = await db.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM permissions',
     );
-    expect(result.rows[0]?.count).toBe(45);
+    expect(result.rows[0]?.count).toBe(49);
     const approvals = await db.query<{ code: string }>(
       "SELECT code FROM permissions WHERE code LIKE 'approval.%' ORDER BY code",
     );
@@ -133,6 +134,10 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       'master.sku.deactivate',
       'master.sku.read',
       'master.sku.update',
+      'master.sku_unit.create',
+      'master.sku_unit.deactivate',
+      'master.sku_unit.read',
+      'master.sku_unit.update',
       'master.unit.create',
       'master.unit.deactivate',
       'master.unit.read',

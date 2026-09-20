@@ -2,8 +2,8 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TB Putra SR Unified Retail & Distribution API
-  version: 0.1.0-f1a3
-  description: Contract-first F0-A/F0-B foundation with F1-A.2 reference masters and F1-A.3 Product/SKU master APIs. Alternate conversions and later business modules remain intentionally absent.
+  version: 0.1.0-f1a4
+  description: Contract-first F0-A/F0-B foundation with F1-A reference, Product/SKU, and maker-checker SKU-unit conversion revision APIs. Barcode commands and later business modules remain intentionally absent.
 servers:
   - url: /
 tags:
@@ -1633,6 +1633,92 @@ paths:
           '409': { $ref: '#/components/responses/Error' },
           '422': { $ref: '#/components/responses/Error' },
         }
+  /api/v1/master/skus/{skuId}/units:
+    get:
+      operationId: listSkuUnitRevisions
+      x-required-permission: master.sku_unit.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { name: skuId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { $ref: '#/components/responses/SkuUnitLineageSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/master/skus/{skuId}/units/requests:
+    post:
+      operationId: proposeAlternateSkuUnit
+      x-required-permission: master.sku_unit.create
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { name: skuId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            { schema: { $ref: '#/components/schemas/SkuUnitCreateProposalRequest' } }
+      responses:
+        '201': { $ref: '#/components/responses/ApprovalRequestCreatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/sku-units/{skuUnitId}/supersede-requests:
+    post:
+      operationId: proposeSkuUnitSupersede
+      x-required-permission: master.sku_unit.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { name: skuUnitId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            { schema: { $ref: '#/components/schemas/SkuUnitSupersedeProposalRequest' } }
+      responses:
+        '201': { $ref: '#/components/responses/ApprovalRequestCreatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/sku-units/{skuUnitId}/deactivate-requests:
+    post:
+      operationId: proposeSkuUnitDeactivation
+      x-required-permission: master.sku_unit.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { name: skuUnitId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            { schema: { $ref: '#/components/schemas/SkuUnitDeactivateProposalRequest' } }
+      responses:
+        '201': { $ref: '#/components/responses/ApprovalRequestCreatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/audit-logs:
     get:
       operationId: CTL-07
@@ -2028,6 +2114,216 @@ components:
         purchase_enabled: { type: boolean }
         sales_enabled: { type: boolean }
         expected_version: { type: integer, minimum: 1 }
+    SkuUnitRevision:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          unit_id,
+          unit_code,
+          unit_name,
+          conversion_to_base,
+          revision_no,
+          effective_from,
+          effective_to,
+          supersedes_sku_unit_id,
+          active,
+          allow_sales,
+          allow_purchase,
+          version_no,
+          currently_effective,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        unit_id: { type: string, format: uuid }
+        unit_code: { type: string }
+        unit_name: { type: string }
+        conversion_to_base: { type: string, pattern: '^\d{1,11}\.\d{8}$' }
+        revision_no: { type: integer, minimum: 1 }
+        effective_from: { type: string, format: date-time }
+        effective_to: { type: [string, 'null'], format: date-time }
+        supersedes_sku_unit_id: { type: [string, 'null'], format: uuid }
+        active: { type: boolean }
+        allow_sales: { type: boolean }
+        allow_purchase: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+        currently_effective: { type: boolean }
+    SkuUnitPendingProposal:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          approval_request_id,
+          document_no,
+          status,
+          version_no,
+          action_code,
+          requested_at,
+          expires_at,
+          proposed_change,
+        ]
+      properties:
+        approval_request_id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { enum: [PENDING, IN_REVIEW] }
+        version_no: { type: integer, minimum: 1 }
+        action_code:
+          enum:
+            [
+              master.sku_unit.create_alternate,
+              master.sku_unit.supersede,
+              master.sku_unit.deactivate,
+            ]
+        requested_at: { type: string, format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time }
+        proposed_change:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              change_kind,
+              unit_id,
+              conversion_to_base,
+              allow_sales,
+              allow_purchase,
+              effective_from,
+              effective_to,
+            ]
+          properties:
+            change_kind: { enum: [CREATE_ALTERNATE, SUPERSEDE, DEACTIVATE] }
+            unit_id: { type: string, format: uuid }
+            conversion_to_base: { type: string, pattern: '^\d{1,11}\.\d{8}$' }
+            allow_sales: { type: boolean }
+            allow_purchase: { type: boolean }
+            effective_from: { type: string, format: date-time }
+            effective_to: { type: [string, 'null'], format: date-time }
+    SkuUnitLineage:
+      type: object
+      additionalProperties: false
+      required: [sku, revisions, pending]
+      properties:
+        sku:
+          type: object
+          additionalProperties: false
+          required: [id, sku, base_unit_id, version_no]
+          properties:
+            id: { type: string, format: uuid }
+            sku: { type: string }
+            base_unit_id: { type: string, format: uuid }
+            version_no: { type: integer, minimum: 1 }
+        revisions:
+          type: array
+          items: { $ref: '#/components/schemas/SkuUnitRevision' }
+        pending:
+          type: array
+          items: { $ref: '#/components/schemas/SkuUnitPendingProposal' }
+    SkuUnitProposalCommon:
+      type: object
+      required: [conversion_to_base, allow_sales, allow_purchase, effective_from]
+      properties:
+        conversion_to_base: { type: string, pattern: '^\d{1,11}(?:\.\d{1,8})?$' }
+        allow_sales: { type: boolean }
+        allow_purchase: { type: boolean }
+        effective_from: { type: string, format: date-time }
+        effective_to: { type: [string, 'null'], format: date-time }
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Current Product SKU aggregate version.
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+    SkuUnitCreateProposalRequest:
+      allOf:
+        - { $ref: '#/components/schemas/SkuUnitProposalCommon' }
+        - type: object
+          required: [unit_id]
+          properties: { unit_id: { type: string, format: uuid } }
+      unevaluatedProperties: false
+    SkuUnitSupersedeProposalRequest:
+      allOf: [{ $ref: '#/components/schemas/SkuUnitProposalCommon' }]
+      unevaluatedProperties: false
+    SkuUnitDeactivateProposalRequest:
+      type: object
+      additionalProperties: false
+      required: [effective_from]
+      properties:
+        effective_from: { type: string, format: date-time }
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Current Product SKU aggregate version.
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+    ApprovalRequestCreated:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          approval_policy_id,
+          approval_policy_version_no,
+          subject_type,
+          subject_id,
+          subject_version_no,
+          action_code,
+          scope_type,
+          scope_id,
+          payload_schema_version,
+          payload_hash,
+          requested_by,
+          requested_at,
+          current_step_no,
+          current_approver_role_id,
+          step_started_at,
+          sla_due_at,
+          expires_at,
+          supersedes_approval_request_id,
+          correlation_id,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { const: PENDING }
+        version_no: { type: integer, minimum: 1 }
+        approval_policy_id: { type: string, format: uuid }
+        approval_policy_version_no: { type: integer, minimum: 1 }
+        subject_type: { const: master.sku_unit }
+        subject_id: { type: string, format: uuid }
+        subject_version_no: { type: integer, minimum: 1 }
+        action_code:
+          enum:
+            [
+              master.sku_unit.create_alternate,
+              master.sku_unit.supersede,
+              master.sku_unit.deactivate,
+            ]
+        scope_type: { enum: [COMPANY, BRANCH, WAREHOUSE, COUNTER] }
+        scope_id: { type: string, format: uuid }
+        payload_schema_version: { const: 1 }
+        payload_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        requested_by: { type: string, format: uuid }
+        requested_at: { type: string, format: date-time }
+        current_step_no: { type: integer, minimum: 1 }
+        current_approver_role_id: { type: string, format: uuid }
+        step_started_at: { type: string, format: date-time }
+        sla_due_at: { type: [string, 'null'], format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time }
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+        correlation_id: { type: string, format: uuid }
+    SkuUnitLineageEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/SkuUnitLineage' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ApprovalRequestCreatedEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/ApprovalRequestCreated' }
+        meta: { $ref: '#/components/schemas/Meta' }
     ProductEnvelope:
       type: object
       required: [data, meta]
@@ -2790,6 +3086,15 @@ components:
           }
         meta: { $ref: '#/components/schemas/Meta' }
   responses:
+    SkuUnitLineageSuccess:
+      description: Company-scoped immutable SKU-unit lineage and safe pending proposals.
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/SkuUnitLineageEnvelope' } }
+    ApprovalRequestCreatedSuccess:
+      description: Immutable approval request created; no SKU-unit revision is effective yet.
+      content:
+        application/json:
+          { schema: { $ref: '#/components/schemas/ApprovalRequestCreatedEnvelope' } }
     ProductSuccess:
       description: Product returned.
       headers: { ETag: { schema: { type: string } } }
