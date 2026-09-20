@@ -21,20 +21,22 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const databaseError =
       databaseCode === '23505'
         ? new AppError(409, 'DUPLICATE_BUSINESS_KEY', 'A unique business value already exists')
-        : databaseCode === '23503'
-          ? new AppError(409, 'STATE_CONFLICT', 'The resource is still referenced')
-          : databaseCode === '23514'
-            ? new AppError(422, 'BUSINESS_RULE_VIOLATION', 'A locked data rule was violated')
-            : databaseCode === '22P02'
-              ? AppError.validation('request', 'INVALID_VALUE', 'A supplied value is invalid')
-              : databaseCode === '40001' || databaseCode === '40P01'
-                ? new AppError(
-                    409,
-                    'CONCURRENCY_CONFLICT',
-                    'Concurrent change detected; retry safely',
-                    true,
-                  )
-                : null;
+        : databaseCode === '23P01'
+          ? new AppError(409, 'STATE_CONFLICT', 'An effective range overlaps an existing record')
+          : databaseCode === '23503'
+            ? new AppError(409, 'STATE_CONFLICT', 'The resource is still referenced')
+            : databaseCode === '23514'
+              ? new AppError(422, 'BUSINESS_RULE_VIOLATION', 'A locked data rule was violated')
+              : databaseCode === '22P02'
+                ? AppError.validation('request', 'INVALID_VALUE', 'A supplied value is invalid')
+                : databaseCode === '40001' || databaseCode === '40P01'
+                  ? new AppError(
+                      409,
+                      'CONCURRENCY_CONFLICT',
+                      'Concurrent change detected; retry safely',
+                      true,
+                    )
+                  : null;
     const frameworkError =
       exception instanceof HttpException
         ? new AppError(

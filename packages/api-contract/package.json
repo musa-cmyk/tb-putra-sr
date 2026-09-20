@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@redocly/cli": "2.52.1",
+    "openapi-typescript": "7.13.0",
     "vitest": "5.0.0",
     "yaml": "2.9.1"
   }

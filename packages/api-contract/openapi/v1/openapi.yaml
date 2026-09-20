@@ -2,8 +2,38 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TB Putra SR Unified Retail & Distribution API
-  version: 0.1.0-f1a5
-  description: Contract-first F0-A/F0-B foundation with F1-A reference, Product/SKU, maker-checker SKU-unit conversion revisions, and permanent barcode assignment APIs. Later business modules remain intentionally absent.
+  version: 0.1.0-f1a6
+  description: Contract-first F0-A/F0-B foundation with the consolidated F1-A reference, Product/SKU, maker-checker SKU-unit conversion revision, and permanent barcode assignment APIs. Later business modules remain intentionally absent.
+x-f1a-contract:
+  normalization:
+    names: unicode-nfc-trim-collapse-whitespace
+    codes-and-sku: trim-uppercase
+    barcode: trim-only-preserve-leading-zeroes
+  numeric-semantics:
+    quantity: numeric-19-4-decimal-string
+    conversion: numeric-19-8-decimal-string
+    unit-decimal-scale: 0..4
+  sku-unit-read-model:
+    effective-and-history: revisions-with-currently-effective-flag
+    pending: separate-proposals-never-effective
+    approval-action-operation-id: CTL-03
+  barcode-registry:
+    namespace: company-wide-across-sku-and-sku-unit
+    lifecycle: permanent-no-reuse
+    aliases: forbidden-in-f1a
+  canonical-errors:
+    validation: { http: 422, code: VALIDATION_FAILED }
+    not-found-or-hidden: { http: 404, code: RESOURCE_NOT_FOUND }
+    permission: { http: 403, code: FORBIDDEN }
+    scope: { http: 403, code: SCOPE_FORBIDDEN }
+    stale-version: { http: 409, code: VERSION_CONFLICT }
+    idempotency-key-reused-with-different-request: { http: 409, code: IDEMPOTENCY_CONFLICT }
+    duplicate-master-code-or-name: { http: 409, code: DUPLICATE_BUSINESS_KEY }
+    duplicate-or-reused-barcode: { http: 409, code: DUPLICATE_BUSINESS_KEY }
+    conflicting-open-conversion-proposal: { http: 409, code: STATE_CONFLICT }
+    invalid-base-unit-mutation: { http: 422, code: VALIDATION_FAILED }
+    effective-range-overlap: { http: 409, code: STATE_CONFLICT }
+    approval-state-conflict: { http: 409, code: STATE_CONFLICT }
 servers:
   - url: /
 tags:
@@ -1938,8 +1968,12 @@ components:
       properties:
         id: { type: string, format: uuid }
         company_id: { type: string, format: uuid }
-        code: { type: string }
-        name: { type: string }
+        code:
+          type: string
+          description: Canonical value after trimming and uppercasing.
+        name:
+          type: string
+          description: Canonical value after Unicode NFC normalization, trimming, and whitespace collapse.
         active: { type: boolean }
         version_no: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
@@ -1976,7 +2010,13 @@ components:
             properties:
               {
                 dimension: { type: string, maxLength: 32 },
-                decimal_scale: { type: integer, minimum: 0, maximum: 4 },
+                decimal_scale:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    maximum: 4,
+                    description: 'Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings.',
+                  },
               },
           }
     CategoryCreateRequest:
@@ -1986,8 +2026,20 @@ components:
         required: [code, name],
         properties:
           {
-            code: { type: string, minLength: 1, maxLength: 48 },
-            name: { type: string, minLength: 1, maxLength: 160 },
+            code:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 48,
+                description: Trimmed and uppercased by the server before uniqueness enforcement.,
+              },
+            name:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 160,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+              },
             parent_id: { type: [string, 'null'], format: uuid },
           },
       }
@@ -1996,10 +2048,29 @@ components:
         type: object,
         additionalProperties: false,
         minProperties: 1,
+        not:
+          {
+            type: object,
+            required: [expected_version],
+            maxProperties: 1,
+            properties: { expected_version: {} },
+          },
         properties:
           {
-            code: { type: string, minLength: 1, maxLength: 48 },
-            name: { type: string, minLength: 1, maxLength: 160 },
+            code:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 48,
+                description: Trimmed and uppercased by the server before uniqueness enforcement.,
+              },
+            name:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 160,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+              },
             parent_id: { type: [string, 'null'], format: uuid },
             expected_version: { type: integer, minimum: 1 },
           },
@@ -2011,8 +2082,20 @@ components:
         required: [code, name],
         properties:
           {
-            code: { type: string, minLength: 1, maxLength: 48 },
-            name: { type: string, minLength: 1, maxLength: 160 },
+            code:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 48,
+                description: Trimmed and uppercased by the server before uniqueness enforcement.,
+              },
+            name:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 160,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+              },
             description: { type: [string, 'null'], maxLength: 4000 },
           },
       }
@@ -2021,10 +2104,29 @@ components:
         type: object,
         additionalProperties: false,
         minProperties: 1,
+        not:
+          {
+            type: object,
+            required: [expected_version],
+            maxProperties: 1,
+            properties: { expected_version: {} },
+          },
         properties:
           {
-            code: { type: string, minLength: 1, maxLength: 48 },
-            name: { type: string, minLength: 1, maxLength: 160 },
+            code:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 48,
+                description: Trimmed and uppercased by the server before uniqueness enforcement.,
+              },
+            name:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 160,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+              },
             description: { type: [string, 'null'], maxLength: 4000 },
             expected_version: { type: integer, minimum: 1 },
           },
@@ -2036,10 +2138,28 @@ components:
         required: [code, name, dimension, decimal_scale],
         properties:
           {
-            code: { type: string, minLength: 1, maxLength: 24 },
-            name: { type: string, minLength: 1, maxLength: 80 },
+            code:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 24,
+                description: Trimmed and uppercased by the server before uniqueness enforcement.,
+              },
+            name:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 80,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+              },
             dimension: { type: string, minLength: 1, maxLength: 32 },
-            decimal_scale: { type: integer, minimum: 0, maximum: 4 },
+            decimal_scale:
+              {
+                type: integer,
+                minimum: 0,
+                maximum: 4,
+                description: 'Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings.',
+              },
           },
       }
     UnitUpdateRequest:
@@ -2047,12 +2167,37 @@ components:
         type: object,
         additionalProperties: false,
         minProperties: 1,
+        not:
+          {
+            type: object,
+            required: [expected_version],
+            maxProperties: 1,
+            properties: { expected_version: {} },
+          },
         properties:
           {
-            code: { type: string, minLength: 1, maxLength: 24 },
-            name: { type: string, minLength: 1, maxLength: 80 },
+            code:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 24,
+                description: Trimmed and uppercased by the server before uniqueness enforcement.,
+              },
+            name:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 80,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+              },
             dimension: { type: string, minLength: 1, maxLength: 32 },
-            decimal_scale: { type: integer, minimum: 0, maximum: 4 },
+            decimal_scale:
+              {
+                type: integer,
+                minimum: 0,
+                maximum: 4,
+                description: 'Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings.',
+              },
             expected_version: { type: integer, minimum: 1 },
           },
       }
@@ -2090,8 +2235,19 @@ components:
       properties:
         id: { type: string, format: uuid }
         unit_id: { type: string, format: uuid }
-        barcode: { type: [string, 'null'], maxLength: 64 }
-        conversion_to_base: { type: string, pattern: '^1\\.00000000$' }
+        barcode:
+          {
+            type: [string, 'null'],
+            maxLength: 64,
+            description: Trim-only exact identifier; leading zeroes are preserved.,
+          }
+        conversion_to_base:
+          {
+            type: string,
+            pattern: '^1\.00000000$',
+            description: 'Exact numeric(19,8) base conversion represented as a decimal string.',
+            examples: ['1.00000000'],
+          }
         revision_no: { const: 1 }
         effective_from: { type: string, format: date-time }
         effective_to: { type: 'null' }
@@ -2123,8 +2279,18 @@ components:
         id: { type: string, format: uuid }
         company_id: { type: string, format: uuid }
         product_id: { type: string, format: uuid }
-        sku: { type: string, maxLength: 64 }
-        barcode: { type: [string, 'null'], maxLength: 64 }
+        sku:
+          {
+            type: string,
+            maxLength: 64,
+            description: Canonical value after trimming and uppercasing.,
+          }
+        barcode:
+          {
+            type: [string, 'null'],
+            maxLength: 64,
+            description: Permanent trim-only registry claim; leading zeroes are preserved.,
+          }
         base_unit_id: { type: string, format: uuid }
         purchase_enabled: { type: boolean }
         sales_enabled: { type: boolean }
@@ -2141,8 +2307,16 @@ components:
       additionalProperties: false
       required: [code, name, category_id]
       properties:
-        code: { type: string, minLength: 1, maxLength: 48 }
-        name: { type: string, minLength: 1, maxLength: 200 }
+        code:
+          type: string
+          minLength: 1
+          maxLength: 48
+          description: Trimmed and uppercased by the server before uniqueness enforcement.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.
         alias: { type: [string, 'null'], maxLength: 200 }
         category_id: { type: string, format: uuid }
         brand_id: { type: [string, 'null'], format: uuid }
@@ -2151,9 +2325,22 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
+      not:
+        type: object
+        required: [expected_version]
+        maxProperties: 1
+        properties: { expected_version: {} }
       properties:
-        code: { type: string, minLength: 1, maxLength: 48 }
-        name: { type: string, minLength: 1, maxLength: 200 }
+        code:
+          type: string
+          minLength: 1
+          maxLength: 48
+          description: Trimmed and uppercased by the server before uniqueness enforcement.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.
         alias: { type: [string, 'null'], maxLength: 200 }
         category_id: { type: string, format: uuid }
         brand_id: { type: [string, 'null'], format: uuid }
@@ -2164,7 +2351,11 @@ components:
       additionalProperties: false
       required: [sku, base_unit_id]
       properties:
-        sku: { type: string, minLength: 1, maxLength: 64 }
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Trimmed and uppercased by the server before uniqueness enforcement.
         base_unit_id: { type: string, format: uuid }
         purchase_enabled: { type: boolean, default: true }
         sales_enabled: { type: boolean, default: true }
@@ -2172,16 +2363,25 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
-      description: base_unit_id is accepted only to return the canonical IMMUTABLE_FIELD error; no rebase occurs.
+      description: base_unit_id is immutable and intentionally absent; base-unit replacement/rebase is outside F1-A.
+      not:
+        type: object
+        required: [expected_version]
+        maxProperties: 1
+        properties: { expected_version: {} }
       properties:
-        sku: { type: string, minLength: 1, maxLength: 64 }
-        base_unit_id: { type: string, format: uuid, writeOnly: true }
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Trimmed and uppercased by the server before uniqueness enforcement.
         purchase_enabled: { type: boolean }
         sales_enabled: { type: boolean }
         expected_version: { type: integer, minimum: 1 }
     SkuUnitRevision:
       type: object
       additionalProperties: false
+      description: Immutable effective-dated revision. currently_effective is true only for the active revision selected at database time; pending proposals are never included here.
       required:
         [
           id,
@@ -2205,8 +2405,19 @@ components:
         unit_id: { type: string, format: uuid }
         unit_code: { type: string }
         unit_name: { type: string }
-        barcode: { type: [string, 'null'], maxLength: 64 }
-        conversion_to_base: { type: string, pattern: '^\d{1,11}\.\d{8}$' }
+        barcode:
+          {
+            type: [string, 'null'],
+            maxLength: 64,
+            description: Permanent trim-only registry claim; leading zeroes are preserved.,
+          }
+        conversion_to_base:
+          {
+            type: string,
+            pattern: '^\d{1,11}\.\d{8}$',
+            description: 'Exact numeric(19,8) value represented as a fixed-scale decimal string.',
+            examples: ['12.50000000'],
+          }
         revision_no: { type: integer, minimum: 1 }
         effective_from: { type: string, format: date-time }
         effective_to: { type: [string, 'null'], format: date-time }
@@ -2215,10 +2426,13 @@ components:
         allow_sales: { type: boolean }
         allow_purchase: { type: boolean }
         version_no: { type: integer, minimum: 1 }
-        currently_effective: { type: boolean }
+        currently_effective:
+          type: boolean
+          description: True only for the active non-ended revision selected at database time; false identifies history.
     SkuUnitPendingProposal:
       type: object
       additionalProperties: false
+      description: Safe approval projection only. It is not a SKU-unit revision and cannot affect effective conversion selection before CTL-03 final approval.
       required:
         [
           approval_request_id,
@@ -2260,7 +2474,10 @@ components:
           properties:
             change_kind: { enum: [CREATE_ALTERNATE, SUPERSEDE, DEACTIVATE] }
             unit_id: { type: string, format: uuid }
-            conversion_to_base: { type: string, pattern: '^\d{1,11}\.\d{8}$' }
+            conversion_to_base:
+              type: string
+              pattern: '^\d{1,11}\.\d{8}$'
+              description: Exact numeric(19,8) value represented as a fixed-scale decimal string.
             allow_sales: { type: boolean }
             allow_purchase: { type: boolean }
             effective_from: { type: string, format: date-time }
@@ -2268,6 +2485,7 @@ components:
     SkuUnitLineage:
       type: object
       additionalProperties: false
+      description: Separates canonical effective/historical revisions from pending approval proposals; pending entries never become effective until CTL-03 commits final activation.
       required: [sku, revisions, pending]
       properties:
         sku:
@@ -2281,15 +2499,21 @@ components:
             version_no: { type: integer, minimum: 1 }
         revisions:
           type: array
+          description: Immutable effective and historical revisions; inspect currently_effective for deterministic selection.
           items: { $ref: '#/components/schemas/SkuUnitRevision' }
         pending:
           type: array
+          description: Non-effective approval projections only; decisions use CTL-03.
           items: { $ref: '#/components/schemas/SkuUnitPendingProposal' }
     SkuUnitProposalCommon:
       type: object
       required: [conversion_to_base, allow_sales, allow_purchase, effective_from]
       properties:
-        conversion_to_base: { type: string, pattern: '^\d{1,11}(?:\.\d{1,8})?$' }
+        conversion_to_base:
+          type: string
+          pattern: '^\d{1,11}(?:\.\d{1,8})?$'
+          description: Positive exact numeric(19,8) decimal string; binary floating-point input is forbidden.
+          examples: ['12.5']
         allow_sales: { type: boolean }
         allow_purchase: { type: boolean }
         effective_from: { type: string, format: date-time }
@@ -2330,6 +2554,7 @@ components:
           minLength: 1
           maxLength: 64
           description: Outer whitespace is trimmed; internal characters and leading zeroes are preserved.
+          examples: ['001234567890']
         expected_version: { type: integer, minimum: 1 }
     BarcodeAssignment:
       type: object
@@ -2349,7 +2574,12 @@ components:
       properties:
         registry_id: { type: string, format: uuid }
         company_id: { type: string, format: uuid }
-        barcode: { type: string, minLength: 1, maxLength: 64 }
+        barcode:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Exact company-wide permanent registry value; leading zeroes are preserved and reuse is forbidden.
+          examples: ['001234567890']
         target_type: { enum: [SKU, SKU_UNIT] }
         target_id: { type: string, format: uuid }
         target_version_no: { type: integer, minimum: 1 }

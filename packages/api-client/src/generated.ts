@@ -1116,7 +1116,9 @@ export interface components {
             id: string;
             /** Format: uuid */
             company_id: string;
+            /** @description Canonical value after trimming and uppercasing. */
             code: string;
+            /** @description Canonical value after Unicode NFC normalization, trimming, and whitespace collapse. */
             name: string;
             active: boolean;
             version_no: number;
@@ -1141,42 +1143,57 @@ export interface components {
         };
         Unit: components["schemas"]["ReferenceBase"] & {
             dimension: string;
+            /** @description Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings. */
             decimal_scale: number;
         };
         CategoryCreateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name: string;
             /** Format: uuid */
             parent_id?: string | null;
         };
         CategoryUpdateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code?: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name?: string;
             /** Format: uuid */
             parent_id?: string | null;
             expected_version?: number;
         };
         BrandCreateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name: string;
             description?: string | null;
         };
         BrandUpdateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code?: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name?: string;
             description?: string | null;
             expected_version?: number;
         };
         UnitCreateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name: string;
             dimension: string;
+            /** @description Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings. */
             decimal_scale: number;
         };
         UnitUpdateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code?: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name?: string;
             dimension?: string;
+            /** @description Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings. */
             decimal_scale?: number;
             expected_version?: number;
         };
@@ -1196,7 +1213,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             unit_id: string;
+            /** @description Trim-only exact identifier; leading zeroes are preserved. */
             barcode: string | null;
+            /**
+             * @description Exact numeric(19,8) base conversion represented as a decimal string.
+             * @example 1.00000000
+             */
             conversion_to_base: string;
             /** @constant */
             revision_no: 1;
@@ -1215,7 +1237,9 @@ export interface components {
             company_id: string;
             /** Format: uuid */
             product_id: string;
+            /** @description Canonical value after trimming and uppercasing. */
             sku: string;
+            /** @description Permanent trim-only registry claim; leading zeroes are preserved. */
             barcode: string | null;
             /** Format: uuid */
             base_unit_id: string;
@@ -1236,7 +1260,9 @@ export interface components {
             base_sku_unit?: components["schemas"]["BaseSkuUnit"];
         };
         ProductCreateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name: string;
             alias?: string | null;
             /** Format: uuid */
@@ -1246,7 +1272,9 @@ export interface components {
             description?: string | null;
         };
         ProductUpdateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             code?: string;
+            /** @description Unicode NFC normalized then trimmed with whitespace collapsed by the server. */
             name?: string;
             alias?: string | null;
             /** Format: uuid */
@@ -1257,6 +1285,7 @@ export interface components {
             expected_version?: number;
         };
         ProductSkuCreateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             sku: string;
             /** Format: uuid */
             base_unit_id: string;
@@ -1265,15 +1294,15 @@ export interface components {
             /** @default true */
             sales_enabled: boolean;
         };
-        /** @description base_unit_id is accepted only to return the canonical IMMUTABLE_FIELD error; no rebase occurs. */
+        /** @description base_unit_id is immutable and intentionally absent; base-unit replacement/rebase is outside F1-A. */
         ProductSkuUpdateRequest: {
+            /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
             sku?: string;
-            /** Format: uuid */
-            base_unit_id?: string;
             purchase_enabled?: boolean;
             sales_enabled?: boolean;
             expected_version?: number;
         };
+        /** @description Immutable effective-dated revision. currently_effective is true only for the active revision selected at database time; pending proposals are never included here. */
         SkuUnitRevision: {
             /** Format: uuid */
             id: string;
@@ -1281,7 +1310,12 @@ export interface components {
             unit_id: string;
             unit_code: string;
             unit_name: string;
+            /** @description Permanent trim-only registry claim; leading zeroes are preserved. */
             barcode: string | null;
+            /**
+             * @description Exact numeric(19,8) value represented as a fixed-scale decimal string.
+             * @example 12.50000000
+             */
             conversion_to_base: string;
             revision_no: number;
             /** Format: date-time */
@@ -1294,8 +1328,10 @@ export interface components {
             allow_sales: boolean;
             allow_purchase: boolean;
             version_no: number;
+            /** @description True only for the active non-ended revision selected at database time; false identifies history. */
             currently_effective: boolean;
         };
+        /** @description Safe approval projection only. It is not a SKU-unit revision and cannot affect effective conversion selection before CTL-03 final approval. */
         SkuUnitPendingProposal: {
             /** Format: uuid */
             approval_request_id: string;
@@ -1314,6 +1350,7 @@ export interface components {
                 change_kind: "CREATE_ALTERNATE" | "SUPERSEDE" | "DEACTIVATE";
                 /** Format: uuid */
                 unit_id: string;
+                /** @description Exact numeric(19,8) value represented as a fixed-scale decimal string. */
                 conversion_to_base: string;
                 allow_sales: boolean;
                 allow_purchase: boolean;
@@ -1323,6 +1360,7 @@ export interface components {
                 effective_to: string | null;
             };
         };
+        /** @description Separates canonical effective/historical revisions from pending approval proposals; pending entries never become effective until CTL-03 commits final activation. */
         SkuUnitLineage: {
             sku: {
                 /** Format: uuid */
@@ -1332,10 +1370,16 @@ export interface components {
                 base_unit_id: string;
                 version_no: number;
             };
+            /** @description Immutable effective and historical revisions; inspect currently_effective for deterministic selection. */
             revisions: components["schemas"]["SkuUnitRevision"][];
+            /** @description Non-effective approval projections only; decisions use CTL-03. */
             pending: components["schemas"]["SkuUnitPendingProposal"][];
         };
         SkuUnitProposalCommon: {
+            /**
+             * @description Positive exact numeric(19,8) decimal string; binary floating-point input is forbidden.
+             * @example 12.5
+             */
             conversion_to_base: string;
             allow_sales: boolean;
             allow_purchase: boolean;
@@ -1362,7 +1406,10 @@ export interface components {
             supersedes_approval_request_id?: string | null;
         };
         BarcodeAssignmentRequest: {
-            /** @description Outer whitespace is trimmed; internal characters and leading zeroes are preserved. */
+            /**
+             * @description Outer whitespace is trimmed; internal characters and leading zeroes are preserved.
+             * @example 001234567890
+             */
             barcode: string;
             expected_version?: number;
         };
@@ -1371,6 +1418,10 @@ export interface components {
             registry_id: string;
             /** Format: uuid */
             company_id: string;
+            /**
+             * @description Exact company-wide permanent registry value; leading zeroes are preserved and reuse is forbidden.
+             * @example 001234567890
+             */
             barcode: string;
             /** @enum {unknown} */
             target_type: "SKU" | "SKU_UNIT";

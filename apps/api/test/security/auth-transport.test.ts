@@ -138,6 +138,46 @@ describe('F0-A secure refresh transport', () => {
     expect(send.mock.calls[0]?.[0]).toMatchObject({ error: { code: 'AUTH_RATE_LIMITED' } });
   });
 
+  it('maps PostgreSQL exclusion violations to a redacted canonical state conflict', () => {
+    const header = vi.fn();
+    const send = vi.fn<(payload: unknown) => void>();
+    const status = vi.fn(() => ({ send }));
+    const reply = { header, status } as unknown as FastifyReply;
+    const request = { id: '10000000-0000-4000-8000-000000000098' } as FastifyRequest;
+    const host = {
+      switchToHttp: () => ({ getRequest: () => request, getResponse: () => reply }),
+    } as never;
+
+    new HttpExceptionFilter().catch(
+      {
+        code: '23P01',
+        constraint: 'sku_units_no_overlapping_effective_ranges',
+        detail: 'raw PostgreSQL row detail',
+      },
+      host,
+    );
+
+    expect(status).toHaveBeenCalledWith(409);
+    const payload = send.mock.calls[0]?.[0] as {
+      error: { code: string; message: string; field_errors: unknown[]; retryable: boolean };
+      meta: { request_id: string; server_time: string };
+    };
+    expect(payload).toMatchObject({
+      error: {
+        code: 'STATE_CONFLICT',
+        message: 'An effective range overlaps an existing record',
+        field_errors: [],
+        retryable: false,
+      },
+      meta: {
+        request_id: '10000000-0000-4000-8000-000000000098',
+      },
+    });
+    expect(Number.isNaN(Date.parse(payload.meta.server_time))).toBe(false);
+    expect(JSON.stringify(payload)).not.toContain('raw PostgreSQL');
+    expect(JSON.stringify(payload)).not.toContain('sku_units_no_overlapping_effective_ranges');
+  });
+
   it('refuses an in-memory authentication limiter in production', () => {
     expect(() => new AuthRateLimiter({ ...config, appEnv: 'production' })).toThrow(
       'Production distributed authentication rate-limit store remains CONFIG/TBD',
