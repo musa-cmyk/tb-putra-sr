@@ -59,7 +59,7 @@ class FailingSubjectOutbox extends OutboxService {
 
 describe('F1-A.4 SKU/UOM conversion approval', () => {
   let db: Database;
-  let close: () => Promise<void>;
+  let close: () => Promise<void> = () => Promise.resolve();
   let requests: ApprovalRequestService;
   let actions: ApprovalActionService;
   let service: SkuUnitConversionService;
@@ -156,7 +156,7 @@ describe('F1-A.4 SKU/UOM conversion approval', () => {
     requests = new ApprovalRequestService(db, registry, access, idempotency, audit, outbox);
     actions = new ApprovalActionService(db, registry, access, idempotency, audit, outbox);
     service = new SkuUnitConversionService(db, requests);
-  });
+  }, 30_000);
 
   afterAll(async () => close());
 

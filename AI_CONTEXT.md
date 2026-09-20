@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED, Technical Contract Addendum v1.0 dan F0-B Approval Execution Addendum v1.0 telah ACTIVE/LOCKED, Gate 0 telah APPROVED/CLOSED, F0-A Secure Tenant Context Spine telah **ACCEPTED/LOCKED** pada 2026-09-14, dan F0-B Approval Execution Spine telah **ACCEPTED/LOCKED** pada 2026-09-20 setelah PostgreSQL-native CI pada Node.js `24.20.0` dan PostgreSQL `17.9` serta final hardening evidence lulus. DEC-F0A-OWNER-01/02 serta DEC-F0B-01 telah LOCKED. F1-A dan production go-live belum diotorisasi.
+**Project status:** ADR-0001 telah ACCEPTED; Technical Contract Addendum v1.0, F0-B Approval Execution Addendum v1.0, dan F1-A Product Master Addendum v1.0 telah ACTIVE/LOCKED; Gate 0 telah APPROVED/CLOSED; F0-A, F0-B, dan F1-A telah **ACCEPTED/LOCKED**. DEC-F0A-OWNER-01/02, DEC-F0B-01, serta DEC-F1A-01..04 telah LOCKED. Production go-live dan domain setelah F1-A belum diotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -18,6 +18,7 @@ Active **LOCKED AMENDMENTS** yang wajib dibaca sebelum PRD:
 - `00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md`
 - `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md`
 - `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`
+- `00-governance/F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md`
 
 Accepted technology authority yang wajib dibaca:
 
@@ -233,6 +234,15 @@ Kedua keputusan ini adalah narrow limited override dalam Technical Contract Adde
 
 Kontrak exact approval request/action, CTL-01..03, subject adapter, expiration race, authorization, audit, outbox, dan evidence berada pada `F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`. Implementasi F0-B telah selesai dan ACCEPTED/LOCKED berdasarkan persetujuan implementasi terpisah serta evidence `evidence/f0-b/`; addendum dan acceptance ini tidak mengotorisasi F1-A.
 
+### Owner-approved F1-A product master decisions
+
+- `DEC-F1A-01`: conversion SKU-unit adalah immutable effective-dated revision; base factor `1.00000000` dibuat atomik bersama SKU dan tidak memerlukan approval, sedangkan alternate create/supersede/allow-flag/deactivate memerlukan maker-checker.
+- `DEC-F1A-02`: barcode adalah string dalam satu namespace company-wide lintas SKU dan SKU-unit; claim append-only/permanent, tanpa alias atau reuse, dan dijamin PostgreSQL saat concurrency.
+- `DEC-F1A-03`: name memakai NFC + trim + collapse whitespace; code/SKU trim + uppercase; barcode outer trim only.
+- `DEC-F1A-04`: `units.decimal_scale` adalah `0..4` dan canonical quantity tidak melebihi `numeric(19,4)`.
+
+Kontrak exact dan limited override F1-A berada pada `F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md`; acceptance evidence berada pada `evidence/f1-a/`.
+
 ## 6. Scope and Priority Discipline
 
 - Feature Matrix mempunyai 119 capability: 85 P0, 31 P1, 3 P2.
@@ -419,6 +429,8 @@ Implement schema/API/UI/tests as required, verify permission/scope/state/idempot
 F0-A Secure Tenant Context Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup repository/CI/test scaffold, organization context, identity/session/MFA, RBAC dan scope dengan DENY-wins, hostname boundary, optimistic concurrency, idempotency, audit, transactional outbox, bootstrap control, serta UI login/context/admin yang disetujui.
 
 F0-B Approval Execution Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup approval database/permission foundation, generic request service dan subject-adapter boundary, `CTL-01..03`, immutable policy/proposal snapshots, maker-checker, multi-step/min-approval execution, atomic subject activation, SLA/expiry worker, serta `/approvals` UI. Evidence final berada pada `evidence/f0-b/`. Jangan mengubah F0-A/F0-B yang locked dan jangan memulai F1-A Product/SKU/UOM, pricing, public catalog, legacy import, Sales/POS, inventory ledger, Transfer, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru. Setiap perbaikan baseline locked harus tetap sempit, memiliki evidence regresi, dan mengikuti change protocol.
+
+F1-A Canonical Product / SKU / UOM Master Spine telah selesai dan **ACCEPTED / LOCKED**. Baseline ini mencakup Category/Brand/Unit, Product/SKU dengan mandatory base SKU-unit, immutable effective-dated alternate conversion melalui F0-B maker-checker, permanent company-wide barcode registry, consolidated `/api/v1/master/...` OpenAPI/client, serta operations UI `/master/products`, `/master/products/{productId}`, dan `/master/reference`. Evidence final berada pada `evidence/f1-a/`. Jangan mengubah F0-A/F0-B/F1-A yang locked dan jangan memulai pricing, public catalog/publication, legacy import, inventory, POS/Sales, Purchasing, Delivery, Return, Daily Cash, Reporting, atau production deployment sampai ada persetujuan eksplisit baru.
 
 ---
 
