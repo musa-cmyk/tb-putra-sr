@@ -9,6 +9,7 @@ import { HostnameResolutionModule } from './modules/hostname-resolution/hostname
 import { AuthenticationGuard, AuthorizationGuard } from './modules/identity-access/auth.guard.js';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module.js';
 import { OrganizationContextModule } from './modules/organization-context/organization-context.module.js';
+import { ReferenceMasterModule } from './modules/reference-master/reference-master.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { OrganizationContextModule } from './modules/organization-context/organi
     OrganizationContextModule,
     HostnameResolutionModule,
     ApprovalsModule,
+    ReferenceMasterModule,
     AuditModule,
     HealthModule,
   ],

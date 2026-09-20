@@ -627,6 +627,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/master/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCategories"];
+        put?: never;
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCategory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCategory"];
+        trace?: never;
+    };
+    "/api/v1/master/categories/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/categories/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivateCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBrands"];
+        put?: never;
+        post: operations["createBrand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/brands/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBrand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateBrand"];
+        trace?: never;
+    };
+    "/api/v1/master/brands/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateBrand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/brands/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivateBrand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listUnits"];
+        put?: never;
+        post: operations["createUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getUnit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateUnit"];
+        trace?: never;
+    };
+    "/api/v1/master/units/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/units/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivateUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -679,6 +871,102 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ReferenceBase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string;
+            name: string;
+            active: boolean;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            updated_by: string | null;
+            /** Format: date-time */
+            deleted_at: string | null;
+        };
+        Category: components["schemas"]["ReferenceBase"] & {
+            /** Format: uuid */
+            parent_id: string | null;
+            path_cache: string | null;
+        };
+        Brand: components["schemas"]["ReferenceBase"] & {
+            description: string | null;
+        };
+        Unit: components["schemas"]["ReferenceBase"] & {
+            dimension: string;
+            decimal_scale: number;
+        };
+        CategoryCreateRequest: {
+            code: string;
+            name: string;
+            /** Format: uuid */
+            parent_id?: string | null;
+        };
+        CategoryUpdateRequest: {
+            code?: string;
+            name?: string;
+            /** Format: uuid */
+            parent_id?: string | null;
+            expected_version?: number;
+        };
+        BrandCreateRequest: {
+            code: string;
+            name: string;
+            description?: string | null;
+        };
+        BrandUpdateRequest: {
+            code?: string;
+            name?: string;
+            description?: string | null;
+            expected_version?: number;
+        };
+        UnitCreateRequest: {
+            code: string;
+            name: string;
+            dimension: string;
+            decimal_scale: number;
+        };
+        UnitUpdateRequest: {
+            code?: string;
+            name?: string;
+            dimension?: string;
+            decimal_scale?: number;
+            expected_version?: number;
+        };
+        VersionCommandRequest: {
+            expected_version?: number;
+        };
+        CategoryEnvelope: {
+            data: components["schemas"]["Category"];
+            meta: components["schemas"]["Meta"];
+        };
+        BrandEnvelope: {
+            data: components["schemas"]["Brand"];
+            meta: components["schemas"]["Meta"];
+        };
+        UnitEnvelope: {
+            data: components["schemas"]["Unit"];
+            meta: components["schemas"]["Meta"];
+        };
+        CategoryListEnvelope: {
+            data: components["schemas"]["Category"][];
+            meta: components["schemas"]["Meta"];
+        };
+        BrandListEnvelope: {
+            data: components["schemas"]["Brand"][];
+            meta: components["schemas"]["Meta"];
+        };
+        UnitListEnvelope: {
+            data: components["schemas"]["Unit"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** @enum {unknown} */
         ApprovalRequestStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "RETURNED" | "CANCELLED" | "EXPIRED";
         ApprovalScope: {
@@ -1109,6 +1397,63 @@ export interface components {
         };
     };
     responses: {
+        /** @description Category returned. */
+        CategorySuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CategoryEnvelope"];
+            };
+        };
+        /** @description Brand returned. */
+        BrandSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BrandEnvelope"];
+            };
+        };
+        /** @description Unit returned. */
+        UnitSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["UnitEnvelope"];
+            };
+        };
+        /** @description Company-scoped category list. */
+        CategoryListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CategoryListEnvelope"];
+            };
+        };
+        /** @description Company-scoped brand list. */
+        BrandListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BrandListEnvelope"];
+            };
+        };
+        /** @description Company-scoped unit list. */
+        UnitListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["UnitListEnvelope"];
+            };
+        };
         /** @description Authorized, scope-filtered approval inbox with safe adapter-rendered summaries. */
         ApprovalListSuccess: {
             headers: {
@@ -1214,8 +1559,19 @@ export interface components {
         PageCursor: string;
         /** @description Opaque stable cursor containing the last occurred_at and audit id tuple. */
         AuditCursor: string;
+        ReferencePageSize: number;
+        /** @description Opaque stable code/id cursor. */
+        ReferenceCursor: string;
+        ReferenceSearch: string;
+        ReferenceActive: boolean;
     };
-    requestBodies: never;
+    requestBodies: {
+        VersionCommand: {
+            content: {
+                "application/json": components["schemas"]["VersionCommandRequest"];
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }
@@ -2210,6 +2566,413 @@ export interface operations {
         responses: {
             201: components["responses"]["ApprovalActionSuccess"];
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque stable code/id cursor. */
+                cursor?: components["parameters"]["ReferenceCursor"];
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["CategoryListSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["CategorySuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["CategorySuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["CategorySuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    activateCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["CategorySuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deactivateCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["CategorySuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listBrands: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque stable code/id cursor. */
+                cursor?: components["parameters"]["ReferenceCursor"];
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["BrandListSuccess"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createBrand: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["BrandSuccess"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getBrand: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["BrandSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateBrand: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["BrandSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    activateBrand: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["BrandSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deactivateBrand: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["BrandSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listUnits: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque stable code/id cursor. */
+                cursor?: components["parameters"]["ReferenceCursor"];
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UnitListSuccess"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["UnitSuccess"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UnitSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["UnitSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    activateUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["UnitSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deactivateUnit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["VersionCommand"];
+        responses: {
+            200: components["responses"]["UnitSuccess"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];

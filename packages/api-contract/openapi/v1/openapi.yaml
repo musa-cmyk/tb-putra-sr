@@ -2,8 +2,8 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TB Putra SR Unified Retail & Distribution API
-  version: 0.1.0-f0b4
-  description: Contract-first F0-A Secure Tenant Context Spine with F0-B approval read and action APIs. Later business modules are intentionally absent.
+  version: 0.1.0-f1a2
+  description: Contract-first F0-A/F0-B foundation with F1-A.2 Category, Brand, and Unit reference-master APIs. Product and SKU APIs remain intentionally absent.
 servers:
   - url: /
 tags:
@@ -13,6 +13,7 @@ tags:
   - { name: Administration }
   - { name: Hostname }
   - { name: Approvals }
+  - { name: Reference Master }
   - { name: Audit }
   - { name: Health }
 paths:
@@ -1003,6 +1004,383 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/categories:
+    get:
+      operationId: listCategories
+      x-required-permission: master.category.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/ReferencePageSize' }
+        - { $ref: '#/components/parameters/ReferenceCursor' }
+        - { $ref: '#/components/parameters/ReferenceSearch' }
+        - { $ref: '#/components/parameters/ReferenceActive' }
+      responses:
+        '200': { $ref: '#/components/responses/CategoryListSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createCategory
+      x-required-permission: master.category.create
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CategoryCreateRequest' } } }
+      responses:
+        '201': { $ref: '#/components/responses/CategorySuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/categories/{id}:
+    get:
+      operationId: getCategory
+      x-required-permission: master.category.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        [{ $ref: '#/components/parameters/CompanyId' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/CategorySuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: updateCategory
+      x-required-permission: master.category.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CategoryUpdateRequest' } } }
+      responses:
+        '200': { $ref: '#/components/responses/CategorySuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/categories/{id}/activate:
+    post:
+      operationId: activateCategory
+      x-required-permission: master.category.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody: { $ref: '#/components/requestBodies/VersionCommand' }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/CategorySuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/categories/{id}/deactivate:
+    post:
+      operationId: deactivateCategory
+      x-required-permission: master.category.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody: { $ref: '#/components/requestBodies/VersionCommand' }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/CategorySuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/brands:
+    get:
+      operationId: listBrands
+      x-required-permission: master.brand.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/ReferencePageSize' },
+          { $ref: '#/components/parameters/ReferenceCursor' },
+          { $ref: '#/components/parameters/ReferenceSearch' },
+          { $ref: '#/components/parameters/ReferenceActive' },
+        ]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/BrandListSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+    post:
+      operationId: createBrand
+      x-required-permission: master.brand.create
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/BrandCreateRequest' } } },
+        }
+      responses:
+        {
+          '201': { $ref: '#/components/responses/BrandSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/brands/{id}:
+    get:
+      operationId: getBrand
+      x-required-permission: master.brand.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        [{ $ref: '#/components/parameters/CompanyId' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/BrandSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+        }
+    patch:
+      operationId: updateBrand
+      x-required-permission: master.brand.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/BrandUpdateRequest' } } },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/BrandSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/brands/{id}/activate:
+    post:
+      operationId: activateBrand
+      x-required-permission: master.brand.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody: { $ref: '#/components/requestBodies/VersionCommand' }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/BrandSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/brands/{id}/deactivate:
+    post:
+      operationId: deactivateBrand
+      x-required-permission: master.brand.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody: { $ref: '#/components/requestBodies/VersionCommand' }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/BrandSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/units:
+    get:
+      operationId: listUnits
+      x-required-permission: master.unit.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/ReferencePageSize' },
+          { $ref: '#/components/parameters/ReferenceCursor' },
+          { $ref: '#/components/parameters/ReferenceSearch' },
+          { $ref: '#/components/parameters/ReferenceActive' },
+        ]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/UnitListSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+    post:
+      operationId: createUnit
+      x-required-permission: master.unit.create
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/UnitCreateRequest' } } },
+        }
+      responses:
+        {
+          '201': { $ref: '#/components/responses/UnitSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/units/{id}:
+    get:
+      operationId: getUnit
+      x-required-permission: master.unit.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        [{ $ref: '#/components/parameters/CompanyId' }, { $ref: '#/components/parameters/Id' }]
+      responses:
+        {
+          '200': { $ref: '#/components/responses/UnitSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+        }
+    patch:
+      operationId: updateUnit
+      x-required-permission: master.unit.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/UnitUpdateRequest' } } },
+        }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/UnitSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/units/{id}/activate:
+    post:
+      operationId: activateUnit
+      x-required-permission: master.unit.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody: { $ref: '#/components/requestBodies/VersionCommand' }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/UnitSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
+  /api/v1/master/units/{id}/deactivate:
+    post:
+      operationId: deactivateUnit
+      x-required-permission: master.unit.deactivate
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/Id' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody: { $ref: '#/components/requestBodies/VersionCommand' }
+      responses:
+        {
+          '200': { $ref: '#/components/responses/UnitSuccess' },
+          '403': { $ref: '#/components/responses/Error' },
+          '404': { $ref: '#/components/responses/Error' },
+          '409': { $ref: '#/components/responses/Error' },
+          '422': { $ref: '#/components/responses/Error' },
+        }
   /api/v1/audit-logs:
     get:
       operationId: CTL-07
@@ -1118,7 +1496,233 @@ components:
         description: Opaque stable cursor containing the last occurred_at and audit id tuple.,
         schema: { type: string, minLength: 1, maxLength: 512 },
       }
+    ReferencePageSize:
+      {
+        name: page_size,
+        in: query,
+        required: false,
+        schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+      }
+    ReferenceCursor:
+      {
+        name: cursor,
+        in: query,
+        required: false,
+        description: Opaque stable code/id cursor.,
+        schema: { type: string, minLength: 1 },
+      }
+    ReferenceSearch:
+      { name: search, in: query, required: false, schema: { type: string, maxLength: 200 } }
+    ReferenceActive: { name: active, in: query, required: false, schema: { type: boolean } }
+  requestBodies:
+    VersionCommand:
+      required: true
+      content:
+        { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    ReferenceBase:
+      type: object
+      required:
+        [
+          id,
+          company_id,
+          code,
+          name,
+          active,
+          version_no,
+          created_at,
+          created_by,
+          updated_at,
+          updated_by,
+          deleted_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        created_by: { type: string, format: uuid }
+        updated_at: { type: string, format: date-time }
+        updated_by: { type: [string, 'null'], format: uuid }
+        deleted_at: { type: [string, 'null'], format: date-time }
+    Category:
+      allOf:
+        - { $ref: '#/components/schemas/ReferenceBase' }
+        - {
+            type: object,
+            required: [parent_id, path_cache],
+            properties:
+              {
+                parent_id: { type: [string, 'null'], format: uuid },
+                path_cache: { type: [string, 'null'] },
+              },
+          }
+    Brand:
+      allOf:
+        - { $ref: '#/components/schemas/ReferenceBase' }
+        - {
+            type: object,
+            required: [description],
+            properties: { description: { type: [string, 'null'] } },
+          }
+    Unit:
+      allOf:
+        - { $ref: '#/components/schemas/ReferenceBase' }
+        - {
+            type: object,
+            required: [dimension, decimal_scale],
+            properties:
+              {
+                dimension: { type: string, maxLength: 32 },
+                decimal_scale: { type: integer, minimum: 0, maximum: 4 },
+              },
+          }
+    CategoryCreateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [code, name],
+        properties:
+          {
+            code: { type: string, minLength: 1, maxLength: 48 },
+            name: { type: string, minLength: 1, maxLength: 160 },
+            parent_id: { type: [string, 'null'], format: uuid },
+          },
+      }
+    CategoryUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        minProperties: 1,
+        properties:
+          {
+            code: { type: string, minLength: 1, maxLength: 48 },
+            name: { type: string, minLength: 1, maxLength: 160 },
+            parent_id: { type: [string, 'null'], format: uuid },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    BrandCreateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [code, name],
+        properties:
+          {
+            code: { type: string, minLength: 1, maxLength: 48 },
+            name: { type: string, minLength: 1, maxLength: 160 },
+            description: { type: [string, 'null'], maxLength: 4000 },
+          },
+      }
+    BrandUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        minProperties: 1,
+        properties:
+          {
+            code: { type: string, minLength: 1, maxLength: 48 },
+            name: { type: string, minLength: 1, maxLength: 160 },
+            description: { type: [string, 'null'], maxLength: 4000 },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    UnitCreateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        required: [code, name, dimension, decimal_scale],
+        properties:
+          {
+            code: { type: string, minLength: 1, maxLength: 24 },
+            name: { type: string, minLength: 1, maxLength: 80 },
+            dimension: { type: string, minLength: 1, maxLength: 32 },
+            decimal_scale: { type: integer, minimum: 0, maximum: 4 },
+          },
+      }
+    UnitUpdateRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        minProperties: 1,
+        properties:
+          {
+            code: { type: string, minLength: 1, maxLength: 24 },
+            name: { type: string, minLength: 1, maxLength: 80 },
+            dimension: { type: string, minLength: 1, maxLength: 32 },
+            decimal_scale: { type: integer, minimum: 0, maximum: 4 },
+            expected_version: { type: integer, minimum: 1 },
+          },
+      }
+    VersionCommandRequest:
+      {
+        type: object,
+        additionalProperties: false,
+        properties: { expected_version: { type: integer, minimum: 1 } },
+      }
+    CategoryEnvelope:
+      {
+        type: object,
+        required: [data, meta],
+        properties:
+          {
+            data: { $ref: '#/components/schemas/Category' },
+            meta: { $ref: '#/components/schemas/Meta' },
+          },
+      }
+    BrandEnvelope:
+      {
+        type: object,
+        required: [data, meta],
+        properties:
+          {
+            data: { $ref: '#/components/schemas/Brand' },
+            meta: { $ref: '#/components/schemas/Meta' },
+          },
+      }
+    UnitEnvelope:
+      {
+        type: object,
+        required: [data, meta],
+        properties:
+          {
+            data: { $ref: '#/components/schemas/Unit' },
+            meta: { $ref: '#/components/schemas/Meta' },
+          },
+      }
+    CategoryListEnvelope:
+      {
+        type: object,
+        required: [data, meta],
+        properties:
+          {
+            data: { type: array, items: { $ref: '#/components/schemas/Category' } },
+            meta: { $ref: '#/components/schemas/Meta' },
+          },
+      }
+    BrandListEnvelope:
+      {
+        type: object,
+        required: [data, meta],
+        properties:
+          {
+            data: { type: array, items: { $ref: '#/components/schemas/Brand' } },
+            meta: { $ref: '#/components/schemas/Meta' },
+          },
+      }
+    UnitListEnvelope:
+      {
+        type: object,
+        required: [data, meta],
+        properties:
+          {
+            data: { type: array, items: { $ref: '#/components/schemas/Unit' } },
+            meta: { $ref: '#/components/schemas/Meta' },
+          },
+      }
     ApprovalRequestStatus:
       enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, RETURNED, CANCELLED, EXPIRED]
     ApprovalScope:
@@ -1797,6 +2401,43 @@ components:
           }
         meta: { $ref: '#/components/schemas/Meta' }
   responses:
+    CategorySuccess:
+      {
+        description: Category returned.,
+        headers: { ETag: { schema: { type: string } } },
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CategoryEnvelope' } } },
+      }
+    BrandSuccess:
+      {
+        description: Brand returned.,
+        headers: { ETag: { schema: { type: string } } },
+        content: { application/json: { schema: { $ref: '#/components/schemas/BrandEnvelope' } } },
+      }
+    UnitSuccess:
+      {
+        description: Unit returned.,
+        headers: { ETag: { schema: { type: string } } },
+        content: { application/json: { schema: { $ref: '#/components/schemas/UnitEnvelope' } } },
+      }
+    CategoryListSuccess:
+      {
+        description: Company-scoped category list.,
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CategoryListEnvelope' } } },
+      }
+    BrandListSuccess:
+      {
+        description: Company-scoped brand list.,
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/BrandListEnvelope' } } },
+      }
+    UnitListSuccess:
+      {
+        description: Company-scoped unit list.,
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/UnitListEnvelope' } } },
+      }
     ApprovalListSuccess:
       description: Authorized, scope-filtered approval inbox with safe adapter-rendered summaries.
       content:

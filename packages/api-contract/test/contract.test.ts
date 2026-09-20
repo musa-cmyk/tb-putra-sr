@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const contractPath = resolve(process.cwd(), 'packages/api-contract/openapi/v1/openapi.yaml');
 
-describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
+describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
   it('contains exactly the authorized path families and unique operation IDs', async () => {
     const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
       openapi: string;
@@ -55,6 +55,24 @@ describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
       'CTL-01',
       'CTL-02',
       'CTL-03',
+      'listCategories',
+      'createCategory',
+      'getCategory',
+      'updateCategory',
+      'activateCategory',
+      'deactivateCategory',
+      'listBrands',
+      'createBrand',
+      'getBrand',
+      'updateBrand',
+      'activateBrand',
+      'deactivateBrand',
+      'listUnits',
+      'createUnit',
+      'getUnit',
+      'updateUnit',
+      'activateUnit',
+      'deactivateUnit',
     ]) {
       expect(operations).toContain(id);
     }
@@ -141,6 +159,9 @@ describe('F0-A and F0-B.3 OpenAPI 3.1 contract', () => {
       'RoleUpdateRequest',
       'ApprovalPolicyUpdateRequest',
       'ApprovalStepUpdateRequest',
+      'CategoryUpdateRequest',
+      'BrandUpdateRequest',
+      'UnitUpdateRequest',
     ]) {
       const properties = document.components.schemas[schemaName]?.properties;
       expect(properties, `${schemaName} is missing`).toBeDefined();

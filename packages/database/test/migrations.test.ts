@@ -37,6 +37,7 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       '000007_f0a_hardening_constraints.sql',
       '000008_f0b_approval_execution_foundation.sql',
       '000009_f1a_product_master_foundation.sql',
+      '000010_f1a_reference_master_permissions.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -99,17 +100,34 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
     ).toBe(false);
   });
 
-  it('installs only the approved F0-A and F0-B.1 permission catalog', async () => {
+  it('installs only the approved foundation and F1-A.2 permission catalog', async () => {
     const result = await db.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM permissions',
     );
-    expect(result.rows[0]?.count).toBe(25);
+    expect(result.rows[0]?.count).toBe(37);
     const approvals = await db.query<{ code: string }>(
       "SELECT code FROM permissions WHERE code LIKE 'approval.%' ORDER BY code",
     );
     expect(approvals.rows.map((row) => row.code)).toEqual([
       'approval.action.create',
       'approval.request.read',
+    ]);
+    const referenceMaster = await db.query<{ code: string }>(
+      "SELECT code FROM permissions WHERE code LIKE 'master.%' ORDER BY code",
+    );
+    expect(referenceMaster.rows.map((row) => row.code)).toEqual([
+      'master.brand.create',
+      'master.brand.deactivate',
+      'master.brand.read',
+      'master.brand.update',
+      'master.category.create',
+      'master.category.deactivate',
+      'master.category.read',
+      'master.category.update',
+      'master.unit.create',
+      'master.unit.deactivate',
+      'master.unit.read',
+      'master.unit.update',
     ]);
   });
 
