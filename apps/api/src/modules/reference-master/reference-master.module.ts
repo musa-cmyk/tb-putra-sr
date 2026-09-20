@@ -15,6 +15,12 @@ import {
 } from './sku-unit-conversion.controller.js';
 import { SkuUnitConversionService } from './sku-unit-conversion.service.js';
 import { SkuUnitApprovalAdapter } from './sku-unit-approval.adapter.js';
+import {
+  BarcodeLookupController,
+  SkuBarcodeController,
+  SkuUnitBarcodeController,
+} from './barcode.controller.js';
+import { BarcodeService } from './barcode.service.js';
 
 @Module({
   imports: [ControlPlaneModule, ApprovalsModule],
@@ -26,12 +32,16 @@ import { SkuUnitApprovalAdapter } from './sku-unit-approval.adapter.js';
     SkusController,
     SkuUnitLineageController,
     SkuUnitRevisionController,
+    SkuBarcodeController,
+    SkuUnitBarcodeController,
+    BarcodeLookupController,
   ],
   providers: [
     ReferenceMasterService,
     ProductSkuService,
     SkuUnitConversionService,
     SkuUnitApprovalAdapter,
+    BarcodeService,
   ],
 })
 export class ReferenceMasterModule {}

@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { describe, expect, it } from 'vitest';
 
-const contractPath = resolve(process.cwd(), 'packages/api-contract/openapi/v1/openapi.yaml');
+const contractPath = fileURLToPath(new URL('../openapi/v1/openapi.yaml', import.meta.url));
 
 describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
   it('contains exactly the authorized path families and unique operation IDs', async () => {
@@ -89,6 +89,9 @@ describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
       'proposeAlternateSkuUnit',
       'proposeSkuUnitSupersede',
       'proposeSkuUnitDeactivation',
+      'assignProductSkuBarcode',
+      'assignSkuUnitBarcode',
+      'lookupBarcode',
     ]) {
       expect(operations).toContain(id);
     }
@@ -186,6 +189,48 @@ describe('F0-A, F0-B, and F1-A.2 OpenAPI 3.1 contract', () => {
       expect(properties).not.toHaveProperty('status');
       expect(properties).not.toHaveProperty('active');
     }
+  });
+
+  it('exposes only permanent domain barcode assignment and company-scoped lookup', async () => {
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      paths: Record<
+        string,
+        Record<
+          string,
+          {
+            operationId?: string;
+            'x-required-permission'?: string;
+            'x-idempotency-required'?: boolean;
+          }
+        >
+      >;
+      components: { schemas: Record<string, unknown> };
+    };
+    expect(document.paths['/api/v1/master/skus/{id}/barcode']?.post).toMatchObject({
+      operationId: 'assignProductSkuBarcode',
+      'x-required-permission': 'master.sku.update',
+      'x-idempotency-required': true,
+    });
+    expect(document.paths['/api/v1/master/sku-units/{id}/barcode']?.post).toMatchObject({
+      operationId: 'assignSkuUnitBarcode',
+      'x-required-permission': 'master.sku_unit.update',
+      'x-idempotency-required': true,
+    });
+    expect(document.paths['/api/v1/master/barcodes/{barcode}']).toMatchObject({
+      get: {
+        operationId: 'lookupBarcode',
+        'x-required-permission': 'master.sku.read',
+      },
+    });
+    expect(Object.keys(document.paths['/api/v1/master/barcodes/{barcode}'] ?? {})).toEqual(['get']);
+    expect(JSON.stringify(document.paths)).not.toContain('unassignBarcode');
+    expect(JSON.stringify(document.paths)).not.toContain('replaceBarcode');
+    expect(document.components.schemas.BarcodeAssignment).toMatchObject({
+      properties: {
+        target_type: { enum: ['SKU', 'SKU_UNIT'] },
+        association_state: { enum: ['CURRENT', 'HISTORICAL'] },
+      },
+    });
   });
 
   it('declares authorization and idempotency on every F0-A mutation', async () => {

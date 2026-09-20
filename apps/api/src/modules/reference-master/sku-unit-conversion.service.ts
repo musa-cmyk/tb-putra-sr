@@ -45,6 +45,7 @@ interface ConversionReadRow {
   unit_id: string;
   unit_code: string;
   unit_name: string;
+  barcode: string | null;
   conversion_to_base: string;
   revision_no: number;
   effective_from: Date | string;
@@ -83,7 +84,7 @@ export class SkuUnitConversionService {
     const subject = sku.rows[0];
     if (!subject) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
     const revisions = await sql<ConversionReadRow>`SELECT su.id,su.unit_id,u.code AS unit_code,
-      u.name AS unit_name,su.conversion_to_base,su.revision_no,su.effective_from,su.effective_to,
+      u.name AS unit_name,su.barcode,su.conversion_to_base,su.revision_no,su.effective_from,su.effective_to,
       su.supersedes_sku_unit_id,su.active,su.allow_sales,su.allow_purchase,su.version_no,
       (su.active=true AND su.effective_from<=now() AND (su.effective_to IS NULL OR su.effective_to>now())) AS currently_effective
       FROM sku_units su JOIN units u ON u.company_id=su.company_id AND u.id=su.unit_id

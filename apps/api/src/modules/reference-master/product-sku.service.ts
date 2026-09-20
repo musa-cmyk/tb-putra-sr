@@ -65,6 +65,7 @@ export interface MasterRow extends Record<string, JsonValue> {
   brand_id?: string | null;
   product_id?: string;
   base_unit_id?: string;
+  barcode?: string | null;
 }
 
 interface CursorValue {
@@ -256,7 +257,7 @@ export class ProductSkuService {
     const cursor = page.cursor ? this.decodeCursor(page.cursor) : undefined;
     const search = page.search ? `%${page.search.trim()}%` : undefined;
     const result = await sql<MasterRow>`SELECT
-      s.id,s.company_id,s.product_id,s.sku,s.base_unit_id,s.purchase_enabled,s.sales_enabled,
+      s.id,s.company_id,s.product_id,s.sku,s.barcode,s.base_unit_id,s.purchase_enabled,s.sales_enabled,
       s.active,s.version_no,s.created_at,s.created_by,s.updated_at,s.updated_by,s.deleted_at
       FROM product_skus s
       WHERE s.company_id=${companyId} AND s.product_id=${productId} AND s.deleted_at IS NULL
@@ -269,10 +270,11 @@ export class ProductSkuService {
 
   async sku(companyId: string, id: string): Promise<MasterRow> {
     const result = await sql<MasterRow>`SELECT
-      s.id,s.company_id,s.product_id,s.sku,s.base_unit_id,s.purchase_enabled,s.sales_enabled,
+      s.id,s.company_id,s.product_id,s.sku,s.barcode,s.base_unit_id,s.purchase_enabled,s.sales_enabled,
       s.active,s.version_no,s.created_at,s.created_by,s.updated_at,s.updated_by,s.deleted_at,
       jsonb_build_object(
-        'id',u.id,'unit_id',u.unit_id,'conversion_to_base',u.conversion_to_base::text,
+        'id',u.id,'unit_id',u.unit_id,'barcode',u.barcode,
+        'conversion_to_base',u.conversion_to_base::text,
         'revision_no',u.revision_no,'effective_from',u.effective_from,'effective_to',u.effective_to,
         'allow_sales',u.allow_sales,'allow_purchase',u.allow_purchase,'active',u.active
       ) AS base_sku_unit
@@ -307,7 +309,7 @@ export class ProductSkuService {
       ) VALUES (
         ${skuId},${actor.companyId},${productId},${value.sku},${value.base_unit_id},
         ${value.purchase_enabled},${value.sales_enabled},${actor.userId}
-      ) RETURNING id,company_id,product_id,sku,base_unit_id,purchase_enabled,sales_enabled,
+      ) RETURNING id,company_id,product_id,sku,barcode,base_unit_id,purchase_enabled,sales_enabled,
         active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       const baseId = randomUUID();
       const baseResult = await sql<MasterRow>`INSERT INTO sku_units(
@@ -375,7 +377,7 @@ export class ProductSkuService {
         sales_enabled=COALESCE(${value.sales_enabled ?? null},sales_enabled),
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
         WHERE id=${id} AND company_id=${actor.companyId}
-        RETURNING id,company_id,product_id,sku,base_unit_id,purchase_enabled,sales_enabled,
+        RETURNING id,company_id,product_id,sku,barcode,base_unit_id,purchase_enabled,sales_enabled,
           active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       const response = this.serialize(result.rows[0]!);
       await this.record(trx, actor, claim.id, 200, 'sku', id, 'UPDATED', before, response);
@@ -415,7 +417,7 @@ export class ProductSkuService {
       const result = await sql<MasterRow>`UPDATE product_skus SET active=${active},
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
         WHERE id=${id} AND company_id=${actor.companyId}
-        RETURNING id,company_id,product_id,sku,base_unit_id,purchase_enabled,sales_enabled,
+        RETURNING id,company_id,product_id,sku,barcode,base_unit_id,purchase_enabled,sales_enabled,
           active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       const response = this.serialize(result.rows[0]!);
       await this.record(
@@ -502,7 +504,7 @@ export class ProductSkuService {
     companyId: string,
     id: string,
   ): Promise<MasterRow> {
-    const result = await sql<MasterRow>`SELECT id,company_id,product_id,sku,base_unit_id,
+    const result = await sql<MasterRow>`SELECT id,company_id,product_id,sku,barcode,base_unit_id,
       purchase_enabled,sales_enabled,active,version_no,created_at,created_by,updated_at,updated_by,deleted_at
       FROM product_skus
       WHERE id=${id} AND company_id=${companyId} AND deleted_at IS NULL FOR UPDATE`.execute(trx);

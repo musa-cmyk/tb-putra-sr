@@ -1011,6 +1011,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/master/skus/{id}/barcode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignProductSkuBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/sku-units/{id}/barcode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignSkuUnitBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/barcodes/{barcode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lookupBarcode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -1148,6 +1196,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             unit_id: string;
+            barcode: string | null;
             conversion_to_base: string;
             /** @constant */
             revision_no: 1;
@@ -1167,6 +1216,7 @@ export interface components {
             /** Format: uuid */
             product_id: string;
             sku: string;
+            barcode: string | null;
             /** Format: uuid */
             base_unit_id: string;
             purchase_enabled: boolean;
@@ -1231,6 +1281,7 @@ export interface components {
             unit_id: string;
             unit_code: string;
             unit_name: string;
+            barcode: string | null;
             conversion_to_base: string;
             revision_no: number;
             /** Format: date-time */
@@ -1309,6 +1360,33 @@ export interface components {
             expected_version?: number;
             /** Format: uuid */
             supersedes_approval_request_id?: string | null;
+        };
+        BarcodeAssignmentRequest: {
+            /** @description Outer whitespace is trimmed; internal characters and leading zeroes are preserved. */
+            barcode: string;
+            expected_version?: number;
+        };
+        BarcodeAssignment: {
+            /** Format: uuid */
+            registry_id: string;
+            /** Format: uuid */
+            company_id: string;
+            barcode: string;
+            /** @enum {unknown} */
+            target_type: "SKU" | "SKU_UNIT";
+            /** Format: uuid */
+            target_id: string;
+            target_version_no: number;
+            /** @enum {unknown} */
+            association_state: "CURRENT" | "HISTORICAL";
+            /** Format: date-time */
+            claimed_at: string;
+            /** Format: uuid */
+            claimed_by: string;
+        };
+        BarcodeAssignmentEnvelope: {
+            data: components["schemas"]["BarcodeAssignment"];
+            meta: components["schemas"]["Meta"];
         };
         ApprovalRequestCreated: {
             /** Format: uuid */
@@ -1830,6 +1908,16 @@ export interface components {
         };
     };
     responses: {
+        /** @description Permanent company-wide barcode claim and its canonical target. */
+        BarcodeAssignmentSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BarcodeAssignmentEnvelope"];
+            };
+        };
         /** @description Company-scoped immutable SKU-unit lineage and safe pending proposals. */
         SkuUnitLineageSuccess: {
             headers: {
@@ -2055,6 +2143,11 @@ export interface components {
         ReferenceActive: boolean;
     };
     requestBodies: {
+        BarcodeAssignment: {
+            content: {
+                "application/json": components["schemas"]["BarcodeAssignmentRequest"];
+            };
+        };
         VersionCommand: {
             content: {
                 "application/json": components["schemas"]["VersionCommandRequest"];
@@ -3856,6 +3949,73 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    assignProductSkuBarcode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["BarcodeAssignment"];
+        responses: {
+            200: components["responses"]["BarcodeAssignmentSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    assignSkuUnitBarcode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["BarcodeAssignment"];
+        responses: {
+            200: components["responses"]["BarcodeAssignmentSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    lookupBarcode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                barcode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["BarcodeAssignmentSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     "CTL-07": {

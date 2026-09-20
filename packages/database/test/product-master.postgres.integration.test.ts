@@ -25,7 +25,8 @@ describe.skipIf(!runNative)('F1-A.1 PostgreSQL-native product master constraints
     client: PoolClient,
     skuId: string,
     skuCode: string,
-  ): Promise<void> {
+  ): Promise<string> {
+    const skuUnitId = randomUUID();
     await client.query('BEGIN');
     try {
       await client.query(
@@ -37,9 +38,10 @@ describe.skipIf(!runNative)('F1-A.1 PostgreSQL-native product master constraints
         `INSERT INTO sku_units(
            id,company_id,sku_id,unit_id,conversion_to_base,effective_from,created_by
          ) VALUES ($1,$2,$3,$4,1.00000000,'2026-01-01T00:00:00Z',$5)`,
-        [randomUUID(), companyId, skuId, baseUnitId, userId],
+        [skuUnitId, companyId, skuId, baseUnitId, userId],
       );
       await client.query('COMMIT');
+      return skuUnitId;
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
@@ -176,5 +178,121 @@ describe.skipIf(!runNative)('F1-A.1 PostgreSQL-native product master constraints
       [companyId, barcode],
     );
     expect(persisted.rows[0]).toEqual({ registry_count: 1, target_count: 1 });
+  });
+
+  it('serializes the same barcode across SKU and SKU-unit target types', async () => {
+    const skuTargetId = randomUUID();
+    const unitOwnerSkuId = randomUUID();
+    const firstClient = await pool.connect();
+    const secondClient = await pool.connect();
+    let skuUnitTargetId: string;
+    try {
+      await insertSkuWithBase(firstClient, skuTargetId, `NATIVE-SKU-${skuTargetId.slice(0, 8)}`);
+      skuUnitTargetId = await insertSkuWithBase(
+        secondClient,
+        unitOwnerSkuId,
+        `NATIVE-SKU-${unitOwnerSkuId.slice(0, 8)}`,
+      );
+    } finally {
+      firstClient.release();
+      secondClient.release();
+    }
+    const barcode = `CROSS-${Date.now()}`;
+    const claim = async (
+      table: 'product_skus' | 'sku_units',
+      id: string,
+    ): Promise<'committed' | PgErrorShape> => {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE ${table}
+           SET barcode=$1,version_no=version_no+1,updated_at=clock_timestamp(),updated_by=$2
+           WHERE company_id=$3 AND id=$4`,
+          [barcode, userId, companyId, id],
+        );
+        await client.query('COMMIT');
+        return 'committed';
+      } catch (error) {
+        await client.query('ROLLBACK');
+        return error as PgErrorShape;
+      } finally {
+        client.release();
+      }
+    };
+
+    const results = await Promise.all([
+      claim('product_skus', skuTargetId),
+      claim('sku_units', skuUnitTargetId),
+    ]);
+    expect(results.filter((result) => result === 'committed')).toHaveLength(1);
+    expect(results.find((result) => result !== 'committed')).toMatchObject({
+      code: '23505',
+      constraint: 'barcode_registry_barcode_uq',
+    });
+    const persisted = await pool.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM barcode_registry
+       WHERE company_id=$1 AND barcode=$2`,
+      [companyId, barcode],
+    );
+    expect(persisted.rows[0]?.count).toBe(1);
+  });
+
+  it('keeps claims permanent and rolls back a target update with its registry claim', async () => {
+    const rollbackSkuId = randomUUID();
+    const client = await pool.connect();
+    try {
+      await insertSkuWithBase(client, rollbackSkuId, `ROLLBACK-${rollbackSkuId.slice(0, 8)}`);
+      await client.query('BEGIN');
+      await client.query(
+        `UPDATE product_skus
+         SET barcode='ROLLBACK-CLAIM',version_no=version_no+1,updated_at=clock_timestamp(),updated_by=$1
+         WHERE company_id=$2 AND id=$3`,
+        [userId, companyId, rollbackSkuId],
+      );
+      await client.query('ROLLBACK');
+      const rolledBack = await pool.query<{ barcode: string | null; count: number }>(
+        `SELECT sku.barcode,
+           (SELECT count(*)::int FROM barcode_registry registry
+            WHERE registry.company_id=$1 AND registry.barcode='ROLLBACK-CLAIM') AS count
+         FROM product_skus sku WHERE sku.company_id=$1 AND sku.id=$2`,
+        [companyId, rollbackSkuId],
+      );
+      expect(rolledBack.rows[0]).toEqual({ barcode: null, count: 0 });
+
+      await client.query('BEGIN');
+      await client.query(
+        `UPDATE product_skus
+         SET barcode='PERMANENT-CLAIM',version_no=version_no+1,updated_at=clock_timestamp(),updated_by=$1
+         WHERE company_id=$2 AND id=$3`,
+        [userId, companyId, rollbackSkuId],
+      );
+      await client.query('COMMIT');
+      let mutationFailure: PgErrorShape | undefined;
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `UPDATE product_skus
+           SET barcode=NULL,version_no=version_no+1,updated_at=clock_timestamp(),updated_by=$1
+           WHERE company_id=$2 AND id=$3`,
+          [userId, companyId, rollbackSkuId],
+        );
+        await client.query('COMMIT');
+      } catch (error) {
+        mutationFailure = error as PgErrorShape;
+        await client.query('ROLLBACK');
+      }
+      expect(mutationFailure).toMatchObject({ code: '23514' });
+      const permanent = await pool.query<{ barcode: string; count: number }>(
+        `SELECT sku.barcode,
+           (SELECT count(*)::int FROM barcode_registry registry
+            WHERE registry.company_id=$1 AND registry.barcode='PERMANENT-CLAIM') AS count
+         FROM product_skus sku WHERE sku.company_id=$1 AND sku.id=$2`,
+        [companyId, rollbackSkuId],
+      );
+      expect(permanent.rows[0]).toEqual({ barcode: 'PERMANENT-CLAIM', count: 1 });
+    } finally {
+      client.release();
+    }
   });
 });

@@ -40,6 +40,7 @@ describe('F0-A, F0-B.1, and F1-A.1 SQL-first migrations', () => {
       '000010_f1a_reference_master_permissions.sql',
       '000011_f1a_product_sku_permissions.sql',
       '000012_f1a_sku_unit_conversion_approval.sql',
+      '000013_f1a_barcode_assignment.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));

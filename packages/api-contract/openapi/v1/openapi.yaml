@@ -2,8 +2,8 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TB Putra SR Unified Retail & Distribution API
-  version: 0.1.0-f1a4
-  description: Contract-first F0-A/F0-B foundation with F1-A reference, Product/SKU, and maker-checker SKU-unit conversion revision APIs. Barcode commands and later business modules remain intentionally absent.
+  version: 0.1.0-f1a5
+  description: Contract-first F0-A/F0-B foundation with F1-A reference, Product/SKU, maker-checker SKU-unit conversion revisions, and permanent barcode assignment APIs. Later business modules remain intentionally absent.
 servers:
   - url: /
 tags:
@@ -1719,6 +1719,63 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/skus/{id}/barcode:
+    post:
+      operationId: assignProductSkuBarcode
+      x-required-permission: master.sku.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody: { $ref: '#/components/requestBodies/BarcodeAssignment' }
+      responses:
+        '200': { $ref: '#/components/responses/BarcodeAssignmentSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/sku-units/{id}/barcode:
+    post:
+      operationId: assignSkuUnitBarcode
+      x-required-permission: master.sku_unit.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody: { $ref: '#/components/requestBodies/BarcodeAssignment' }
+      responses:
+        '200': { $ref: '#/components/responses/BarcodeAssignmentSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/barcodes/{barcode}:
+    get:
+      operationId: lookupBarcode
+      x-required-permission: master.sku.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: barcode
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        '200': { $ref: '#/components/responses/BarcodeAssignmentSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /api/v1/audit-logs:
     get:
       operationId: CTL-07
@@ -1853,6 +1910,10 @@ components:
       { name: search, in: query, required: false, schema: { type: string, maxLength: 200 } }
     ReferenceActive: { name: active, in: query, required: false, schema: { type: boolean } }
   requestBodies:
+    BarcodeAssignment:
+      required: true
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/BarcodeAssignmentRequest' } }
     VersionCommand:
       required: true
       content:
@@ -2017,6 +2078,7 @@ components:
         [
           id,
           unit_id,
+          barcode,
           conversion_to_base,
           revision_no,
           effective_from,
@@ -2028,6 +2090,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         unit_id: { type: string, format: uuid }
+        barcode: { type: [string, 'null'], maxLength: 64 }
         conversion_to_base: { type: string, pattern: '^1\\.00000000$' }
         revision_no: { const: 1 }
         effective_from: { type: string, format: date-time }
@@ -2044,6 +2107,7 @@ components:
           company_id,
           product_id,
           sku,
+          barcode,
           base_unit_id,
           purchase_enabled,
           sales_enabled,
@@ -2060,6 +2124,7 @@ components:
         company_id: { type: string, format: uuid }
         product_id: { type: string, format: uuid }
         sku: { type: string, maxLength: 64 }
+        barcode: { type: [string, 'null'], maxLength: 64 }
         base_unit_id: { type: string, format: uuid }
         purchase_enabled: { type: boolean }
         sales_enabled: { type: boolean }
@@ -2123,6 +2188,7 @@ components:
           unit_id,
           unit_code,
           unit_name,
+          barcode,
           conversion_to_base,
           revision_no,
           effective_from,
@@ -2139,6 +2205,7 @@ components:
         unit_id: { type: string, format: uuid }
         unit_code: { type: string }
         unit_name: { type: string }
+        barcode: { type: [string, 'null'], maxLength: 64 }
         conversion_to_base: { type: string, pattern: '^\d{1,11}\.\d{8}$' }
         revision_no: { type: integer, minimum: 1 }
         effective_from: { type: string, format: date-time }
@@ -2253,6 +2320,48 @@ components:
           minimum: 1
           description: Current Product SKU aggregate version.
         supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+    BarcodeAssignmentRequest:
+      type: object
+      additionalProperties: false
+      required: [barcode]
+      properties:
+        barcode:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Outer whitespace is trimmed; internal characters and leading zeroes are preserved.
+        expected_version: { type: integer, minimum: 1 }
+    BarcodeAssignment:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          registry_id,
+          company_id,
+          barcode,
+          target_type,
+          target_id,
+          target_version_no,
+          association_state,
+          claimed_at,
+          claimed_by,
+        ]
+      properties:
+        registry_id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        barcode: { type: string, minLength: 1, maxLength: 64 }
+        target_type: { enum: [SKU, SKU_UNIT] }
+        target_id: { type: string, format: uuid }
+        target_version_no: { type: integer, minimum: 1 }
+        association_state: { enum: [CURRENT, HISTORICAL] }
+        claimed_at: { type: string, format: date-time }
+        claimed_by: { type: string, format: uuid }
+    BarcodeAssignmentEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/BarcodeAssignment' }
+        meta: { $ref: '#/components/schemas/Meta' }
     ApprovalRequestCreated:
       type: object
       additionalProperties: false
@@ -3086,6 +3195,11 @@ components:
           }
         meta: { $ref: '#/components/schemas/Meta' }
   responses:
+    BarcodeAssignmentSuccess:
+      description: Permanent company-wide barcode claim and its canonical target.
+      headers: { ETag: { schema: { type: string } } }
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/BarcodeAssignmentEnvelope' } }
     SkuUnitLineageSuccess:
       description: Company-scoped immutable SKU-unit lineage and safe pending proposals.
       content:
