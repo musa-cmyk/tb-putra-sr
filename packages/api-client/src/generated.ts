@@ -1192,7 +1192,9 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {unknown} */
-        StockAdjustmentStatus: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "REJECTED" | "CANCELLED";
+        StockAdjustmentStatus: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "CANCELLED";
+        /** @enum {unknown} */
+        StockAdjustmentWorkflowLabel: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "CANCELLED" | "REJECTED" | "RETURNED" | "EXPIRED";
         StockAdjustmentLineInput: {
             /** Format: uuid */
             sku_id: string;
@@ -1251,6 +1253,8 @@ export interface components {
             reason_code_id: string;
             /** Format: uuid */
             approval_request_id: string | null;
+            approval_status: components["schemas"]["ApprovalRequestStatus"] | null;
+            effective_workflow_label: components["schemas"]["StockAdjustmentWorkflowLabel"];
             /** Format: uuid */
             inventory_posting_id: string | null;
             notes: string | null;

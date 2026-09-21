@@ -63,9 +63,7 @@ const listSchema = z
   .object({
     page_size: z.coerce.number().int().min(1).max(100).default(25),
     cursor: z.string().min(1).optional(),
-    status: z
-      .enum(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'REJECTED', 'CANCELLED'])
-      .optional(),
+    status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'POSTED', 'CANCELLED']).optional(),
     warehouse_id: uuid.optional(),
   })
   .strict();

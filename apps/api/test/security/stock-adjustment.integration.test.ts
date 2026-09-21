@@ -261,11 +261,33 @@ describe('F2-A.3 stock adjustment workflow', () => {
         }))!,
       };
       await adapter.acquireSubjectLock(context);
-      await adapter.activateApprovedProposal(context, request.rows[0]!.proposed_payload_json, 1);
+      const activation = await adapter.activateApprovedProposal(
+        context,
+        request.rows[0]!.proposed_payload_json,
+        1,
+      );
+      await outbox.append(transaction, {
+        companyId: ids.company,
+        aggregateType: activation.event.aggregateType,
+        aggregateId: activation.event.aggregateId,
+        eventType: activation.event.eventType,
+        requestId: actor.requestId,
+        payload: activation.event.payload,
+      });
       await sql`UPDATE approval_requests SET status='APPROVED',decision_at=now(),
         current_approver_role_id=NULL,version_no=version_no+1,updated_at=now(),updated_by=${ids.user}
         WHERE company_id=${ids.company} AND id=${request.rows[0]!.id}`.execute(transaction);
     });
+    return service.detail(actor, adjustment.id);
+  }
+
+  async function completeApprovalWithoutSubjectMutation(
+    adjustment: StockAdjustmentResult,
+    status: 'REJECTED' | 'RETURNED' | 'CANCELLED' | 'EXPIRED',
+  ): Promise<StockAdjustmentResult> {
+    await sql`UPDATE approval_requests SET status=${status},decision_at=now(),
+      current_approver_role_id=NULL,version_no=version_no+1,updated_at=now(),updated_by=${ids.user}
+      WHERE company_id=${ids.company} AND id=${adjustment.approval_request_id}`.execute(db);
     return service.detail(actor, adjustment.id);
   }
 
@@ -344,6 +366,15 @@ describe('F2-A.3 stock adjustment workflow', () => {
     expect(submitted).toMatchObject({ status: 'PENDING_APPROVAL', version_no: 2 });
     const approved = await approve(submitted);
     expect(approved).toMatchObject({ status: 'APPROVED', version_no: 3 });
+    const approvalEvidence = await sql<{
+      approved_events: number;
+      ledger: number;
+    }>`SELECT
+      (SELECT count(*)::int FROM outbox_events WHERE event_type='inventory.adjustment.approved'
+        AND aggregate_id=${draft.id}) AS approved_events,
+      (SELECT count(*)::int FROM inventory_ledger WHERE reference_type='STOCK_ADJUSTMENT'
+        AND reference_id=${draft.id}) AS ledger`.execute(db);
+    expect(approvalEvidence.rows[0]).toEqual({ approved_events: 1, ledger: 0 });
     const posted = await service.post(actor, 'adjustment-post', draft.id, 3);
     expect(posted).toMatchObject({ status: 'POSTED', version_no: 4 });
     expect(posted.inventory_posting_id).toBe(posted.lines[0]?.inventory_posting_id);
@@ -503,6 +534,126 @@ describe('F2-A.3 stock adjustment workflow', () => {
     );
     await expect(
       service.create(actor, 'adjustment-idempotent', input({ notes: 'Changed' })),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+  });
+
+  it.each(['REJECTED', 'RETURNED'] as const)(
+    'keeps adjustment pending after approval %s and permits revision plus superseding resubmission',
+    async (outcome) => {
+      const draft = await service.create(actor, `adjustment-${outcome}-create`, input());
+      const submitted = await service.submitForApproval(
+        actor,
+        `adjustment-${outcome}-submit`,
+        draft.id,
+        draft.version_no,
+      );
+      const afterOutcome = await completeApprovalWithoutSubjectMutation(submitted, outcome);
+      expect(afterOutcome).toMatchObject({
+        status: 'PENDING_APPROVAL',
+        approval_status: outcome,
+        effective_workflow_label: outcome,
+        version_no: submitted.version_no,
+      });
+      const zeroEffect = await sql<{ ledger: number; approved_events: number }>`SELECT
+        (SELECT count(*)::int FROM inventory_ledger WHERE reference_type='STOCK_ADJUSTMENT'
+          AND reference_id=${draft.id}) AS ledger,
+        (SELECT count(*)::int FROM outbox_events WHERE event_type='inventory.adjustment.approved'
+          AND aggregate_id=${draft.id}) AS approved_events`.execute(db);
+      expect(zeroEffect.rows[0]).toEqual({ ledger: 0, approved_events: 0 });
+
+      const revised = await service.update(
+        actor,
+        `adjustment-${outcome}-revise`,
+        draft.id,
+        afterOutcome.version_no,
+        { notes: `${outcome} revised` },
+      );
+      const resubmitted = await service.submitForApproval(
+        actor,
+        `adjustment-${outcome}-resubmit`,
+        draft.id,
+        revised.version_no,
+      );
+      expect(resubmitted).toMatchObject({
+        status: 'PENDING_APPROVAL',
+        approval_status: 'PENDING',
+        effective_workflow_label: 'PENDING_APPROVAL',
+        version_no: revised.version_no + 1,
+      });
+      expect(resubmitted.approval_request_id).not.toBe(submitted.approval_request_id);
+      const predecessor = await sql<{ supersedes_approval_request_id: string | null }>`SELECT
+        supersedes_approval_request_id FROM approval_requests
+        WHERE company_id=${ids.company} AND id=${resubmitted.approval_request_id}`.execute(db);
+      expect(predecessor.rows[0]?.supersedes_approval_request_id).toBe(
+        submitted.approval_request_id,
+      );
+    },
+  );
+
+  it.each(['CANCELLED', 'EXPIRED'] as const)(
+    'keeps adjustment pending after approval %s, rejects resubmission, and permits domain cancellation',
+    async (outcome) => {
+      const draft = await service.create(actor, `adjustment-${outcome}-create`, input());
+      const submitted = await service.submitForApproval(
+        actor,
+        `adjustment-${outcome}-submit`,
+        draft.id,
+        draft.version_no,
+      );
+      const afterOutcome = await completeApprovalWithoutSubjectMutation(submitted, outcome);
+      expect(afterOutcome).toMatchObject({
+        status: 'PENDING_APPROVAL',
+        approval_status: outcome,
+        effective_workflow_label: outcome,
+        version_no: submitted.version_no,
+      });
+      await expect(
+        service.submitForApproval(
+          actor,
+          `adjustment-${outcome}-resubmit`,
+          draft.id,
+          afterOutcome.version_no,
+        ),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      const cancelled = await service.cancel(
+        actor,
+        `adjustment-${outcome}-domain-cancel`,
+        draft.id,
+        afterOutcome.version_no,
+      );
+      expect(cancelled).toMatchObject({
+        status: 'CANCELLED',
+        approval_status: outcome,
+        effective_workflow_label: 'CANCELLED',
+        version_no: afterOutcome.version_no + 1,
+      });
+      const effects = await sql<{ ledger: number; postings: number }>`SELECT
+        (SELECT count(*)::int FROM inventory_ledger WHERE reference_type='STOCK_ADJUSTMENT'
+          AND reference_id=${draft.id}) AS ledger,
+        (SELECT count(*)::int FROM inventory_postings WHERE reference_type='STOCK_ADJUSTMENT'
+          AND reference_id=${draft.id}) AS postings`.execute(db);
+      expect(effects.rows[0]).toEqual({ ledger: 0, postings: 0 });
+    },
+  );
+
+  it('replays initial submit idempotently and rejects changed command body for the same key', async () => {
+    const draft = await service.create(actor, 'adjustment-submit-replay-create', input());
+    const submitted = await service.submitForApproval(
+      actor,
+      'adjustment-submit-replay',
+      draft.id,
+      draft.version_no,
+    );
+    expect(
+      await service.submitForApproval(
+        actor,
+        'adjustment-submit-replay',
+        draft.id,
+        draft.version_no,
+      ),
+    ).toEqual(submitted);
+    await expect(
+      service.submitForApproval(actor, 'adjustment-submit-replay', draft.id, submitted.version_no),
     ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
   });
 

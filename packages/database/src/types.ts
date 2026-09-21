@@ -434,7 +434,7 @@ export interface StockBalancesTable {
 }
 
 export type StockAdjustmentStatus =
-  'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+  'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'POSTED' | 'CANCELLED';
 
 export interface StockAdjustmentsTable {
   id: string;

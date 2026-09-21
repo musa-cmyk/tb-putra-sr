@@ -43,6 +43,7 @@ describe('F0-A through F2-A.3 SQL-first migrations', () => {
       '000013_f1a_barcode_assignment.sql',
       '000014_f2a_inventory_foundation.sql',
       '000015_f2a_stock_adjustment_workflow.sql',
+      '000016_f2a_stock_adjustment_governance_reconciliation.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -152,6 +153,16 @@ describe('F0-A through F2-A.3 SQL-first migrations', () => {
       'master.unit.read',
       'master.unit.update',
     ]);
+  });
+
+  it('removes persisted REJECTED from the canonical stock-adjustment status constraint', async () => {
+    const constraint = await db.query<{ definition: string }>(`
+      SELECT pg_get_constraintdef(oid) AS definition
+      FROM pg_constraint
+      WHERE conname = 'stock_adjustments_status_ck'
+    `);
+    expect(constraint.rows[0]?.definition).toContain('PENDING_APPROVAL');
+    expect(constraint.rows[0]?.definition).not.toContain('REJECTED');
   });
 
   it('does not seed approval business data or role assignments', async () => {

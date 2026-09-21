@@ -2108,7 +2108,9 @@ components:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
     StockAdjustmentStatus:
-      enum: [DRAFT, PENDING_APPROVAL, APPROVED, POSTED, REJECTED, CANCELLED]
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, POSTED, CANCELLED]
+    StockAdjustmentWorkflowLabel:
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, POSTED, CANCELLED, REJECTED, RETURNED, EXPIRED]
     StockAdjustmentLineInput:
       type: object
       additionalProperties: false
@@ -2180,6 +2182,8 @@ components:
           adjustment_type,
           reason_code_id,
           approval_request_id,
+          approval_status,
+          effective_workflow_label,
           inventory_posting_id,
           notes,
           status,
@@ -2206,6 +2210,11 @@ components:
         adjustment_type: { type: string, maxLength: 16 }
         reason_code_id: { type: string, format: uuid }
         approval_request_id: { type: [string, 'null'], format: uuid }
+        approval_status:
+          oneOf:
+            - { $ref: '#/components/schemas/ApprovalRequestStatus' }
+            - { type: 'null' }
+        effective_workflow_label: { $ref: '#/components/schemas/StockAdjustmentWorkflowLabel' }
         inventory_posting_id: { type: [string, 'null'], format: uuid }
         notes: { type: [string, 'null'] }
         status: { $ref: '#/components/schemas/StockAdjustmentStatus' }

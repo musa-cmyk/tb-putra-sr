@@ -10,7 +10,8 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 4. [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) - active locked delta untuk auth/session, tenant hostname, publication administration, DEC-001..DEC-011, serta DEC-F0A-OWNER-01/02.
 5. [F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md](<00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md>) - active locked additive contract untuk approval execution, CTL-01..03, dan DEC-F0B-01 SLA/expiration.
 6. [F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md](<00-governance/F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md>) - active locked additive contract untuk Product/SKU/UOM, revisioned conversions, dan permanent barcode namespace.
-7. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
+7. [F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md](<00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md>) - active locked narrow override untuk state separation, submit/resubmit, dan event stock adjustment.
+8. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
 8. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
 9. Baca dokumen authoritative yang relevan pada indeks di bawah.
 10. Tautkan implementasi serta test evidence ke ID yang dikunci.
@@ -24,6 +25,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 | Auth/session persistence and transport, protected `SYSTEM_ADMIN` continuity, affected-session reauthentication, trusted hostname resolution, protected publication API, DEC-001..DEC-011 state/enum resolution | Technical Contract Addendum v1.0 |
 | Approval request/action execution, CTL-01..03, maker-checker runtime, SLA/overdue, optional expiration, and `DEC-F0B-01` | F0-B Approval Execution Addendum v1.0 |
 | Product/SKU/UOM revisions, normalization, company-wide permanent barcode namespace, F1-A API/UI boundary, and `DEC-F1A-01..04` | F1-A Product Master Addendum v1.0 |
+| Stock-adjustment state separation, submit/resubmit, approval outcome projection, and `DEC-F2A3-01..03` | F2-A Stock Adjustment Addendum v1.0 |
 | Technology stack, runtime/deployment architecture, repository and testing model | ADR-0001 — Technology Stack & Runtime Architecture |
 | Product scope, goals, priority, release | PRD Final |
 | Observable behavior and test evidence | Acceptance Criteria |
@@ -48,6 +50,7 @@ Untuk topik yang secara eksplisit dicakup active amendments, addendum terkait me
 | Technical Contract Addendum v1.0 | [TECHNICAL_CONTRACT_ADDENDUM_v1.0.md](<00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk Gate 0 technical gaps, canonical state decisions, dan F0-A owner closeout |
 | F0-B Approval Execution Addendum v1.0 | [F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md](<00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk approval execution, CTL-01..03, dan DEC-F0B-01 |
 | F1-A Product Master Addendum v1.0 | [F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md](<00-governance/F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md>) | Active locked additive/limited override contract untuk DEC-F1A-01..04 dan Product/SKU/UOM spine |
+| F2-A Stock Adjustment Addendum v1.0 | [F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md](<00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md>) | Active locked narrow override untuk DEC-F2A3-01..03 dan F2-A.3 stock-adjustment workflow |
 | ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
 

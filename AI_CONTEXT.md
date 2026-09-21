@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 telah ACCEPTED; Technical Contract Addendum v1.0, F0-B Approval Execution Addendum v1.0, dan F1-A Product Master Addendum v1.0 telah ACTIVE/LOCKED; Gate 0 telah APPROVED/CLOSED; F0-A, F0-B, dan F1-A telah **ACCEPTED/LOCKED**. DEC-F0A-OWNER-01/02, DEC-F0B-01, serta DEC-F1A-01..04 telah LOCKED. Production go-live dan domain setelah F1-A belum diotorisasi.
+**Project status:** ADR-0001 telah ACCEPTED; Technical Contract Addendum v1.0, F0-B Approval Execution Addendum v1.0, F1-A Product Master Addendum v1.0, dan F2-A Stock Adjustment Addendum v1.0 telah ACTIVE/LOCKED; Gate 0 telah APPROVED/CLOSED; F0-A, F0-B, dan F1-A telah **ACCEPTED/LOCKED**. DEC-F0A-OWNER-01/02, DEC-F0B-01, DEC-F1A-01..04, serta DEC-F2A3-01..03 telah LOCKED. F2-A.3 belum accepted sampai final CI; F2-A.4 dan production go-live belum diotorisasi.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -19,6 +19,7 @@ Active **LOCKED AMENDMENTS** yang wajib dibaca sebelum PRD:
 - `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md`
 - `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`
 - `00-governance/F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md`
+- `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md`
 
 Accepted technology authority yang wajib dibaca:
 
@@ -49,9 +50,10 @@ Tujuan utama bukan menyalin RootScripts dan Toqoo, melainkan menggabungkan kemam
 5. `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md`
 6. `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`
 7. `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md`
-8. `08-prd/PRD_FINAL.md`
-9. Dokumen authoritative yang relevan dengan task.
-10. Acceptance criterion IDs yang harus lulus.
+8. `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md`
+9. `08-prd/PRD_FINAL.md`
+10. Dokumen authoritative yang relevan dengan task.
+11. Acceptance criterion IDs yang harus lulus.
 
 ### 2.2 Otoritas per jenis keputusan
 
@@ -61,6 +63,7 @@ Tujuan utama bukan menyalin RootScripts dan Toqoo, melainkan menggabungkan kemam
 | Environment data, seed, legacy file, import, migration, opening balance, deployment/cutover/rollback | `00-governance/MIGRATION_CUTOVER_ADDENDUM_v1.0.md` |
 | Auth/session persistence/transport, hostname-to-company trust, publication admin, DEC-001..DEC-011 | `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md` |
 | Approval request/action execution, CTL-01..03, maker-checker runtime, SLA/overdue, optional expiration, DEC-F0B-01 | `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md` |
+| Stock-adjustment state, submit/resubmit, approval projection, and event ownership | `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md` |
 | Technology stack, runtime, repository, deployment, testing architecture | `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md` |
 | Scope, tujuan, prioritas, release | `08-prd/PRD_FINAL.md` |
 | Test, observable outcome, release evidence | `07-acceptance-criteria/08-Acceptance Criteria v0.1 TB Putra SR.md` |
@@ -242,6 +245,14 @@ Kontrak exact approval request/action, CTL-01..03, subject adapter, expiration r
 - `DEC-F1A-04`: `units.decimal_scale` adalah `0..4` dan canonical quantity tidak melebihi `numeric(19,4)`.
 
 Kontrak exact dan limited override F1-A berada pada `F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md`; acceptance evidence berada pada `evidence/f1-a/`.
+
+### Owner-approved F2-A.3 stock-adjustment decisions
+
+- `DEC-F2A3-01`: persisted adjustment states are exactly `DRAFT, PENDING_APPROVAL, APPROVED, POSTED, CANCELLED`; terminal non-approval outcomes remain separate F0-B approval states and have zero subject/version/stock effect.
+- `DEC-F2A3-02`: the explicit submit command creates the initial or superseding approval request atomically. Only `REJECTED`/`RETURNED` permit same-document revision and resubmission; `CANCELLED`/`EXPIRED` permit only domain cancellation and a future new document.
+- `DEC-F2A3-03`: request uses `approval.requested`; final activation emits `inventory.adjustment.approved` without stock effect; posting alone emits `inventory.adjustment.posted`.
+
+The exact narrow override is `F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md`. It does not alter generic F0-B behavior or authorize F2-A.4.
 
 ## 6. Scope and Priority Discipline
 

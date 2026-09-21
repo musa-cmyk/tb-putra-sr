@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, DatabaseSchema, JsonValue, StockAdjustmentStatus } from '@tbpsr/database';
+import type {
+  ApprovalRequestStatus,
+  Database,
+  DatabaseSchema,
+  JsonValue,
+  StockAdjustmentStatus,
+} from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
 import { AppError, type ActorContext } from '../../common/contracts.js';
 import { DATABASE } from '../../infrastructure/tokens.js';
@@ -111,6 +117,9 @@ export interface StockAdjustmentResult extends Record<string, JsonValue> {
   adjustment_type: string;
   reason_code_id: string;
   approval_request_id: string | null;
+  approval_status: ApprovalRequestStatus | null;
+  effective_workflow_label: StockAdjustmentStatus | 'REJECTED' | 'RETURNED' | 'EXPIRED';
+  inventory_posting_id: string | null;
   notes: string | null;
   status: StockAdjustmentStatus;
   correlation_id: string;
@@ -241,7 +250,7 @@ export class StockAdjustmentService {
         before.warehouse_id,
         before.branch_id,
       );
-      this.assertEditable(before, expectedVersion);
+      await this.assertEditable(transaction, before, expectedVersion);
       const claim = await this.claim(transaction, actor, key, 'inventory.adjustment.update', {
         id,
         expected_version: expectedVersion,
@@ -302,7 +311,7 @@ export class StockAdjustmentService {
         expected_version: expectedVersion,
       });
       if (claim.replay) return claim.responseJson as StockAdjustmentResult;
-      this.assertEditable(before, expectedVersion);
+      const predecessor = await this.assertEditable(transaction, before, expectedVersion);
       const lines = await this.lines(transaction, actor.companyId, id);
       if (lines.length === 0) {
         throw AppError.validation('lines', 'MIN_ITEMS', 'At least one adjustment line is required');
@@ -325,6 +334,7 @@ export class StockAdjustmentService {
             qty_delta_base: line.qty_delta_base,
           })),
         },
+        supersedesApprovalRequestId: predecessor,
       });
       await sql`UPDATE stock_adjustments SET status='PENDING_APPROVAL',
         approval_request_id=${approval.id},submitted_at=now(),submitted_by=${actor.userId},
@@ -504,7 +514,7 @@ export class StockAdjustmentService {
         before.warehouse_id,
         before.branch_id,
       );
-      this.assertEditable(before, expectedVersion);
+      await this.assertCancellable(transaction, before, expectedVersion);
       const claim = await this.claim(transaction, actor, key, 'inventory.adjustment.cancel', {
         id,
         expected_version: expectedVersion,
@@ -703,14 +713,28 @@ export class StockAdjustmentService {
     if (postingIds.length > 1) {
       throw new AppError(409, 'STATE_CONFLICT', 'Adjustment has inconsistent posting evidence');
     }
+    const approvalStatus = await this.linkedApprovalStatus(executor, row);
+    const effectiveWorkflowLabel =
+      row.status === 'PENDING_APPROVAL' &&
+      approvalStatus &&
+      ['REJECTED', 'RETURNED', 'CANCELLED', 'EXPIRED'].includes(approvalStatus)
+        ? approvalStatus
+        : row.status;
     return {
       ...this.serializeHeader(row),
+      approval_status: approvalStatus,
+      effective_workflow_label: effectiveWorkflowLabel,
       inventory_posting_id: postingIds[0] ?? null,
       lines: lines.map((line) => ({ ...line })),
     } as unknown as StockAdjustmentResult;
   }
 
-  private serializeHeader(row: AdjustmentRow): Omit<StockAdjustmentResult, 'lines'> {
+  private serializeHeader(
+    row: AdjustmentRow,
+  ): Omit<
+    StockAdjustmentResult,
+    'lines' | 'approval_status' | 'effective_workflow_label' | 'inventory_posting_id'
+  > {
     return Object.fromEntries(
       Object.entries(row).map(([key, value]) => [
         key,
@@ -724,10 +748,50 @@ export class StockAdjustmentService {
       throw new AppError(409, 'VERSION_CONFLICT', 'Resource version is stale');
   }
 
-  private assertEditable(row: AdjustmentRow, expected: number): void {
+  private async assertEditable(
+    transaction: Transaction<DatabaseSchema>,
+    row: AdjustmentRow,
+    expected: number,
+  ): Promise<string | null> {
     this.assertVersion(row, expected);
-    if (row.status !== 'DRAFT')
-      throw new AppError(409, 'STATE_CONFLICT', 'Stock adjustment is not editable');
+    if (row.status === 'DRAFT') return null;
+    const approvalStatus = await this.linkedApprovalStatus(transaction, row);
+    if (
+      row.status === 'PENDING_APPROVAL' &&
+      row.approval_request_id &&
+      (approvalStatus === 'REJECTED' || approvalStatus === 'RETURNED')
+    ) {
+      return row.approval_request_id;
+    }
+    throw new AppError(409, 'STATE_CONFLICT', 'Stock adjustment is not editable');
+  }
+
+  private async assertCancellable(
+    transaction: Transaction<DatabaseSchema>,
+    row: AdjustmentRow,
+    expected: number,
+  ): Promise<void> {
+    this.assertVersion(row, expected);
+    if (row.status === 'DRAFT') return;
+    const approvalStatus = await this.linkedApprovalStatus(transaction, row);
+    if (
+      row.status === 'PENDING_APPROVAL' &&
+      ['REJECTED', 'RETURNED', 'CANCELLED', 'EXPIRED'].includes(approvalStatus ?? '')
+    ) {
+      return;
+    }
+    throw new AppError(409, 'STATE_CONFLICT', 'Stock adjustment cannot be cancelled');
+  }
+
+  private async linkedApprovalStatus(
+    executor: Database | Transaction<DatabaseSchema>,
+    row: AdjustmentRow,
+  ): Promise<ApprovalRequestStatus | null> {
+    if (!row.approval_request_id) return null;
+    const result = await sql<{ status: ApprovalRequestStatus }>`SELECT status
+      FROM approval_requests
+      WHERE company_id=${row.company_id} AND id=${row.approval_request_id}`.execute(executor);
+    return result.rows[0]?.status ?? null;
   }
 
   private async assertPermission(actor: ActorContext, permission: string): Promise<void> {

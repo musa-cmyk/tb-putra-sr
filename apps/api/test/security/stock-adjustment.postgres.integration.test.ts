@@ -255,6 +255,16 @@ describe.skipIf(!runNative)('F2-A.3 PostgreSQL-native stock adjustment posting',
     return adjustmentId;
   }
 
+  it('installs the reconciled canonical adjustment status constraint', async () => {
+    const constraint = await pool.query<{ definition: string }>(
+      `SELECT pg_get_constraintdef(oid) AS definition
+       FROM pg_constraint
+       WHERE conname = 'stock_adjustments_status_ck'`,
+    );
+    expect(constraint.rows[0]?.definition).toContain('PENDING_APPROVAL');
+    expect(constraint.rows[0]?.definition).not.toContain('REJECTED');
+  });
+
   it('serializes concurrent post commands so exactly one commits without duplicate stock', async () => {
     const id = await approvedAdjustment([{ sku: 0, quantity: '4.2500' }]);
     const settled = await Promise.allSettled([

@@ -23,6 +23,7 @@ interface SubjectRow {
   reason_code_id: string;
   status: string;
   version_no: number;
+  approval_status: string | null;
 }
 
 interface Proposal {
@@ -80,16 +81,27 @@ export class StockAdjustmentApprovalAdapter implements ApprovalSubjectAdapter, O
     transaction: Transaction<DatabaseSchema>,
     input: { actor: ApprovalAdapterContext['actor']; subjectId: string },
   ): Promise<ApprovalSubjectState | null> {
-    const result = await sql<SubjectRow>`SELECT id,company_id,branch_id,warehouse_id,document_no,
-      reason_code_id,status,version_no FROM stock_adjustments
-      WHERE company_id=${input.actor.companyId} AND id=${input.subjectId}`.execute(transaction);
+    const result = await sql<SubjectRow>`SELECT adjustment.id,adjustment.company_id,
+      adjustment.branch_id,adjustment.warehouse_id,adjustment.document_no,
+      adjustment.reason_code_id,adjustment.status,adjustment.version_no,
+      request.status AS approval_status
+      FROM stock_adjustments adjustment
+      LEFT JOIN approval_requests request ON request.company_id=adjustment.company_id
+        AND request.id=adjustment.approval_request_id
+      WHERE adjustment.company_id=${input.actor.companyId} AND adjustment.id=${input.subjectId}`.execute(
+      transaction,
+    );
     const row = result.rows[0];
     if (!row) return null;
     return {
       companyId: row.company_id,
       // Approval snapshots the editable content version. Submission advances the
       // workflow version without changing that content snapshot.
-      versionNo: row.status === 'PENDING_APPROVAL' ? row.version_no - 1 : row.version_no,
+      versionNo:
+        row.status === 'PENDING_APPROVAL' &&
+        (row.approval_status === 'PENDING' || row.approval_status === 'IN_REVIEW')
+          ? row.version_no - 1
+          : row.version_no,
       scope: {
         scopeType: 'WAREHOUSE',
         scopeId: row.warehouse_id,
@@ -120,7 +132,11 @@ export class StockAdjustmentApprovalAdapter implements ApprovalSubjectAdapter, O
     const row = context.subject.data as SubjectRow;
     const payload = proposal(value);
     if (
-      row.status !== 'DRAFT' ||
+      !(
+        row.status === 'DRAFT' ||
+        (row.status === 'PENDING_APPROVAL' &&
+          (row.approval_status === 'REJECTED' || row.approval_status === 'RETURNED'))
+      ) ||
       payload.adjustment_id !== row.id ||
       payload.document_no !== row.document_no ||
       payload.warehouse_id !== row.warehouse_id ||
@@ -205,11 +221,15 @@ export class StockAdjustmentApprovalAdapter implements ApprovalSubjectAdapter, O
     value: JsonValue,
     schemaVersion: number,
   ): Promise<ApprovalSubjectActivationResult> {
-    const locked = await sql<SubjectRow>`SELECT id,company_id,branch_id,warehouse_id,document_no,
-      reason_code_id,status,version_no FROM stock_adjustments
-      WHERE company_id=${context.actor.companyId} AND id=${context.subjectId} FOR UPDATE`.execute(
-      context.transaction,
-    );
+    const locked = await sql<SubjectRow>`SELECT adjustment.id,adjustment.company_id,
+      adjustment.branch_id,adjustment.warehouse_id,adjustment.document_no,
+      adjustment.reason_code_id,adjustment.status,adjustment.version_no,
+      request.status AS approval_status
+      FROM stock_adjustments adjustment
+      LEFT JOIN approval_requests request ON request.company_id=adjustment.company_id
+        AND request.id=adjustment.approval_request_id
+      WHERE adjustment.company_id=${context.actor.companyId} AND adjustment.id=${context.subjectId}
+      FOR UPDATE OF adjustment`.execute(context.transaction);
     const before = locked.rows[0];
     if (!before || before.status !== 'PENDING_APPROVAL') {
       throw new AppError(409, 'STATE_CONFLICT', 'Adjustment is no longer pending approval');
