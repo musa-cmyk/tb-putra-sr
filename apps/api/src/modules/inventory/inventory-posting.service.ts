@@ -140,6 +140,17 @@ export interface InventoryPostingResult extends Record<string, JsonValue> {
   correlation_id: string;
 }
 
+export interface InventoryBatchPostingResult extends Record<string, JsonValue> {
+  posting_id: string;
+  company_id: string;
+  posting_type: InventoryPostingType;
+  reference_type: string;
+  reference_id: string;
+  occurred_at: string;
+  correlation_id: string;
+  lines: InventoryPostingResult[];
+}
+
 export interface WarehouseBalanceResult extends Record<string, JsonValue> {
   company_id: string;
   warehouse_id: string;
@@ -171,6 +182,23 @@ export class InventoryPostingService {
     idempotencyKey: string,
     command: InventoryPostingCommand,
   ): Promise<InventoryPostingResult> {
+    try {
+      return await this.db
+        .transaction()
+        .execute((transaction) =>
+          this.postWithinTransaction(transaction, actor, idempotencyKey, command),
+        );
+    } catch (error) {
+      throw this.mapDatabaseError(error);
+    }
+  }
+
+  async postWithinTransaction(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    idempotencyKey: string,
+    command: InventoryPostingCommand,
+  ): Promise<InventoryPostingResult> {
     if (!idempotencyKey || idempotencyKey.length > 96) {
       throw AppError.validation(
         'Idempotency-Key',
@@ -180,34 +208,32 @@ export class InventoryPostingService {
     }
     const canonical = this.canonicalCommand(actor, command);
     const requestHash = this.idempotency.requestHash(canonical);
-    try {
-      return await this.db.transaction().execute(async (transaction) => {
-        await this.assertTrustedActor(transaction, actor);
-        const claim = await this.idempotency.claim(transaction, {
-          companyId: actor.companyId,
-          actorId: actor.userId,
-          scope: 'inventory.posting.create',
-          key: idempotencyKey,
-          requestHash,
-        });
-        if (claim.replay) return claim.responseJson as InventoryPostingResult;
+    await this.assertTrustedActor(transaction, actor);
+    const claim = await this.idempotency.claim(transaction, {
+      companyId: actor.companyId,
+      actorId: actor.userId,
+      scope: 'inventory.posting.create',
+      key: idempotencyKey,
+      requestHash,
+    });
+    if (claim.replay) return claim.responseJson as InventoryPostingResult;
 
-        await sql`SELECT pg_advisory_xact_lock(hashtextextended(
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(
           ${`inventory-balance:${actor.companyId}:${canonical.stock_location_id}:${canonical.sku_id}`},0
-        ))`.execute(transaction);
+    ))`.execute(transaction);
 
-        const references = await this.resolveReferences(transaction, actor.companyId, canonical);
-        await this.assertReason(transaction, actor.companyId, canonical.reason_code_id);
-        const quantityBase = this.resolveQuantity(
-          canonical.quantity,
-          references.conversion_to_base,
-          references.unit_decimal_scale,
-          canonical.movement_type,
-        );
-        const postingId = randomUUID();
-        const ledgerId = randomUUID();
+    const references = await this.resolveReferences(transaction, actor.companyId, canonical);
+    await this.assertReason(transaction, actor.companyId, canonical.reason_code_id);
+    const quantityBase = this.resolveQuantity(
+      canonical.quantity,
+      references.conversion_to_base,
+      references.unit_decimal_scale,
+      canonical.movement_type,
+    );
+    const postingId = randomUUID();
+    const ledgerId = randomUUID();
 
-        await sql`INSERT INTO inventory_postings(
+    await sql`INSERT INTO inventory_postings(
           id,company_id,occurred_at,reference_type,reference_id,posting_type,idempotency_key,
           correlation_id,reversal_of_id,posted_by,source_system,external_id
         ) VALUES (
@@ -215,9 +241,9 @@ export class InventoryPostingService {
           ${canonical.reference_id},${canonical.posting_type},${idempotencyKey},
           ${canonical.correlation_id},${canonical.reversal_of_id},${actor.userId},
           ${canonical.source_system},${canonical.external_id}
-        )`.execute(transaction);
+    )`.execute(transaction);
 
-        await sql`INSERT INTO inventory_ledger(
+    await sql`INSERT INTO inventory_ledger(
           id,company_id,inventory_posting_id,sequence_no,occurred_at,created_by,correlation_id,
           sku_id,stock_location_id,movement_type,reason_code_id,qty_delta_base,unit_cost,
           value_delta,reference_type,reference_id,reference_line_id
@@ -227,75 +253,251 @@ export class InventoryPostingService {
           ${canonical.movement_type},${canonical.reason_code_id},${quantityBase}::numeric(19,4),
           ${canonical.unit_cost}::numeric(19,6),${canonical.value_delta}::numeric(19,2),
           ${canonical.reference_type},${canonical.reference_id},${canonical.reference_line_id}
-        )`.execute(transaction);
+    )`.execute(transaction);
 
-        const balance = await this.updateBalance(
-          transaction,
-          actor,
-          canonical.sku_id,
-          canonical.stock_location_id,
-          ledgerId,
-          quantityBase,
-          canonical.posting_type,
-        );
-        const response: InventoryPostingResult = {
-          posting_id: postingId,
-          ledger_id: ledgerId,
-          company_id: actor.companyId,
-          branch_id: references.branch_id,
-          warehouse_id: references.warehouse_id,
-          stock_location_id: canonical.stock_location_id,
-          sku_id: canonical.sku_id,
-          sku_unit_id: references.sku_unit_id,
-          posting_type: canonical.posting_type,
-          movement_type: canonical.movement_type,
-          reference_type: canonical.reference_type,
-          reference_id: canonical.reference_id,
-          reference_line_id: canonical.reference_line_id,
-          quantity_input: canonical.quantity,
-          quantity_base: quantityBase,
-          balance: {
-            on_hand: balance.qty_balance,
-            reserved: balance.reserved_qty,
-            available: balance.available_qty,
-            version_no: balance.version_no,
-          },
-          occurred_at: canonical.occurred_at,
-          correlation_id: canonical.correlation_id,
-        };
-        await this.audit.append(transaction, {
-          companyId: actor.companyId,
-          actorUserId: actor.userId,
-          actorType: 'USER',
-          action: 'inventory.posting.created',
-          entityType: 'inventory_posting',
-          entityId: postingId,
-          requestId: actor.requestId,
-          branchId: references.branch_id,
-          reasonCodeId: canonical.reason_code_id,
-          after: response,
-        });
-        await this.outbox.append(transaction, {
-          companyId: actor.companyId,
-          aggregateType: 'inventory_posting',
-          aggregateId: postingId,
-          eventType: 'inventory.posting.created',
-          requestId: actor.requestId,
-          payload: response,
-        });
-        await this.idempotency.complete(transaction, {
-          id: claim.id,
-          actorId: actor.userId,
-          responseCode: 201,
-          responseJson: response,
-          resourceType: 'inventory_posting',
-          resourceId: postingId,
-        });
-        return response;
-      });
-    } catch (error) {
-      throw this.mapDatabaseError(error);
+    const balance = await this.updateBalance(
+      transaction,
+      actor,
+      canonical.sku_id,
+      canonical.stock_location_id,
+      ledgerId,
+      quantityBase,
+      canonical.posting_type,
+    );
+    const response: InventoryPostingResult = {
+      posting_id: postingId,
+      ledger_id: ledgerId,
+      company_id: actor.companyId,
+      branch_id: references.branch_id,
+      warehouse_id: references.warehouse_id,
+      stock_location_id: canonical.stock_location_id,
+      sku_id: canonical.sku_id,
+      sku_unit_id: references.sku_unit_id,
+      posting_type: canonical.posting_type,
+      movement_type: canonical.movement_type,
+      reference_type: canonical.reference_type,
+      reference_id: canonical.reference_id,
+      reference_line_id: canonical.reference_line_id,
+      quantity_input: canonical.quantity,
+      quantity_base: quantityBase,
+      balance: {
+        on_hand: balance.qty_balance,
+        reserved: balance.reserved_qty,
+        available: balance.available_qty,
+        version_no: balance.version_no,
+      },
+      occurred_at: canonical.occurred_at,
+      correlation_id: canonical.correlation_id,
+    };
+    await this.audit.append(transaction, {
+      companyId: actor.companyId,
+      actorUserId: actor.userId,
+      actorType: 'USER',
+      action: 'inventory.posting.created',
+      entityType: 'inventory_posting',
+      entityId: postingId,
+      requestId: actor.requestId,
+      branchId: references.branch_id,
+      reasonCodeId: canonical.reason_code_id,
+      after: response,
+    });
+    await this.outbox.append(transaction, {
+      companyId: actor.companyId,
+      aggregateType: 'inventory_posting',
+      aggregateId: postingId,
+      eventType: 'inventory.posting.created',
+      requestId: actor.requestId,
+      payload: response,
+    });
+    await this.idempotency.complete(transaction, {
+      id: claim.id,
+      actorId: actor.userId,
+      responseCode: 201,
+      responseJson: response,
+      resourceType: 'inventory_posting',
+      resourceId: postingId,
+    });
+    return response;
+  }
+
+  async postBatchWithinTransaction(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    idempotencyKey: string,
+    commands: readonly InventoryPostingCommand[],
+  ): Promise<InventoryBatchPostingResult> {
+    if (!idempotencyKey || idempotencyKey.length > 96) {
+      throw AppError.validation(
+        'Idempotency-Key',
+        'INVALID',
+        'Inventory Idempotency-Key must contain 1 to 96 characters',
+      );
     }
+    if (commands.length === 0) {
+      throw AppError.validation('lines', 'MIN_ITEMS', 'At least one posting line is required');
+    }
+    const canonical = commands.map((command) => this.canonicalCommand(actor, command));
+    const first = canonical[0]!;
+    for (const line of canonical.slice(1)) {
+      if (
+        line.posting_type !== first.posting_type ||
+        line.occurred_at !== first.occurred_at ||
+        line.reference_type !== first.reference_type ||
+        line.reference_id !== first.reference_id ||
+        line.correlation_id !== first.correlation_id ||
+        line.reversal_of_id !== first.reversal_of_id ||
+        line.source_system !== first.source_system ||
+        line.external_id !== first.external_id
+      ) {
+        throw AppError.validation(
+          'lines',
+          'INCONSISTENT_POSTING_HEADER',
+          'All posting lines must share one canonical posting header',
+        );
+      }
+    }
+
+    await this.assertTrustedActor(transaction, actor);
+    const claim = await this.idempotency.claim(transaction, {
+      companyId: actor.companyId,
+      actorId: actor.userId,
+      scope: 'inventory.posting.batch.create',
+      key: idempotencyKey,
+      requestHash: this.idempotency.requestHash(canonical),
+    });
+    if (claim.replay) return claim.responseJson as InventoryBatchPostingResult;
+
+    const lockKeys = [
+      ...new Set(
+        canonical.map(
+          (line) => `inventory-balance:${actor.companyId}:${line.stock_location_id}:${line.sku_id}`,
+        ),
+      ),
+    ].sort();
+    for (const lockKey of lockKeys) {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey},0))`.execute(transaction);
+    }
+
+    const resolved: Array<{
+      command: CanonicalPostingCommand;
+      references: PostingReferenceRow;
+      quantityBase: string;
+    }> = [];
+    for (const command of canonical) {
+      const references = await this.resolveReferences(transaction, actor.companyId, command);
+      await this.assertReason(transaction, actor.companyId, command.reason_code_id);
+      resolved.push({
+        command,
+        references,
+        quantityBase: this.resolveQuantity(
+          command.quantity,
+          references.conversion_to_base,
+          references.unit_decimal_scale,
+          command.movement_type,
+        ),
+      });
+    }
+
+    const postingId = randomUUID();
+    await sql`INSERT INTO inventory_postings(
+      id,company_id,occurred_at,reference_type,reference_id,posting_type,idempotency_key,
+      correlation_id,reversal_of_id,posted_by,source_system,external_id
+    ) VALUES (
+      ${postingId},${actor.companyId},${first.occurred_at},${first.reference_type},
+      ${first.reference_id},${first.posting_type},${idempotencyKey},${first.correlation_id},
+      ${first.reversal_of_id},${actor.userId},${first.source_system},${first.external_id}
+    )`.execute(transaction);
+
+    const lines: InventoryPostingResult[] = [];
+    for (const [index, item] of resolved.entries()) {
+      const ledgerId = randomUUID();
+      const { command, references, quantityBase } = item;
+      await sql`INSERT INTO inventory_ledger(
+        id,company_id,inventory_posting_id,sequence_no,occurred_at,created_by,correlation_id,
+        sku_id,stock_location_id,movement_type,reason_code_id,qty_delta_base,unit_cost,
+        value_delta,reference_type,reference_id,reference_line_id
+      ) VALUES (
+        ${ledgerId},${actor.companyId},${postingId},${index + 1},${command.occurred_at},
+        ${actor.userId},${command.correlation_id},${command.sku_id},${command.stock_location_id},
+        ${command.movement_type},${command.reason_code_id},${quantityBase}::numeric(19,4),
+        ${command.unit_cost}::numeric(19,6),${command.value_delta}::numeric(19,2),
+        ${command.reference_type},${command.reference_id},${command.reference_line_id}
+      )`.execute(transaction);
+      const balance = await this.updateBalance(
+        transaction,
+        actor,
+        command.sku_id,
+        command.stock_location_id,
+        ledgerId,
+        quantityBase,
+        command.posting_type,
+      );
+      lines.push({
+        posting_id: postingId,
+        ledger_id: ledgerId,
+        company_id: actor.companyId,
+        branch_id: references.branch_id,
+        warehouse_id: references.warehouse_id,
+        stock_location_id: command.stock_location_id,
+        sku_id: command.sku_id,
+        sku_unit_id: references.sku_unit_id,
+        posting_type: command.posting_type,
+        movement_type: command.movement_type,
+        reference_type: command.reference_type,
+        reference_id: command.reference_id,
+        reference_line_id: command.reference_line_id,
+        quantity_input: command.quantity,
+        quantity_base: quantityBase,
+        balance: {
+          on_hand: balance.qty_balance,
+          reserved: balance.reserved_qty,
+          available: balance.available_qty,
+          version_no: balance.version_no,
+        },
+        occurred_at: command.occurred_at,
+        correlation_id: command.correlation_id,
+      });
+    }
+
+    const response: InventoryBatchPostingResult = {
+      posting_id: postingId,
+      company_id: actor.companyId,
+      posting_type: first.posting_type,
+      reference_type: first.reference_type,
+      reference_id: first.reference_id,
+      occurred_at: first.occurred_at,
+      correlation_id: first.correlation_id,
+      lines,
+    };
+    await this.audit.append(transaction, {
+      companyId: actor.companyId,
+      actorUserId: actor.userId,
+      actorType: 'USER',
+      action: 'inventory.posting.created',
+      entityType: 'inventory_posting',
+      entityId: postingId,
+      requestId: actor.requestId,
+      branchId: resolved[0]!.references.branch_id,
+      reasonCodeId: first.reason_code_id,
+      after: response,
+    });
+    await this.outbox.append(transaction, {
+      companyId: actor.companyId,
+      aggregateType: 'inventory_posting',
+      aggregateId: postingId,
+      eventType: 'inventory.posting.created',
+      requestId: actor.requestId,
+      payload: response,
+    });
+    await this.idempotency.complete(transaction, {
+      id: claim.id,
+      actorId: actor.userId,
+      responseCode: 201,
+      responseJson: response,
+      resourceType: 'inventory_posting',
+      resourceId: postingId,
+    });
+    return response;
   }
 
   async warehouseBalance(

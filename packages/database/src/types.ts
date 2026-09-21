@@ -433,6 +433,55 @@ export interface StockBalancesTable {
   updated_by: string | null;
 }
 
+export type StockAdjustmentStatus =
+  'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+
+export interface StockAdjustmentsTable {
+  id: string;
+  company_id: string;
+  branch_id: string;
+  warehouse_id: string;
+  document_no: string;
+  adjustment_type: string;
+  reason_code_id: string;
+  stock_opname_id: string | null;
+  approval_request_id: string | null;
+  notes: string | null;
+  status: Generated<StockAdjustmentStatus>;
+  correlation_id: string;
+  submitted_at: Timestamp | null;
+  submitted_by: string | null;
+  posted_at: Timestamp | null;
+  posted_by: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface StockAdjustmentItemsTable {
+  id: string;
+  company_id: string;
+  stock_adjustment_id: string;
+  line_no: number;
+  sku_id: string;
+  stock_location_id: string;
+  sku_unit_id: string;
+  quantity_delta: string;
+  qty_delta_base: string;
+  reason_code_id: string | null;
+  note: string | null;
+  inventory_posting_id: string | null;
+  inventory_ledger_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface DatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
@@ -454,4 +503,6 @@ export interface DatabaseSchema {
   inventory_postings: InventoryPostingsTable;
   inventory_ledger: InventoryLedgerTable;
   stock_balances: StockBalancesTable;
+  stock_adjustments: StockAdjustmentsTable;
+  stock_adjustment_items: StockAdjustmentItemsTable;
 }

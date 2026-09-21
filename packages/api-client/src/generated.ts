@@ -1107,10 +1107,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["INV-10"];
+        put?: never;
+        post: operations["INV-11"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-adjustments/{adjustmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockAdjustment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateStockAdjustmentDraft"];
+        trace?: never;
+    };
+    "/api/v1/stock-adjustments/{adjustmentId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitStockAdjustmentForApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-adjustments/{adjustmentId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["INV-12"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-adjustments/{adjustmentId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelStockAdjustmentDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        StockAdjustmentStatus: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "REJECTED" | "CANCELLED";
+        StockAdjustmentLineInput: {
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            /** Format: uuid */
+            sku_unit_id: string;
+            quantity_delta: string;
+            /** Format: uuid */
+            reason_code_id?: string | null;
+            note?: string | null;
+        };
+        StockAdjustmentCreateRequest: {
+            /** Format: uuid */
+            warehouse_id: string;
+            adjustment_type: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            notes?: string | null;
+            lines: components["schemas"]["StockAdjustmentLineInput"][];
+        };
+        StockAdjustmentUpdateRequest: {
+            /** Format: uuid */
+            reason_code_id?: string;
+            notes?: string | null;
+            lines?: components["schemas"]["StockAdjustmentLineInput"][];
+            expected_version?: number;
+        };
+        StockAdjustmentPostRequest: {
+            expected_version?: number;
+            /** Format: date-time */
+            posting_at?: string;
+        };
+        StockAdjustmentLine: components["schemas"]["StockAdjustmentLineInput"] & {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            qty_delta_base: string;
+            /** Format: uuid */
+            inventory_posting_id: string | null;
+            /** Format: uuid */
+            inventory_ledger_id: string | null;
+        };
+        StockAdjustment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            document_no: string;
+            adjustment_type: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: uuid */
+            inventory_posting_id: string | null;
+            notes: string | null;
+            status: components["schemas"]["StockAdjustmentStatus"];
+            correlation_id: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: uuid */
+            submitted_by: string | null;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            posted_by: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: uuid */
+            cancelled_by: string | null;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            updated_by: string | null;
+            lines: components["schemas"]["StockAdjustmentLine"][];
+        };
+        StockAdjustmentEnvelope: {
+            data: components["schemas"]["StockAdjustment"];
+            meta: components["schemas"]["Meta"];
+        };
+        StockAdjustmentListEnvelope: {
+            data: components["schemas"]["StockAdjustment"][];
+            meta: components["schemas"]["Meta"];
+        };
         ReferenceBase: {
             /** Format: uuid */
             id: string;
@@ -1959,6 +2135,25 @@ export interface components {
         };
     };
     responses: {
+        /** @description Company and warehouse scoped stock adjustment document. */
+        StockAdjustmentSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentEnvelope"];
+            };
+        };
+        /** @description Cursor-paginated stock adjustments visible in effective scope. */
+        StockAdjustmentListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentListEnvelope"];
+            };
+        };
         /** @description Permanent company-wide barcode claim and its canonical target. */
         BarcodeAssignmentSuccess: {
             headers: {
@@ -2192,6 +2387,11 @@ export interface components {
         ReferenceCursor: string;
         ReferenceSearch: string;
         ReferenceActive: boolean;
+        AdjustmentId: string;
+        AdjustmentPageSize: number;
+        AdjustmentCursor: string;
+        AdjustmentStatus: components["schemas"]["StockAdjustmentStatus"];
+        AdjustmentWarehouse: string;
     };
     requestBodies: {
         BarcodeAssignment: {
@@ -4131,6 +4331,178 @@ export interface operations {
                 };
             };
             503: components["responses"]["Error"];
+        };
+    };
+    "INV-10": {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["AdjustmentPageSize"];
+                cursor?: components["parameters"]["AdjustmentCursor"];
+                status?: components["parameters"]["AdjustmentStatus"];
+                warehouse_id?: components["parameters"]["AdjustmentWarehouse"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockAdjustmentListSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-11": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["StockAdjustmentSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getStockAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                adjustmentId: components["parameters"]["AdjustmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockAdjustmentSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateStockAdjustmentDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                adjustmentId: components["parameters"]["AdjustmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockAdjustmentSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    submitStockAdjustmentForApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                adjustmentId: components["parameters"]["AdjustmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockAdjustmentSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-12": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                adjustmentId: components["parameters"]["AdjustmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentPostRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockAdjustmentSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    cancelStockAdjustmentDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                adjustmentId: components["parameters"]["AdjustmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockAdjustmentSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

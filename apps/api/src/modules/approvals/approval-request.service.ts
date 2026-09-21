@@ -153,91 +153,110 @@ export class ApprovalRequestService {
   ): Promise<ApprovalRequestCreated> {
     const adapter = this.registry.resolve(command.subjectType, command.actionCode);
     this.validateCommand(actor, adapter, command);
-
-    return this.db.transaction().execute(async (transaction) => {
-      const requestedAt = await this.databaseTime(transaction);
-      await this.authorizeIdentityAndPermission(
-        transaction,
-        actor,
-        adapter.makerPermission(command.actionCode),
+    return this.db
+      .transaction()
+      .execute((transaction) =>
+        this.createResolved(transaction, actor, idempotencyKey, command, adapter),
       );
-      const readSubject = await adapter.readSubject(transaction, {
-        actor,
-        subjectId: command.subjectId,
-        actionCode: command.actionCode,
-      });
-      if (!readSubject) {
-        throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Approval subject was not found');
-      }
-      if (readSubject.companyId !== actor.companyId) {
-        throw new AppError(
-          403,
-          'SCOPE_FORBIDDEN',
-          'Approval subject is outside the active company',
-        );
-      }
-      const subject: ApprovalSubjectState = {
-        ...readSubject,
-        scope: await canonicalApprovalSubjectScope(transaction, actor.companyId, readSubject.scope),
-      };
+  }
 
-      const context: ApprovalAdapterContext = {
-        transaction,
-        actor,
-        actionCode: command.actionCode,
-        subjectId: command.subjectId,
-        subject,
-      };
+  createWithinTransaction(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    idempotencyKey: string,
+    command: CreateApprovalRequestCommand,
+  ): Promise<ApprovalRequestCreated> {
+    const adapter = this.registry.resolve(command.subjectType, command.actionCode);
+    this.validateCommand(actor, adapter, command);
+    return this.createResolved(transaction, actor, idempotencyKey, command, adapter);
+  }
 
-      await this.authorizeSubject(actor, adapter, context);
-      this.validateSubjectVersion(adapter, subject, command.expectedSubjectVersion);
+  private async createResolved(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    idempotencyKey: string,
+    command: CreateApprovalRequestCommand,
+    adapter: ApprovalSubjectAdapter,
+  ): Promise<ApprovalRequestCreated> {
+    const requestedAt = await this.databaseTime(transaction);
+    await this.authorizeIdentityAndPermission(
+      transaction,
+      actor,
+      adapter.makerPermission(command.actionCode),
+    );
+    const readSubject = await adapter.readSubject(transaction, {
+      actor,
+      subjectId: command.subjectId,
+      actionCode: command.actionCode,
+    });
+    if (!readSubject) {
+      throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Approval subject was not found');
+    }
+    if (readSubject.companyId !== actor.companyId) {
+      throw new AppError(403, 'SCOPE_FORBIDDEN', 'Approval subject is outside the active company');
+    }
+    const subject: ApprovalSubjectState = {
+      ...readSubject,
+      scope: await canonicalApprovalSubjectScope(transaction, actor.companyId, readSubject.scope),
+    };
 
-      const policyCandidates = await this.readEffectivePolicyCandidates(
-        transaction,
-        actor.companyId,
-        adapter.module,
-        command.actionCode,
-        subject.scope,
-        requestedAt,
-      );
+    const context: ApprovalAdapterContext = {
+      transaction,
+      actor,
+      actionCode: command.actionCode,
+      subjectId: command.subjectId,
+      subject,
+    };
 
-      const canonicalPayload = await adapter.canonicalizeProposal(context, command.proposedPayload);
-      await adapter.validateProposal(context, canonicalPayload, command.payloadSchemaVersion);
+    await this.authorizeSubject(actor, adapter, context);
+    this.validateSubjectVersion(adapter, subject, command.expectedSubjectVersion);
 
-      const payloadHash = this.idempotency.requestHash(canonicalPayload);
-      const requestHash = this.idempotency.requestHash({
-        requested_by: actor.userId,
-        subject_type: command.subjectType,
-        subject_id: command.subjectId,
-        action_code: command.actionCode,
-        subject_version_no: subject.versionNo,
-        payload_schema_version: command.payloadSchemaVersion,
-        proposed_payload: canonicalPayload,
-        supersedes_approval_request_id: command.supersedesApprovalRequestId ?? null,
-      });
-      const claim = await this.idempotency.claim(transaction, {
-        companyId: actor.companyId,
-        actorId: actor.userId,
-        scope: IDEMPOTENCY_SCOPE,
-        key: idempotencyKey,
-        requestHash,
-      });
-      if (claim.replay) return replayResponse(claim.responseJson);
+    const policyCandidates = await this.readEffectivePolicyCandidates(
+      transaction,
+      actor.companyId,
+      adapter.module,
+      command.actionCode,
+      subject.scope,
+      requestedAt,
+    );
 
-      const policy = await this.resolveApplicablePolicy(
-        adapter,
-        context,
-        canonicalPayload,
-        policyCandidates,
-      );
-      const steps = await this.readAndValidateSteps(transaction, actor.companyId, policy.id);
-      const firstStep = steps[0];
-      if (!firstStep?.approver_role_id) {
-        throw new AppError(409, 'STATE_CONFLICT', 'Approval policy has no valid first step');
-      }
-      await this.validateSupersedes(transaction, actor.companyId, command);
+    const canonicalPayload = await adapter.canonicalizeProposal(context, command.proposedPayload);
+    await adapter.validateProposal(context, canonicalPayload, command.payloadSchemaVersion);
 
-      const existingOpen = await sql<{ id: string }>`
+    const payloadHash = this.idempotency.requestHash(canonicalPayload);
+    const requestHash = this.idempotency.requestHash({
+      requested_by: actor.userId,
+      subject_type: command.subjectType,
+      subject_id: command.subjectId,
+      action_code: command.actionCode,
+      subject_version_no: subject.versionNo,
+      payload_schema_version: command.payloadSchemaVersion,
+      proposed_payload: canonicalPayload,
+      supersedes_approval_request_id: command.supersedesApprovalRequestId ?? null,
+    });
+    const claim = await this.idempotency.claim(transaction, {
+      companyId: actor.companyId,
+      actorId: actor.userId,
+      scope: IDEMPOTENCY_SCOPE,
+      key: idempotencyKey,
+      requestHash,
+    });
+    if (claim.replay) return replayResponse(claim.responseJson);
+
+    const policy = await this.resolveApplicablePolicy(
+      adapter,
+      context,
+      canonicalPayload,
+      policyCandidates,
+    );
+    const steps = await this.readAndValidateSteps(transaction, actor.companyId, policy.id);
+    const firstStep = steps[0];
+    if (!firstStep?.approver_role_id) {
+      throw new AppError(409, 'STATE_CONFLICT', 'Approval policy has no valid first step');
+    }
+    await this.validateSupersedes(transaction, actor.companyId, command);
+
+    const existingOpen = await sql<{ id: string }>`
         SELECT id
         FROM approval_requests
         WHERE company_id = ${actor.companyId}
@@ -247,36 +266,36 @@ export class ApprovalRequestService {
           AND status IN ('PENDING', 'IN_REVIEW')
         LIMIT 1
       `.execute(transaction);
-      if (existingOpen.rows[0]) {
-        throw new AppError(409, 'STATE_CONFLICT', 'An open approval request already exists');
-      }
+    if (existingOpen.rows[0]) {
+      throw new AppError(409, 'STATE_CONFLICT', 'An open approval request already exists');
+    }
 
-      const requestId = randomUUID();
-      const documentNo = `APR-${randomUUID()}`;
-      const slaDueAt = addMinutes(requestedAt, firstStep.sla_minutes);
-      const expiresAt = addMinutes(requestedAt, policy.expires_after_minutes);
-      const policySnapshot: JsonValue = {
-        approval_policy_id: policy.id,
-        approval_policy_version_no: policy.version_no,
-        module: policy.module,
-        action_code: policy.action_code,
-        scope_type: policy.scope_type,
-        scope_id: policy.scope_id,
-        matched_conditions: policy.condition_json,
-        effective_from: policy.effective_from.toISOString(),
-        effective_to: asIso(policy.effective_to),
-        expires_after_minutes: policy.expires_after_minutes,
-        steps: steps.map((step) => ({
-          step_no: step.step_no,
-          approver_role_id: step.approver_role_id,
-          min_approvals: step.min_approvals,
-          allow_self_approval: step.allow_self_approval,
-          sla_minutes: step.sla_minutes,
-        })),
-      };
+    const requestId = randomUUID();
+    const documentNo = `APR-${randomUUID()}`;
+    const slaDueAt = addMinutes(requestedAt, firstStep.sla_minutes);
+    const expiresAt = addMinutes(requestedAt, policy.expires_after_minutes);
+    const policySnapshot: JsonValue = {
+      approval_policy_id: policy.id,
+      approval_policy_version_no: policy.version_no,
+      module: policy.module,
+      action_code: policy.action_code,
+      scope_type: policy.scope_type,
+      scope_id: policy.scope_id,
+      matched_conditions: policy.condition_json,
+      effective_from: policy.effective_from.toISOString(),
+      effective_to: asIso(policy.effective_to),
+      expires_after_minutes: policy.expires_after_minutes,
+      steps: steps.map((step) => ({
+        step_no: step.step_no,
+        approver_role_id: step.approver_role_id,
+        min_approvals: step.min_approvals,
+        allow_self_approval: step.allow_self_approval,
+        sla_minutes: step.sla_minutes,
+      })),
+    };
 
-      try {
-        await sql`
+    try {
+      await sql`
           INSERT INTO approval_requests(
             id, company_id, document_no, status, created_by, updated_by,
             approval_policy_id, approval_policy_version_no, policy_snapshot_json,
@@ -296,88 +315,87 @@ export class ApprovalRequestService {
             ${command.supersedesApprovalRequestId ?? null}, ${actor.requestId}
           )
         `.execute(transaction);
-      } catch (error) {
-        if (pgErrorCode(error) === '23505') {
-          throw new AppError(409, 'STATE_CONFLICT', 'An open approval request already exists');
-        }
-        throw error;
+    } catch (error) {
+      if (pgErrorCode(error) === '23505') {
+        throw new AppError(409, 'STATE_CONFLICT', 'An open approval request already exists');
       }
+      throw error;
+    }
 
-      const response: ApprovalRequestCreated = {
-        id: requestId,
-        document_no: documentNo,
-        status: 'PENDING',
-        version_no: 1,
-        approval_policy_id: policy.id,
-        approval_policy_version_no: policy.version_no,
-        subject_type: command.subjectType,
-        subject_id: command.subjectId,
-        subject_version_no: subject.versionNo,
-        action_code: command.actionCode,
-        scope_type: subject.scope.scopeType,
-        scope_id: subject.scope.scopeId,
-        payload_schema_version: command.payloadSchemaVersion,
-        payload_hash: payloadHash,
-        requested_by: actor.userId,
-        requested_at: requestedAt.toISOString(),
-        current_step_no: 1,
-        current_approver_role_id: firstStep.approver_role_id,
-        step_started_at: requestedAt.toISOString(),
-        sla_due_at: asIso(slaDueAt),
-        expires_at: asIso(expiresAt),
-        supersedes_approval_request_id: command.supersedesApprovalRequestId ?? null,
-        correlation_id: actor.requestId,
-      };
+    const response: ApprovalRequestCreated = {
+      id: requestId,
+      document_no: documentNo,
+      status: 'PENDING',
+      version_no: 1,
+      approval_policy_id: policy.id,
+      approval_policy_version_no: policy.version_no,
+      subject_type: command.subjectType,
+      subject_id: command.subjectId,
+      subject_version_no: subject.versionNo,
+      action_code: command.actionCode,
+      scope_type: subject.scope.scopeType,
+      scope_id: subject.scope.scopeId,
+      payload_schema_version: command.payloadSchemaVersion,
+      payload_hash: payloadHash,
+      requested_by: actor.userId,
+      requested_at: requestedAt.toISOString(),
+      current_step_no: 1,
+      current_approver_role_id: firstStep.approver_role_id,
+      step_started_at: requestedAt.toISOString(),
+      sla_due_at: asIso(slaDueAt),
+      expires_at: asIso(expiresAt),
+      supersedes_approval_request_id: command.supersedesApprovalRequestId ?? null,
+      correlation_id: actor.requestId,
+    };
 
-      const evidence = {
-        approval_request_id: response.id,
-        status: response.status,
-        version_no: response.version_no,
-        approval_policy_id: response.approval_policy_id,
-        approval_policy_version_no: response.approval_policy_version_no,
-        subject_type: response.subject_type,
-        subject_id: response.subject_id,
-        subject_version_no: response.subject_version_no,
-        action_code: response.action_code,
-        scope_type: response.scope_type,
-        scope_id: response.scope_id,
-        payload_schema_version: response.payload_schema_version,
-        payload_hash: response.payload_hash,
-        current_step_no: response.current_step_no,
-        current_approver_role_id: response.current_approver_role_id,
-        requested_by: response.requested_by,
-        requested_at: response.requested_at,
-      } satisfies Record<string, JsonValue>;
+    const evidence = {
+      approval_request_id: response.id,
+      status: response.status,
+      version_no: response.version_no,
+      approval_policy_id: response.approval_policy_id,
+      approval_policy_version_no: response.approval_policy_version_no,
+      subject_type: response.subject_type,
+      subject_id: response.subject_id,
+      subject_version_no: response.subject_version_no,
+      action_code: response.action_code,
+      scope_type: response.scope_type,
+      scope_id: response.scope_id,
+      payload_schema_version: response.payload_schema_version,
+      payload_hash: response.payload_hash,
+      current_step_no: response.current_step_no,
+      current_approver_role_id: response.current_approver_role_id,
+      requested_by: response.requested_by,
+      requested_at: response.requested_at,
+    } satisfies Record<string, JsonValue>;
 
-      await this.audit.append(transaction, {
-        companyId: actor.companyId,
-        actorUserId: actor.userId,
-        actorType: 'USER',
-        action: 'approval.requested',
-        entityType: 'approval_request',
-        entityId: requestId,
-        requestId: actor.requestId,
-        branchId: subject.scope.branchId ?? null,
-        after: evidence,
-      });
-      await this.outbox.append(transaction, {
-        companyId: actor.companyId,
-        aggregateType: 'approval_request',
-        aggregateId: requestId,
-        eventType: 'approval.requested',
-        requestId: actor.requestId,
-        payload: evidence,
-      });
-      await this.idempotency.complete(transaction, {
-        id: claim.id,
-        actorId: actor.userId,
-        responseCode: 201,
-        responseJson: response as unknown as JsonValue,
-        resourceType: 'approval_request',
-        resourceId: requestId,
-      });
-      return response;
+    await this.audit.append(transaction, {
+      companyId: actor.companyId,
+      actorUserId: actor.userId,
+      actorType: 'USER',
+      action: 'approval.requested',
+      entityType: 'approval_request',
+      entityId: requestId,
+      requestId: actor.requestId,
+      branchId: subject.scope.branchId ?? null,
+      after: evidence,
     });
+    await this.outbox.append(transaction, {
+      companyId: actor.companyId,
+      aggregateType: 'approval_request',
+      aggregateId: requestId,
+      eventType: 'approval.requested',
+      requestId: actor.requestId,
+      payload: evidence,
+    });
+    await this.idempotency.complete(transaction, {
+      id: claim.id,
+      actorId: actor.userId,
+      responseCode: 201,
+      responseJson: response as unknown as JsonValue,
+      resourceType: 'approval_request',
+      resourceId: requestId,
+    });
+    return response;
   }
 
   private validateCommand(

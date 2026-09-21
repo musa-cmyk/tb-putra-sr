@@ -20,7 +20,7 @@ const ids = {
   audit: '20000000-0000-4000-8000-000000000011',
 };
 
-describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
+describe('F0-A through F2-A.3 SQL-first migrations', () => {
   const db = new PGlite({ extensions: { btree_gist } });
 
   beforeAll(async () => {
@@ -42,6 +42,7 @@ describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
       '000012_f1a_sku_unit_conversion_approval.sql',
       '000013_f1a_barcode_assignment.sql',
       '000014_f2a_inventory_foundation.sql',
+      '000015_f2a_stock_adjustment_workflow.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -50,7 +51,7 @@ describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
 
   afterAll(async () => db.close());
 
-  it('creates only the approved F0-A, F0-B.1, F1-A.1, and F2-A.1 table inventory', async () => {
+  it('creates only the approved F0-A through F2-A.3 table inventory', async () => {
     const result = await db.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
     );
@@ -83,6 +84,8 @@ describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
       'role_permissions',
       'roles',
       'sku_units',
+      'stock_adjustment_items',
+      'stock_adjustments',
       'stock_balances',
       'stock_locations',
       'units',
@@ -100,7 +103,6 @@ describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
           'price_lists',
           'product_publications',
           'stock_reservations',
-          'inventory_adjustments',
           'stock_opnames',
           'sales_orders',
           'purchase_orders',
@@ -109,11 +111,11 @@ describe('F0-A, F0-B.1, F1-A.1, and F2-A.1 SQL-first migrations', () => {
     ).toBe(false);
   });
 
-  it('installs only the approved foundation and F1-A.2 permission catalog', async () => {
+  it('installs only the approved foundation through F2-A.3 permission catalog', async () => {
     const result = await db.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM permissions',
     );
-    expect(result.rows[0]?.count).toBe(49);
+    expect(result.rows[0]?.count).toBe(52);
     const approvals = await db.query<{ code: string }>(
       "SELECT code FROM permissions WHERE code LIKE 'approval.%' ORDER BY code",
     );
