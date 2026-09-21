@@ -1107,6 +1107,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-opnames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["INV-05"];
+        put?: never;
+        post: operations["INV-06"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-opnames/{opnameId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockOpname"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-opnames/{opnameId}/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["INV-07"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-opnames/{opnameId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["INV-08"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-opnames/{opnameId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["INV-09"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-opnames/{opnameId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelStockOpname"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock-adjustments": {
         parameters: {
             query?: never;
@@ -1191,6 +1287,121 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        StockOpnameStatus: "DRAFT" | "COUNTING" | "REVIEW" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "CANCELLED";
+        /** @enum {unknown} */
+        StockOpnameWorkflowLabel: "DRAFT" | "COUNTING" | "REVIEW" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "CANCELLED" | "REJECTED" | "RETURNED" | "EXPIRED";
+        StockOpnameScopeLine: {
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            stock_location_id: string;
+        };
+        StockOpnameCreateRequest: {
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            notes?: string | null;
+            /** @default false */
+            freeze_movement: boolean;
+            lines: components["schemas"]["StockOpnameScopeLine"][];
+        };
+        StockOpnameCountLine: {
+            /** Format: uuid */
+            line_id: string;
+            counted_qty_base: string;
+            /** Format: uuid */
+            reason_code_id?: string | null;
+            note?: string | null;
+        };
+        StockOpnameCountRequest: {
+            expected_version?: number;
+            lines: components["schemas"]["StockOpnameCountLine"][];
+        };
+        StockOpnameLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            /** Format: uuid */
+            sku_unit_id: string;
+            system_qty_base: string;
+            system_balance_version: number;
+            /** Format: uuid */
+            snapshot_last_ledger_id: string | null;
+            counted_qty_base: string | null;
+            variance_qty_base: string | null;
+            /** Format: uuid */
+            reason_code_id: string | null;
+            note: string | null;
+            /** Format: uuid */
+            inventory_ledger_id: string | null;
+        };
+        StockOpname: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            document_no: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            notes: string | null;
+            status: components["schemas"]["StockOpnameStatus"];
+            approval_status: components["schemas"]["ApprovalRequestStatus"] | null;
+            effective_workflow_label: components["schemas"]["StockOpnameWorkflowLabel"];
+            /** @constant */
+            count_mode: "SELECTED";
+            freeze_movement: boolean;
+            /** Format: date-time */
+            snapshot_at: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: uuid */
+            submitted_by: string | null;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            /** Format: uuid */
+            approved_by: string | null;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** Format: uuid */
+            inventory_posting_id: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: uuid */
+            cancelled_by: string | null;
+            correlation_id: string;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            updated_by: string | null;
+            lines: components["schemas"]["StockOpnameLine"][];
+        };
+        StockOpnameEnvelope: {
+            data: components["schemas"]["StockOpname"];
+            meta: components["schemas"]["Meta"];
+        };
+        StockOpnameListEnvelope: {
+            data: components["schemas"]["StockOpname"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** @enum {unknown} */
         StockAdjustmentStatus: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "CANCELLED";
         /** @enum {unknown} */
@@ -2139,6 +2350,25 @@ export interface components {
         };
     };
     responses: {
+        /** @description Company and warehouse scoped stock opname session. */
+        StockOpnameSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockOpnameEnvelope"];
+            };
+        };
+        /** @description Cursor-paginated stock opname sessions visible in effective scope. */
+        StockOpnameListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockOpnameListEnvelope"];
+            };
+        };
         /** @description Company and warehouse scoped stock adjustment document. */
         StockAdjustmentSuccess: {
             headers: {
@@ -2392,6 +2622,7 @@ export interface components {
         ReferenceSearch: string;
         ReferenceActive: boolean;
         AdjustmentId: string;
+        OpnameId: string;
         AdjustmentPageSize: number;
         AdjustmentCursor: string;
         AdjustmentStatus: components["schemas"]["StockAdjustmentStatus"];
@@ -4335,6 +4566,174 @@ export interface operations {
                 };
             };
             503: components["responses"]["Error"];
+        };
+    };
+    "INV-05": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                status?: components["schemas"]["StockOpnameStatus"];
+                warehouse_id?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockOpnameListSuccess"];
+            403: components["responses"]["Error"];
+        };
+    };
+    "INV-06": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockOpnameCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["StockOpnameSuccess"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                opnameId: components["parameters"]["OpnameId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockOpnameSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    "INV-07": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                opnameId: components["parameters"]["OpnameId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockOpnameCountRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockOpnameSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-08": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                opnameId: components["parameters"]["OpnameId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockOpnameSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-09": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                opnameId: components["parameters"]["OpnameId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockOpnameSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    cancelStockOpname: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                opnameId: components["parameters"]["OpnameId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockOpnameSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     "INV-10": {

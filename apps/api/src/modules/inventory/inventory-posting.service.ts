@@ -223,6 +223,17 @@ export class InventoryPostingService {
     ))`.execute(transaction);
 
     const references = await this.resolveReferences(transaction, actor.companyId, canonical);
+    if (references.warehouse_id) {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(
+        ${`inventory-warehouse:${actor.companyId}:${references.warehouse_id}`},0
+      ))`.execute(transaction);
+      await this.assertMovementNotFrozen(
+        transaction,
+        actor.companyId,
+        references.warehouse_id,
+        canonical,
+      );
+    }
     await this.assertReason(transaction, actor.companyId, canonical.reason_code_id);
     const quantityBase = this.resolveQuantity(
       canonical.quantity,
@@ -396,6 +407,29 @@ export class InventoryPostingService {
           command.movement_type,
         ),
       });
+    }
+
+    const warehouses = [
+      ...new Set(
+        resolved.flatMap((item) =>
+          item.references.warehouse_id === null ? [] : [item.references.warehouse_id],
+        ),
+      ),
+    ].sort();
+    for (const warehouseId of warehouses) {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(
+        ${`inventory-warehouse:${actor.companyId}:${warehouseId}`},0
+      ))`.execute(transaction);
+    }
+    for (const item of resolved) {
+      if (item.references.warehouse_id) {
+        await this.assertMovementNotFrozen(
+          transaction,
+          actor.companyId,
+          item.references.warehouse_id,
+          item.command,
+        );
+      }
     }
 
     const postingId = randomUUID();
@@ -743,6 +777,24 @@ export class InventoryPostingService {
     ) AS valid`.execute(transaction);
     if (!result.rows[0]?.valid) {
       throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Reason code not found');
+    }
+  }
+
+  private async assertMovementNotFrozen(
+    transaction: Transaction<DatabaseSchema>,
+    companyId: string,
+    warehouseId: string,
+    command: CanonicalPostingCommand,
+  ): Promise<void> {
+    const frozen = await sql<{ blocked: boolean }>`SELECT EXISTS(
+      SELECT 1 FROM stock_opnames opname
+      WHERE opname.company_id=${companyId} AND opname.warehouse_id=${warehouseId}
+        AND opname.freeze_movement=true
+        AND opname.status IN ('DRAFT','COUNTING','REVIEW','PENDING_APPROVAL','APPROVED')
+        AND NOT (${command.reference_type}='STOCK_OPNAME' AND opname.id=${command.reference_id})
+    ) AS blocked`.execute(transaction);
+    if (frozen.rows[0]?.blocked) {
+      throw new AppError(409, 'STATE_CONFLICT', 'Warehouse movement is frozen by stock opname');
     }
   }
 

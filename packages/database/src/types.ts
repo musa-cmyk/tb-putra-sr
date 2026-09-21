@@ -482,6 +482,61 @@ export interface StockAdjustmentItemsTable {
   updated_by: string | null;
 }
 
+export type StockOpnameStatus =
+  'DRAFT' | 'COUNTING' | 'REVIEW' | 'PENDING_APPROVAL' | 'APPROVED' | 'POSTED' | 'CANCELLED';
+
+export interface StockOpnamesTable {
+  id: string;
+  company_id: string;
+  branch_id: string;
+  warehouse_id: string;
+  document_no: string;
+  reason_code_id: string;
+  notes: string | null;
+  status: Generated<StockOpnameStatus>;
+  count_mode: Generated<'SELECTED'>;
+  freeze_movement: Generated<boolean>;
+  snapshot_at: Timestamp;
+  started_at: Timestamp;
+  submitted_at: Timestamp | null;
+  submitted_by: string | null;
+  approval_request_id: string | null;
+  approved_at: Timestamp | null;
+  approved_by: string | null;
+  completed_at: Timestamp | null;
+  inventory_posting_id: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  correlation_id: string;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface StockOpnameItemsTable {
+  id: string;
+  company_id: string;
+  stock_opname_id: string;
+  line_no: number;
+  sku_id: string;
+  stock_location_id: string;
+  sku_unit_id: string;
+  system_qty_base: string;
+  system_balance_version: number;
+  snapshot_last_ledger_id: string | null;
+  counted_qty_base: string | null;
+  variance_qty_base: string | null;
+  reason_code_id: string | null;
+  note: string | null;
+  inventory_ledger_id: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface DatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
@@ -505,4 +560,6 @@ export interface DatabaseSchema {
   stock_balances: StockBalancesTable;
   stock_adjustments: StockAdjustmentsTable;
   stock_adjustment_items: StockAdjustmentItemsTable;
+  stock_opnames: StockOpnamesTable;
+  stock_opname_items: StockOpnameItemsTable;
 }
