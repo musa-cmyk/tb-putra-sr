@@ -18,6 +18,7 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
   let pool: Pool;
   let db: Database;
   let service: StockOpnameService;
+  let posting: InventoryPostingService;
   const companyId = randomUUID();
   const userId = randomUUID();
   const branchId = randomUUID();
@@ -54,7 +55,7 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
     const outbox = new OutboxService();
     const registry = new ApprovalSubjectAdapterRegistry();
     const approvals = new ApprovalRequestService(db, registry, access, idempotency, audit, outbox);
-    const posting = new InventoryPostingService(db, audit, idempotency, outbox);
+    posting = new InventoryPostingService(db, audit, idempotency, outbox);
     service = new StockOpnameService(db, access, approvals, posting, audit, idempotency, outbox);
 
     await pool.query(`INSERT INTO companies(id,code,name) VALUES ($1,$2,'F2-A.4 Native')`, [
@@ -176,6 +177,72 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
 
   afterAll(async () => db.destroy());
 
+  async function setCanonicalQuantity(
+    targetSkuId: string,
+    targetQuantity: string,
+  ): Promise<{ qty_balance: string; version_no: number; last_ledger_id: string }> {
+    const current = await pool.query<{ qty_balance: string }>(
+      `SELECT qty_balance::text FROM stock_balances
+       WHERE company_id=$1 AND sku_id=$2 AND stock_location_id=$3`,
+      [companyId, targetSkuId, locationId],
+    );
+    const currentQuantity = BigInt(current.rows[0]?.qty_balance.split('.')[0] ?? '0');
+    const desiredQuantity = BigInt(targetQuantity);
+    const delta = desiredQuantity - currentQuantity;
+    if (!current.rows[0]) {
+      await posting.post(actor, randomUUID(), {
+        posting_type: 'OPENING_BALANCE',
+        movement_type: 'OPENING_BALANCE',
+        stock_location_id: locationId,
+        sku_id: targetSkuId,
+        quantity: targetQuantity,
+        occurred_at: '2026-09-21T00:00:00Z',
+        reference_type: 'MIGRATION',
+        reference_id: randomUUID(),
+        reference_line_id: randomUUID(),
+        source_system: 'F2A4_NATIVE_TEST',
+        external_id: randomUUID(),
+      });
+    } else if (delta !== 0n) {
+      await posting.post(actor, randomUUID(), {
+        posting_type: 'STOCK_ADJUSTMENT',
+        movement_type: delta > 0n ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT',
+        stock_location_id: locationId,
+        sku_id: targetSkuId,
+        quantity: (delta > 0n ? delta : -delta).toString(),
+        occurred_at: '2026-09-21T00:00:00Z',
+        reference_type: 'STOCK_ADJUSTMENT',
+        reference_id: randomUUID(),
+        reference_line_id: randomUUID(),
+        reason_code_id: reasonId,
+      });
+    }
+    const snapshot = await pool.query<{
+      qty_balance: string;
+      version_no: number;
+      last_ledger_id: string;
+    }>(
+      `SELECT qty_balance::text,version_no,last_ledger_id FROM stock_balances
+       WHERE company_id=$1 AND sku_id=$2 AND stock_location_id=$3`,
+      [companyId, targetSkuId, locationId],
+    );
+    return snapshot.rows[0]!;
+  }
+
+  async function postFixtureMovement(targetSkuId: string, quantity: string): Promise<void> {
+    await posting.post(actor, randomUUID(), {
+      posting_type: 'PURCHASE_RECEIPT',
+      movement_type: 'PURCHASE_RECEIPT',
+      stock_location_id: locationId,
+      sku_id: targetSkuId,
+      quantity,
+      occurred_at: '2026-09-21T00:01:00Z',
+      reference_type: 'PURCHASE_RECEIPT',
+      reference_id: randomUUID(),
+      reference_line_id: randomUUID(),
+    });
+  }
+
   async function approvedOpname(
     lines: Array<{
       skuId: string;
@@ -186,15 +253,12 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
   ): Promise<string> {
     const opnameId = randomUUID();
     const approvalId = randomUUID();
+    const snapshots = new Map<
+      string,
+      { qty_balance: string; version_no: number; last_ledger_id: string }
+    >();
     for (const line of lines) {
-      await pool.query(
-        `INSERT INTO stock_balances(
-           company_id,sku_id,stock_location_id,qty_balance,reserved_qty,version_no,created_by,updated_by
-         ) VALUES ($1,$2,$3,$4,0,1,$5,$5)
-         ON CONFLICT (company_id,sku_id,stock_location_id) DO UPDATE
-         SET qty_balance=$4,reserved_qty=0,version_no=1,last_ledger_id=NULL,updated_by=$5`,
-        [companyId, line.skuId, locationId, line.systemQuantity, userId],
-      );
+      snapshots.set(line.skuId, await setCanonicalQuantity(line.skuId, line.systemQuantity));
     }
     await pool.query(
       `INSERT INTO approval_requests(
@@ -236,11 +300,13 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
       ],
     );
     for (const [index, line] of lines.entries()) {
+      const snapshot = snapshots.get(line.skuId)!;
       await pool.query(
         `INSERT INTO stock_opname_items(
            id,company_id,stock_opname_id,line_no,sku_id,stock_location_id,sku_unit_id,
-           system_qty_base,system_balance_version,counted_qty_base,reason_code_id,created_by,updated_by
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1,$9,$10,$11,$11)`,
+           system_qty_base,system_balance_version,snapshot_last_ledger_id,counted_qty_base,
+           reason_code_id,created_by,updated_by
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13)`,
         [
           randomUUID(),
           companyId,
@@ -249,7 +315,9 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
           line.skuId,
           locationId,
           line.skuUnitId,
-          line.systemQuantity,
+          snapshot.qty_balance,
+          snapshot.version_no,
+          snapshot.last_ledger_id,
           line.countedQuantity,
           reasonId,
           userId,
@@ -296,11 +364,7 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
 
   it('fails closed when the canonical balance changed after the snapshot', async () => {
     const id = await approvedOpname();
-    await pool.query(
-      `UPDATE stock_balances SET qty_balance=12,version_no=version_no+1,updated_at=now()
-       WHERE company_id=$1 AND sku_id=$2 AND stock_location_id=$3`,
-      [companyId, skuId, locationId],
-    );
+    await postFixtureMovement(skuId, '2');
     await expect(service.post(actor, randomUUID(), id, 3)).rejects.toMatchObject({
       code: 'VERSION_CONFLICT',
     });
@@ -324,11 +388,7 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
         countedQuantity: '6',
       },
     ]);
-    await pool.query(
-      `UPDATE stock_balances SET qty_balance=7,version_no=version_no+1,updated_at=now()
-       WHERE company_id=$1 AND sku_id=$2 AND stock_location_id=$3`,
-      [companyId, secondarySkuId, locationId],
-    );
+    await postFixtureMovement(secondarySkuId, '2');
     await expect(service.post(actor, randomUUID(), id, 3)).rejects.toMatchObject({
       code: 'VERSION_CONFLICT',
     });
