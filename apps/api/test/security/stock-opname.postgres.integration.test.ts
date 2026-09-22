@@ -261,32 +261,10 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
       snapshots.set(line.skuId, await setCanonicalQuantity(line.skuId, line.systemQuantity));
     }
     await pool.query(
-      `INSERT INTO approval_requests(
-         id,company_id,document_no,status,created_by,approval_policy_id,
-         approval_policy_version_no,policy_snapshot_json,subject_type,subject_id,
-         subject_version_no,action_code,scope_type,scope_id,proposed_payload_json,
-         payload_schema_version,payload_hash,requested_by,requested_at,current_step_no,
-         current_approver_role_id,step_started_at,decision_at,correlation_id
-       ) VALUES ($1,$2,$3,'APPROVED',$4,$5,1,'{}','inventory.stock_opname',$6,2,
-         'inventory.opname.post','WAREHOUSE',$7,'{}',1,$8,$4,now(),1,NULL,now(),now(),$9)`,
-      [
-        approvalId,
-        companyId,
-        `APR-${approvalId}`,
-        userId,
-        policyId,
-        opnameId,
-        warehouseId,
-        '0'.repeat(64),
-        randomUUID(),
-      ],
-    );
-    await pool.query(
       `INSERT INTO stock_opnames(
          id,company_id,branch_id,warehouse_id,document_no,reason_code_id,status,
-         snapshot_at,started_at,submitted_at,submitted_by,approval_request_id,
-         approved_at,approved_by,correlation_id,version_no,created_by,updated_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,'APPROVED',now(),now(),now(),$7,$8,now(),$7,$9,3,$7,$7)`,
+         snapshot_at,started_at,correlation_id,version_no,created_by,updated_by
+       ) VALUES ($1,$2,$3,$4,$5,$6,'DRAFT',now(),now(),$7,1,$8,$8)`,
       [
         opnameId,
         companyId,
@@ -294,9 +272,8 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
         warehouseId,
         `OPN-${opnameId}`,
         reasonId,
-        userId,
-        approvalId,
         randomUUID(),
+        userId,
       ],
     );
     for (const [index, line] of lines.entries()) {
@@ -324,14 +301,55 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
         ],
       );
     }
+    await pool.query(
+      `UPDATE stock_opnames
+       SET status='COUNTING', version_no=2, updated_at=now(), updated_by=$3
+       WHERE company_id=$1 AND id=$2`,
+      [companyId, opnameId, userId],
+    );
+    await pool.query(
+      `INSERT INTO approval_requests(
+         id,company_id,document_no,status,created_by,approval_policy_id,
+         approval_policy_version_no,policy_snapshot_json,subject_type,subject_id,
+         subject_version_no,action_code,scope_type,scope_id,proposed_payload_json,
+         payload_schema_version,payload_hash,requested_by,requested_at,current_step_no,
+         current_approver_role_id,step_started_at,decision_at,correlation_id
+       ) VALUES ($1,$2,$3,'APPROVED',$4,$5,1,'{}','inventory.stock_opname',$6,2,
+         'inventory.opname.post','WAREHOUSE',$7,'{}',1,$8,$4,now(),1,NULL,now(),now(),$9)`,
+      [
+        approvalId,
+        companyId,
+        `APR-${approvalId}`,
+        userId,
+        policyId,
+        opnameId,
+        warehouseId,
+        '0'.repeat(64),
+        randomUUID(),
+      ],
+    );
+    await pool.query(
+      `UPDATE stock_opnames
+       SET status='PENDING_APPROVAL', submitted_at=now(), submitted_by=$3,
+           approval_request_id=$4, version_no=3, updated_at=now(), updated_by=$3
+       WHERE company_id=$1 AND id=$2`,
+      [companyId, opnameId, userId, approvalId],
+    );
+    await pool.query(
+      `UPDATE stock_opnames
+       SET status='APPROVED', approved_at=now(), approved_by=$3,
+           version_no=4, updated_at=now(), updated_by=$3
+       WHERE company_id=$1 AND id=$2`,
+      [companyId, opnameId, userId],
+    );
     return opnameId;
   }
 
   it('serializes concurrent post commands so one variance is applied exactly once', async () => {
     const id = await approvedOpname();
     const settled = await Promise.allSettled([
-      service.post(actor, randomUUID(), id, 3),
-      service.post(actor, randomUUID(), id, 3),
+      service.post(actor, randomUUID(), id, 4),
+      service.post(actor, randomUUID(), id, 4),
     ]);
     expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(settled.find((result) => result.status === 'rejected')).toMatchObject({
@@ -365,7 +383,7 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
   it('fails closed when the canonical balance changed after the snapshot', async () => {
     const id = await approvedOpname();
     await postFixtureMovement(skuId, '2');
-    await expect(service.post(actor, randomUUID(), id, 3)).rejects.toMatchObject({
+    await expect(service.post(actor, randomUUID(), id, 4)).rejects.toMatchObject({
       code: 'VERSION_CONFLICT',
     });
     const evidence = await pool.query<{ status: string; ledger: number }>(
@@ -389,7 +407,7 @@ describe.skipIf(!runNative)('F2-A.4 PostgreSQL-native stock opname posting', () 
       },
     ]);
     await postFixtureMovement(secondarySkuId, '2');
-    await expect(service.post(actor, randomUUID(), id, 3)).rejects.toMatchObject({
+    await expect(service.post(actor, randomUUID(), id, 4)).rejects.toMatchObject({
       code: 'VERSION_CONFLICT',
     });
     const evidence = await pool.query<{
