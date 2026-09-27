@@ -356,6 +356,7 @@ export type InventoryPostingType =
   | 'STOCK_OPNAME'
   | 'TRANSFER_DISPATCH'
   | 'TRANSFER_RECEIPT'
+  | 'TRANSFER_DISCREPANCY'
   | 'PURCHASE_RECEIPT'
   | 'PURCHASE_RETURN'
   | 'SALE_ISSUE'
@@ -537,6 +538,167 @@ export interface StockOpnameItemsTable {
   updated_by: string | null;
 }
 
+export type StockTransferStatus =
+  | 'DRAFT'
+  | 'REQUESTED'
+  | 'APPROVED'
+  | 'PICKING'
+  | 'SHIPPED'
+  | 'IN_TRANSIT'
+  | 'PARTIAL_RECEIVED'
+  | 'RECEIVED'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export interface StockTransfersTable {
+  id: string;
+  company_id: string;
+  source_branch_id: string;
+  source_warehouse_id: string;
+  destination_branch_id: string;
+  destination_warehouse_id: string;
+  document_no: string;
+  reason_code_id: string;
+  notes: string | null;
+  status: Generated<StockTransferStatus>;
+  approval_request_id: string | null;
+  requested_at: Timestamp | null;
+  requested_by: string | null;
+  approved_at: Timestamp | null;
+  approved_by: string | null;
+  completed_at: Timestamp | null;
+  completed_by: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  correlation_id: string;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface StockTransferItemsTable {
+  id: string;
+  company_id: string;
+  stock_transfer_id: string;
+  line_no: number;
+  sku_id: string;
+  sku_unit_id: string;
+  source_stock_location_id: string;
+  destination_stock_location_id: string;
+  quantity: string;
+  requested_qty_base: string;
+  shipped_qty_base: Generated<string>;
+  received_qty_base: Generated<string>;
+  accounted_qty_base: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export type StockReservationStatus = 'ACTIVE' | 'PARTIAL' | 'CONSUMED' | 'RELEASED' | 'CANCELLED';
+export interface StockReservationsTable {
+  id: string;
+  company_id: string;
+  stock_transfer_id: string;
+  stock_transfer_item_id: string;
+  sku_id: string;
+  stock_location_id: string;
+  quantity_reserved_base: string;
+  quantity_consumed_base: Generated<string>;
+  status: Generated<StockReservationStatus>;
+  released_at: Timestamp | null;
+  released_by: string | null;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface TransferDispatchesTable {
+  id: string;
+  company_id: string;
+  stock_transfer_id: string;
+  dispatch_no: string;
+  dispatched_at: Timestamp;
+  dispatched_by: string;
+  inventory_posting_id: string;
+  is_final: boolean;
+  created_at: Generated<Timestamp>;
+}
+export interface TransferDispatchItemsTable {
+  id: string;
+  company_id: string;
+  transfer_dispatch_id: string;
+  stock_transfer_item_id: string;
+  quantity_base: string;
+  source_ledger_id: string;
+  transit_ledger_id: string;
+  created_at: Generated<Timestamp>;
+}
+export interface TransferReceiptsTable {
+  id: string;
+  company_id: string;
+  stock_transfer_id: string;
+  receipt_no: string;
+  received_at: Timestamp;
+  received_by: string;
+  inventory_posting_id: string | null;
+  is_final: boolean;
+  created_at: Generated<Timestamp>;
+}
+export interface TransferReceiptItemsTable {
+  id: string;
+  company_id: string;
+  transfer_receipt_id: string;
+  stock_transfer_item_id: string;
+  accepted_qty_base: Generated<string>;
+  damaged_qty_base: Generated<string>;
+  rejected_qty_base: Generated<string>;
+  shortage_qty_base: Generated<string>;
+  overage_qty_base: Generated<string>;
+  destination_stock_location_id: string | null;
+  quarantine_stock_location_id: string | null;
+  transit_ledger_id: string | null;
+  custody_ledger_id: string | null;
+  created_at: Generated<Timestamp>;
+}
+export type TransferDiscrepancyCategory =
+  'SHORT_RECEIPT' | 'OVER_RECEIPT' | 'DAMAGED' | 'REJECTED' | 'WRONG_ITEM' | 'OTHER';
+export interface TransferDiscrepanciesTable {
+  id: string;
+  company_id: string;
+  stock_transfer_id: string;
+  stock_transfer_item_id: string;
+  transfer_receipt_item_id: string | null;
+  category: TransferDiscrepancyCategory;
+  quantity_base: string;
+  reason_code_id: string;
+  notes: string | null;
+  status: Generated<'OPEN' | 'PENDING_APPROVAL' | 'RESOLVED'>;
+  approval_request_id: string | null;
+  version_no: Generated<number>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  resolved_at: Timestamp | null;
+  resolved_by: string | null;
+}
+export interface TransferDiscrepancyResolutionsTable {
+  id: string;
+  company_id: string;
+  transfer_discrepancy_id: string;
+  approval_request_id: string;
+  resolution_code: string;
+  quantity_base: string;
+  inventory_posting_id: string | null;
+  resolved_at: Timestamp;
+  resolved_by: string;
+  created_at: Generated<Timestamp>;
+}
+
 export interface DatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
@@ -562,4 +724,13 @@ export interface DatabaseSchema {
   stock_adjustment_items: StockAdjustmentItemsTable;
   stock_opnames: StockOpnamesTable;
   stock_opname_items: StockOpnameItemsTable;
+  stock_transfers: StockTransfersTable;
+  stock_transfer_items: StockTransferItemsTable;
+  stock_reservations: StockReservationsTable;
+  transfer_dispatches: TransferDispatchesTable;
+  transfer_dispatch_items: TransferDispatchItemsTable;
+  transfer_receipts: TransferReceiptsTable;
+  transfer_receipt_items: TransferReceiptItemsTable;
+  transfer_discrepancies: TransferDiscrepanciesTable;
+  transfer_discrepancy_resolutions: TransferDiscrepancyResolutionsTable;
 }

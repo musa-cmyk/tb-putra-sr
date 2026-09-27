@@ -22,6 +22,7 @@ const ids = {
   warehouse: '61000000-0000-4000-8000-000000000007',
   otherWarehouse: '61000000-0000-4000-8000-000000000008',
   location: '61000000-0000-4000-8000-000000000009',
+  transitLocation: '61000000-0000-4000-8000-000000000035',
   inactiveLocation: '61000000-0000-4000-8000-000000000010',
   otherLocation: '61000000-0000-4000-8000-000000000011',
   category: '61000000-0000-4000-8000-000000000012',
@@ -206,6 +207,7 @@ describe('F2-A.2 canonical inventory posting service', () => {
       id,company_id,branch_id,warehouse_id,location_type,code,name,sellable,active,created_by
     ) VALUES
       (${ids.location},${ids.company},${ids.branch},${ids.warehouse},'WAREHOUSE','MAIN','Main',true,true,${ids.user}),
+      (${ids.transitLocation},${ids.company},NULL,NULL,'IN_TRANSIT','IN-TRANSIT','In Transit',false,true,${ids.user}),
       (${ids.inactiveLocation},${ids.company},${ids.branch},${ids.warehouse},'WAREHOUSE','OFF','Inactive',false,false,${ids.user}),
       (${ids.otherLocation},${ids.otherCompany},${ids.otherBranch},${ids.otherWarehouse},'WAREHOUSE','OTHER','Other',true,true,${ids.otherUser})`.execute(
       db,
@@ -296,6 +298,85 @@ describe('F2-A.2 canonical inventory posting service', () => {
     ).toHaveLength(1);
   });
 
+  it('posts an exact zero-sum transfer pair atomically and rejects a mismatched pair', async () => {
+    const referenceId = randomUUID();
+    await service.post(
+      actor,
+      `transfer-opening-${referenceId}`,
+      command({
+        posting_type: 'OPENING_BALANCE',
+        movement_type: 'OPENING_BALANCE',
+        quantity: '2.0000',
+        reference_type: 'MIGRATION',
+        reference_id: randomUUID(),
+        source_system: 'F2A5_TEST',
+        external_id: referenceId,
+      }),
+    );
+    const paired = await db.transaction().execute((transaction) =>
+      service.postTransferPairsWithinTransaction(
+        transaction,
+        actor,
+        `transfer-pair-${referenceId}`,
+        [
+          {
+            outbound: command({
+              posting_type: 'TRANSFER_DISPATCH',
+              movement_type: 'TRANSFER_OUT',
+              stock_location_id: ids.location,
+              sku_unit_id: ids.baseSkuUnit,
+              quantity: '2.0000',
+              reference_type: 'TRANSFER_DISPATCH',
+              reference_id: referenceId,
+              reference_line_id: randomUUID(),
+            }),
+            inbound: command({
+              posting_type: 'TRANSFER_DISPATCH',
+              movement_type: 'TRANSFER_IN',
+              stock_location_id: ids.transitLocation,
+              sku_unit_id: ids.baseSkuUnit,
+              quantity: '2.0000',
+              reference_type: 'TRANSFER_DISPATCH',
+              reference_id: referenceId,
+              reference_line_id: null,
+            }),
+          },
+        ].map((pair) => ({
+          ...pair,
+          inbound: { ...pair.inbound, reference_line_id: pair.outbound.reference_line_id },
+        })),
+      ),
+    );
+    expect(paired.lines.map((line) => line.quantity_base)).toEqual(['-2.0000', '2.0000']);
+    const conservation = await sql<{
+      quantity: string;
+    }>`SELECT sum(qty_delta_base)::text AS quantity
+      FROM inventory_ledger WHERE company_id=${ids.company} AND reference_type='TRANSFER_DISPATCH'
+        AND reference_id=${referenceId}`.execute(db);
+    expect(conservation.rows[0]?.quantity).toBe('0.0000');
+
+    await expect(
+      db.transaction().execute((transaction) =>
+        service.postTransferPairsWithinTransaction(transaction, actor, randomUUID(), [
+          {
+            outbound: command({
+              posting_type: 'TRANSFER_DISPATCH',
+              movement_type: 'TRANSFER_OUT',
+              stock_location_id: ids.location,
+              quantity: '1.0000',
+            }),
+            inbound: command({
+              posting_type: 'TRANSFER_DISPATCH',
+              movement_type: 'TRANSFER_IN',
+              stock_location_id: ids.transitLocation,
+              quantity: '2.0000',
+            }),
+          },
+        ]),
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
   it('uses only effective canonical SKU-unit revisions and preserves exact conversion', async () => {
     const converted = await service.post(
       actor,
@@ -306,7 +387,7 @@ describe('F2-A.2 canonical inventory posting service', () => {
       sku_unit_id: ids.alternateSkuUnit,
       quantity_input: '1.2',
       quantity_base: '3.0000',
-      balance: { on_hand: '14.3595', version_no: 3 },
+      balance: { on_hand: '14.3595', version_no: 5 },
     });
     await expect(
       service.post(

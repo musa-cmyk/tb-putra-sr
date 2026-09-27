@@ -15,7 +15,7 @@ const generatedHeader = `/**
 
 `;
 
-describe('F0-A, F0-B, and consolidated F1-A OpenAPI 3.1 contract', () => {
+describe('F0-A through F2-A.5 OpenAPI 3.1 contract', () => {
   it('contains exactly the authorized path families and unique operation IDs', async () => {
     const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
       openapi: string;
@@ -23,11 +23,9 @@ describe('F0-A, F0-B, and consolidated F1-A OpenAPI 3.1 contract', () => {
     };
     expect(document.openapi).toBe('3.1.0');
     const paths = Object.keys(document.paths);
-    expect(
-      paths.some((path) =>
-        /sales|inventory|transfers|purchas|delivery|returns|cash|reports/.test(path),
-      ),
-    ).toBe(false);
+    expect(paths.some((path) => /sales|purchas|delivery|returns|cash|reports/.test(path))).toBe(
+      false,
+    );
     const operations = Object.values(document.paths).flatMap((path) =>
       Object.values(path)
         .map((operation) => operation.operationId)
@@ -102,6 +100,19 @@ describe('F0-A, F0-B, and consolidated F1-A OpenAPI 3.1 contract', () => {
       'assignProductSkuBarcode',
       'assignSkuUnitBarcode',
       'lookupBarcode',
+      'TRF-01',
+      'TRF-02',
+      'TRF-03',
+      'TRF-04',
+      'TRF-05',
+      'TRF-07',
+      'TRF-08',
+      'TRF-09',
+      'TRF-10',
+      'listStockTransferDiscrepancies',
+      'createStockTransferDiscrepancy',
+      'getStockTransferDiscrepancy',
+      'requestStockTransferDiscrepancyResolution',
     ]) {
       expect(operations).toContain(id);
     }

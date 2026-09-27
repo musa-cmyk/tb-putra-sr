@@ -21,8 +21,9 @@ const postingMovements: Record<InventoryPostingType, readonly InventoryMovementT
   OPENING_BALANCE: ['OPENING_BALANCE'],
   STOCK_ADJUSTMENT: ['ADJUSTMENT_IN', 'ADJUSTMENT_OUT'],
   STOCK_OPNAME: ['OPNAME_VARIANCE'],
-  TRANSFER_DISPATCH: ['TRANSFER_OUT'],
-  TRANSFER_RECEIPT: ['TRANSFER_IN'],
+  TRANSFER_DISPATCH: ['TRANSFER_OUT', 'TRANSFER_IN'],
+  TRANSFER_RECEIPT: ['TRANSFER_OUT', 'TRANSFER_IN'],
+  TRANSFER_DISCREPANCY: ['TRANSFER_OUT', 'TRANSFER_IN'],
   PURCHASE_RECEIPT: ['PURCHASE_RECEIPT'],
   PURCHASE_RETURN: ['PURCHASE_RETURN'],
   SALE_ISSUE: ['SALE_ISSUE'],
@@ -92,6 +93,11 @@ export interface InventoryPostingCommand {
   source_system?: string | null | undefined;
   external_id?: string | null | undefined;
   correlation_id?: string | undefined;
+}
+
+export interface TransferPostingPair {
+  outbound: InventoryPostingCommand & { movement_type: 'TRANSFER_OUT' };
+  inbound: InventoryPostingCommand & { movement_type: 'TRANSFER_IN' };
 }
 
 interface CanonicalPostingCommand {
@@ -532,6 +538,41 @@ export class InventoryPostingService {
       resourceId: postingId,
     });
     return response;
+  }
+
+  async postTransferPairsWithinTransaction(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    idempotencyKey: string,
+    pairs: readonly TransferPostingPair[],
+  ): Promise<InventoryBatchPostingResult> {
+    if (pairs.length === 0) {
+      throw AppError.validation('lines', 'MIN_ITEMS', 'At least one transfer pair is required');
+    }
+    const commands: InventoryPostingCommand[] = [];
+    for (const pair of pairs) {
+      if (
+        pair.outbound.posting_type !== pair.inbound.posting_type ||
+        !['TRANSFER_DISPATCH', 'TRANSFER_RECEIPT', 'TRANSFER_DISCREPANCY'].includes(
+          pair.outbound.posting_type,
+        ) ||
+        pair.outbound.sku_id !== pair.inbound.sku_id ||
+        pair.outbound.reference_id !== pair.inbound.reference_id ||
+        pair.outbound.reference_line_id !== pair.inbound.reference_line_id ||
+        this.parseDecimal(pair.outbound.quantity, 'quantity').coefficient !==
+          this.parseDecimal(pair.inbound.quantity, 'quantity').coefficient ||
+        this.parseDecimal(pair.outbound.quantity, 'quantity').scale !==
+          this.parseDecimal(pair.inbound.quantity, 'quantity').scale
+      ) {
+        throw AppError.validation(
+          'lines',
+          'TRANSFER_PAIR_MISMATCH',
+          'Each transfer posting pair must have an exact equal quantity and identity',
+        );
+      }
+      commands.push(pair.outbound, pair.inbound);
+    }
+    return this.postBatchWithinTransaction(transaction, actor, idempotencyKey, commands);
   }
 
   async warehouseBalance(

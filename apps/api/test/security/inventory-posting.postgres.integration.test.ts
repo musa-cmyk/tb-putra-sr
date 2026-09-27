@@ -38,6 +38,7 @@ describe.skipIf(!runNative)('F2-A.2 PostgreSQL-native inventory posting', () => 
   const concurrentLocationId = randomUUID();
   const duplicateLocationId = randomUUID();
   const rollbackLocationId = randomUUID();
+  const transitLocationId = randomUUID();
   const actor: ActorContext = {
     companyId,
     userId,
@@ -92,6 +93,11 @@ describe.skipIf(!runNative)('F2-A.2 PostgreSQL-native inventory posting', () => 
       (${concurrentLocationId},${companyId},${branchId},${warehouseId},'WAREHOUSE','CONCURRENT','Concurrent',true,${userId}),
       (${duplicateLocationId},${companyId},${branchId},${warehouseId},'WAREHOUSE','DUPLICATE','Duplicate',true,${userId}),
       (${rollbackLocationId},${companyId},${branchId},${warehouseId},'WAREHOUSE','ROLLBACK','Rollback',true,${userId})`.execute(
+      db,
+    );
+    await sql`INSERT INTO stock_locations(
+      id,company_id,branch_id,warehouse_id,location_type,code,name,sellable,created_by
+    ) VALUES (${transitLocationId},${companyId},NULL,NULL,'IN_TRANSIT','IN-TRANSIT','In Transit',false,${userId})`.execute(
       db,
     );
   });
@@ -212,5 +218,60 @@ describe.skipIf(!runNative)('F2-A.2 PostgreSQL-native inventory posting', () => 
       outbox: 0,
       idempotency: 0,
     });
+  });
+
+  it('commits one immutable zero-sum transfer pair with deterministic multi-location locks', async () => {
+    await service.post(actor, `native-transfer-opening-${randomUUID()}`, {
+      posting_type: 'OPENING_BALANCE',
+      movement_type: 'OPENING_BALANCE',
+      stock_location_id: rollbackLocationId,
+      sku_id: skuId,
+      sku_unit_id: skuUnitId,
+      quantity: '5.0000',
+      occurred_at: '2026-09-20T08:00:00Z',
+      reference_type: 'MIGRATION',
+      reference_id: randomUUID(),
+      reference_line_id: randomUUID(),
+      source_system: 'F2A5_NATIVE',
+      external_id: randomUUID(),
+    });
+    const referenceId = randomUUID();
+    const referenceLineId = randomUUID();
+    const result = await db.transaction().execute((transaction) =>
+      service.postTransferPairsWithinTransaction(transaction, actor, randomUUID(), [
+        {
+          outbound: {
+            posting_type: 'TRANSFER_DISPATCH',
+            movement_type: 'TRANSFER_OUT',
+            stock_location_id: rollbackLocationId,
+            sku_id: skuId,
+            sku_unit_id: skuUnitId,
+            quantity: '3.0000',
+            occurred_at: '2026-09-20T08:00:00Z',
+            reference_type: 'TRANSFER_DISPATCH',
+            reference_id: referenceId,
+            reference_line_id: referenceLineId,
+          },
+          inbound: {
+            posting_type: 'TRANSFER_DISPATCH',
+            movement_type: 'TRANSFER_IN',
+            stock_location_id: transitLocationId,
+            sku_id: skuId,
+            sku_unit_id: skuUnitId,
+            quantity: '3.0000',
+            occurred_at: '2026-09-20T08:00:00Z',
+            reference_type: 'TRANSFER_DISPATCH',
+            reference_id: referenceId,
+            reference_line_id: referenceLineId,
+          },
+        },
+      ]),
+    );
+    expect(result.lines.map((line) => line.quantity_base)).toEqual(['-3.0000', '3.0000']);
+    const evidence = await sql<{ lines: number; total: string }>`SELECT count(*)::int AS lines,
+      sum(qty_delta_base)::text AS total FROM inventory_ledger
+      WHERE company_id=${companyId} AND reference_type='TRANSFER_DISPATCH'
+        AND reference_id=${referenceId}`.execute(db);
+    expect(evidence.rows[0]).toEqual({ lines: 2, total: '0.0000' });
   });
 });

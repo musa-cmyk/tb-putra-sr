@@ -9,17 +9,29 @@ import { StockAdjustmentService } from './stock-adjustment.service.js';
 import { StockOpnameApprovalAdapter } from './stock-opname-approval.adapter.js';
 import { StockOpnameController } from './stock-opname.controller.js';
 import { StockOpnameService } from './stock-opname.service.js';
+import { StockTransferApprovalAdapter } from './stock-transfer-approval.adapter.js';
+import { StockTransferController } from './stock-transfer.controller.js';
+import { StockTransferDiscrepancyApprovalAdapter } from './stock-transfer-discrepancy-approval.adapter.js';
+import { StockTransferService } from './stock-transfer.service.js';
 
 @Module({
   imports: [ControlPlaneModule, IdentityAccessModule, ApprovalsModule],
-  controllers: [StockAdjustmentController, StockOpnameController],
+  controllers: [StockAdjustmentController, StockOpnameController, StockTransferController],
   providers: [
     InventoryPostingService,
     StockAdjustmentService,
     StockAdjustmentApprovalAdapter,
     StockOpnameService,
     StockOpnameApprovalAdapter,
+    StockTransferService,
+    StockTransferApprovalAdapter,
+    StockTransferDiscrepancyApprovalAdapter,
   ],
-  exports: [InventoryPostingService, StockAdjustmentService, StockOpnameService],
+  exports: [
+    InventoryPostingService,
+    StockAdjustmentService,
+    StockOpnameService,
+    StockTransferService,
+  ],
 })
 export class InventoryModule {}

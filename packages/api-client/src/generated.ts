@@ -1283,10 +1283,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TRF-01"];
+        put?: never;
+        post: operations["TRF-02"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TRF-03"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["TRF-04"];
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TRF-05"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TRF-07"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TRF-08"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TRF-09"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TRF-10"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listStockTransferDiscrepancies"];
+        put?: never;
+        post: operations["createStockTransferDiscrepancy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/discrepancies/{discrepancyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockTransferDiscrepancy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-transfers/{transferId}/discrepancies/{discrepancyId}/resolution-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestStockTransferDiscrepancyResolution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        StockTransferStatus: "DRAFT" | "REQUESTED" | "APPROVED" | "PICKING" | "SHIPPED" | "IN_TRANSIT" | "PARTIAL_RECEIVED" | "RECEIVED" | "COMPLETED" | "CANCELLED";
+        StockTransferLineInput: {
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            sku_unit_id: string;
+            /** Format: uuid */
+            source_stock_location_id: string;
+            /** Format: uuid */
+            destination_stock_location_id: string;
+            quantity: string;
+        };
+        StockTransferCreateRequest: {
+            /** Format: uuid */
+            source_warehouse_id: string;
+            /** Format: uuid */
+            destination_warehouse_id: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            notes?: string | null;
+            lines: components["schemas"]["StockTransferLineInput"][];
+        };
+        StockTransferUpdateRequest: {
+            /** Format: uuid */
+            reason_code_id: string;
+            notes?: string | null;
+            expected_version?: number;
+            lines: components["schemas"]["StockTransferLineInput"][];
+        };
+        StockTransferDispatchRequest: {
+            expected_version?: number;
+            /** Format: uuid */
+            dispatch_id: string;
+            lines: {
+                /** Format: uuid */
+                line_id: string;
+                quantity_base: string;
+            }[];
+        };
+        StockTransferReceiptRequest: {
+            expected_version?: number;
+            /** Format: uuid */
+            receipt_id: string;
+            lines: {
+                /** Format: uuid */
+                line_id: string;
+                accepted_qty_base: string;
+                damaged_qty_base?: string;
+                rejected_qty_base?: string;
+                shortage_qty_base?: string;
+                overage_qty_base?: string;
+                /** Format: uuid */
+                reason_code_id?: string;
+                notes?: string;
+            }[];
+        };
+        StockTransfer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            document_no: string;
+            /** Format: uuid */
+            source_warehouse_id: string;
+            /** Format: uuid */
+            destination_warehouse_id: string;
+            status: components["schemas"]["StockTransferStatus"];
+            approval_status?: components["schemas"]["ApprovalRequestStatus"] | null;
+            version_no: number;
+            lines: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        StockTransferEnvelope: {
+            data: components["schemas"]["StockTransfer"];
+            meta: components["schemas"]["Meta"];
+        };
+        StockTransferListEnvelope: {
+            data: components["schemas"]["StockTransfer"][];
+            meta: components["schemas"]["Meta"];
+        };
+        TransferDiscrepancyCreateRequest: {
+            expected_version?: number;
+            /** Format: uuid */
+            line_id: string;
+            /** @enum {unknown} */
+            category: "SHORT_RECEIPT" | "OVER_RECEIPT" | "DAMAGED" | "REJECTED" | "WRONG_ITEM" | "OTHER";
+            quantity_base: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            notes?: string | null;
+        };
+        TransferDiscrepancyResolutionRequest: {
+            expected_version?: number;
+            /** @enum {unknown} */
+            resolution_code: "CONFIRM_SHORTAGE" | "ACCEPT_TO_QUARANTINE" | "RECORD_DISPOSITION";
+        };
+        TransferDiscrepancy: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            stock_transfer_id: string;
+            /** @enum {unknown} */
+            category: "SHORT_RECEIPT" | "OVER_RECEIPT" | "DAMAGED" | "REJECTED" | "WRONG_ITEM" | "OTHER";
+            quantity_base: string;
+            /** @enum {unknown} */
+            status: "OPEN" | "PENDING_APPROVAL" | "RESOLVED";
+            version_no: number;
+        } & {
+            [key: string]: unknown;
+        };
+        TransferDiscrepancyEnvelope: {
+            data: components["schemas"]["TransferDiscrepancy"];
+            meta: components["schemas"]["Meta"];
+        };
+        TransferDiscrepancyListEnvelope: {
+            data: components["schemas"]["TransferDiscrepancy"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** @enum {unknown} */
         StockOpnameStatus: "DRAFT" | "COUNTING" | "REVIEW" | "PENDING_APPROVAL" | "APPROVED" | "POSTED" | "CANCELLED";
         /** @enum {unknown} */
@@ -2540,6 +2822,44 @@ export interface components {
                 "application/json": components["schemas"]["ApprovalActionEnvelope"];
             };
         };
+        /** @description Company-scoped warehouse transfer returned. */
+        StockTransferSuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockTransferEnvelope"];
+            };
+        };
+        /** @description Scope-filtered warehouse transfer list. */
+        StockTransferListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockTransferListEnvelope"];
+            };
+        };
+        /** @description Warehouse transfer discrepancy returned. */
+        TransferDiscrepancySuccess: {
+            headers: {
+                ETag?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TransferDiscrepancyEnvelope"];
+            };
+        };
+        /** @description Authorized warehouse transfer discrepancy list. */
+        TransferDiscrepancyListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TransferDiscrepancyListEnvelope"];
+            };
+        };
         /** @description Successful command or object read */
         ObjectSuccess: {
             headers: {
@@ -2623,6 +2943,8 @@ export interface components {
         ReferenceActive: boolean;
         AdjustmentId: string;
         OpnameId: string;
+        TransferId: string;
+        DiscrepancyId: string;
         AdjustmentPageSize: number;
         AdjustmentCursor: string;
         AdjustmentStatus: components["schemas"]["StockAdjustmentStatus"];
@@ -4906,6 +5228,296 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    "TRF-01": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                status?: components["schemas"]["StockTransferStatus"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockTransferListSuccess"];
+            403: components["responses"]["Error"];
+        };
+    };
+    "TRF-02": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransferCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["StockTransferSuccess"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "TRF-03": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            404: components["responses"]["Error"];
+        };
+    };
+    "TRF-04": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransferUpdateRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "TRF-05": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            409: components["responses"]["Error"];
+        };
+    };
+    "TRF-07": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransferDispatchRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "TRF-08": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransferReceiptRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "TRF-09": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            409: components["responses"]["Error"];
+        };
+    };
+    "TRF-10": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["StockTransferSuccess"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listStockTransferDiscrepancies: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TransferDiscrepancyListSuccess"];
+        };
+    };
+    createStockTransferDiscrepancy: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferDiscrepancyCreateRequest"];
+            };
+        };
+        responses: {
+            201: components["responses"]["TransferDiscrepancySuccess"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getStockTransferDiscrepancy: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+                discrepancyId: components["parameters"]["DiscrepancyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TransferDiscrepancySuccess"];
+            404: components["responses"]["Error"];
+        };
+    };
+    requestStockTransferDiscrepancyResolution: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                transferId: components["parameters"]["TransferId"];
+                discrepancyId: components["parameters"]["DiscrepancyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferDiscrepancyResolutionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["TransferDiscrepancySuccess"];
+            409: components["responses"]["Error"];
         };
     };
 }

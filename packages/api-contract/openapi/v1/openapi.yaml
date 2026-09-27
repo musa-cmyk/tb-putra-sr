@@ -2144,6 +2144,292 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers:
+    get:
+      operationId: TRF-01
+      x-required-permission: transfer.read
+      x-scope-enforcement: verified-company-source-or-destination-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/StockTransferStatus' } }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferListSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: TRF-02
+      x-required-permission: transfer.create
+      x-scope-enforcement: verified-company-source-warehouse-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockTransferCreateRequest' } },
+            },
+        }
+      responses:
+        '201': { $ref: '#/components/responses/StockTransferSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}:
+    get:
+      operationId: TRF-03
+      x-required-permission: transfer.read
+      x-scope-enforcement: verified-company-source-or-destination-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+        ]
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: TRF-04
+      x-required-permission: transfer.update
+      x-scope-enforcement: verified-company-source-warehouse-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockTransferUpdateRequest' } },
+            },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/request:
+    post:
+      operationId: TRF-05
+      x-required-permission: transfer.request
+      x-scope-enforcement: verified-company-source-warehouse-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/dispatch:
+    post:
+      operationId: TRF-07
+      x-required-permission: transfer.dispatch
+      x-scope-enforcement: verified-company-source-warehouse-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockTransferDispatchRequest' } },
+            },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/receipts:
+    post:
+      operationId: TRF-08
+      x-required-permission: transfer.receive
+      x-scope-enforcement: verified-company-destination-warehouse-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockTransferReceiptRequest' } },
+            },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/complete:
+    post:
+      operationId: TRF-09
+      x-required-permission: transfer.complete
+      x-scope-enforcement: verified-company-both-warehouses-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/cancel:
+    post:
+      operationId: TRF-10
+      x-required-permission: transfer.cancel
+      x-scope-enforcement: verified-company-source-warehouse-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/VersionRequest' } } },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/StockTransferSuccess' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/discrepancies:
+    get:
+      operationId: listStockTransferDiscrepancies
+      x-required-permission: transfer.read
+      x-scope-enforcement: verified-company-source-or-destination-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+        ]
+      responses:
+        '200': { $ref: '#/components/responses/TransferDiscrepancyListSuccess' }
+    post:
+      operationId: createStockTransferDiscrepancy
+      x-required-permission: transfer.discrepancy.resolve
+      x-scope-enforcement: verified-company-both-warehouses-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/TransferDiscrepancyCreateRequest' } },
+            },
+        }
+      responses:
+        '201': { $ref: '#/components/responses/TransferDiscrepancySuccess' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/discrepancies/{discrepancyId}:
+    get:
+      operationId: getStockTransferDiscrepancy
+      x-required-permission: transfer.read
+      x-scope-enforcement: verified-company-source-or-destination-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/DiscrepancyId' },
+        ]
+      responses:
+        '200': { $ref: '#/components/responses/TransferDiscrepancySuccess' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-transfers/{transferId}/discrepancies/{discrepancyId}/resolution-requests:
+    post:
+      operationId: requestStockTransferDiscrepancyResolution
+      x-required-permission: transfer.discrepancy.resolve
+      x-scope-enforcement: verified-company-both-warehouses-deny-wins
+      x-idempotency-required: true
+      tags: [Inventory]
+      parameters:
+        [
+          { $ref: '#/components/parameters/CompanyId' },
+          { $ref: '#/components/parameters/TransferId' },
+          { $ref: '#/components/parameters/DiscrepancyId' },
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/IfMatch' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/TransferDiscrepancyResolutionRequest' } },
+            },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/TransferDiscrepancySuccess' }
+        '409': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -2217,6 +2503,10 @@ components:
     AdjustmentId:
       { name: adjustmentId, in: path, required: true, schema: { type: string, format: uuid } }
     OpnameId: { name: opnameId, in: path, required: true, schema: { type: string, format: uuid } }
+    TransferId:
+      { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+    DiscrepancyId:
+      { name: discrepancyId, in: path, required: true, schema: { type: string, format: uuid } }
     AdjustmentPageSize:
       {
         name: page_size,
@@ -2245,6 +2535,190 @@ components:
       content:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    StockTransferStatus:
+      enum:
+        [
+          DRAFT,
+          REQUESTED,
+          APPROVED,
+          PICKING,
+          SHIPPED,
+          IN_TRANSIT,
+          PARTIAL_RECEIVED,
+          RECEIVED,
+          COMPLETED,
+          CANCELLED,
+        ]
+    StockTransferLineInput:
+      type: object
+      additionalProperties: false
+      required:
+        [sku_id, sku_unit_id, source_stock_location_id, destination_stock_location_id, quantity]
+      properties:
+        sku_id: { type: string, format: uuid }
+        sku_unit_id: { type: string, format: uuid }
+        source_stock_location_id: { type: string, format: uuid }
+        destination_stock_location_id: { type: string, format: uuid }
+        quantity: { type: string, pattern: '^[0-9]+(?:\.[0-9]{1,4})?$' }
+    StockTransferCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [source_warehouse_id, destination_warehouse_id, reason_code_id, lines]
+      properties:
+        source_warehouse_id: { type: string, format: uuid }
+        destination_warehouse_id: { type: string, format: uuid }
+        reason_code_id: { type: string, format: uuid }
+        notes: { type: [string, 'null'], maxLength: 4000 }
+        lines:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 500,
+            items: { $ref: '#/components/schemas/StockTransferLineInput' },
+          }
+    StockTransferUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [reason_code_id, lines]
+      properties:
+        reason_code_id: { type: string, format: uuid }
+        notes: { type: [string, 'null'], maxLength: 4000 }
+        expected_version: { type: integer, minimum: 1 }
+        lines:
+          {
+            type: array,
+            minItems: 1,
+            maxItems: 500,
+            items: { $ref: '#/components/schemas/StockTransferLineInput' },
+          }
+    StockTransferDispatchRequest:
+      type: object
+      additionalProperties: false
+      required: [dispatch_id, lines]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        dispatch_id: { type: string, format: uuid }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_id, quantity_base]
+            properties:
+              line_id: { type: string, format: uuid }
+              quantity_base: { type: string, pattern: '^[0-9]+(?:\.[0-9]{1,4})?$' }
+    StockTransferReceiptRequest:
+      type: object
+      additionalProperties: false
+      required: [receipt_id, lines]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        receipt_id: { type: string, format: uuid }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_id, accepted_qty_base]
+            properties:
+              line_id: { type: string, format: uuid }
+              accepted_qty_base: { type: string }
+              damaged_qty_base: { type: string }
+              rejected_qty_base: { type: string }
+              shortage_qty_base: { type: string }
+              overage_qty_base: { type: string }
+              reason_code_id: { type: string, format: uuid }
+              notes: { type: string, maxLength: 2000 }
+    StockTransfer:
+      type: object
+      additionalProperties: true
+      required:
+        [
+          id,
+          company_id,
+          document_no,
+          source_warehouse_id,
+          destination_warehouse_id,
+          status,
+          version_no,
+          lines,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        document_no: { type: string }
+        source_warehouse_id: { type: string, format: uuid }
+        destination_warehouse_id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/StockTransferStatus' }
+        approval_status:
+          { oneOf: [{ $ref: '#/components/schemas/ApprovalRequestStatus' }, { type: 'null' }] }
+        version_no: { type: integer, minimum: 1 }
+        lines: { type: array, items: { type: object, additionalProperties: true } }
+    StockTransferEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { $ref: '#/components/schemas/StockTransfer' },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
+    StockTransferListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { type: array, items: { $ref: '#/components/schemas/StockTransfer' } },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
+    TransferDiscrepancyCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [line_id, category, quantity_base, reason_code_id]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        line_id: { type: string, format: uuid }
+        category: { enum: [SHORT_RECEIPT, OVER_RECEIPT, DAMAGED, REJECTED, WRONG_ITEM, OTHER] }
+        quantity_base: { type: string }
+        reason_code_id: { type: string, format: uuid }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+    TransferDiscrepancyResolutionRequest:
+      type: object
+      additionalProperties: false
+      required: [resolution_code]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        resolution_code: { enum: [CONFIRM_SHORTAGE, ACCEPT_TO_QUARANTINE, RECORD_DISPOSITION] }
+    TransferDiscrepancy:
+      type: object
+      additionalProperties: true
+      required: [id, stock_transfer_id, category, quantity_base, status, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        stock_transfer_id: { type: string, format: uuid }
+        category: { enum: [SHORT_RECEIPT, OVER_RECEIPT, DAMAGED, REJECTED, WRONG_ITEM, OTHER] }
+        quantity_base: { type: string }
+        status: { enum: [OPEN, PENDING_APPROVAL, RESOLVED] }
+        version_no: { type: integer, minimum: 1 }
+    TransferDiscrepancyEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { $ref: '#/components/schemas/TransferDiscrepancy' },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
+    TransferDiscrepancyListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        {
+          data: { type: array, items: { $ref: '#/components/schemas/TransferDiscrepancy' } },
+          meta: { $ref: '#/components/schemas/Meta' },
+        }
     StockOpnameStatus:
       enum: [DRAFT, COUNTING, REVIEW, PENDING_APPROVAL, APPROVED, POSTED, CANCELLED]
     StockOpnameWorkflowLabel:
@@ -4135,6 +4609,30 @@ components:
       description: Approval action appended and the resulting approval/subject state committed atomically.
       content:
         application/json: { schema: { $ref: '#/components/schemas/ApprovalActionEnvelope' } }
+    StockTransferSuccess:
+      description: Company-scoped warehouse transfer returned.
+      headers: { ETag: { schema: { type: string } } }
+      content:
+        { application/json: { schema: { $ref: '#/components/schemas/StockTransferEnvelope' } } }
+    StockTransferListSuccess:
+      description: Scope-filtered warehouse transfer list.
+      content:
+        { application/json: { schema: { $ref: '#/components/schemas/StockTransferListEnvelope' } } }
+    TransferDiscrepancySuccess:
+      description: Warehouse transfer discrepancy returned.
+      headers: { ETag: { schema: { type: string } } }
+      content:
+        {
+          application/json:
+            { schema: { $ref: '#/components/schemas/TransferDiscrepancyEnvelope' } },
+        }
+    TransferDiscrepancyListSuccess:
+      description: Authorized warehouse transfer discrepancy list.
+      content:
+        {
+          application/json:
+            { schema: { $ref: '#/components/schemas/TransferDiscrepancyListEnvelope' } },
+        }
     ObjectSuccess:
       {
         description: Successful command or object read,
