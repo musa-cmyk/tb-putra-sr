@@ -599,15 +599,23 @@ button.master-select-card.is-selected {
   background: #fff1ef;
   font-weight: 800;
 }
-.inventory-stock-cards {
+.inventory-stock-cards,
+.inventory-ledger-cards {
   display: none;
   gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.inventory-stock-card {
+.inventory-stock-card,
+.inventory-ledger-card {
   padding: 1rem;
+}
+.inventory-source-evidence {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
 }
 .inventory-card-heading {
   display: flex;
@@ -677,10 +685,12 @@ button.master-select-card.is-selected {
   .inventory-search-field {
     grid-column: auto;
   }
-  .inventory-stock-table {
+  .inventory-stock-table,
+  .inventory-ledger-table {
     display: none;
   }
-  .inventory-stock-cards {
+  .inventory-stock-cards,
+  .inventory-ledger-cards {
     display: grid;
   }
   .auth-brand {
