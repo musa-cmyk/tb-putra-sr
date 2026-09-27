@@ -22,6 +22,9 @@ export function AppHeader() {
           {profile?.permissions.some((permission) => permission.startsWith('master.')) ? (
             <Link href={{ pathname: '/master/products' }}>{t('masterData')}</Link>
           ) : null}
+          {profile?.permissions.includes('inventory.balance.read') ? (
+            <Link href={{ pathname: '/inventory/stock' }}>{t('inventory')}</Link>
+          ) : null}
           {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
             <Link href="/admin/access">{t('access')}</Link>
           ) : null}

@@ -562,6 +562,89 @@ button.master-select-card.is-selected {
   gap: 1rem;
   margin-top: 1rem;
 }
+.inventory-filters,
+.inventory-results {
+  margin-bottom: 1rem;
+}
+.inventory-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.inventory-search-field {
+  grid-column: span 2;
+}
+.inventory-secondary {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.inventory-freshness {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.quantity {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.stock-anomaly {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 2px solid var(--danger);
+  border-radius: 8px;
+  padding: 0.3rem 0.55rem;
+  color: var(--danger);
+  background: #fff1ef;
+  font-weight: 800;
+}
+.inventory-stock-cards {
+  display: none;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inventory-stock-card {
+  padding: 1rem;
+}
+.inventory-card-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.inventory-card-heading > div {
+  display: grid;
+  gap: 0.25rem;
+}
+.inventory-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.inventory-card-grid > div {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+}
+.inventory-card-grid dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+.inventory-card-grid dd {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+.inventory-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
 .sr-only {
   position: absolute;
   left: 0;
@@ -586,8 +669,19 @@ button.master-select-card.is-selected {
   .safe-data,
   .master-filter-grid,
   .master-filter-grid.compact,
-  .master-definition-grid {
+  .master-definition-grid,
+  .inventory-filter-grid,
+  .inventory-card-grid {
     grid-template-columns: 1fr;
+  }
+  .inventory-search-field {
+    grid-column: auto;
+  }
+  .inventory-stock-table {
+    display: none;
+  }
+  .inventory-stock-cards {
+    display: grid;
   }
   .auth-brand {
     min-height: 34vh;
@@ -610,7 +704,8 @@ button.master-select-card.is-selected {
   .approval-visibility button,
   .approval-pagination button,
   .master-pagination button,
-  .master-tabs button {
+  .master-tabs button,
+  .inventory-pagination button {
     flex: 1 1 100%;
   }
   .master-section-heading {

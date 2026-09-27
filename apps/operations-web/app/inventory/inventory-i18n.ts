@@ -1,0 +1,91 @@
+'use client';
+
+import { useLocale } from '../lib/i18n';
+
+const id = {
+  eyebrow: 'F2-A.7a / INV-01',
+  currentStock: 'Stok saat ini',
+  filters: 'Filter stok',
+  search: 'Cari produk atau SKU',
+  searchHint: 'Cari kode SKU, kode produk, atau nama produk',
+  branchId: 'ID cabang',
+  warehouseId: 'ID gudang',
+  locationId: 'ID lokasi',
+  skuId: 'ID SKU',
+  optionalIdentifier: 'Opsional, gunakan UUID dari konteks operasional.',
+  applyFilters: 'Terapkan filter',
+  clearFilters: 'Bersihkan filter',
+  loading: 'Memuat saldo stok…',
+  empty: 'Belum ada saldo stok pada scope ini.',
+  filteredEmpty: 'Tidak ada saldo stok yang cocok dengan filter ini.',
+  unavailable: 'Saldo stok tidak dapat dimuat. Coba lagi tanpa mengubah data.',
+  forbidden: 'Anda tidak diizinkan melihat saldo stok pada scope ini.',
+  retry: 'Coba lagi',
+  sku: 'SKU',
+  product: 'Produk',
+  warehouse: 'Gudang',
+  noWarehouse: 'Tanpa gudang operasional',
+  location: 'Lokasi',
+  baseUom: 'UOM dasar',
+  onHand: 'On hand',
+  reserved: 'Reserved',
+  available: 'Available',
+  stockStatus: 'Status stok',
+  negativeAnomaly: 'Peringatan: stok negatif',
+  normal: 'Normal',
+  previousPage: 'Halaman sebelumnya',
+  nextPage: 'Halaman berikutnya',
+  pagination: 'Paginasi stok saat ini',
+  results: 'Hasil stok saat ini',
+  dataAsOf: 'Data per',
+  freshnessCurrent: 'Terkini',
+  freshnessStale: 'Data mungkin tidak terkini',
+} as const;
+
+type InventoryKey = keyof typeof id;
+
+const en: Record<InventoryKey, string> = {
+  eyebrow: 'F2-A.7a / INV-01',
+  currentStock: 'Current stock',
+  filters: 'Stock filters',
+  search: 'Search product or SKU',
+  searchHint: 'Search SKU code, product code, or product name',
+  branchId: 'Branch ID',
+  warehouseId: 'Warehouse ID',
+  locationId: 'Location ID',
+  skuId: 'SKU ID',
+  optionalIdentifier: 'Optional; use the UUID from the operational context.',
+  applyFilters: 'Apply filters',
+  clearFilters: 'Clear filters',
+  loading: 'Loading stock balances…',
+  empty: 'No stock balances are available in this scope.',
+  filteredEmpty: 'No stock balances match these filters.',
+  unavailable: 'Stock balances could not be loaded. Retry without changing data.',
+  forbidden: 'You are not allowed to view stock balances in this scope.',
+  retry: 'Retry',
+  sku: 'SKU',
+  product: 'Product',
+  warehouse: 'Warehouse',
+  noWarehouse: 'No operational warehouse',
+  location: 'Location',
+  baseUom: 'Base UOM',
+  onHand: 'On hand',
+  reserved: 'Reserved',
+  available: 'Available',
+  stockStatus: 'Stock status',
+  negativeAnomaly: 'Warning: negative stock',
+  normal: 'Normal',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  pagination: 'Current stock pagination',
+  results: 'Current stock results',
+  dataAsOf: 'Data as of',
+  freshnessCurrent: 'Current',
+  freshnessStale: 'Data may be stale',
+};
+
+export function useInventoryText() {
+  const { locale } = useLocale();
+  const catalog = locale === 'id-ID' ? id : en;
+  return (key: InventoryKey) => catalog[key];
+}
