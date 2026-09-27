@@ -1,10 +1,15 @@
 'use client';
 
 import { createApiClient, type components } from '@tbpsr/api-client';
+import { ApiError, apiRequest } from '../lib/api';
 
 export type StockBalance = components['schemas']['StockBalanceRead'];
 export type InventoryLedgerEntry = components['schemas']['InventoryLedgerRead'];
 export type InventoryMovementType = components['schemas']['InventoryMovementType'];
+export type StockAdjustment = components['schemas']['StockAdjustment'];
+export type StockAdjustmentStatus = components['schemas']['StockAdjustmentStatus'];
+export type StockAdjustmentCreateRequest = components['schemas']['StockAdjustmentCreateRequest'];
+export type StockAdjustmentUpdateRequest = components['schemas']['StockAdjustmentUpdateRequest'];
 
 export interface InventoryContext {
   accessToken: string;
@@ -48,6 +53,18 @@ export interface InventoryLedgerPage {
   freshnessStatus: 'CURRENT' | 'STALE';
 }
 
+export interface StockAdjustmentFilters {
+  pageSize?: number;
+  cursor?: string;
+  status?: StockAdjustmentStatus;
+  warehouseId?: string;
+}
+
+export interface StockAdjustmentPage {
+  items: StockAdjustment[];
+  nextCursor: string | null;
+}
+
 export class InventoryApiError extends Error {
   constructor(
     readonly code: string,
@@ -55,6 +72,25 @@ export class InventoryApiError extends Error {
     readonly requestId?: string,
   ) {
     super(message);
+  }
+}
+
+async function adjustmentRequest<T>(
+  path: string,
+  context: InventoryContext,
+  options: Parameters<typeof apiRequest<T>>[1] = {},
+) {
+  try {
+    return await apiRequest<T>(path, {
+      ...options,
+      accessToken: context.accessToken,
+      companyId: context.companyId,
+    });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw new InventoryApiError(error.code, error.message, error.requestId);
+    }
+    throw error;
   }
 }
 
@@ -131,4 +167,105 @@ export async function listInventoryLedger(
     dataAsOf: envelope.meta.data_as_of ?? envelope.meta.server_time,
     freshnessStatus: envelope.meta.freshness_status ?? 'CURRENT',
   };
+}
+
+export async function listStockAdjustments(
+  context: InventoryContext,
+  filters: StockAdjustmentFilters = {},
+): Promise<StockAdjustmentPage> {
+  const query = new URLSearchParams({ page_size: String(filters.pageSize ?? 25) });
+  if (filters.cursor) query.set('cursor', filters.cursor);
+  if (filters.status) query.set('status', filters.status);
+  if (filters.warehouseId) query.set('warehouse_id', filters.warehouseId);
+  const envelope = await adjustmentRequest<StockAdjustment[]>(
+    `/api/v1/stock-adjustments?${query.toString()}`,
+    context,
+  );
+  return { items: envelope.data, nextCursor: envelope.meta.next_cursor ?? null };
+}
+
+export async function getStockAdjustment(context: InventoryContext, adjustmentId: string) {
+  return (
+    await adjustmentRequest<StockAdjustment>(
+      `/api/v1/stock-adjustments/${encodeURIComponent(adjustmentId)}`,
+      context,
+    )
+  ).data;
+}
+
+export async function createStockAdjustment(
+  context: InventoryContext,
+  body: StockAdjustmentCreateRequest,
+) {
+  return (
+    await adjustmentRequest<StockAdjustment>('/api/v1/stock-adjustments', context, {
+      method: 'POST',
+      body,
+      idempotent: true,
+    })
+  ).data;
+}
+
+export async function updateStockAdjustment(
+  context: InventoryContext,
+  adjustmentId: string,
+  version: number,
+  body: Omit<StockAdjustmentUpdateRequest, 'expected_version'>,
+) {
+  return (
+    await adjustmentRequest<StockAdjustment>(
+      `/api/v1/stock-adjustments/${encodeURIComponent(adjustmentId)}`,
+      context,
+      {
+        method: 'PATCH',
+        body: { ...body, expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+async function runStockAdjustmentCommand(
+  context: InventoryContext,
+  adjustmentId: string,
+  command: 'submit' | 'cancel' | 'post',
+  version: number,
+) {
+  return (
+    await adjustmentRequest<StockAdjustment>(
+      `/api/v1/stock-adjustments/${encodeURIComponent(adjustmentId)}/${command}`,
+      context,
+      {
+        method: 'POST',
+        body: { expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+export function submitStockAdjustment(
+  context: InventoryContext,
+  adjustmentId: string,
+  version: number,
+) {
+  return runStockAdjustmentCommand(context, adjustmentId, 'submit', version);
+}
+
+export function cancelStockAdjustment(
+  context: InventoryContext,
+  adjustmentId: string,
+  version: number,
+) {
+  return runStockAdjustmentCommand(context, adjustmentId, 'cancel', version);
+}
+
+export function postStockAdjustment(
+  context: InventoryContext,
+  adjustmentId: string,
+  version: number,
+) {
+  return runStockAdjustmentCommand(context, adjustmentId, 'post', version);
 }

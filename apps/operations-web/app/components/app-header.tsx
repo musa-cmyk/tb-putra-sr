@@ -28,6 +28,9 @@ export function AppHeader() {
           {profile?.permissions.includes('inventory.ledger.read') ? (
             <Link href={{ pathname: '/inventory/ledger' }}>{t('inventoryLedger')}</Link>
           ) : null}
+          {profile?.permissions.includes('inventory.adjustment.read') ? (
+            <Link href={{ pathname: '/inventory/adjustments' }}>{t('stockAdjustments')}</Link>
+          ) : null}
           {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
             <Link href="/admin/access">{t('access')}</Link>
           ) : null}
