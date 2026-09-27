@@ -20,7 +20,7 @@ const ids = {
   audit: '20000000-0000-4000-8000-000000000011',
 };
 
-describe('F0-A through F2-A.5 SQL-first migrations', () => {
+describe('F0-A through F2-A.6 SQL-first migrations', () => {
   const db = new PGlite({ extensions: { btree_gist } });
 
   beforeAll(async () => {
@@ -46,6 +46,7 @@ describe('F0-A through F2-A.5 SQL-first migrations', () => {
       '000016_f2a_stock_adjustment_governance_reconciliation.sql',
       '000017_f2a_stock_opname_workflow.sql',
       '000018_f2a_transfer_workflow.sql',
+      '000019_f2a_inventory_read_foundation.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -54,7 +55,7 @@ describe('F0-A through F2-A.5 SQL-first migrations', () => {
 
   afterAll(async () => db.close());
 
-  it('creates only the approved F0-A through F2-A.5 table inventory', async () => {
+  it('creates only the approved F0-A through F2-A.6 table inventory', async () => {
     const result = await db.query<{ tablename: string }>(
       "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
     );
@@ -120,11 +121,11 @@ describe('F0-A through F2-A.5 SQL-first migrations', () => {
     ).toBe(false);
   });
 
-  it('installs only the approved foundation through F2-A.5 permission catalog', async () => {
+  it('installs only the approved foundation through F2-A.6 permission catalog', async () => {
     const result = await db.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM permissions',
     );
-    expect(result.rows[0]?.count).toBe(66);
+    expect(result.rows[0]?.count).toBe(68);
     const approvals = await db.query<{ code: string }>(
       "SELECT code FROM permissions WHERE code LIKE 'approval.%' ORDER BY code",
     );
@@ -174,6 +175,24 @@ describe('F0-A through F2-A.5 SQL-first migrations', () => {
       'transfer.receive',
       'transfer.request',
       'transfer.update',
+    ]);
+    const inventoryReads = await db.query<{ code: string }>(
+      "SELECT code FROM permissions WHERE code IN ('inventory.balance.read','inventory.ledger.read') ORDER BY code",
+    );
+    expect(inventoryReads.rows.map((row) => row.code)).toEqual([
+      'inventory.balance.read',
+      'inventory.ledger.read',
+    ]);
+  });
+
+  it('installs the justified inventory read indexes without adding reporting tables', async () => {
+    const indexes = await db.query<{ indexname: string }>(
+      "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND indexname IN ('inventory_ledger_movement_time_idx','inventory_ledger_reference_time_idx','stock_balances_updated_cursor_idx') ORDER BY indexname",
+    );
+    expect(indexes.rows.map((row) => row.indexname)).toEqual([
+      'inventory_ledger_movement_time_idx',
+      'inventory_ledger_reference_time_idx',
+      'stock_balances_updated_cursor_idx',
     ]);
   });
 

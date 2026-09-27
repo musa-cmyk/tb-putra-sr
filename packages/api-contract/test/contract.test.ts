@@ -15,7 +15,7 @@ const generatedHeader = `/**
 
 `;
 
-describe('F0-A through F2-A.5 OpenAPI 3.1 contract', () => {
+describe('F0-A through F2-A.6 OpenAPI 3.1 contract', () => {
   it('contains exactly the authorized path families and unique operation IDs', async () => {
     const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
       openapi: string;
@@ -113,9 +113,45 @@ describe('F0-A through F2-A.5 OpenAPI 3.1 contract', () => {
       'createStockTransferDiscrepancy',
       'getStockTransferDiscrepancy',
       'requestStockTransferDiscrepancyResolution',
+      'INV-01',
+      'INV-02',
+      'inventorySummary',
+      'inventoryReconciliation',
     ]) {
       expect(operations).toContain(id);
     }
+  });
+
+  it('keeps F2-A.6 inventory reporting read-only, scoped, and freshness-aware', async () => {
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      paths: Record<
+        string,
+        Record<string, { operationId?: string; 'x-required-permission'?: string }>
+      >;
+      components: { schemas: Record<string, unknown> };
+    };
+    const expected = new Map([
+      ['/api/v1/stock-balances', ['INV-01', 'inventory.balance.read']],
+      ['/api/v1/inventory-ledger', ['INV-02', 'inventory.ledger.read']],
+      ['/api/v1/inventory-summary', ['inventorySummary', 'inventory.balance.read']],
+      ['/api/v1/inventory-reconciliation', ['inventoryReconciliation', 'inventory.ledger.read']],
+    ]);
+    for (const [path, [operationId, permission]] of expected) {
+      expect(Object.keys(document.paths[path] ?? {})).toEqual(['get']);
+      expect(document.paths[path]?.get).toMatchObject({
+        operationId,
+        'x-required-permission': permission,
+      });
+    }
+    expect(document.components.schemas.Meta).toMatchObject({
+      properties: {
+        data_as_of: { type: 'string', format: 'date-time' },
+        freshness_status: { enum: ['CURRENT', 'STALE'] },
+      },
+    });
+    expect(JSON.stringify(document.components.schemas.StockBalanceRead)).not.toContain(
+      'average_cost',
+    );
   });
 
   it('keeps CTL-01 and CTL-02 read-only, redacted, and explicit about compatibility aliases', async () => {

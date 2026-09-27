@@ -2007,6 +2007,111 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-balances:
+    get:
+      operationId: INV-01
+      x-required-permission: inventory.balance.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+        - { name: warehouse_id, in: query, schema: { type: string, format: uuid } }
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+        - { name: sku_id, in: query, schema: { type: string, format: uuid } }
+        - { name: include_zero, in: query, schema: { type: boolean, default: false } }
+        - { name: anomaly_only, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200': { $ref: '#/components/responses/StockBalanceListSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/inventory-ledger:
+    get:
+      operationId: INV-02
+      x-required-permission: inventory.ledger.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: warehouse_id, in: query, schema: { type: string, format: uuid } }
+        - { name: location_id, in: query, schema: { type: string, format: uuid } }
+        - { name: sku_id, in: query, schema: { type: string, format: uuid } }
+        - {
+            name: movement_type,
+            in: query,
+            schema: { $ref: '#/components/schemas/InventoryMovementType' },
+          }
+        - { name: reference_type, in: query, schema: { type: string, maxLength: 48 } }
+        - { name: reference_id, in: query, schema: { type: string, format: uuid } }
+        - { name: correlation_id, in: query, schema: { type: string, maxLength: 96 } }
+        - { name: occurred_at_gte, in: query, schema: { type: string, format: date-time } }
+        - { name: occurred_at_lte, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200': { $ref: '#/components/responses/InventoryLedgerListSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/inventory-summary:
+    get:
+      operationId: inventorySummary
+      x-required-permission: inventory.balance.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: warehouse_id, in: query, schema: { type: string, format: uuid } }
+        - { name: sku_id, in: query, schema: { type: string, format: uuid } }
+        - { name: include_zero, in: query, schema: { type: boolean, default: false } }
+        - { name: anomaly_only, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200': { $ref: '#/components/responses/InventorySummaryListSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/inventory-reconciliation:
+    get:
+      operationId: inventoryReconciliation
+      x-required-permission: inventory.ledger.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags: [Inventory]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: source_type, in: query, schema: { enum: [TRANSFER, ADJUSTMENT, OPNAME] } }
+        - { name: source_id, in: query, schema: { type: string, format: uuid } }
+        - {
+            name: reconciliation_status,
+            in: query,
+            schema: { enum: [PENDING, RECONCILED, MISMATCH] },
+          }
+      responses:
+        '200': { $ref: '#/components/responses/InventoryReconciliationListSuccess' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/stock-adjustments:
     get:
       operationId: INV-10
@@ -2719,6 +2824,242 @@ components:
           data: { type: array, items: { $ref: '#/components/schemas/TransferDiscrepancy' } },
           meta: { $ref: '#/components/schemas/Meta' },
         }
+    InventoryMovementType:
+      enum:
+        [
+          OPENING_BALANCE,
+          ADJUSTMENT_IN,
+          ADJUSTMENT_OUT,
+          OPNAME_VARIANCE,
+          TRANSFER_OUT,
+          TRANSFER_IN,
+          PURCHASE_RECEIPT,
+          PURCHASE_RETURN,
+          SALE_ISSUE,
+          SALES_RETURN_SELLABLE,
+          SALES_RETURN_DAMAGED,
+          WRITE_OFF,
+          REVERSAL,
+        ]
+    InventoryQuantity:
+      type: string
+      pattern: '^-?[0-9]+\.[0-9]{4}$'
+    StockBalanceRead:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          company_id,
+          sku_id,
+          sku,
+          product_id,
+          product_code,
+          product_name,
+          base_unit_id,
+          base_unit_code,
+          base_unit_name,
+          stock_location_id,
+          location_code,
+          location_name,
+          location_type,
+          branch_id,
+          branch_code,
+          branch_name,
+          warehouse_id,
+          warehouse_code,
+          warehouse_name,
+          on_hand,
+          reserved,
+          available,
+          negative_stock_anomaly,
+          version_no,
+          last_ledger_id,
+          updated_at,
+        ]
+      properties:
+        company_id: { type: string, format: uuid }
+        sku_id: { type: string, format: uuid }
+        sku: { type: string }
+        product_id: { type: string, format: uuid }
+        product_code: { type: string }
+        product_name: { type: string }
+        base_unit_id: { type: string, format: uuid }
+        base_unit_code: { type: string }
+        base_unit_name: { type: string }
+        stock_location_id: { type: string, format: uuid }
+        location_code: { type: string }
+        location_name: { type: string }
+        location_type: { enum: [WAREHOUSE, IN_TRANSIT, QUARANTINE, DAMAGED, RETURN_TO_VENDOR] }
+        branch_id: { type: [string, 'null'], format: uuid }
+        branch_code: { type: [string, 'null'] }
+        branch_name: { type: [string, 'null'] }
+        warehouse_id: { type: [string, 'null'], format: uuid }
+        warehouse_code: { type: [string, 'null'] }
+        warehouse_name: { type: [string, 'null'] }
+        on_hand: { $ref: '#/components/schemas/InventoryQuantity' }
+        reserved: { type: string, pattern: '^[0-9]+\.[0-9]{4}$' }
+        available: { $ref: '#/components/schemas/InventoryQuantity' }
+        negative_stock_anomaly: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+        last_ledger_id: { type: [string, 'null'], format: uuid }
+        updated_at: { type: string, format: date-time }
+    InventoryLedgerRead:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          inventory_posting_id,
+          sequence_no,
+          occurred_at,
+          posted_at,
+          correlation_id,
+          sku_id,
+          sku,
+          product_code,
+          product_name,
+          stock_location_id,
+          location_code,
+          location_name,
+          location_type,
+          branch_id,
+          warehouse_id,
+          movement_type,
+          qty_delta_base,
+          balance_after_base,
+          reason_code_id,
+          posting_type,
+          reference_type,
+          reference_id,
+          reference_line_id,
+          reversal_of_id,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        inventory_posting_id: { type: string, format: uuid }
+        sequence_no: { type: integer, minimum: 1 }
+        occurred_at: { type: string, format: date-time }
+        posted_at: { type: string, format: date-time }
+        correlation_id: { type: string }
+        sku_id: { type: string, format: uuid }
+        sku: { type: string }
+        product_code: { type: string }
+        product_name: { type: string }
+        stock_location_id: { type: string, format: uuid }
+        location_code: { type: string }
+        location_name: { type: string }
+        location_type: { type: string }
+        branch_id: { type: [string, 'null'], format: uuid }
+        warehouse_id: { type: [string, 'null'], format: uuid }
+        movement_type: { $ref: '#/components/schemas/InventoryMovementType' }
+        qty_delta_base: { $ref: '#/components/schemas/InventoryQuantity' }
+        balance_after_base: { $ref: '#/components/schemas/InventoryQuantity' }
+        reason_code_id: { type: [string, 'null'], format: uuid }
+        posting_type: { type: string }
+        reference_type: { type: string }
+        reference_id: { type: string, format: uuid }
+        reference_line_id: { type: [string, 'null'], format: uuid }
+        reversal_of_id: { type: [string, 'null'], format: uuid }
+    InventorySummaryRead:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sku_id,
+          sku,
+          product_id,
+          product_code,
+          product_name,
+          base_unit_id,
+          base_unit_code,
+          warehouse_id,
+          warehouse_code,
+          warehouse_name,
+          location_type,
+          on_hand,
+          reserved,
+          available,
+          in_transit,
+          negative_stock_anomaly,
+          open_discrepancy_count,
+        ]
+      properties:
+        sku_id: { type: string, format: uuid }
+        sku: { type: string }
+        product_id: { type: string, format: uuid }
+        product_code: { type: string }
+        product_name: { type: string }
+        base_unit_id: { type: string, format: uuid }
+        base_unit_code: { type: string }
+        warehouse_id: { type: [string, 'null'], format: uuid }
+        warehouse_code: { type: [string, 'null'] }
+        warehouse_name: { type: [string, 'null'] }
+        location_type: { type: string }
+        on_hand: { $ref: '#/components/schemas/InventoryQuantity' }
+        reserved: { type: string, pattern: '^[0-9]+\.[0-9]{4}$' }
+        available: { $ref: '#/components/schemas/InventoryQuantity' }
+        in_transit: { $ref: '#/components/schemas/InventoryQuantity' }
+        negative_stock_anomaly: { type: boolean }
+        open_discrepancy_count: { type: integer, minimum: 0 }
+    InventoryReconciliationRead:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          source_type,
+          source_id,
+          document_no,
+          workflow_status,
+          source_warehouse_id,
+          destination_warehouse_id,
+          posting_ids,
+          posting_count,
+          ledger_count,
+          document_quantity,
+          ledger_quantity,
+          unresolved_discrepancy_count,
+          reconciliation_status,
+          updated_at,
+        ]
+      properties:
+        source_type: { enum: [TRANSFER, ADJUSTMENT, OPNAME] }
+        source_id: { type: string, format: uuid }
+        document_no: { type: string }
+        workflow_status: { type: string }
+        source_warehouse_id: { type: string, format: uuid }
+        destination_warehouse_id: { type: [string, 'null'], format: uuid }
+        posting_ids: { type: array, items: { type: string, format: uuid } }
+        posting_count: { type: integer, minimum: 0 }
+        ledger_count: { type: integer, minimum: 0 }
+        document_quantity: { $ref: '#/components/schemas/InventoryQuantity' }
+        ledger_quantity: { $ref: '#/components/schemas/InventoryQuantity' }
+        unresolved_discrepancy_count: { type: integer, minimum: 0 }
+        reconciliation_status: { enum: [PENDING, RECONCILED, MISMATCH] }
+        updated_at: { type: string, format: date-time }
+    StockBalanceListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/StockBalanceRead' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    InventoryLedgerListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/InventoryLedgerRead' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    InventorySummaryListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/InventorySummaryRead' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    InventoryReconciliationListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/InventoryReconciliationRead' } }
+        meta: { $ref: '#/components/schemas/Meta' }
     StockOpnameStatus:
       enum: [DRAFT, COUNTING, REVIEW, PENDING_APPROVAL, APPROVED, POSTED, CANCELLED]
     StockOpnameWorkflowLabel:
@@ -4112,6 +4453,8 @@ components:
           server_time: { type: string, format: date-time },
           page_size: { type: integer },
           next_cursor: { type: [string, 'null'] },
+          data_as_of: { type: string, format: date-time },
+          freshness_status: { enum: [CURRENT, STALE] },
         }
     GenericObject: { type: object, additionalProperties: true }
     ObjectEnvelope:
@@ -4507,6 +4850,23 @@ components:
           }
         meta: { $ref: '#/components/schemas/Meta' }
   responses:
+    StockBalanceListSuccess:
+      description: Strong-consistency stock balance projection in effective scope.
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/StockBalanceListEnvelope' } }
+    InventoryLedgerListSuccess:
+      description: Immutable canonical inventory movement history in effective scope.
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/InventoryLedgerListEnvelope' } }
+    InventorySummaryListSuccess:
+      description: Read-only SKU and warehouse inventory summary with explicit freshness metadata.
+      content:
+        application/json: { schema: { $ref: '#/components/schemas/InventorySummaryListEnvelope' } }
+    InventoryReconciliationListSuccess:
+      description: Read-only source-document to posting and ledger reconciliation evidence.
+      content:
+        application/json:
+          { schema: { $ref: '#/components/schemas/InventoryReconciliationListEnvelope' } }
     StockOpnameSuccess:
       description: Company and warehouse scoped stock opname session.
       headers:

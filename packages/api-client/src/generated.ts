@@ -1203,6 +1203,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["INV-01"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["INV-02"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventorySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inventoryReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock-adjustments": {
         parameters: {
             query?: never;
@@ -1567,6 +1631,147 @@ export interface components {
         };
         TransferDiscrepancyListEnvelope: {
             data: components["schemas"]["TransferDiscrepancy"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {unknown} */
+        InventoryMovementType: "OPENING_BALANCE" | "ADJUSTMENT_IN" | "ADJUSTMENT_OUT" | "OPNAME_VARIANCE" | "TRANSFER_OUT" | "TRANSFER_IN" | "PURCHASE_RECEIPT" | "PURCHASE_RETURN" | "SALE_ISSUE" | "SALES_RETURN_SELLABLE" | "SALES_RETURN_DAMAGED" | "WRITE_OFF" | "REVERSAL";
+        InventoryQuantity: string;
+        StockBalanceRead: {
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            /** Format: uuid */
+            product_id: string;
+            product_code: string;
+            product_name: string;
+            /** Format: uuid */
+            base_unit_id: string;
+            base_unit_code: string;
+            base_unit_name: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_code: string;
+            location_name: string;
+            /** @enum {unknown} */
+            location_type: "WAREHOUSE" | "IN_TRANSIT" | "QUARANTINE" | "DAMAGED" | "RETURN_TO_VENDOR";
+            /** Format: uuid */
+            branch_id: string | null;
+            branch_code: string | null;
+            branch_name: string | null;
+            /** Format: uuid */
+            warehouse_id: string | null;
+            warehouse_code: string | null;
+            warehouse_name: string | null;
+            on_hand: components["schemas"]["InventoryQuantity"];
+            reserved: string;
+            available: components["schemas"]["InventoryQuantity"];
+            negative_stock_anomaly: boolean;
+            version_no: number;
+            /** Format: uuid */
+            last_ledger_id: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        InventoryLedgerRead: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            inventory_posting_id: string;
+            sequence_no: number;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            posted_at: string;
+            correlation_id: string;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            product_code: string;
+            product_name: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_code: string;
+            location_name: string;
+            location_type: string;
+            /** Format: uuid */
+            branch_id: string | null;
+            /** Format: uuid */
+            warehouse_id: string | null;
+            movement_type: components["schemas"]["InventoryMovementType"];
+            qty_delta_base: components["schemas"]["InventoryQuantity"];
+            balance_after_base: components["schemas"]["InventoryQuantity"];
+            /** Format: uuid */
+            reason_code_id: string | null;
+            posting_type: string;
+            reference_type: string;
+            /** Format: uuid */
+            reference_id: string;
+            /** Format: uuid */
+            reference_line_id: string | null;
+            /** Format: uuid */
+            reversal_of_id: string | null;
+        };
+        InventorySummaryRead: {
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            /** Format: uuid */
+            product_id: string;
+            product_code: string;
+            product_name: string;
+            /** Format: uuid */
+            base_unit_id: string;
+            base_unit_code: string;
+            /** Format: uuid */
+            warehouse_id: string | null;
+            warehouse_code: string | null;
+            warehouse_name: string | null;
+            location_type: string;
+            on_hand: components["schemas"]["InventoryQuantity"];
+            reserved: string;
+            available: components["schemas"]["InventoryQuantity"];
+            in_transit: components["schemas"]["InventoryQuantity"];
+            negative_stock_anomaly: boolean;
+            open_discrepancy_count: number;
+        };
+        InventoryReconciliationRead: {
+            /** @enum {unknown} */
+            source_type: "TRANSFER" | "ADJUSTMENT" | "OPNAME";
+            /** Format: uuid */
+            source_id: string;
+            document_no: string;
+            workflow_status: string;
+            /** Format: uuid */
+            source_warehouse_id: string;
+            /** Format: uuid */
+            destination_warehouse_id: string | null;
+            posting_ids: string[];
+            posting_count: number;
+            ledger_count: number;
+            document_quantity: components["schemas"]["InventoryQuantity"];
+            ledger_quantity: components["schemas"]["InventoryQuantity"];
+            unresolved_discrepancy_count: number;
+            /** @enum {unknown} */
+            reconciliation_status: "PENDING" | "RECONCILED" | "MISMATCH";
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StockBalanceListEnvelope: {
+            data: components["schemas"]["StockBalanceRead"][];
+            meta: components["schemas"]["Meta"];
+        };
+        InventoryLedgerListEnvelope: {
+            data: components["schemas"]["InventoryLedgerRead"][];
+            meta: components["schemas"]["Meta"];
+        };
+        InventorySummaryListEnvelope: {
+            data: components["schemas"]["InventorySummaryRead"][];
+            meta: components["schemas"]["Meta"];
+        };
+        InventoryReconciliationListEnvelope: {
+            data: components["schemas"]["InventoryReconciliationRead"][];
             meta: components["schemas"]["Meta"];
         };
         /** @enum {unknown} */
@@ -2387,6 +2592,10 @@ export interface components {
             server_time: string;
             page_size?: number;
             next_cursor?: string | null;
+            /** Format: date-time */
+            data_as_of?: string;
+            /** @enum {unknown} */
+            freshness_status?: "CURRENT" | "STALE";
         };
         GenericObject: {
             [key: string]: unknown;
@@ -2632,6 +2841,42 @@ export interface components {
         };
     };
     responses: {
+        /** @description Strong-consistency stock balance projection in effective scope. */
+        StockBalanceListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["StockBalanceListEnvelope"];
+            };
+        };
+        /** @description Immutable canonical inventory movement history in effective scope. */
+        InventoryLedgerListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InventoryLedgerListEnvelope"];
+            };
+        };
+        /** @description Read-only SKU and warehouse inventory summary with explicit freshness metadata. */
+        InventorySummaryListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InventorySummaryListEnvelope"];
+            };
+        };
+        /** @description Read-only source-document to posting and ledger reconciliation evidence. */
+        InventoryReconciliationListSuccess: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["InventoryReconciliationListEnvelope"];
+            };
+        };
         /** @description Company and warehouse scoped stock opname session. */
         StockOpnameSuccess: {
             headers: {
@@ -5055,6 +5300,107 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-01": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                q?: string;
+                branch_id?: string;
+                warehouse_id?: string;
+                location_id?: string;
+                sku_id?: string;
+                include_zero?: boolean;
+                anomaly_only?: boolean;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["StockBalanceListSuccess"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-02": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                q?: string;
+                warehouse_id?: string;
+                location_id?: string;
+                sku_id?: string;
+                movement_type?: components["schemas"]["InventoryMovementType"];
+                reference_type?: string;
+                reference_id?: string;
+                correlation_id?: string;
+                occurred_at_gte?: string;
+                occurred_at_lte?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["InventoryLedgerListSuccess"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    inventorySummary: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                q?: string;
+                warehouse_id?: string;
+                sku_id?: string;
+                include_zero?: boolean;
+                anomaly_only?: boolean;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["InventorySummaryListSuccess"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    inventoryReconciliation: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                source_type?: "TRANSFER" | "ADJUSTMENT" | "OPNAME";
+                source_id?: string;
+                reconciliation_status?: "PENDING" | "RECONCILED" | "MISMATCH";
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["InventoryReconciliationListSuccess"];
+            403: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };
     };

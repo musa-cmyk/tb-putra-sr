@@ -15,6 +15,8 @@ export interface ApiMeta {
   server_time: string;
   page_size?: number;
   next_cursor?: string | null;
+  data_as_of?: string;
+  freshness_status?: 'CURRENT' | 'STALE';
 }
 
 export interface ApiSuccess<T> {
