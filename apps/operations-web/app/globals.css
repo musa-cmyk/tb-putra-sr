@@ -730,6 +730,20 @@ button.master-select-card.is-selected {
 .adjustment-line-cards {
   display: none;
 }
+.transfer-event-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.transfer-event-grid .card {
+  min-width: 0;
+}
+.field-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
 .checkbox-row {
   display: flex;
   align-items: center;
@@ -796,7 +810,8 @@ button.master-select-card.is-selected {
   .inventory-filter-grid,
   .inventory-card-grid,
   .adjustment-metadata,
-  .adjustment-line-grid {
+  .adjustment-line-grid,
+  .transfer-event-grid {
     grid-template-columns: 1fr;
   }
   .inventory-search-field {

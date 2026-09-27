@@ -14,6 +14,69 @@ export type StockOpname = components['schemas']['StockOpname'];
 export type StockOpnameStatus = components['schemas']['StockOpnameStatus'];
 export type StockOpnameCreateRequest = components['schemas']['StockOpnameCreateRequest'];
 export type StockOpnameCountRequest = components['schemas']['StockOpnameCountRequest'];
+export type StockTransferStatus = components['schemas']['StockTransferStatus'];
+export type StockTransferCreateRequest = components['schemas']['StockTransferCreateRequest'];
+export type StockTransferUpdateRequest = components['schemas']['StockTransferUpdateRequest'];
+export type StockTransferDispatchRequest = components['schemas']['StockTransferDispatchRequest'];
+export type StockTransferReceiptRequest = components['schemas']['StockTransferReceiptRequest'];
+export type TransferDiscrepancyCreateRequest =
+  components['schemas']['TransferDiscrepancyCreateRequest'];
+export type InventoryReconciliation = components['schemas']['InventoryReconciliationRead'];
+
+export interface StockTransferLine {
+  id: string;
+  company_id: string;
+  stock_transfer_id: string;
+  line_no: number;
+  sku_id: string;
+  sku_unit_id: string;
+  source_stock_location_id: string;
+  destination_stock_location_id: string;
+  quantity: string;
+  requested_qty_base: string;
+  shipped_qty_base: string;
+  received_qty_base: string;
+  accounted_qty_base: string;
+  remaining_to_ship_qty_base: string;
+  remaining_in_transit_qty_base: string;
+}
+
+export interface StockTransfer {
+  id: string;
+  company_id: string;
+  document_no: string;
+  source_branch_id: string;
+  source_warehouse_id: string;
+  destination_branch_id: string;
+  destination_warehouse_id: string;
+  reason_code_id: string;
+  notes: string | null;
+  status: StockTransferStatus;
+  approval_status?: components['schemas']['ApprovalRequestStatus'] | null;
+  effective_workflow_status: StockTransferStatus | 'RETURNED';
+  approval_request_id: string | null;
+  version_no: number;
+  created_at: string;
+  updated_at: string;
+  lines: StockTransferLine[];
+}
+
+export interface TransferDiscrepancy {
+  id: string;
+  stock_transfer_id: string;
+  stock_transfer_item_id: string;
+  transfer_receipt_item_id?: string | null;
+  category: TransferDiscrepancyCreateRequest['category'];
+  quantity_base: string;
+  reason_code_id: string;
+  notes?: string | null;
+  status: 'OPEN' | 'PENDING_APPROVAL' | 'RESOLVED';
+  approval_request_id?: string | null;
+  version_no: number;
+  created_at?: string;
+  resolved_at?: string | null;
+  resolved_by?: string | null;
+}
 
 export interface InventoryContext {
   accessToken: string;
@@ -78,6 +141,17 @@ export interface StockOpnameFilters {
 
 export interface StockOpnamePage {
   items: StockOpname[];
+  nextCursor: string | null;
+}
+
+export interface StockTransferFilters {
+  pageSize?: number;
+  cursor?: string;
+  status?: StockTransferStatus;
+}
+
+export interface StockTransferPage {
+  items: StockTransfer[];
   nextCursor: string | null;
 }
 
@@ -374,4 +448,192 @@ export function cancelStockOpname(context: InventoryContext, opnameId: string, v
 
 export function postStockOpname(context: InventoryContext, opnameId: string, version: number) {
   return runStockOpnameCommand(context, opnameId, 'post', version);
+}
+
+export async function listStockTransfers(
+  context: InventoryContext,
+  filters: StockTransferFilters = {},
+): Promise<StockTransferPage> {
+  const query = new URLSearchParams({ page_size: String(filters.pageSize ?? 25) });
+  if (filters.cursor) query.set('cursor', filters.cursor);
+  if (filters.status) query.set('status', filters.status);
+  const envelope = await adjustmentRequest<StockTransfer[]>(
+    `/api/v1/stock-transfers?${query.toString()}`,
+    context,
+  );
+  return { items: envelope.data, nextCursor: envelope.meta.next_cursor ?? null };
+}
+
+export async function getStockTransfer(context: InventoryContext, transferId: string) {
+  return (
+    await adjustmentRequest<StockTransfer>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}`,
+      context,
+    )
+  ).data;
+}
+
+export async function createStockTransfer(
+  context: InventoryContext,
+  body: StockTransferCreateRequest,
+) {
+  return (
+    await adjustmentRequest<StockTransfer>('/api/v1/stock-transfers', context, {
+      method: 'POST',
+      body,
+      idempotent: true,
+    })
+  ).data;
+}
+
+export async function updateStockTransfer(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+  body: Omit<StockTransferUpdateRequest, 'expected_version'>,
+) {
+  return (
+    await adjustmentRequest<StockTransfer>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}`,
+      context,
+      {
+        method: 'PATCH',
+        body: { ...body, expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+async function runStockTransferCommand(
+  context: InventoryContext,
+  transferId: string,
+  command: 'request' | 'cancel' | 'complete',
+  version: number,
+) {
+  return (
+    await adjustmentRequest<StockTransfer>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}/${command}`,
+      context,
+      {
+        method: 'POST',
+        body: { expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+export function requestStockTransfer(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+) {
+  return runStockTransferCommand(context, transferId, 'request', version);
+}
+
+export function cancelStockTransfer(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+) {
+  return runStockTransferCommand(context, transferId, 'cancel', version);
+}
+
+export function completeStockTransfer(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+) {
+  return runStockTransferCommand(context, transferId, 'complete', version);
+}
+
+export async function dispatchStockTransfer(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+  body: Omit<StockTransferDispatchRequest, 'expected_version'>,
+) {
+  return (
+    await adjustmentRequest<StockTransfer>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}/dispatch`,
+      context,
+      {
+        method: 'POST',
+        body: { ...body, expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+export async function receiveStockTransfer(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+  body: Omit<StockTransferReceiptRequest, 'expected_version'>,
+) {
+  return (
+    await adjustmentRequest<StockTransfer>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}/receipts`,
+      context,
+      {
+        method: 'POST',
+        body: { ...body, expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+export async function listStockTransferDiscrepancies(
+  context: InventoryContext,
+  transferId: string,
+) {
+  return (
+    await adjustmentRequest<TransferDiscrepancy[]>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}/discrepancies`,
+      context,
+    )
+  ).data;
+}
+
+export async function createStockTransferDiscrepancy(
+  context: InventoryContext,
+  transferId: string,
+  version: number,
+  body: Omit<TransferDiscrepancyCreateRequest, 'expected_version'>,
+) {
+  return (
+    await adjustmentRequest<TransferDiscrepancy>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}/discrepancies`,
+      context,
+      {
+        method: 'POST',
+        body: { ...body, expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+export async function getTransferReconciliation(context: InventoryContext, transferId: string) {
+  const query = new URLSearchParams({
+    page_size: '1',
+    source_type: 'TRANSFER',
+    source_id: transferId,
+  });
+  return (
+    (
+      await adjustmentRequest<InventoryReconciliation[]>(
+        `/api/v1/inventory-reconciliation?${query.toString()}`,
+        context,
+      )
+    ).data[0] ?? null
+  );
 }
