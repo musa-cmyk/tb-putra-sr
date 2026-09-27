@@ -313,6 +313,10 @@ label {
   min-width: 0;
   max-width: 100%;
 }
+.inventory-ledger-table:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+}
 table {
   width: 100%;
   border-collapse: collapse;

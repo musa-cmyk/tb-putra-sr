@@ -89,7 +89,7 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
   const t = useLedgerText();
   const { formatDateTime } = useLocale();
   return (
-    <div className="table-wrap inventory-ledger-table">
+    <div className="table-wrap inventory-ledger-table" tabIndex={0}>
       <table aria-label={t('results')}>
         <thead>
           <tr>
