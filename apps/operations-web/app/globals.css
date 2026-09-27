@@ -730,6 +730,44 @@ button.master-select-card.is-selected {
 .adjustment-line-cards {
   display: none;
 }
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  font-weight: 700;
+}
+.checkbox-row input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.opname-freeze {
+  border-left: 4px solid var(--line);
+  padding: 0.55rem 0.75rem;
+  font-weight: 800;
+}
+.opname-freeze.is-frozen {
+  border-left-color: var(--danger);
+  color: var(--danger);
+}
+.variance-indicator {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-weight: 800;
+}
+.variance-positive {
+  border-color: var(--success);
+  color: var(--success);
+}
+.variance-negative {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.variance-zero {
+  color: var(--muted);
+}
 .sr-only {
   position: absolute;
   left: 0;

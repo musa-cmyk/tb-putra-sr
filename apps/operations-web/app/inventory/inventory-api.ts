@@ -10,6 +10,10 @@ export type StockAdjustment = components['schemas']['StockAdjustment'];
 export type StockAdjustmentStatus = components['schemas']['StockAdjustmentStatus'];
 export type StockAdjustmentCreateRequest = components['schemas']['StockAdjustmentCreateRequest'];
 export type StockAdjustmentUpdateRequest = components['schemas']['StockAdjustmentUpdateRequest'];
+export type StockOpname = components['schemas']['StockOpname'];
+export type StockOpnameStatus = components['schemas']['StockOpnameStatus'];
+export type StockOpnameCreateRequest = components['schemas']['StockOpnameCreateRequest'];
+export type StockOpnameCountRequest = components['schemas']['StockOpnameCountRequest'];
 
 export interface InventoryContext {
   accessToken: string;
@@ -62,6 +66,18 @@ export interface StockAdjustmentFilters {
 
 export interface StockAdjustmentPage {
   items: StockAdjustment[];
+  nextCursor: string | null;
+}
+
+export interface StockOpnameFilters {
+  pageSize?: number;
+  cursor?: string;
+  status?: StockOpnameStatus;
+  warehouseId?: string;
+}
+
+export interface StockOpnamePage {
+  items: StockOpname[];
   nextCursor: string | null;
 }
 
@@ -268,4 +284,94 @@ export function postStockAdjustment(
   version: number,
 ) {
   return runStockAdjustmentCommand(context, adjustmentId, 'post', version);
+}
+
+export async function listStockOpnames(
+  context: InventoryContext,
+  filters: StockOpnameFilters = {},
+): Promise<StockOpnamePage> {
+  const query = new URLSearchParams({ page_size: String(filters.pageSize ?? 25) });
+  if (filters.cursor) query.set('cursor', filters.cursor);
+  if (filters.status) query.set('status', filters.status);
+  if (filters.warehouseId) query.set('warehouse_id', filters.warehouseId);
+  const envelope = await adjustmentRequest<StockOpname[]>(
+    `/api/v1/stock-opnames?${query.toString()}`,
+    context,
+  );
+  return { items: envelope.data, nextCursor: envelope.meta.next_cursor ?? null };
+}
+
+export async function getStockOpname(context: InventoryContext, opnameId: string) {
+  return (
+    await adjustmentRequest<StockOpname>(
+      `/api/v1/stock-opnames/${encodeURIComponent(opnameId)}`,
+      context,
+    )
+  ).data;
+}
+
+export async function createStockOpname(context: InventoryContext, body: StockOpnameCreateRequest) {
+  return (
+    await adjustmentRequest<StockOpname>('/api/v1/stock-opnames', context, {
+      method: 'POST',
+      body,
+      idempotent: true,
+    })
+  ).data;
+}
+
+export async function updateStockOpnameCounts(
+  context: InventoryContext,
+  opnameId: string,
+  version: number,
+  body: Omit<StockOpnameCountRequest, 'expected_version'>,
+) {
+  return (
+    await adjustmentRequest<StockOpname>(
+      `/api/v1/stock-opnames/${encodeURIComponent(opnameId)}/counts`,
+      context,
+      {
+        method: 'PUT',
+        body: { ...body, expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+async function runStockOpnameCommand(
+  context: InventoryContext,
+  opnameId: string,
+  command: 'review' | 'cancel' | 'post',
+  version: number,
+) {
+  return (
+    await adjustmentRequest<StockOpname>(
+      `/api/v1/stock-opnames/${encodeURIComponent(opnameId)}/${command}`,
+      context,
+      {
+        method: 'POST',
+        body: { expected_version: version },
+        expectedVersion: version,
+        idempotent: true,
+      },
+    )
+  ).data;
+}
+
+export function submitStockOpnameForReview(
+  context: InventoryContext,
+  opnameId: string,
+  version: number,
+) {
+  return runStockOpnameCommand(context, opnameId, 'review', version);
+}
+
+export function cancelStockOpname(context: InventoryContext, opnameId: string, version: number) {
+  return runStockOpnameCommand(context, opnameId, 'cancel', version);
+}
+
+export function postStockOpname(context: InventoryContext, opnameId: string, version: number) {
+  return runStockOpnameCommand(context, opnameId, 'post', version);
 }
