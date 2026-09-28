@@ -13,9 +13,11 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 7. [F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md](<00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md>) - active locked narrow override untuk state separation, submit/resubmit, dan event stock adjustment.
 8. [F2A_TRANSFER_ADDENDUM_v1.0.md](<00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md>) - active locked reconciliation untuk partial dispatch/receipt, reservation, completion, paired in-transit posting, dan discrepancy transfer.
 9. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
-10. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
-11. Baca dokumen authoritative yang relevan pada indeks di bawah.
-12. Tautkan implementasi serta test evidence ke ID yang dikunci.
+10. [ADR-0002_STAGING_INFRASTRUCTURE.md](<00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md>) - accepted GCP staging architecture decision; no provisioning authority.
+11. [GCP_STAGING_TECHNICAL_DESIGN_v1.0.md](<00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md>) - provider-specific STG-6B topology, identity, connectivity, secrets, dan provisioning dependency design.
+12. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
+13. Baca dokumen authoritative yang relevan pada indeks di bawah.
+14. Tautkan implementasi serta test evidence ke ID yang dikunci.
 
 ## Source of Truth by Concern
 
@@ -29,6 +31,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 | Stock-adjustment state separation, submit/resubmit, approval outcome projection, and `DEC-F2A3-01..03` | F2-A Stock Adjustment Addendum v1.0 |
 | Transfer partial dispatch/receipt, approval-time reservation, completion, paired in-transit posting, discrepancy, and `DEC-F2A5-01..05` | F2-A Transfer Addendum v1.0 |
 | Technology stack, runtime/deployment architecture, repository and testing model | ADR-0001 — Technology Stack & Runtime Architecture |
+| GCP staging provider, topology, exposure, IAM, secrets, database, Pub/Sub, image flow, and provisioning dependency design | ADR-0002 and GCP Staging Technical Design v1.0 |
 | Product scope, goals, priority, release | PRD Final |
 | Observable behavior and test evidence | Acceptance Criteria |
 | Screen, route, UI state, responsive behavior | Wireframe |
@@ -55,6 +58,8 @@ Untuk topik yang secara eksplisit dicakup active amendments, addendum terkait me
 | F2-A Stock Adjustment Addendum v1.0 | [F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md](<00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md>) | Active locked narrow override untuk DEC-F2A3-01..03 dan F2-A.3 stock-adjustment workflow |
 | F2-A Transfer Addendum v1.0 | [F2A_TRANSFER_ADDENDUM_v1.0.md](<00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md>) | Active locked narrow reconciliation untuk DEC-F2A5-01..05 dan F2-A.5 transfer workflow |
 | ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
+| ADR-0002 — Staging Infrastructure | [ADR-0002_STAGING_INFRASTRUCTURE.md](<00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md>) | Accepted GCP/Jakarta/Cloud Run/Cloud SQL/Pub/Sub staging architecture; does not authorize provisioning |
+| GCP Staging Technical Design v1.0 | [GCP_STAGING_TECHNICAL_DESIGN_v1.0.md](<00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md>) | STG-6B provider-specific service/job, connectivity, IAM, secret, Cloud SQL, Pub/Sub, image, and future provisioning design; no resources created |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
 | Staging Database Migration Failure Recovery Runbook | [STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Provider-neutral containment, forward-fix/restore decision, escalation, and evidence procedure for failed `db:release` |
 
