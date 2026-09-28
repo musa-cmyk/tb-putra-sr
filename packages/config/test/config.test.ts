@@ -24,6 +24,7 @@ const base = {
 describe('server configuration boundaries', () => {
   it('uses the approved development/test auth defaults', () => {
     const config = loadServerConfig(base);
+    expect(config.workerHealthPort).toBe(4001);
     expect(config.jwt.accessTtlSeconds).toBe(600);
     expect(config.auth.sessionIdleSeconds).toBe(43_200);
     expect(config.auth.sessionAbsoluteSeconds).toBe(604_800);
@@ -51,5 +52,13 @@ describe('server configuration boundaries', () => {
 
   it('rejects clock skew above the locked maximum', () => {
     expect(() => loadServerConfig({ ...base, AUTH_CLOCK_SKEW_SECONDS: '61' })).toThrow();
+  });
+
+  it('validates the dedicated worker health port independently from API_PORT', () => {
+    expect(
+      loadServerConfig({ ...base, API_PORT: '4000', WORKER_HEALTH_PORT: '4101' }),
+    ).toMatchObject({ apiPort: 4000, workerHealthPort: 4101 });
+    expect(() => loadServerConfig({ ...base, WORKER_HEALTH_PORT: '0' })).toThrow();
+    expect(() => loadServerConfig({ ...base, WORKER_HEALTH_PORT: '65536' })).toThrow();
   });
 });

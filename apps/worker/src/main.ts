@@ -1,5 +1,10 @@
 import { loadServerConfig } from '@tbpsr/config';
-import { createDatabase, createPool, type Database } from '@tbpsr/database';
+import {
+  createDatabase,
+  createMigrationVerifier,
+  createPool,
+  type Database,
+} from '@tbpsr/database';
 import { logger } from '@tbpsr/observability';
 import { sql } from 'kysely';
 import { ApprovalExpirationService } from './approval-expiration.js';
@@ -10,6 +15,7 @@ import {
   type WorkerLifecycleOptions,
   type WorkerSignalSource,
 } from './worker-lifecycle.js';
+import { createWorkerHealthServer } from './worker-health.js';
 
 export async function runMaintenanceOnce(db: Database): Promise<Record<string, number>> {
   const auth = await db.transaction().execute(async (trx) => {
@@ -90,6 +96,11 @@ function createDefaultWorkerRuntime(): WorkerLifecycleOptions {
   const db = createDatabase(pool);
   return {
     database: db,
+    healthServer: createWorkerHealthServer({
+      pool,
+      port: config.workerHealthPort,
+      verifyMigrations: createMigrationVerifier(),
+    }),
     intervalMs: Number(process.env.MAINTENANCE_INTERVAL_MS ?? '60000'),
     logger: workerLogger,
     runMaintenance: () => runMaintenanceOnce(db),

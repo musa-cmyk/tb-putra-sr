@@ -186,4 +186,45 @@ describe('STG-3A worker process lifecycle', () => {
     await expect(startWorkerProcess(() => options, new TestSignals())).rejects.toBe(failure);
     expect(options.database.destroy.mock.calls).toHaveLength(1);
   });
+
+  it('closes a partially started health server when worker startup fails', async () => {
+    const failure = new Error('scheduler startup failure after health bind');
+    const healthServer = {
+      start: vi.fn(() => Promise.resolve()),
+      markStarted: vi.fn(),
+      beginShutdown: vi.fn(),
+      close: vi.fn(() => Promise.resolve()),
+    };
+    const options = createOptions({
+      healthServer,
+      scheduler: {
+        setInterval: () => {
+          throw failure;
+        },
+        clearInterval: vi.fn(),
+      },
+    });
+
+    await expect(startWorkerProcess(() => options, new TestSignals())).rejects.toBe(failure);
+    expect(healthServer.beginShutdown).toHaveBeenCalledTimes(1);
+    expect(healthServer.close).toHaveBeenCalledTimes(1);
+    expect(options.database.destroy.mock.calls).toHaveLength(1);
+  });
+
+  it('still destroys the database exactly once when health-server close fails', async () => {
+    const closeFailure = new Error('health close failure');
+    const healthServer = {
+      start: vi.fn(() => Promise.resolve()),
+      markStarted: vi.fn(),
+      beginShutdown: vi.fn(),
+      close: vi.fn(() => Promise.reject(closeFailure)),
+    };
+    const options = createOptions({ healthServer });
+    const lifecycle = createWorkerLifecycle(options);
+    await lifecycle.start();
+
+    await expect(lifecycle.shutdown()).rejects.toBe(closeFailure);
+    await expect(lifecycle.shutdown()).rejects.toBe(closeFailure);
+    expect(options.database.destroy.mock.calls).toHaveLength(1);
+  });
 });

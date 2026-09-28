@@ -24,11 +24,19 @@ export interface WorkerLifecycle {
   shutdown(): Promise<void>;
 }
 
+export interface WorkerHealthLifecycle {
+  start(): Promise<void>;
+  markStarted(): void;
+  beginShutdown(): void;
+  close(): Promise<void>;
+}
+
 export interface WorkerLifecycleOptions {
   database: WorkerDatabase;
   intervalMs: number;
   logger: WorkerLogger;
   runMaintenance: () => Promise<unknown>;
+  healthServer?: WorkerHealthLifecycle;
   scheduler?: IntervalScheduler;
 }
 
@@ -69,11 +77,13 @@ export function createWorkerLifecycle(options: WorkerLifecycleOptions): WorkerLi
       if (!Number.isFinite(options.intervalMs) || options.intervalMs <= 0) {
         throw new Error('MAINTENANCE_INTERVAL_MS must be a positive finite number');
       }
+      await options.healthServer?.start();
       await runIteration();
       if (shuttingDown) return;
       intervalHandle = scheduler.setInterval(() => {
         void runIteration();
       }, options.intervalMs);
+      options.healthServer?.markStarted();
     })();
     return startPromise;
   };
@@ -81,12 +91,18 @@ export function createWorkerLifecycle(options: WorkerLifecycleOptions): WorkerLi
   const shutdown = (): Promise<void> => {
     shutdownPromise ??= (async () => {
       shuttingDown = true;
+      options.healthServer?.beginShutdown();
       if (intervalHandle !== undefined) {
         scheduler.clearInterval(intervalHandle);
         intervalHandle = undefined;
       }
-      if (activeRun) await activeRun;
-      await options.database.destroy();
+      const closeHealth = options.healthServer?.close();
+      try {
+        if (activeRun) await activeRun;
+        if (closeHealth) await closeHealth;
+      } finally {
+        await options.database.destroy();
+      }
     })();
     return shutdownPromise;
   };
