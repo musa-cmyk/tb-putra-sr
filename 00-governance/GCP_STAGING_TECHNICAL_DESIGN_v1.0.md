@@ -178,11 +178,19 @@ Secret versions injected as environment values must be pinned to an explicit ver
 
 `OUTBOX_SINK` and `OUTBOX_PUBSUB_TOPIC` are reserved design names for the future adapter contract. They do not exist in the current implementation and must not be configured as if durable delivery were active.
 
-### 5.3 Configuration-loader prerequisite
+### 5.3 Per-process configuration contracts
 
-The current worker, dispatcher, and bootstrap entry points call the full API-oriented `loadServerConfig()`. Deploying them unchanged would unnecessarily disclose JWT signing, HMAC, encryption, or password secrets to processes that do not need them. That violates this least-privilege design.
+STG-7A closes the configuration-loader prerequisite with explicit validated contracts:
 
-Before runtime deployment, a separately authorized narrow hardening change must provide per-process validated configuration loaders matching section 5.2. It may not change business behavior, default security values, database transactions, or command contracts. Until that change is verified, worker, dispatcher, and bootstrap jobs are not deployable under this design.
+- `loadApiConfig()` owns the complete API database/pool, HTTP, trusted-host/proxy, JWT, HMAC, encryption, password-pepper, hostname-cache, and authentication configuration;
+- `loadWorkerConfig()` owns only the database/pool, worker health port, and maintenance interval;
+- `loadOutboxDispatcherConfig()` owns only the database/pool, dispatcher health port, and polling interval;
+- `loadTenantBootstrapConfig()` owns only the database/pool, environment boundary, and password-pepper inputs required by tenant bootstrap; and
+- `loadOperationsBootstrapConfig()` owns only the database/pool and environment boundary required by operations bootstrap.
+
+`db-release` retains its existing narrow `DATABASE_URL`-only contract. `operations-web` retains `INTERNAL_API_BASE`; the current fail-closed `public-web` requires no application secret or database/API configuration. Bootstrap command-specific inputs remain validated by their own entry points and are not added to unrelated runtime contracts.
+
+Environment-variable names and security defaults are unchanged. API-only JWT signing/verification, HMAC, encryption, and password-pepper secrets are no longer prerequisites for worker, dispatcher, or operations bootstrap startup. Tenant bootstrap receives the password pepper because it hashes the initial administrator password; it receives no JWT, HMAC, or envelope-encryption key.
 
 ## 6. Cloud SQL PostgreSQL design
 
@@ -303,7 +311,7 @@ No step below is authorized for execution by STG-6B.
 8. Create Cloud SQL PostgreSQL 17.x with private IP, required encrypted connection mode, automated backups, and PITR; create separated database roles/secrets.
 9. Configure Pub/Sub topic, future consumer subscription, dead-letter topic/subscription, retry/retention values, and narrow IAM. Do not claim delivery until the publisher adapter passes evidence.
 10. Implement and verify the separately authorized Cloud Run service-to-service authentication/trusted-host integration and Pub/Sub outbox adapter.
-11. Implement and verify per-process least-privilege configuration loaders; prove worker/dispatcher/bootstrap jobs receive no unused API signing/encryption secrets.
+11. Re-verify the completed STG-7A per-process configuration evidence against the exact service/job environment bindings; do not inject secrets outside each loader contract.
 12. Define the three Cloud Run Jobs from approved image digests; do not execute bootstrap jobs yet.
 13. Run the approved pre-release backup procedure, execute `db-release`, and require canonical verification PASS.
 14. Deploy private API, worker, and dispatcher services; verify private invocation, DB/schema readiness, lifecycle, and no public access.
@@ -330,7 +338,7 @@ No step below is authorized for execution by STG-6B.
 ### Required implementation/evidence before rollout
 
 - private operations-to-API Cloud Run authentication and trusted-host binding;
-- per-process least-privilege configuration loaders so background/jobs do not receive API-only secrets;
+- deployment evidence that the completed STG-7A per-process loader contracts are matched by Cloud Run environment/Secret Manager bindings;
 - Pub/Sub outbox publisher adapter with ambiguous-publish/idempotency tests;
 - current Cloud SQL 17.x compatibility plus `btree_gist` verification;
 - encrypted private database connection validation;

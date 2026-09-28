@@ -1,4 +1,4 @@
-import { loadServerConfig } from '@tbpsr/config';
+import { loadOutboxDispatcherConfig } from '@tbpsr/config';
 import {
   createDatabase,
   createMigrationVerifier,
@@ -82,10 +82,10 @@ const processSignalSource: DispatcherSignalSource = {
 };
 
 function createDefaultDispatcherRuntime(): DispatcherLifecycleOptions {
-  const config = loadServerConfig();
+  const config = loadOutboxDispatcherConfig();
   if (config.appEnv === 'production')
     throw new Error('Production outbox sink is CONFIG/TBD and is not activated by F0-A');
-  const pool = createPool(config.databaseUrl);
+  const pool = createPool(config.databaseUrl, { max: config.databasePoolMax });
   const db = createDatabase(pool);
   const sink: EventSink = (event) => {
     logger.info(
@@ -103,10 +103,10 @@ function createDefaultDispatcherRuntime(): DispatcherLifecycleOptions {
     database: db,
     healthServer: createDispatcherHealthServer({
       pool,
-      port: config.outboxHealthPort,
+      port: config.healthPort,
       verifyMigrations: createMigrationVerifier(),
     }),
-    intervalMs: Number(process.env.OUTBOX_POLL_INTERVAL_MS ?? '1000'),
+    intervalMs: config.pollIntervalMs,
     logger: dispatcherLogger,
     dispatch: () => dispatchOnce(db, sink),
   };

@@ -2,6 +2,17 @@ import { z } from 'zod';
 
 const positiveInt = z.coerce.number().int().positive();
 const nonNegativeInt = z.coerce.number().int().nonnegative();
+const port = z.coerce.number().int().min(1).max(65_535);
+const nodeEnvironment = z.enum(['development', 'test', 'production']).default('development');
+const applicationEnvironment = z
+  .enum(['development', 'test', 'staging', 'production'])
+  .default('development');
+const databaseUrl = z
+  .string()
+  .url()
+  .refine((value) => /^postgres(?:ql)?:\/\//.test(value), {
+    message: 'must be a PostgreSQL URL',
+  });
 const base64Key = z.string().transform((value, context) => {
   const bytes = Buffer.from(value, 'base64');
   if (bytes.length !== 32) {
@@ -11,19 +22,30 @@ const base64Key = z.string().transform((value, context) => {
   return bytes;
 });
 
-const serverEnvironmentSchema = z
+const databaseRuntimeShape = {
+  NODE_ENV: nodeEnvironment,
+  APP_ENV: applicationEnvironment,
+  DATABASE_URL: databaseUrl,
+  DB_POOL_MAX: positiveInt.default(10),
+} as const;
+
+function rejectProductionLocalhostDatabase(
+  value: { APP_ENV: 'development' | 'test' | 'staging' | 'production'; DATABASE_URL: string },
+  context: z.RefinementCtx,
+): void {
+  if (value.APP_ENV === 'production' && value.DATABASE_URL.includes('localhost')) {
+    context.addIssue({
+      code: 'custom',
+      path: ['DATABASE_URL'],
+      message: 'production database cannot be localhost',
+    });
+  }
+}
+
+const apiEnvironmentSchema = z
   .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
-    DATABASE_URL: z
-      .string()
-      .url()
-      .refine((value) => /^postgres(?:ql)?:\/\//.test(value), {
-        message: 'must be a PostgreSQL URL',
-      }),
-    API_PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
-    WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65_535).default(4001),
-    OUTBOX_HEALTH_PORT: z.coerce.number().int().min(1).max(65_535).default(4002),
+    ...databaseRuntimeShape,
+    API_PORT: port.default(4000),
     API_ALLOWED_ORIGINS: z.string().min(1),
     TRUSTED_PROXY_CIDRS: z.string().min(1),
     TRUSTED_HOST_HEADER: z.literal('x-tbpsr-routed-host').default('x-tbpsr-routed-host'),
@@ -64,6 +86,7 @@ const serverEnvironmentSchema = z
     AUTH_SENSITIVE_RATE_WINDOW_SECONDS: positiveInt.default(3_600),
   })
   .superRefine((value, context) => {
+    rejectProductionLocalhostDatabase(value, context);
     if (value.AUTH_SESSION_IDLE_SECONDS > value.AUTH_SESSION_ABSOLUTE_SECONDS) {
       context.addIssue({
         code: 'custom',
@@ -71,13 +94,26 @@ const serverEnvironmentSchema = z
         message: 'idle timeout cannot exceed absolute lifetime',
       });
     }
-    if (value.APP_ENV === 'production' && value.DATABASE_URL.includes('localhost')) {
-      context.addIssue({
-        code: 'custom',
-        path: ['DATABASE_URL'],
-        message: 'production database cannot be localhost',
-      });
-    }
+  });
+
+const workerEnvironmentSchema = z
+  .object({
+    ...databaseRuntimeShape,
+    WORKER_HEALTH_PORT: port.default(4001),
+    MAINTENANCE_INTERVAL_MS: positiveInt.default(60_000),
+  })
+  .superRefine(rejectProductionLocalhostDatabase);
+
+const outboxDispatcherEnvironmentSchema = z
+  .object({
+    ...databaseRuntimeShape,
+    OUTBOX_HEALTH_PORT: port.default(4002),
+    OUTBOX_POLL_INTERVAL_MS: positiveInt.default(1_000),
+    API_PORT: port.optional(),
+    WORKER_HEALTH_PORT: port.optional(),
+  })
+  .superRefine((value, context) => {
+    rejectProductionLocalhostDatabase(value, context);
     if (
       value.OUTBOX_HEALTH_PORT === value.API_PORT ||
       value.OUTBOX_HEALTH_PORT === value.WORKER_HEALTH_PORT
@@ -90,17 +126,32 @@ const serverEnvironmentSchema = z
     }
   });
 
-export type ServerConfig = ReturnType<typeof loadServerConfig>;
+const tenantBootstrapEnvironmentSchema = z
+  .object({
+    ...databaseRuntimeShape,
+    PASSWORD_PEPPER_ID: z.string().min(1),
+    PASSWORD_PEPPER: z.string().min(24),
+  })
+  .superRefine(rejectProductionLocalhostDatabase);
 
-export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env) {
-  const value = serverEnvironmentSchema.parse(environment);
+const operationsBootstrapEnvironmentSchema = z
+  .object(databaseRuntimeShape)
+  .superRefine(rejectProductionLocalhostDatabase);
+
+export type ApiConfig = ReturnType<typeof loadApiConfig>;
+export type WorkerConfig = ReturnType<typeof loadWorkerConfig>;
+export type OutboxDispatcherConfig = ReturnType<typeof loadOutboxDispatcherConfig>;
+export type TenantBootstrapConfig = ReturnType<typeof loadTenantBootstrapConfig>;
+export type OperationsBootstrapConfig = ReturnType<typeof loadOperationsBootstrapConfig>;
+
+export function loadApiConfig(environment: NodeJS.ProcessEnv = process.env) {
+  const value = apiEnvironmentSchema.parse(environment);
   return {
     nodeEnv: value.NODE_ENV,
     appEnv: value.APP_ENV,
     databaseUrl: value.DATABASE_URL,
+    databasePoolMax: value.DB_POOL_MAX,
     apiPort: value.API_PORT,
-    workerHealthPort: value.WORKER_HEALTH_PORT,
-    outboxHealthPort: value.OUTBOX_HEALTH_PORT,
     allowedOrigins: value.API_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()),
     trustedProxyCidrs: value.TRUSTED_PROXY_CIDRS.split(',').map((cidr) => cidr.trim()),
     trustedHostHeader: value.TRUSTED_HOST_HEADER,
@@ -148,5 +199,53 @@ export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env) {
         sensitiveWindowSeconds: value.AUTH_SENSITIVE_RATE_WINDOW_SECONDS,
       },
     },
+  } as const;
+}
+
+export function loadWorkerConfig(environment: NodeJS.ProcessEnv = process.env) {
+  const value = workerEnvironmentSchema.parse(environment);
+  return {
+    nodeEnv: value.NODE_ENV,
+    appEnv: value.APP_ENV,
+    databaseUrl: value.DATABASE_URL,
+    databasePoolMax: value.DB_POOL_MAX,
+    healthPort: value.WORKER_HEALTH_PORT,
+    maintenanceIntervalMs: value.MAINTENANCE_INTERVAL_MS,
+  } as const;
+}
+
+export function loadOutboxDispatcherConfig(environment: NodeJS.ProcessEnv = process.env) {
+  const value = outboxDispatcherEnvironmentSchema.parse(environment);
+  return {
+    nodeEnv: value.NODE_ENV,
+    appEnv: value.APP_ENV,
+    databaseUrl: value.DATABASE_URL,
+    databasePoolMax: value.DB_POOL_MAX,
+    healthPort: value.OUTBOX_HEALTH_PORT,
+    pollIntervalMs: value.OUTBOX_POLL_INTERVAL_MS,
+  } as const;
+}
+
+export function loadTenantBootstrapConfig(environment: NodeJS.ProcessEnv = process.env) {
+  const value = tenantBootstrapEnvironmentSchema.parse(environment);
+  return {
+    nodeEnv: value.NODE_ENV,
+    appEnv: value.APP_ENV,
+    databaseUrl: value.DATABASE_URL,
+    databasePoolMax: value.DB_POOL_MAX,
+    password: {
+      pepperId: value.PASSWORD_PEPPER_ID,
+      pepper: value.PASSWORD_PEPPER,
+    },
+  } as const;
+}
+
+export function loadOperationsBootstrapConfig(environment: NodeJS.ProcessEnv = process.env) {
+  const value = operationsBootstrapEnvironmentSchema.parse(environment);
+  return {
+    nodeEnv: value.NODE_ENV,
+    appEnv: value.APP_ENV,
+    databaseUrl: value.DATABASE_URL,
+    databasePoolMax: value.DB_POOL_MAX,
   } as const;
 }

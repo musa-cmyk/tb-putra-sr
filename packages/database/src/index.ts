@@ -74,10 +74,10 @@ export {
   type DatabaseReleaseStage,
 } from './release.js';
 
-export function createPool(connectionString: string): Pool {
+export function createPool(connectionString: string, options: { max?: number } = {}): Pool {
   return new Pool({
     connectionString,
-    max: Number(process.env.DB_POOL_MAX ?? '10'),
+    max: options.max ?? 10,
     application_name: 'tbpsr-f0a',
   });
 }

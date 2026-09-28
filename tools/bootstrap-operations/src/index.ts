@@ -1,4 +1,4 @@
-import { loadServerConfig } from '@tbpsr/config';
+import { loadOperationsBootstrapConfig } from '@tbpsr/config';
 import { createDatabase, createPool, type JsonValue } from '@tbpsr/database';
 import { z } from 'zod';
 import { bootstrapOperations } from './bootstrap.js';
@@ -40,14 +40,14 @@ const input = z
   })
   .parse(process.env);
 
-const config = loadServerConfig();
+const config = loadOperationsBootstrapConfig();
 if (config.appEnv === 'production') {
   throw new Error(
     'Production operations bootstrap is not approved; use an approved production configuration/import ceremony',
   );
 }
 
-const pool = createPool(config.databaseUrl);
+const pool = createPool(config.databaseUrl, { max: config.databasePoolMax });
 const db = createDatabase(pool);
 
 try {

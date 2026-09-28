@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import {
   decryptSecret,
@@ -85,7 +85,7 @@ function authError(status: number, code: string, message: string): InternalAuthE
 export class AuthService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
+    @Inject(SERVER_CONFIG) private readonly config: ApiConfig,
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,
     private readonly outbox: OutboxService,

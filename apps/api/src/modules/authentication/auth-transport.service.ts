@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import { constantTimeEqual, hmacHex } from '@tbpsr/security';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AppError } from '../../common/contracts.js';
@@ -10,7 +10,7 @@ export const CSRF_COOKIE = '__Host-tbpsr_csrf';
 
 @Injectable()
 export class AuthTransportService {
-  constructor(@Inject(SERVER_CONFIG) private readonly config: ServerConfig) {}
+  constructor(@Inject(SERVER_CONFIG) private readonly config: ApiConfig) {}
 
   assertTrustedBrowserRequest(request: FastifyRequest, csrfRequired: boolean): void {
     const origin = request.headers.origin;

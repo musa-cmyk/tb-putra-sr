@@ -7,7 +7,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import { loadServerConfig } from '@tbpsr/config';
+import { loadApiConfig } from '@tbpsr/config';
 import { logger } from '@tbpsr/observability';
 import { AppModule } from './app.module.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
@@ -16,7 +16,7 @@ import { RequestContextInterceptor } from './common/request-context.interceptor.
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function bootstrap(): Promise<NestFastifyApplication> {
-  const config = loadServerConfig();
+  const config = loadApiConfig();
   const adapter = new FastifyAdapter({
     trustProxy: config.trustedProxyCidrs,
     genReqId: (request: IncomingMessage) => {
@@ -55,7 +55,7 @@ export async function bootstrap(): Promise<NestFastifyApplication> {
 
 if (process.env.NODE_ENV !== 'test') {
   void bootstrap().then(async (app) => {
-    const config = loadServerConfig();
+    const config = loadApiConfig();
     await app.listen(config.apiPort, '0.0.0.0');
     logger.info({ port: config.apiPort }, 'API listening');
   });

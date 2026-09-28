@@ -1,12 +1,21 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { loadServerConfig } from '../src/index.js';
+import {
+  loadApiConfig,
+  loadOperationsBootstrapConfig,
+  loadOutboxDispatcherConfig,
+  loadTenantBootstrapConfig,
+  loadWorkerConfig,
+} from '../src/index.js';
 
 const pair = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const base = {
+const databaseEnvironment = {
   NODE_ENV: 'test',
   APP_ENV: 'test',
   DATABASE_URL: 'postgresql://test:test@127.0.0.1:5432/test',
+} satisfies NodeJS.ProcessEnv;
+const apiEnvironment = {
+  ...databaseEnvironment,
   API_ALLOWED_ORIGINS: 'https://ops.test',
   TRUSTED_PROXY_CIDRS: '127.0.0.1/32',
   JWT_ISSUER: 'https://api.test',
@@ -21,11 +30,11 @@ const base = {
   PASSWORD_PEPPER: 'test-only-pepper-with-32-characters',
 } satisfies NodeJS.ProcessEnv;
 
-describe('server configuration boundaries', () => {
-  it('uses the approved development/test auth defaults', () => {
-    const config = loadServerConfig(base);
-    expect(config.workerHealthPort).toBe(4001);
-    expect(config.outboxHealthPort).toBe(4002);
+describe('per-process configuration boundaries', () => {
+  it('keeps the approved API security defaults and requires API secrets', () => {
+    const config = loadApiConfig(apiEnvironment);
+    expect(config.apiPort).toBe(4000);
+    expect(config.databasePoolMax).toBe(10);
     expect(config.jwt.accessTtlSeconds).toBe(600);
     expect(config.auth.sessionIdleSeconds).toBe(43_200);
     expect(config.auth.sessionAbsoluteSeconds).toBe(604_800);
@@ -45,36 +54,144 @@ describe('server configuration boundaries', () => {
       sensitiveAttempts: 5,
       sensitiveWindowSeconds: 3_600,
     });
+
+    for (const requiredSecurityValue of [
+      'JWT_PRIVATE_KEY_PEM',
+      'JWT_PUBLIC_KEY_PEM',
+      'TOKEN_HMAC_KEY_ID',
+      'TOKEN_HMAC_KEY_BASE64',
+      'ENCRYPTION_KEY_ID',
+      'ENCRYPTION_KEY_BASE64',
+      'PASSWORD_PEPPER_ID',
+      'PASSWORD_PEPPER',
+    ] as const) {
+      expect(() =>
+        loadApiConfig({ ...apiEnvironment, [requiredSecurityValue]: undefined }),
+      ).toThrow();
+    }
   });
 
-  it('rejects a TTL beyond the locked access-token maximum', () => {
-    expect(() => loadServerConfig({ ...base, AUTH_ACCESS_TTL_SECONDS: '901' })).toThrow();
-  });
-
-  it('rejects clock skew above the locked maximum', () => {
-    expect(() => loadServerConfig({ ...base, AUTH_CLOCK_SKEW_SECONDS: '61' })).toThrow();
-  });
-
-  it('validates the dedicated worker health port independently from API_PORT', () => {
+  it('loads worker configuration without unrelated API secrets', () => {
     expect(
-      loadServerConfig({ ...base, API_PORT: '4000', WORKER_HEALTH_PORT: '4101' }),
-    ).toMatchObject({ apiPort: 4000, workerHealthPort: 4101 });
-    expect(() => loadServerConfig({ ...base, WORKER_HEALTH_PORT: '0' })).toThrow();
-    expect(() => loadServerConfig({ ...base, WORKER_HEALTH_PORT: '65536' })).toThrow();
-  });
-
-  it('validates the dedicated outbox health port independently from other service ports', () => {
-    expect(
-      loadServerConfig({
-        ...base,
-        API_PORT: '4000',
+      loadWorkerConfig({
+        ...databaseEnvironment,
         WORKER_HEALTH_PORT: '4101',
-        OUTBOX_HEALTH_PORT: '4102',
+        MAINTENANCE_INTERVAL_MS: '15000',
       }),
-    ).toMatchObject({ apiPort: 4000, workerHealthPort: 4101, outboxHealthPort: 4102 });
-    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '0' })).toThrow();
-    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '65536' })).toThrow();
-    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '4000' })).toThrow();
-    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '4001' })).toThrow();
+    ).toEqual({
+      nodeEnv: 'test',
+      appEnv: 'test',
+      databaseUrl: databaseEnvironment.DATABASE_URL,
+      databasePoolMax: 10,
+      healthPort: 4101,
+      maintenanceIntervalMs: 15_000,
+    });
+  });
+
+  it('loads dispatcher configuration without unrelated API secrets', () => {
+    expect(
+      loadOutboxDispatcherConfig({
+        ...databaseEnvironment,
+        OUTBOX_HEALTH_PORT: '4102',
+        OUTBOX_POLL_INTERVAL_MS: '2500',
+      }),
+    ).toEqual({
+      nodeEnv: 'test',
+      appEnv: 'test',
+      databaseUrl: databaseEnvironment.DATABASE_URL,
+      databasePoolMax: 10,
+      healthPort: 4102,
+      pollIntervalMs: 2_500,
+    });
+  });
+
+  it('limits bootstrap configuration to the values each command uses', () => {
+    expect(
+      loadTenantBootstrapConfig({
+        ...databaseEnvironment,
+        PASSWORD_PEPPER_ID: apiEnvironment.PASSWORD_PEPPER_ID,
+        PASSWORD_PEPPER: apiEnvironment.PASSWORD_PEPPER,
+      }),
+    ).toEqual({
+      nodeEnv: 'test',
+      appEnv: 'test',
+      databaseUrl: databaseEnvironment.DATABASE_URL,
+      databasePoolMax: 10,
+      password: {
+        pepperId: apiEnvironment.PASSWORD_PEPPER_ID,
+        pepper: apiEnvironment.PASSWORD_PEPPER,
+      },
+    });
+    expect(loadOperationsBootstrapConfig(databaseEnvironment)).toEqual({
+      nodeEnv: 'test',
+      appEnv: 'test',
+      databaseUrl: databaseEnvironment.DATABASE_URL,
+      databasePoolMax: 10,
+    });
+  });
+
+  it('preserves API security limits', () => {
+    expect(() => loadApiConfig({ ...apiEnvironment, AUTH_ACCESS_TTL_SECONDS: '901' })).toThrow();
+    expect(() => loadApiConfig({ ...apiEnvironment, AUTH_CLOCK_SKEW_SECONDS: '61' })).toThrow();
+    expect(() =>
+      loadApiConfig({
+        ...apiEnvironment,
+        AUTH_SESSION_IDLE_SECONDS: '604801',
+        AUTH_SESSION_ABSOLUTE_SECONDS: '604800',
+      }),
+    ).toThrow();
+  });
+
+  it('validates each process port and interval independently', () => {
+    expect(() => loadApiConfig({ ...apiEnvironment, API_PORT: '0' })).toThrow();
+    expect(() => loadWorkerConfig({ ...databaseEnvironment, DB_POOL_MAX: '0' })).toThrow();
+    expect(() =>
+      loadWorkerConfig({ ...databaseEnvironment, WORKER_HEALTH_PORT: '65536' }),
+    ).toThrow();
+    expect(() =>
+      loadWorkerConfig({ ...databaseEnvironment, MAINTENANCE_INTERVAL_MS: '0' }),
+    ).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({ ...databaseEnvironment, OUTBOX_HEALTH_PORT: '0' }),
+    ).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({ ...databaseEnvironment, OUTBOX_POLL_INTERVAL_MS: 'invalid' }),
+    ).toThrow();
+  });
+
+  it('preserves the optional outbox health-port collision guard', () => {
+    expect(() =>
+      loadOutboxDispatcherConfig({
+        ...databaseEnvironment,
+        API_PORT: '4000',
+        OUTBOX_HEALTH_PORT: '4000',
+      }),
+    ).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({
+        ...databaseEnvironment,
+        WORKER_HEALTH_PORT: '4001',
+        OUTBOX_HEALTH_PORT: '4001',
+      }),
+    ).toThrow();
+  });
+
+  it('keeps production database validation fail closed for every database process', () => {
+    const productionDatabase = {
+      ...databaseEnvironment,
+      NODE_ENV: 'production',
+      APP_ENV: 'production',
+      DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
+    } satisfies NodeJS.ProcessEnv;
+    expect(() => loadWorkerConfig(productionDatabase)).toThrow();
+    expect(() => loadOutboxDispatcherConfig(productionDatabase)).toThrow();
+    expect(() => loadOperationsBootstrapConfig(productionDatabase)).toThrow();
+    expect(() =>
+      loadTenantBootstrapConfig({
+        ...productionDatabase,
+        PASSWORD_PEPPER_ID: apiEnvironment.PASSWORD_PEPPER_ID,
+        PASSWORD_PEPPER: apiEnvironment.PASSWORD_PEPPER,
+      }),
+    ).toThrow();
   });
 });

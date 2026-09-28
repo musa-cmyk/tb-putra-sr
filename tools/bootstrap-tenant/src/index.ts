@@ -1,4 +1,4 @@
-import { loadServerConfig } from '@tbpsr/config';
+import { loadTenantBootstrapConfig } from '@tbpsr/config';
 import { createDatabase, createPool } from '@tbpsr/database';
 import { z } from 'zod';
 import { bootstrapTenant } from './bootstrap.js';
@@ -19,14 +19,14 @@ const input = z
   })
   .parse(process.env);
 
-const config = loadServerConfig();
+const config = loadTenantBootstrapConfig();
 if (config.appEnv === 'production') {
   throw new Error(
     'Production bootstrap ceremony is outside F0-A and must be explicitly approved before use',
   );
 }
 
-const pool = createPool(config.databaseUrl);
+const pool = createPool(config.databaseUrl, { max: config.databasePoolMax });
 const db = createDatabase(pool);
 
 try {

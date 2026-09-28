@@ -1,4 +1,4 @@
-import { loadServerConfig } from '@tbpsr/config';
+import { loadWorkerConfig } from '@tbpsr/config';
 import {
   createDatabase,
   createMigrationVerifier,
@@ -91,17 +91,17 @@ const processSignalSource: WorkerSignalSource = {
 };
 
 function createDefaultWorkerRuntime(): WorkerLifecycleOptions {
-  const config = loadServerConfig();
-  const pool = createPool(config.databaseUrl);
+  const config = loadWorkerConfig();
+  const pool = createPool(config.databaseUrl, { max: config.databasePoolMax });
   const db = createDatabase(pool);
   return {
     database: db,
     healthServer: createWorkerHealthServer({
       pool,
-      port: config.workerHealthPort,
+      port: config.healthPort,
       verifyMigrations: createMigrationVerifier(),
     }),
-    intervalMs: Number(process.env.MAINTENANCE_INTERVAL_MS ?? '60000'),
+    intervalMs: config.maintenanceIntervalMs,
     logger: workerLogger,
     runMaintenance: () => runMaintenanceOnce(db),
   };

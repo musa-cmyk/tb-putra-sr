@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { ServerConfig } from '@tbpsr/config';
+import type { TenantBootstrapConfig } from '@tbpsr/config';
 import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { hashPassword, normalizeHostname, verifyPassword } from '@tbpsr/security';
 import { sql, type Transaction } from 'kysely';
 
-type BootstrapConfig = Pick<ServerConfig, 'appEnv' | 'password'>;
+type BootstrapConfig = Pick<TenantBootstrapConfig, 'appEnv' | 'password'>;
 
 export const F0A_BOOTSTRAP_PERMISSIONS = [
   'admin.permission.read',

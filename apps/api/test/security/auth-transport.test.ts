@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '../../src/common/contracts.js';
@@ -16,6 +16,7 @@ const config = {
   nodeEnv: 'test',
   appEnv: 'test',
   databaseUrl: 'postgresql://test:test@localhost/test',
+  databasePoolMax: 10,
   apiPort: 4000,
   allowedOrigins: ['https://ops.test'],
   trustedProxyCidrs: ['127.0.0.1/32'],
@@ -52,7 +53,7 @@ const config = {
       sensitiveWindowSeconds: 3_600,
     },
   },
-} as const satisfies ServerConfig;
+} as const satisfies ApiConfig;
 
 describe('F0-A secure refresh transport', () => {
   const transport = new AuthTransportService(config);

@@ -1,5 +1,5 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import type { Database, JsonValue } from '@tbpsr/database';
 import { hashPassword, hmacHex, totpCode } from '@tbpsr/security';
 import { createTestDatabase, TEST_IDS } from '@tbpsr/testing';
@@ -34,6 +34,7 @@ const config = {
   nodeEnv: 'test',
   appEnv: 'test',
   databaseUrl: 'postgresql://test:test@localhost/test',
+  databasePoolMax: 10,
   apiPort: 4000,
   allowedOrigins: ['https://ops.test'],
   trustedProxyCidrs: ['127.0.0.1/32'],
@@ -70,7 +71,7 @@ const config = {
       sensitiveWindowSeconds: 3_600,
     },
   },
-} as const satisfies ServerConfig;
+} as const satisfies ApiConfig;
 
 function stringValue(value: JsonValue | undefined, name: string): string {
   if (typeof value !== 'string') throw new Error(`${name} was not a string`);

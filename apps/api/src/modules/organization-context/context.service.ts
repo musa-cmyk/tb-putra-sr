@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { signAccessToken } from '@tbpsr/security';
 import { sql, type Transaction } from 'kysely';
@@ -29,7 +29,7 @@ interface ContextRow {
 export class ContextService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
+    @Inject(SERVER_CONFIG) private readonly config: ApiConfig,
     private readonly access: AccessPolicyService,
     private readonly audit: AuditService,
     private readonly idempotency: IdempotencyService,

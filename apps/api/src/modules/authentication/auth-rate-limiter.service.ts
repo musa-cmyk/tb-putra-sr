@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import { hmacHex } from '@tbpsr/security';
 import { AppError } from '../../common/contracts.js';
 import { SERVER_CONFIG } from '../../infrastructure/tokens.js';
@@ -13,7 +13,7 @@ interface WindowCounter {
 export class AuthRateLimiter {
   private readonly counters = new Map<string, WindowCounter>();
 
-  constructor(@Inject(SERVER_CONFIG) private readonly config: ServerConfig) {
+  constructor(@Inject(SERVER_CONFIG) private readonly config: ApiConfig) {
     if (config.appEnv === 'production') {
       throw new Error('Production distributed authentication rate-limit store remains CONFIG/TBD');
     }

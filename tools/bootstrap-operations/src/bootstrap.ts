@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { OperationsBootstrapConfig } from '@tbpsr/config';
 import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { appendAuditLog, appendOutboxEvent } from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
 
-type BootstrapConfig = { appEnv: 'development' | 'test' | 'staging' | 'production' };
+type BootstrapConfig = Pick<OperationsBootstrapConfig, 'appEnv'>;
 
 export interface OperationsBootstrapInput {
   companyCode: string;

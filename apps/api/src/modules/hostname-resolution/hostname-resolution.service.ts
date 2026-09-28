@@ -1,6 +1,6 @@
 import { BlockList, isIP } from 'node:net';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ServerConfig } from '@tbpsr/config';
+import type { ApiConfig } from '@tbpsr/config';
 import type { Database } from '@tbpsr/database';
 import { hmacHex, normalizeHostname } from '@tbpsr/security';
 import { logger } from '@tbpsr/observability';
@@ -56,7 +56,7 @@ export class HostnameResolutionService {
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    @Inject(SERVER_CONFIG) private readonly config: ServerConfig,
+    @Inject(SERVER_CONFIG) private readonly config: ApiConfig,
   ) {
     this.trustedProxies = trustedProxyList(config.trustedProxyCidrs);
   }
