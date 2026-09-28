@@ -23,6 +23,7 @@ const serverEnvironmentSchema = z
       }),
     API_PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
     WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65_535).default(4001),
+    OUTBOX_HEALTH_PORT: z.coerce.number().int().min(1).max(65_535).default(4002),
     API_ALLOWED_ORIGINS: z.string().min(1),
     TRUSTED_PROXY_CIDRS: z.string().min(1),
     TRUSTED_HOST_HEADER: z.literal('x-tbpsr-routed-host').default('x-tbpsr-routed-host'),
@@ -77,6 +78,16 @@ const serverEnvironmentSchema = z
         message: 'production database cannot be localhost',
       });
     }
+    if (
+      value.OUTBOX_HEALTH_PORT === value.API_PORT ||
+      value.OUTBOX_HEALTH_PORT === value.WORKER_HEALTH_PORT
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OUTBOX_HEALTH_PORT'],
+        message: 'outbox health port must be separate from API and worker health ports',
+      });
+    }
   });
 
 export type ServerConfig = ReturnType<typeof loadServerConfig>;
@@ -89,6 +100,7 @@ export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env) {
     databaseUrl: value.DATABASE_URL,
     apiPort: value.API_PORT,
     workerHealthPort: value.WORKER_HEALTH_PORT,
+    outboxHealthPort: value.OUTBOX_HEALTH_PORT,
     allowedOrigins: value.API_ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()),
     trustedProxyCidrs: value.TRUSTED_PROXY_CIDRS.split(',').map((cidr) => cidr.trim()),
     trustedHostHeader: value.TRUSTED_HOST_HEADER,

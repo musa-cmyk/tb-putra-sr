@@ -1,5 +1,11 @@
 import { loadServerConfig } from '@tbpsr/config';
-import { createDatabase, createPool, type Database, type JsonValue } from '@tbpsr/database';
+import {
+  createDatabase,
+  createMigrationVerifier,
+  createPool,
+  type Database,
+  type JsonValue,
+} from '@tbpsr/database';
 import { logger } from '@tbpsr/observability';
 import { sql } from 'kysely';
 import {
@@ -9,6 +15,7 @@ import {
   type DispatcherLifecycleOptions,
   type DispatcherSignalSource,
 } from './dispatcher-lifecycle.js';
+import { createDispatcherHealthServer } from './dispatcher-health.js';
 
 interface PendingEvent {
   id: string;
@@ -94,6 +101,11 @@ function createDefaultDispatcherRuntime(): DispatcherLifecycleOptions {
   };
   return {
     database: db,
+    healthServer: createDispatcherHealthServer({
+      pool,
+      port: config.outboxHealthPort,
+      verifyMigrations: createMigrationVerifier(),
+    }),
     intervalMs: Number(process.env.OUTBOX_POLL_INTERVAL_MS ?? '1000'),
     logger: dispatcherLogger,
     dispatch: () => dispatchOnce(db, sink),

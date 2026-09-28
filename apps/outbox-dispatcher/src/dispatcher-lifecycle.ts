@@ -24,11 +24,19 @@ export interface DispatcherLifecycle {
   shutdown(): Promise<void>;
 }
 
+export interface DispatcherHealthLifecycle {
+  start(): Promise<void>;
+  markStarted(): void;
+  beginShutdown(): void;
+  close(): Promise<void>;
+}
+
 export interface DispatcherLifecycleOptions {
   database: DispatcherDatabase;
   intervalMs: number;
   logger: DispatcherLogger;
   dispatch: () => Promise<unknown>;
+  healthServer?: DispatcherHealthLifecycle;
   scheduler?: PollScheduler;
 }
 
@@ -71,11 +79,13 @@ export function createDispatcherLifecycle(
       if (!Number.isFinite(options.intervalMs) || options.intervalMs <= 0) {
         throw new Error('OUTBOX_POLL_INTERVAL_MS must be a positive finite number');
       }
+      await options.healthServer?.start();
       await runCycle();
       if (shuttingDown) return;
       intervalHandle = scheduler.setInterval(() => {
         void runCycle();
       }, options.intervalMs);
+      options.healthServer?.markStarted();
     })();
     return startPromise;
   };
@@ -83,12 +93,18 @@ export function createDispatcherLifecycle(
   const shutdown = (): Promise<void> => {
     shutdownPromise ??= (async () => {
       shuttingDown = true;
+      options.healthServer?.beginShutdown();
       if (intervalHandle !== undefined) {
         scheduler.clearInterval(intervalHandle);
         intervalHandle = undefined;
       }
-      if (activeCycle) await activeCycle;
-      await options.database.destroy();
+      const closeHealth = options.healthServer?.close();
+      try {
+        if (activeCycle) await activeCycle;
+        if (closeHealth) await closeHealth;
+      } finally {
+        await options.database.destroy();
+      }
     })();
     return shutdownPromise;
   };

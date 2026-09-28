@@ -25,6 +25,7 @@ describe('server configuration boundaries', () => {
   it('uses the approved development/test auth defaults', () => {
     const config = loadServerConfig(base);
     expect(config.workerHealthPort).toBe(4001);
+    expect(config.outboxHealthPort).toBe(4002);
     expect(config.jwt.accessTtlSeconds).toBe(600);
     expect(config.auth.sessionIdleSeconds).toBe(43_200);
     expect(config.auth.sessionAbsoluteSeconds).toBe(604_800);
@@ -60,5 +61,20 @@ describe('server configuration boundaries', () => {
     ).toMatchObject({ apiPort: 4000, workerHealthPort: 4101 });
     expect(() => loadServerConfig({ ...base, WORKER_HEALTH_PORT: '0' })).toThrow();
     expect(() => loadServerConfig({ ...base, WORKER_HEALTH_PORT: '65536' })).toThrow();
+  });
+
+  it('validates the dedicated outbox health port independently from other service ports', () => {
+    expect(
+      loadServerConfig({
+        ...base,
+        API_PORT: '4000',
+        WORKER_HEALTH_PORT: '4101',
+        OUTBOX_HEALTH_PORT: '4102',
+      }),
+    ).toMatchObject({ apiPort: 4000, workerHealthPort: 4101, outboxHealthPort: 4102 });
+    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '0' })).toThrow();
+    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '65536' })).toThrow();
+    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '4000' })).toThrow();
+    expect(() => loadServerConfig({ ...base, OUTBOX_HEALTH_PORT: '4001' })).toThrow();
   });
 });
