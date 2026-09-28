@@ -56,6 +56,13 @@ Untuk topik yang secara eksplisit dicakup active amendments, addendum terkait me
 | F2-A Transfer Addendum v1.0 | [F2A_TRANSFER_ADDENDUM_v1.0.md](<00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md>) | Active locked narrow reconciliation untuk DEC-F2A5-01..05 dan F2-A.5 transfer workflow |
 | ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
+| Staging Database Migration Failure Recovery Runbook | [STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Provider-neutral containment, forward-fix/restore decision, escalation, and evidence procedure for failed `db:release` |
+
+## Operational Runbooks
+
+| Runbook | Scope | Status |
+|---|---|---|
+| [Staging Database Migration Failure Recovery](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Failed staging `db:release`/`db:verify`; no provider-specific restore command | ACTIVE |
 
 ## Public Web Reference Assets
 
