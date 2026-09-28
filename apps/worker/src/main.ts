@@ -3,6 +3,13 @@ import { createDatabase, createPool, type Database } from '@tbpsr/database';
 import { logger } from '@tbpsr/observability';
 import { sql } from 'kysely';
 import { ApprovalExpirationService } from './approval-expiration.js';
+import {
+  createWorkerLifecycle,
+  installWorkerSignalHandlers,
+  type WorkerLifecycle,
+  type WorkerLifecycleOptions,
+  type WorkerSignalSource,
+} from './worker-lifecycle.js';
 
 export async function runMaintenanceOnce(db: Database): Promise<Record<string, number>> {
   const auth = await db.transaction().execute(async (trx) => {
@@ -63,23 +70,62 @@ export async function runMaintenanceOnce(db: Database): Promise<Record<string, n
   return { ...auth, approval_requests_expired: approvals.expired };
 }
 
-if (process.env.NODE_ENV !== 'test') {
+const workerLogger = {
+  info: (details: unknown, message: string) => logger.info(details, message),
+  error: (details: { err: unknown }, message: string) => logger.error(details, message),
+};
+
+const processSignalSource: WorkerSignalSource = {
+  on: (signal, listener) => {
+    process.on(signal, listener);
+  },
+  off: (signal, listener) => {
+    process.off(signal, listener);
+  },
+};
+
+function createDefaultWorkerRuntime(): WorkerLifecycleOptions {
   const config = loadServerConfig();
   const pool = createPool(config.databaseUrl);
   const db = createDatabase(pool);
-  const interval = Number(process.env.MAINTENANCE_INTERVAL_MS ?? '60000');
-  const run = async () => {
-    try {
-      logger.info(await runMaintenanceOnce(db), 'maintenance completed');
-    } catch (error) {
-      logger.error({ err: error }, 'maintenance failed');
-    }
+  return {
+    database: db,
+    intervalMs: Number(process.env.MAINTENANCE_INTERVAL_MS ?? '60000'),
+    logger: workerLogger,
+    runMaintenance: () => runMaintenanceOnce(db),
   };
-  await run();
-  setInterval(() => {
-    void run();
-  }, interval).unref();
-  process.on('SIGTERM', () => {
-    void db.destroy();
+}
+
+export async function startWorkerProcess(
+  runtimeFactory: () => WorkerLifecycleOptions = createDefaultWorkerRuntime,
+  signalSource: WorkerSignalSource = processSignalSource,
+): Promise<WorkerLifecycle> {
+  let lifecycle: WorkerLifecycle | undefined;
+  let disposeSignals: () => void = () => undefined;
+  try {
+    lifecycle = createWorkerLifecycle(runtimeFactory());
+    disposeSignals = installWorkerSignalHandlers(lifecycle, signalSource, (error) => {
+      logger.error({ err: error }, 'worker shutdown failed');
+      process.exitCode = 1;
+    });
+    await lifecycle.start();
+    return lifecycle;
+  } catch (error) {
+    disposeSignals();
+    if (lifecycle) {
+      try {
+        await lifecycle.shutdown();
+      } catch (cleanupError) {
+        logger.error({ err: cleanupError }, 'worker startup cleanup failed');
+      }
+    }
+    throw error;
+  }
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  void startWorkerProcess().catch((error: unknown) => {
+    logger.error({ err: error }, 'worker startup failed');
+    process.exitCode = 1;
   });
 }
