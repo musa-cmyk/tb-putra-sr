@@ -47,6 +47,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000017_f2a_stock_opname_workflow.sql',
       '000018_f2a_transfer_workflow.sql',
       '000019_f2a_inventory_read_foundation.sql',
+      '000020_f2a_transfer_discrepancy_immutability.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
