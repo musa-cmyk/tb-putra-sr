@@ -149,32 +149,66 @@ export class StockTransferService {
   ): Promise<{ items: TransferView[]; next: string | null }> {
     await this.assertPermission(actor, 'transfer.read');
     const cursor = input.cursor ? this.decodeCursor(input.cursor) : null;
-    const result =
-      await sql<TransferRow>`SELECT * FROM stock_transfers WHERE company_id=${actor.companyId}
-      ${input.status ? sql`AND status=${input.status}` : sql``}
-      ${cursor ? sql`AND (created_at,id)<(${cursor.at},${cursor.id}::uuid)` : sql``}
-      ORDER BY created_at DESC,id DESC LIMIT ${input.pageSize * 4 + 1}`.execute(this.db);
-    const scopes = await this.access.scopes(actor);
-    const visible = result.rows.filter(
-      (row) =>
-        this.access.isContextAllowed(
-          scopes,
-          actor.companyId,
-          row.source_branch_id,
-          row.source_warehouse_id,
-        ) ||
-        this.access.isContextAllowed(
-          scopes,
-          actor.companyId,
-          row.destination_branch_id,
-          row.destination_warehouse_id,
-        ),
-    );
-    const page = visible.slice(0, input.pageSize);
+    const result = await sql<TransferRow>`WITH effective_scopes AS MATERIALIZED (
+        SELECT scope.scope_type,scope.scope_id,scope.effect
+        FROM user_scopes scope
+        WHERE scope.company_id=${actor.companyId} AND scope.user_id=${actor.userId}
+        UNION ALL
+        SELECT scope.scope_type,scope.scope_id,scope.effect
+        FROM user_scopes scope
+        JOIN user_roles assignment ON assignment.company_id=scope.company_id
+          AND assignment.role_id=scope.role_id
+        JOIN roles role ON role.company_id=assignment.company_id AND role.id=assignment.role_id
+          AND role.active=true AND role.deleted_at IS NULL
+        WHERE scope.company_id=${actor.companyId} AND assignment.user_id=${actor.userId}
+          AND assignment.effective_from<=now()
+          AND (assignment.effective_to IS NULL OR assignment.effective_to>now())
+      )
+      SELECT transfer.* FROM stock_transfers transfer
+      WHERE transfer.company_id=${actor.companyId}
+        AND (
+          (
+            EXISTS (
+              SELECT 1 FROM effective_scopes scope WHERE scope.effect='ALLOW' AND (
+                (scope.scope_type='COMPANY' AND scope.scope_id=transfer.company_id)
+                OR (scope.scope_type='BRANCH' AND scope.scope_id=transfer.source_branch_id)
+                OR (scope.scope_type='WAREHOUSE' AND scope.scope_id=transfer.source_warehouse_id)
+              )
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM effective_scopes scope WHERE scope.effect='DENY' AND (
+                (scope.scope_type='COMPANY' AND scope.scope_id=transfer.company_id)
+                OR (scope.scope_type='BRANCH' AND scope.scope_id=transfer.source_branch_id)
+                OR (scope.scope_type='WAREHOUSE' AND scope.scope_id=transfer.source_warehouse_id)
+              )
+            )
+          )
+          OR (
+            EXISTS (
+              SELECT 1 FROM effective_scopes scope WHERE scope.effect='ALLOW' AND (
+                (scope.scope_type='COMPANY' AND scope.scope_id=transfer.company_id)
+                OR (scope.scope_type='BRANCH' AND scope.scope_id=transfer.destination_branch_id)
+                OR (scope.scope_type='WAREHOUSE' AND scope.scope_id=transfer.destination_warehouse_id)
+              )
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM effective_scopes scope WHERE scope.effect='DENY' AND (
+                (scope.scope_type='COMPANY' AND scope.scope_id=transfer.company_id)
+                OR (scope.scope_type='BRANCH' AND scope.scope_id=transfer.destination_branch_id)
+                OR (scope.scope_type='WAREHOUSE' AND scope.scope_id=transfer.destination_warehouse_id)
+              )
+            )
+          )
+        )
+        ${input.status ? sql`AND transfer.status=${input.status}` : sql``}
+        ${cursor ? sql`AND (transfer.created_at,transfer.id)<(${cursor.at},${cursor.id}::uuid)` : sql``}
+      ORDER BY transfer.created_at DESC,transfer.id DESC
+      LIMIT ${input.pageSize + 1}`.execute(this.db);
+    const page = result.rows.slice(0, input.pageSize);
     return {
       items: await Promise.all(page.map((row) => this.hydrate(row))),
       next:
-        visible.length > input.pageSize && page.at(-1)
+        result.rows.length > input.pageSize && page.at(-1)
           ? this.encodeCursor({ at: page.at(-1)!.created_at.toISOString(), id: page.at(-1)!.id })
           : null,
     };

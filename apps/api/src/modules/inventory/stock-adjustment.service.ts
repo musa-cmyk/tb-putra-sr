@@ -155,23 +155,49 @@ export class StockAdjustmentService {
   ): Promise<{ items: StockAdjustmentResult[]; next: string | null }> {
     await this.assertPermission(actor, 'inventory.adjustment.read');
     const cursor = page.cursor ? this.decodeCursor(page.cursor) : null;
-    const result = await sql<AdjustmentRow>`SELECT * FROM stock_adjustments
-      WHERE company_id=${actor.companyId}
-        ${page.status ? sql`AND status=${page.status}` : sql``}
-        ${page.warehouseId ? sql`AND warehouse_id=${page.warehouseId}` : sql``}
-        ${cursor ? sql`AND (created_at,id)<(${cursor.createdAt},${cursor.id}::uuid)` : sql``}
-      ORDER BY created_at DESC,id DESC LIMIT ${page.pageSize * 4 + 1}`.execute(this.db);
-    const scopes = await this.access.scopes(actor);
-    const visible = result.rows.filter((row) =>
-      this.access.isContextAllowed(scopes, actor.companyId, row.branch_id, row.warehouse_id),
-    );
-    const pageRows = visible.slice(0, page.pageSize);
+    const result = await sql<AdjustmentRow>`WITH effective_scopes AS MATERIALIZED (
+        SELECT scope.scope_type,scope.scope_id,scope.effect
+        FROM user_scopes scope
+        WHERE scope.company_id=${actor.companyId} AND scope.user_id=${actor.userId}
+        UNION ALL
+        SELECT scope.scope_type,scope.scope_id,scope.effect
+        FROM user_scopes scope
+        JOIN user_roles assignment ON assignment.company_id=scope.company_id
+          AND assignment.role_id=scope.role_id
+        JOIN roles role ON role.company_id=assignment.company_id AND role.id=assignment.role_id
+          AND role.active=true AND role.deleted_at IS NULL
+        WHERE scope.company_id=${actor.companyId} AND assignment.user_id=${actor.userId}
+          AND assignment.effective_from<=now()
+          AND (assignment.effective_to IS NULL OR assignment.effective_to>now())
+      )
+      SELECT adjustment.* FROM stock_adjustments adjustment
+      WHERE adjustment.company_id=${actor.companyId}
+        AND EXISTS (
+          SELECT 1 FROM effective_scopes scope WHERE scope.effect='ALLOW' AND (
+            (scope.scope_type='COMPANY' AND scope.scope_id=adjustment.company_id)
+            OR (scope.scope_type='BRANCH' AND scope.scope_id=adjustment.branch_id)
+            OR (scope.scope_type='WAREHOUSE' AND scope.scope_id=adjustment.warehouse_id)
+          )
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM effective_scopes scope WHERE scope.effect='DENY' AND (
+            (scope.scope_type='COMPANY' AND scope.scope_id=adjustment.company_id)
+            OR (scope.scope_type='BRANCH' AND scope.scope_id=adjustment.branch_id)
+            OR (scope.scope_type='WAREHOUSE' AND scope.scope_id=adjustment.warehouse_id)
+          )
+        )
+        ${page.status ? sql`AND adjustment.status=${page.status}` : sql``}
+        ${page.warehouseId ? sql`AND adjustment.warehouse_id=${page.warehouseId}` : sql``}
+        ${cursor ? sql`AND (adjustment.created_at,adjustment.id)<(${cursor.createdAt},${cursor.id}::uuid)` : sql``}
+      ORDER BY adjustment.created_at DESC,adjustment.id DESC
+      LIMIT ${page.pageSize + 1}`.execute(this.db);
+    const pageRows = result.rows.slice(0, page.pageSize);
     const items = await Promise.all(pageRows.map((row) => this.hydrate(row)));
     const last = pageRows.at(-1);
     return {
       items,
       next:
-        visible.length > page.pageSize && last
+        result.rows.length > page.pageSize && last
           ? this.encodeCursor({ createdAt: last.created_at.toISOString(), id: last.id })
           : null,
     };
