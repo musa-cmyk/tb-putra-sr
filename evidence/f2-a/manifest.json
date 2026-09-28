@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "slice": "F2-A Inventory & Warehouse Transfer Spine",
+  "status": "ACCEPTED_LOCKED",
+  "accepted_at": "2026-09-28",
+  "ci_verified_baseline_commit": "ecf37ff00cfd90e9a31cf7e8e29035ad89c020b1",
+  "ci": {
+    "provider": "GitHub Actions",
+    "workflow": ".github/workflows/ci.yml",
+    "conclusion": "SUCCESS",
+    "evidence_source": "Product Owner confirmed the latest F2-A workflow green; no run ID or URL was supplied and none is invented",
+    "node": "24.20.0",
+    "pnpm": "11.19.0",
+    "postgresql": "17.9",
+    "postgresql_native": "PASS-CI (42/42 total; 10 transfer-specific)"
+  },
+  "results": {
+    "migrations_and_schema": "PASS-CI",
+    "postgresql_native": "PASS-CI (42/42)",
+    "openapi_3_1": "PASS-CI",
+    "generated_client_freshness": "PASS-CI",
+    "format": "PASS-CI",
+    "lint": "PASS-CI",
+    "typecheck": "PASS-CI",
+    "configured_tests": "PASS-CI",
+    "dependency_audit": "PASS-CI",
+    "build": "PASS-CI",
+    "browser_e2e": "PASS-CI",
+    "accessibility": "PASS-CI"
+  },
+  "database": {
+    "migrations": [14, 15, 16, 17, 18, 19, 20],
+    "canonical_domains": [
+      "inventory_postings",
+      "inventory_ledger",
+      "stock_balances",
+      "stock_locations",
+      "stock_adjustments",
+      "stock_opnames",
+      "stock_transfers",
+      "stock_reservations",
+      "transfer_dispatches",
+      "transfer_receipts",
+      "transfer_discrepancies",
+      "transfer_discrepancy_resolutions"
+    ]
+  },
+  "former_blockers": {
+    "transfer_exact_decimal": "CLOSED at c6e4ae1",
+    "transfer_discrepancy_immutability": "CLOSED at 728a20b",
+    "scope_aware_workflow_pagination": "CLOSED at 1eaaa04",
+    "transfer_openapi_generated_client": "CLOSED at f88f3d3",
+    "transfer_postgresql_native_evidence": "CLOSED at ecf37ff"
+  },
+  "postgresql_native_transfer_cases": [
+    "concurrent dispatch exactly once",
+    "concurrent receipt exactly once",
+    "competing source-stock reservations",
+    "opposite-direction deterministic locking",
+    "dispatch zero-sum conservation",
+    "receipt zero-sum conservation",
+    "zero transfer-attributed in-transit completion",
+    "dispatch and receipt retry deduplication",
+    "discrepancy resolution exactly once",
+    "paired-posting rollback atomicity"
+  ],
+  "criteria": {
+    "pass_f2a_scope": [
+      "AC-INV-01-01..06",
+      "AC-INV-02-01..06",
+      "AC-INV-03-01..06",
+      "AC-TRF-01-01..06",
+      "AC-CMD-05-01..04",
+      "AC-CMD-06-01..04",
+      "AC-CMD-07-01..04",
+      "API-AC-01..10",
+      "API-AC-13..14"
+    ],
+    "failed": [],
+    "blocked": []
+  },
+  "deferred_non_blocking": [
+    "Optional transfer cumulative quantity DB upper-bound hardening",
+    "Expanded transfer-specific company/scope and injected infrastructure failure matrix"
+  ],
+  "config_tbd": [
+    "CFG-01 negative-stock policy/override; accepted default is BLOCK",
+    "Company approval policies and thresholds for adjustment, opname, transfer, and discrepancy resolution",
+    "Pilot-effective configuration ownership, dates, approvals, and snapshots"
+  ],
+  "out_of_scope": [
+    "Purchasing and payables",
+    "POS and Sales",
+    "Pricing",
+    "Public catalog and publication",
+    "Legacy migration execution",
+    "Physical transfer return/reversal",
+    "Production deployment and go-live"
+  ],
+  "evidence_files": [
+    "evidence/f2-a/final-acceptance.md",
+    "evidence/f2-a/scope-manifest.md",
+    "evidence/f2-a/acceptance-criteria.md",
+    "evidence/f2-a/hardening-summary.md",
+    "evidence/f2-a/remaining-config-tbd.md"
+  ],
+  "remaining_acceptance_blockers": [],
+  "next_slice_authorized": false
+}
