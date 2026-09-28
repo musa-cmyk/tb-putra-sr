@@ -1,12 +1,11 @@
-import { resolve } from 'node:path';
 import { createPool } from './index.js';
-import { runMigrations, verifyMigrations } from './migrate.js';
+import { committedMigrationsDirectory, runMigrations, verifyMigrations } from './migrate.js';
 
 async function main(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is required');
   const pool = createPool(connectionString);
-  const directory = resolve(process.cwd(), 'packages/database/migrations');
+  const directory = committedMigrationsDirectory();
   try {
     if (process.argv[2] === 'migrate') {
       const applied = await runMigrations(pool, directory);

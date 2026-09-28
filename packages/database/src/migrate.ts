@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Pool, PoolClient } from 'pg';
 
 interface AppliedMigration {
@@ -8,10 +9,35 @@ interface AppliedMigration {
   checksum: string;
 }
 
+export interface MigrationManifestEntry extends AppliedMigration {
+  name: string;
+}
+
+export type MigrationVerifier = (pool: Pool) => Promise<void>;
+
 const MIGRATION_LOCK = 748_850_001;
 
 export async function migrationFiles(directory: string): Promise<string[]> {
   return (await readdir(directory)).filter((name) => /^\d{6}_[a-z0-9_]+\.sql$/.test(name)).sort();
+}
+
+export function committedMigrationsDirectory(): string {
+  return fileURLToPath(new URL('../migrations', import.meta.url));
+}
+
+export async function loadMigrationManifest(
+  directory = committedMigrationsDirectory(),
+): Promise<MigrationManifestEntry[]> {
+  return Promise.all(
+    (await migrationFiles(directory)).map(async (name) => {
+      const sql = await readFile(resolve(directory, name), 'utf8');
+      return {
+        version: name.slice(0, 6),
+        name,
+        checksum: createHash('sha256').update(sql).digest('hex'),
+      };
+    }),
+  );
 }
 
 async function ensureMetadata(client: PoolClient): Promise<void> {
@@ -66,17 +92,28 @@ export async function runMigrations(pool: Pool, directory: string): Promise<stri
   }
 }
 
-export async function verifyMigrations(pool: Pool, directory: string): Promise<void> {
-  const expected = await migrationFiles(directory);
-  const result = await pool.query<AppliedMigration>(
-    'SELECT version, checksum FROM schema_migrations',
-  );
-  const applied = new Map(result.rows.map((row) => [row.version, row.checksum]));
-  for (const file of expected) {
-    const sql = await readFile(resolve(directory, file), 'utf8');
-    const checksum = createHash('sha256').update(sql).digest('hex');
-    if (applied.get(file.slice(0, 6)) !== checksum) {
-      throw new Error(`Migration verification failed for ${file}`);
+export function createMigrationVerifier(
+  directory = committedMigrationsDirectory(),
+): MigrationVerifier {
+  let manifestPromise: Promise<MigrationManifestEntry[]> | undefined;
+  return async (pool) => {
+    manifestPromise ??= loadMigrationManifest(directory);
+    const expected = await manifestPromise;
+    const result = await pool.query<AppliedMigration>(
+      'SELECT version, checksum FROM schema_migrations',
+    );
+    const applied = new Map(result.rows.map((row) => [row.version, row.checksum]));
+    for (const migration of expected) {
+      if (applied.get(migration.version) !== migration.checksum) {
+        throw new Error(`Migration verification failed for ${migration.name}`);
+      }
     }
-  }
+  };
+}
+
+export async function verifyMigrations(
+  pool: Pool,
+  directory = committedMigrationsDirectory(),
+): Promise<void> {
+  await createMigrationVerifier(directory)(pool);
 }

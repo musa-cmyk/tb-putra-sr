@@ -1,5 +1,14 @@
 import { Module } from '@nestjs/common';
-import { HealthController } from './health.controller.js';
+import { createMigrationVerifier } from '@tbpsr/database';
+import { HealthController, MIGRATION_READINESS_VERIFIER } from './health.controller.js';
 
-@Module({ controllers: [HealthController] })
+@Module({
+  controllers: [HealthController],
+  providers: [
+    {
+      provide: MIGRATION_READINESS_VERIFIER,
+      useFactory: createMigrationVerifier,
+    },
+  ],
+})
 export class HealthModule {}

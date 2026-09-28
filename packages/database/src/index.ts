@@ -56,6 +56,15 @@ export {
   type AppendAuditLogInput,
   type AppendOutboxEventInput,
 } from './control-plane.js';
+export {
+  committedMigrationsDirectory,
+  createMigrationVerifier,
+  loadMigrationManifest,
+  migrationFiles,
+  verifyMigrations,
+  type MigrationManifestEntry,
+  type MigrationVerifier,
+} from './migrate.js';
 
 export function createPool(connectionString: string): Pool {
   return new Pool({
