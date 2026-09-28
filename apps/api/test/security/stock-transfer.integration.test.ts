@@ -13,6 +13,12 @@ import { InventoryPostingService } from '../../src/modules/inventory/inventory-p
 import { StockTransferApprovalAdapter } from '../../src/modules/inventory/stock-transfer-approval.adapter.js';
 import { StockTransferDiscrepancyApprovalAdapter } from '../../src/modules/inventory/stock-transfer-discrepancy-approval.adapter.js';
 import {
+  isPositiveTransferQuantity,
+  subtractTransferQuantities,
+  sumTransferQuantities,
+  transferQuantitiesEqual,
+} from '../../src/modules/inventory/stock-transfer-quantity.js';
+import {
   StockTransferService,
   type TransferView,
 } from '../../src/modules/inventory/stock-transfer.service.js';
@@ -209,6 +215,17 @@ describe('F2-A.5 warehouse transfer workflow', () => {
     });
   }
 
+  it('uses exact four-decimal transfer arithmetic without binary floating-point drift', () => {
+    expect(isPositiveTransferQuantity('0.0001')).toBe(true);
+    expect(isPositiveTransferQuantity('0.0000')).toBe(false);
+    expect(subtractTransferQuantities('1.2300', '0.2300')).toBe('1.0000');
+    expect(subtractTransferQuantities('999999999999999.9999', '999999999999999.9998')).toBe(
+      '0.0001',
+    );
+    expect(sumTransferQuantities(['999999999999999.9998', '0.0001'])).toBe('999999999999999.9999');
+    expect(transferQuantitiesEqual('999999999999999.9999', '999999999999999.9999')).toBe(true);
+  });
+
   it('preserves one transfer identity through request, reservation, partial dispatch, receipt, discrepancy resolution, and completion', async () => {
     const draft = await service.create(actor, 'trf-create', {
       source_warehouse_id: ids.sourceWarehouse,
@@ -370,5 +387,134 @@ describe('F2-A.5 warehouse transfer workflow', () => {
     };
     const first = await service.create(actor, 'trf-idempotent', input);
     expect(await service.create(actor, 'trf-idempotent', input)).toEqual(first);
+  });
+
+  it('detects exact partial and final dispatch and receipt for unsafe Number magnitudes', async () => {
+    const requested = '999999999999989.9999';
+    const partialQuantity = '999999999999989.9998';
+    await posting.post(actor, 'transfer-large-stock-seed', {
+      posting_type: 'PURCHASE_RECEIPT',
+      movement_type: 'PURCHASE_RECEIPT',
+      stock_location_id: ids.sourceLocation,
+      sku_id: ids.sku,
+      sku_unit_id: ids.skuUnit,
+      quantity: requested,
+      occurred_at: '2026-09-23T00:00:00Z',
+      reference_type: 'PURCHASE_RECEIPT',
+      reference_id: randomUUID(),
+      reference_line_id: randomUUID(),
+    });
+
+    const draft = await service.create(actor, 'trf-large-create', {
+      source_warehouse_id: ids.sourceWarehouse,
+      destination_warehouse_id: ids.destinationWarehouse,
+      reason_code_id: ids.reason,
+      lines: [
+        {
+          sku_id: ids.sku,
+          sku_unit_id: ids.skuUnit,
+          source_stock_location_id: ids.sourceLocation,
+          destination_stock_location_id: ids.destinationLocation,
+          quantity: requested,
+        },
+      ],
+    });
+    const approved = await approveTransfer(
+      await service.request(actor, 'trf-large-request', draft.id, draft.version_no),
+    );
+    const line = (approved.lines as Array<Record<string, JsonValue>>)[0]!;
+    const lineId = jsonString(line.id);
+    const firstDispatchId = randomUUID();
+    const partialDispatch = await service.dispatch(
+      actor,
+      'trf-large-dispatch-partial',
+      draft.id,
+      approved.version_no,
+      {
+        dispatch_id: firstDispatchId,
+        lines: [{ line_id: lineId, quantity_base: partialQuantity }],
+      },
+    );
+    expect(partialDispatch.status).toBe('SHIPPED');
+    expect((partialDispatch.lines as Array<Record<string, JsonValue>>)[0]).toMatchObject({
+      remaining_to_ship_qty_base: '0.0001',
+    });
+    expect(
+      await sql<{
+        is_final: boolean;
+      }>`SELECT is_final FROM transfer_dispatches WHERE id=${firstDispatchId}`
+        .execute(db)
+        .then((result) => result.rows[0]!.is_final),
+    ).toBe(false);
+
+    const finalDispatchId = randomUUID();
+    const finalDispatch = await service.dispatch(
+      actor,
+      'trf-large-dispatch-final',
+      draft.id,
+      partialDispatch.version_no,
+      {
+        dispatch_id: finalDispatchId,
+        lines: [{ line_id: lineId, quantity_base: '0.0001' }],
+      },
+    );
+    expect(finalDispatch.status).toBe('IN_TRANSIT');
+    expect((finalDispatch.lines as Array<Record<string, JsonValue>>)[0]).toMatchObject({
+      remaining_to_ship_qty_base: '0.0000',
+      remaining_in_transit_qty_base: requested,
+    });
+    expect(
+      await sql<{
+        is_final: boolean;
+      }>`SELECT is_final FROM transfer_dispatches WHERE id=${finalDispatchId}`
+        .execute(db)
+        .then((result) => result.rows[0]!.is_final),
+    ).toBe(true);
+
+    const firstReceiptId = randomUUID();
+    const partialReceipt = await service.receive(
+      actor,
+      'trf-large-receipt-partial',
+      draft.id,
+      finalDispatch.version_no,
+      {
+        receipt_id: firstReceiptId,
+        lines: [{ line_id: lineId, accepted_qty_base: partialQuantity }],
+      },
+    );
+    expect(partialReceipt.status).toBe('PARTIAL_RECEIVED');
+    expect((partialReceipt.lines as Array<Record<string, JsonValue>>)[0]).toMatchObject({
+      remaining_in_transit_qty_base: '0.0001',
+    });
+    expect(
+      await sql<{
+        is_final: boolean;
+      }>`SELECT is_final FROM transfer_receipts WHERE id=${firstReceiptId}`
+        .execute(db)
+        .then((result) => result.rows[0]!.is_final),
+    ).toBe(false);
+
+    const finalReceiptId = randomUUID();
+    const finalReceipt = await service.receive(
+      actor,
+      'trf-large-receipt-final',
+      draft.id,
+      partialReceipt.version_no,
+      {
+        receipt_id: finalReceiptId,
+        lines: [{ line_id: lineId, accepted_qty_base: '0.0001' }],
+      },
+    );
+    expect(finalReceipt.status).toBe('RECEIVED');
+    expect((finalReceipt.lines as Array<Record<string, JsonValue>>)[0]).toMatchObject({
+      remaining_in_transit_qty_base: '0.0000',
+    });
+    expect(
+      await sql<{
+        is_final: boolean;
+      }>`SELECT is_final FROM transfer_receipts WHERE id=${finalReceiptId}`
+        .execute(db)
+        .then((result) => result.rows[0]!.is_final),
+    ).toBe(true);
   });
 });

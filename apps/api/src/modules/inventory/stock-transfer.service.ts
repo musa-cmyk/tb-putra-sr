@@ -26,6 +26,13 @@ import {
   TRANSFER_DISCREPANCY_SCHEMA_VERSION,
   TRANSFER_DISCREPANCY_SUBJECT_TYPE,
 } from './stock-transfer-discrepancy-approval.adapter.js';
+import {
+  isPositiveTransferQuantity,
+  isZeroTransferQuantity,
+  subtractTransferQuantities,
+  sumTransferQuantities,
+  transferQuantitiesEqual,
+} from './stock-transfer-quantity.js';
 
 interface TransferRow {
   id: string;
@@ -573,7 +580,7 @@ export class StockTransferService {
           base = await this.baseSkuUnit(trx, actor.companyId, line.sku_id),
           offset = pairs.length;
         const addPair = (qty: string, dest: string) => {
-          if (Number(qty) === 0) return;
+          if (isZeroTransferQuantity(qty)) return;
           const referenceLineId = randomUUID();
           pairs.push({
             outbound: {
@@ -632,16 +639,18 @@ export class StockTransferService {
           : null;
       const prospectiveFinal = all.every((line) => {
         const event = evidence.find((item) => item.line.id === line.id);
-        return (
-          Number(line.accounted_qty_base) +
-            (event
-              ? Number(event.accepted) +
-                Number(event.damaged) +
-                Number(event.rejected) +
-                Number(event.shortage)
-              : 0) ===
-          Number(line.requested_qty_base)
+        const prospectiveAccounted = sumTransferQuantities(
+          event
+            ? [
+                line.accounted_qty_base,
+                event.accepted,
+                event.damaged,
+                event.rejected,
+                event.shortage,
+              ]
+            : [line.accounted_qty_base],
         );
+        return transferQuantitiesEqual(prospectiveAccounted, line.requested_qty_base);
       });
       await sql`INSERT INTO transfer_receipts(id,company_id,stock_transfer_id,receipt_no,received_at,received_by,inventory_posting_id,is_final) VALUES(${input.receipt_id},${actor.companyId},${id},${`RCV-${input.receipt_id.slice(0, 8).toUpperCase()}`},now(),${actor.userId},${posted?.posting_id ?? null},${prospectiveFinal})`.execute(
         trx,
@@ -652,7 +661,8 @@ export class StockTransferService {
         await sql`INSERT INTO transfer_receipt_items(id,company_id,transfer_receipt_id,stock_transfer_item_id,accepted_qty_base,damaged_qty_base,rejected_qty_base,shortage_qty_base,overage_qty_base,destination_stock_location_id,quarantine_stock_location_id,transit_ledger_id,custody_ledger_id) VALUES(${ev.id},${actor.companyId},${input.receipt_id},${ev.line.id},${ev.accepted}::numeric,${ev.damaged}::numeric,${ev.rejected}::numeric,${ev.shortage}::numeric,${ev.overage}::numeric,${ev.line.destination_stock_location_id},${quarantine},${first?.ledger_id ?? null},${posted?.lines[cursor + 1]?.ledger_id ?? null})`.execute(
           trx,
         );
-        cursor += [ev.accepted, ev.damaged, ev.rejected].filter((q) => Number(q) > 0).length * 2;
+        cursor +=
+          [ev.accepted, ev.damaged, ev.rejected].filter(isPositiveTransferQuantity).length * 2;
         const accounted = await sql<{
           v: string;
         }>`SELECT (${ev.accepted}::numeric+${ev.damaged}::numeric+${ev.rejected}::numeric+${ev.shortage}::numeric)::text AS v`.execute(
@@ -667,7 +677,7 @@ export class StockTransferService {
           ['DAMAGED', ev.damaged],
           ['REJECTED', ev.rejected],
         ] as const) {
-          if (Number(qty) > 0) {
+          if (isPositiveTransferQuantity(qty)) {
             if (!input.lines.find((x) => x.line_id === ev.line.id)?.reason_code_id)
               throw AppError.validation(
                 'reason_code_id',
@@ -1058,11 +1068,13 @@ export class StockTransferService {
       updated_at: row.updated_at.toISOString(),
       lines: lines.map((line) => ({
         ...line,
-        remaining_to_ship_qty_base: String(
-          Number(line.requested_qty_base) - Number(line.shipped_qty_base),
+        remaining_to_ship_qty_base: subtractTransferQuantities(
+          line.requested_qty_base,
+          line.shipped_qty_base,
         ),
-        remaining_in_transit_qty_base: String(
-          Number(line.shipped_qty_base) - Number(line.received_qty_base),
+        remaining_in_transit_qty_base: subtractTransferQuantities(
+          line.shipped_qty_base,
+          line.received_qty_base,
         ),
       })),
     };

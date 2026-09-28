@@ -19,6 +19,7 @@ import {
   type AuthenticatedRequest,
 } from '../../common/contracts.js';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
+import { isPositiveTransferQuantity } from './stock-transfer-quantity.js';
 import { StockTransferService } from './stock-transfer.service.js';
 
 const uuid = z.string().uuid();
@@ -26,7 +27,7 @@ const qty = z
   .string()
   .trim()
   .regex(/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/u);
-const positive = qty.refine((value) => Number(value) > 0);
+const positive = qty.refine(isPositiveTransferQuantity);
 const line = z
   .object({
     sku_id: uuid,
