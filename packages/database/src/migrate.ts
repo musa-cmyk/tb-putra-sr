@@ -51,45 +51,96 @@ async function ensureMetadata(client: PoolClient): Promise<void> {
   `);
 }
 
-export async function runMigrations(pool: Pool, directory: string): Promise<string[]> {
+export async function withMigrationLock<T>(
+  pool: Pool,
+  operation: (client: PoolClient) => Promise<T>,
+): Promise<T> {
   const client = await pool.connect();
-  const appliedNow: string[] = [];
+  let locked = false;
   try {
     await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK]);
-    await ensureMetadata(client);
-    const existing = await client.query<AppliedMigration>(
-      'SELECT version, checksum FROM schema_migrations ORDER BY version',
-    );
-    const byVersion = new Map(existing.rows.map((row) => [row.version, row.checksum]));
-
-    for (const file of await migrationFiles(directory)) {
-      const version = file.slice(0, 6);
-      const sql = await readFile(resolve(directory, file), 'utf8');
-      const checksum = createHash('sha256').update(sql).digest('hex');
-      const prior = byVersion.get(version);
-      if (prior) {
-        if (prior !== checksum) throw new Error(`Committed migration ${file} checksum changed`);
-        continue;
-      }
-      await client.query('BEGIN');
-      try {
-        await client.query(sql);
-        await client.query(
-          'INSERT INTO schema_migrations(version, name, checksum) VALUES ($1, $2, $3)',
-          [version, file, checksum],
-        );
-        await client.query('COMMIT');
-        appliedNow.push(file);
-      } catch (error) {
-        await client.query('ROLLBACK');
-        throw error;
-      }
-    }
-    return appliedNow;
+    locked = true;
+    return await operation(client);
   } finally {
-    await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK]);
-    client.release();
+    try {
+      if (locked) await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK]);
+    } finally {
+      client.release();
+    }
   }
+}
+
+export async function precheckMigrationRelease(client: PoolClient): Promise<void> {
+  await client.query('SELECT 1');
+  const metadata = await client.query<{ relation_name: string | null }>(
+    "SELECT to_regclass('public.schema_migrations')::text AS relation_name",
+  );
+  if (metadata.rows[0]?.relation_name) {
+    await client.query('SELECT version, checksum FROM schema_migrations ORDER BY version');
+  }
+}
+
+export async function runMigrationsOnConnection(
+  client: PoolClient,
+  directory: string,
+): Promise<string[]> {
+  const appliedNow: string[] = [];
+  await ensureMetadata(client);
+  const existing = await client.query<AppliedMigration>(
+    'SELECT version, checksum FROM schema_migrations ORDER BY version',
+  );
+  const byVersion = new Map(existing.rows.map((row) => [row.version, row.checksum]));
+
+  for (const file of await migrationFiles(directory)) {
+    const version = file.slice(0, 6);
+    const sql = await readFile(resolve(directory, file), 'utf8');
+    const checksum = createHash('sha256').update(sql).digest('hex');
+    const prior = byVersion.get(version);
+    if (prior) {
+      if (prior !== checksum) throw new Error(`Committed migration ${file} checksum changed`);
+      continue;
+    }
+    await client.query('BEGIN');
+    try {
+      await client.query(sql);
+      await client.query(
+        'INSERT INTO schema_migrations(version, name, checksum) VALUES ($1, $2, $3)',
+        [version, file, checksum],
+      );
+      await client.query('COMMIT');
+      appliedNow.push(file);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    }
+  }
+  return appliedNow;
+}
+
+export async function runMigrations(pool: Pool, directory: string): Promise<string[]> {
+  return withMigrationLock(pool, (client) => runMigrationsOnConnection(client, directory));
+}
+
+async function verifyManifest(
+  connection: Pool | PoolClient,
+  expected: MigrationManifestEntry[],
+): Promise<void> {
+  const result = await connection.query<AppliedMigration>(
+    'SELECT version, checksum FROM schema_migrations',
+  );
+  const applied = new Map(result.rows.map((row) => [row.version, row.checksum]));
+  for (const migration of expected) {
+    if (applied.get(migration.version) !== migration.checksum) {
+      throw new Error(`Migration verification failed for ${migration.name}`);
+    }
+  }
+}
+
+export async function verifyMigrationsOnConnection(
+  client: PoolClient,
+  directory = committedMigrationsDirectory(),
+): Promise<void> {
+  await verifyManifest(client, await loadMigrationManifest(directory));
 }
 
 export function createMigrationVerifier(
@@ -98,16 +149,7 @@ export function createMigrationVerifier(
   let manifestPromise: Promise<MigrationManifestEntry[]> | undefined;
   return async (pool) => {
     manifestPromise ??= loadMigrationManifest(directory);
-    const expected = await manifestPromise;
-    const result = await pool.query<AppliedMigration>(
-      'SELECT version, checksum FROM schema_migrations',
-    );
-    const applied = new Map(result.rows.map((row) => [row.version, row.checksum]));
-    for (const migration of expected) {
-      if (applied.get(migration.version) !== migration.checksum) {
-        throw new Error(`Migration verification failed for ${migration.name}`);
-      }
-    }
+    await verifyManifest(pool, await manifestPromise);
   };
 }
 

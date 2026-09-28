@@ -25,6 +25,7 @@
     "openapi:generate": "openapi-typescript packages/api-contract/openapi/v1/openapi.yaml -o packages/api-client/src/generated.ts",
     "db:migrate": "tsx packages/database/src/cli.ts migrate",
     "db:verify": "tsx packages/database/src/cli.ts verify",
+    "db:release": "tsx packages/database/src/cli.ts release",
     "bootstrap:tenant": "tsx tools/bootstrap-tenant/src/index.ts",
     "bootstrap:operations": "tsx tools/bootstrap-operations/src/index.ts",
     "dev": "turbo run dev --parallel",

@@ -65,6 +65,14 @@ export {
   type MigrationManifestEntry,
   type MigrationVerifier,
 } from './migrate.js';
+export {
+  executeDatabaseRelease,
+  runDatabaseRelease,
+  type DatabaseReleaseLogEntry,
+  type DatabaseReleaseLogger,
+  type DatabaseReleaseOperations,
+  type DatabaseReleaseStage,
+} from './release.js';
 
 export function createPool(connectionString: string): Pool {
   return new Pool({
