@@ -2,6 +2,13 @@ import { loadServerConfig } from '@tbpsr/config';
 import { createDatabase, createPool, type Database, type JsonValue } from '@tbpsr/database';
 import { logger } from '@tbpsr/observability';
 import { sql } from 'kysely';
+import {
+  createDispatcherLifecycle,
+  installDispatcherSignalHandlers,
+  type DispatcherLifecycle,
+  type DispatcherLifecycleOptions,
+  type DispatcherSignalSource,
+} from './dispatcher-lifecycle.js';
 
 interface PendingEvent {
   id: string;
@@ -53,7 +60,21 @@ export async function dispatchOnce(
   return { published, failed };
 }
 
-if (process.env.NODE_ENV !== 'test') {
+const dispatcherLogger = {
+  info: (details: unknown, message: string) => logger.info(details, message),
+  error: (details: { err: unknown }, message: string) => logger.error(details, message),
+};
+
+const processSignalSource: DispatcherSignalSource = {
+  on: (signal, listener) => {
+    process.on(signal, listener);
+  },
+  off: (signal, listener) => {
+    process.off(signal, listener);
+  },
+};
+
+function createDefaultDispatcherRuntime(): DispatcherLifecycleOptions {
   const config = loadServerConfig();
   if (config.appEnv === 'production')
     throw new Error('Production outbox sink is CONFIG/TBD and is not activated by F0-A');
@@ -71,19 +92,44 @@ if (process.env.NODE_ENV !== 'test') {
     );
     return Promise.resolve();
   };
-  const interval = Number(process.env.OUTBOX_POLL_INTERVAL_MS ?? '1000');
-  const run = async () => {
-    try {
-      logger.info(await dispatchOnce(db, sink), 'outbox dispatch completed');
-    } catch (error) {
-      logger.error({ err: error }, 'outbox dispatch failed');
-    }
+  return {
+    database: db,
+    intervalMs: Number(process.env.OUTBOX_POLL_INTERVAL_MS ?? '1000'),
+    logger: dispatcherLogger,
+    dispatch: () => dispatchOnce(db, sink),
   };
-  await run();
-  setInterval(() => {
-    void run();
-  }, interval).unref();
-  process.on('SIGTERM', () => {
-    void db.destroy();
+}
+
+export async function startOutboxDispatcherProcess(
+  runtimeFactory: () => DispatcherLifecycleOptions = createDefaultDispatcherRuntime,
+  signalSource: DispatcherSignalSource = processSignalSource,
+): Promise<DispatcherLifecycle> {
+  let lifecycle: DispatcherLifecycle | undefined;
+  let disposeSignals: () => void = () => undefined;
+  try {
+    lifecycle = createDispatcherLifecycle(runtimeFactory());
+    disposeSignals = installDispatcherSignalHandlers(lifecycle, signalSource, (error) => {
+      logger.error({ err: error }, 'outbox dispatcher shutdown failed');
+      process.exitCode = 1;
+    });
+    await lifecycle.start();
+    return lifecycle;
+  } catch (error) {
+    disposeSignals();
+    if (lifecycle) {
+      try {
+        await lifecycle.shutdown();
+      } catch (cleanupError) {
+        logger.error({ err: cleanupError }, 'outbox dispatcher startup cleanup failed');
+      }
+    }
+    throw error;
+  }
+}
+
+if (process.env.NODE_ENV !== 'test') {
+  void startOutboxDispatcherProcess().catch((error: unknown) => {
+    logger.error({ err: error }, 'outbox dispatcher startup failed');
+    process.exitCode = 1;
   });
 }
