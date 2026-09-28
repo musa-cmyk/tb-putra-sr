@@ -21,62 +21,10 @@ export type StockTransferDispatchRequest = components['schemas']['StockTransferD
 export type StockTransferReceiptRequest = components['schemas']['StockTransferReceiptRequest'];
 export type TransferDiscrepancyCreateRequest =
   components['schemas']['TransferDiscrepancyCreateRequest'];
+export type StockTransferLine = components['schemas']['StockTransferLine'];
+export type StockTransfer = components['schemas']['StockTransfer'];
+export type TransferDiscrepancy = components['schemas']['TransferDiscrepancy'];
 export type InventoryReconciliation = components['schemas']['InventoryReconciliationRead'];
-
-export interface StockTransferLine {
-  id: string;
-  company_id: string;
-  stock_transfer_id: string;
-  line_no: number;
-  sku_id: string;
-  sku_unit_id: string;
-  source_stock_location_id: string;
-  destination_stock_location_id: string;
-  quantity: string;
-  requested_qty_base: string;
-  shipped_qty_base: string;
-  received_qty_base: string;
-  accounted_qty_base: string;
-  remaining_to_ship_qty_base: string;
-  remaining_in_transit_qty_base: string;
-}
-
-export interface StockTransfer {
-  id: string;
-  company_id: string;
-  document_no: string;
-  source_branch_id: string;
-  source_warehouse_id: string;
-  destination_branch_id: string;
-  destination_warehouse_id: string;
-  reason_code_id: string;
-  notes: string | null;
-  status: StockTransferStatus;
-  approval_status?: components['schemas']['ApprovalRequestStatus'] | null;
-  effective_workflow_status: StockTransferStatus | 'RETURNED';
-  approval_request_id: string | null;
-  version_no: number;
-  created_at: string;
-  updated_at: string;
-  lines: StockTransferLine[];
-}
-
-export interface TransferDiscrepancy {
-  id: string;
-  stock_transfer_id: string;
-  stock_transfer_item_id: string;
-  transfer_receipt_item_id?: string | null;
-  category: TransferDiscrepancyCreateRequest['category'];
-  quantity_base: string;
-  reason_code_id: string;
-  notes?: string | null;
-  status: 'OPEN' | 'PENDING_APPROVAL' | 'RESOLVED';
-  approval_request_id?: string | null;
-  version_no: number;
-  created_at?: string;
-  resolved_at?: string | null;
-  resolved_by?: string | null;
-}
 
 export interface InventoryContext {
   accessToken: string;

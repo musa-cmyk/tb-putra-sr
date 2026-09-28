@@ -2641,6 +2641,7 @@ components:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
     StockTransferStatus:
+      type: string
       enum:
         [
           DRAFT,
@@ -2654,6 +2655,38 @@ components:
           COMPLETED,
           CANCELLED,
         ]
+    StockTransferEffectiveWorkflowStatus:
+      type: string
+      description: Persisted transfer status, except RETURNED is derived from a linked returned approval request.
+      enum:
+        [
+          DRAFT,
+          REQUESTED,
+          RETURNED,
+          APPROVED,
+          PICKING,
+          SHIPPED,
+          IN_TRANSIT,
+          PARTIAL_RECEIVED,
+          RECEIVED,
+          COMPLETED,
+          CANCELLED,
+        ]
+    TransferQuantityInput:
+      type: string
+      description: Non-negative exact decimal input with at most four fractional digits; never a JSON number.
+      pattern: '^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$'
+      examples: ['0.0000', '10.1250']
+    TransferPositiveQuantityInput:
+      type: string
+      description: Positive exact decimal input with at most four fractional digits; never a JSON number.
+      pattern: '^(?=.*[1-9])(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$'
+      examples: ['0.0001', '10.1250']
+    TransferQuantity:
+      type: string
+      description: Canonical non-negative numeric(19,4) quantity serialized as an exact decimal string.
+      pattern: '^[0-9]+\.[0-9]{4}$'
+      examples: ['0.0000', '10.1250']
     StockTransferLineInput:
       type: object
       additionalProperties: false
@@ -2664,7 +2697,7 @@ components:
         sku_unit_id: { type: string, format: uuid }
         source_stock_location_id: { type: string, format: uuid }
         destination_stock_location_id: { type: string, format: uuid }
-        quantity: { type: string, pattern: '^[0-9]+(?:\.[0-9]{1,4})?$' }
+        quantity: { $ref: '#/components/schemas/TransferPositiveQuantityInput' }
     StockTransferCreateRequest:
       type: object
       additionalProperties: false
@@ -2707,13 +2740,14 @@ components:
           type: array
           minItems: 1
           maxItems: 500
-          items:
-            type: object
-            additionalProperties: false
-            required: [line_id, quantity_base]
-            properties:
-              line_id: { type: string, format: uuid }
-              quantity_base: { type: string, pattern: '^[0-9]+(?:\.[0-9]{1,4})?$' }
+          items: { $ref: '#/components/schemas/StockTransferDispatchLineRequest' }
+    StockTransferDispatchLineRequest:
+      type: object
+      additionalProperties: false
+      required: [line_id, quantity_base]
+      properties:
+        line_id: { type: string, format: uuid }
+        quantity_base: { $ref: '#/components/schemas/TransferPositiveQuantityInput' }
     StockTransferReceiptRequest:
       type: object
       additionalProperties: false
@@ -2725,46 +2759,113 @@ components:
           type: array
           minItems: 1
           maxItems: 500
-          items:
-            type: object
-            additionalProperties: false
-            required: [line_id, accepted_qty_base]
-            properties:
-              line_id: { type: string, format: uuid }
-              accepted_qty_base: { type: string }
-              damaged_qty_base: { type: string }
-              rejected_qty_base: { type: string }
-              shortage_qty_base: { type: string }
-              overage_qty_base: { type: string }
-              reason_code_id: { type: string, format: uuid }
-              notes: { type: string, maxLength: 2000 }
+          items: { $ref: '#/components/schemas/StockTransferReceiptLineRequest' }
+    StockTransferReceiptLineRequest:
+      type: object
+      additionalProperties: false
+      required: [line_id, accepted_qty_base]
+      properties:
+        line_id: { type: string, format: uuid }
+        accepted_qty_base: { $ref: '#/components/schemas/TransferQuantityInput' }
+        damaged_qty_base: { $ref: '#/components/schemas/TransferQuantityInput' }
+        rejected_qty_base: { $ref: '#/components/schemas/TransferQuantityInput' }
+        shortage_qty_base: { $ref: '#/components/schemas/TransferQuantityInput' }
+        overage_qty_base: { $ref: '#/components/schemas/TransferQuantityInput' }
+        reason_code_id: { type: string, format: uuid }
+        notes: { type: string, maxLength: 2000 }
+    StockTransferLine:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          company_id,
+          stock_transfer_id,
+          line_no,
+          sku_id,
+          sku_unit_id,
+          source_stock_location_id,
+          destination_stock_location_id,
+          quantity,
+          requested_qty_base,
+          shipped_qty_base,
+          received_qty_base,
+          accounted_qty_base,
+          remaining_to_ship_qty_base,
+          remaining_in_transit_qty_base,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        stock_transfer_id: { type: string, format: uuid }
+        line_no: { type: integer, minimum: 1 }
+        sku_id: { type: string, format: uuid }
+        sku_unit_id: { type: string, format: uuid }
+        source_stock_location_id: { type: string, format: uuid }
+        destination_stock_location_id: { type: string, format: uuid }
+        quantity: { $ref: '#/components/schemas/TransferQuantity' }
+        requested_qty_base: { $ref: '#/components/schemas/TransferQuantity' }
+        shipped_qty_base:
+          allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
+          description: Cumulative quantity backed by immutable transfer dispatch evidence.
+        received_qty_base:
+          allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
+          description: Cumulative physical quantity backed by immutable transfer receipt evidence.
+        accounted_qty_base:
+          allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
+          description: Cumulative received, damaged, rejected, and shortage quantity accounted for.
+        remaining_to_ship_qty_base:
+          allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
+          description: Exact requested quantity minus cumulative dispatched quantity.
+        remaining_in_transit_qty_base:
+          allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
+          description: Exact cumulative dispatched quantity minus cumulative physically received quantity.
     StockTransfer:
       type: object
-      additionalProperties: true
+      additionalProperties: false
       required:
         [
           id,
           company_id,
           document_no,
+          source_branch_id,
           source_warehouse_id,
+          destination_branch_id,
           destination_warehouse_id,
+          reason_code_id,
+          notes,
           status,
+          approval_status,
+          effective_workflow_status,
+          approval_request_id,
           version_no,
+          created_at,
+          updated_at,
           lines,
         ]
       properties:
         id: { type: string, format: uuid }
         company_id: { type: string, format: uuid }
         document_no: { type: string }
+        source_branch_id: { type: string, format: uuid }
         source_warehouse_id: { type: string, format: uuid }
+        destination_branch_id: { type: string, format: uuid }
         destination_warehouse_id: { type: string, format: uuid }
+        reason_code_id: { type: string, format: uuid }
+        notes: { type: [string, 'null'] }
         status: { $ref: '#/components/schemas/StockTransferStatus' }
         approval_status:
           { oneOf: [{ $ref: '#/components/schemas/ApprovalRequestStatus' }, { type: 'null' }] }
+        effective_workflow_status:
+          { $ref: '#/components/schemas/StockTransferEffectiveWorkflowStatus' }
+        approval_request_id: { type: [string, 'null'], format: uuid }
         version_no: { type: integer, minimum: 1 }
-        lines: { type: array, items: { type: object, additionalProperties: true } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        lines: { type: array, items: { $ref: '#/components/schemas/StockTransferLine' } }
     StockTransferEnvelope:
       type: object
+      additionalProperties: false
       required: [data, meta]
       properties:
         {
@@ -2773,6 +2874,7 @@ components:
         }
     StockTransferListEnvelope:
       type: object
+      additionalProperties: false
       required: [data, meta]
       properties:
         {
@@ -2786,8 +2888,8 @@ components:
       properties:
         expected_version: { type: integer, minimum: 1 }
         line_id: { type: string, format: uuid }
-        category: { enum: [SHORT_RECEIPT, OVER_RECEIPT, DAMAGED, REJECTED, WRONG_ITEM, OTHER] }
-        quantity_base: { type: string }
+        category: { $ref: '#/components/schemas/TransferDiscrepancyCategory' }
+        quantity_base: { $ref: '#/components/schemas/TransferPositiveQuantityInput' }
         reason_code_id: { type: string, format: uuid }
         notes: { type: [string, 'null'], maxLength: 2000 }
     TransferDiscrepancyResolutionRequest:
@@ -2796,20 +2898,45 @@ components:
       required: [resolution_code]
       properties:
         expected_version: { type: integer, minimum: 1 }
-        resolution_code: { enum: [CONFIRM_SHORTAGE, ACCEPT_TO_QUARANTINE, RECORD_DISPOSITION] }
+        resolution_code: { $ref: '#/components/schemas/TransferDiscrepancyResolutionCode' }
+    TransferDiscrepancyCategory:
+      type: string
+      enum: [SHORT_RECEIPT, OVER_RECEIPT, DAMAGED, REJECTED, WRONG_ITEM, OTHER]
+    TransferDiscrepancyStatus:
+      type: string
+      enum: [OPEN, PENDING_APPROVAL, RESOLVED]
+    TransferDiscrepancyResolutionCode:
+      type: string
+      enum: [CONFIRM_SHORTAGE, ACCEPT_TO_QUARANTINE, RECORD_DISPOSITION]
     TransferDiscrepancy:
       type: object
-      additionalProperties: true
-      required: [id, stock_transfer_id, category, quantity_base, status, version_no]
+      additionalProperties: false
+      required:
+        [id, stock_transfer_id, category, quantity_base, status, approval_request_id, version_no]
       properties:
         id: { type: string, format: uuid }
         stock_transfer_id: { type: string, format: uuid }
-        category: { enum: [SHORT_RECEIPT, OVER_RECEIPT, DAMAGED, REJECTED, WRONG_ITEM, OTHER] }
-        quantity_base: { type: string }
-        status: { enum: [OPEN, PENDING_APPROVAL, RESOLVED] }
+        stock_transfer_item_id: { type: string, format: uuid }
+        transfer_receipt_item_id: { type: [string, 'null'], format: uuid }
+        category: { $ref: '#/components/schemas/TransferDiscrepancyCategory' }
+        quantity_base: { $ref: '#/components/schemas/TransferQuantity' }
+        reason_code_id: { type: string, format: uuid }
+        notes: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/TransferDiscrepancyStatus' }
+        approval_request_id: { type: [string, 'null'], format: uuid }
         version_no: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        resolved_at:
+          type: [string, 'null']
+          format: date-time
+          description: Canonical resolution timestamp when the approved resolution is activated.
+        resolved_by:
+          type: [string, 'null']
+          format: uuid
+          description: Actor recorded by canonical resolution evidence when resolved.
     TransferDiscrepancyEnvelope:
       type: object
+      additionalProperties: false
       required: [data, meta]
       properties:
         {
@@ -2818,6 +2945,7 @@ components:
         }
     TransferDiscrepancyListEnvelope:
       type: object
+      additionalProperties: false
       required: [data, meta]
       properties:
         {
@@ -4980,7 +5108,6 @@ components:
         { application/json: { schema: { $ref: '#/components/schemas/StockTransferListEnvelope' } } }
     TransferDiscrepancySuccess:
       description: Warehouse transfer discrepancy returned.
-      headers: { ETag: { schema: { type: string } } }
       content:
         {
           application/json:

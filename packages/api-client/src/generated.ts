@@ -1511,8 +1511,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {unknown} */
+        /** @enum {string} */
         StockTransferStatus: "DRAFT" | "REQUESTED" | "APPROVED" | "PICKING" | "SHIPPED" | "IN_TRANSIT" | "PARTIAL_RECEIVED" | "RECEIVED" | "COMPLETED" | "CANCELLED";
+        /**
+         * @description Persisted transfer status, except RETURNED is derived from a linked returned approval request.
+         * @enum {string}
+         */
+        StockTransferEffectiveWorkflowStatus: "DRAFT" | "REQUESTED" | "RETURNED" | "APPROVED" | "PICKING" | "SHIPPED" | "IN_TRANSIT" | "PARTIAL_RECEIVED" | "RECEIVED" | "COMPLETED" | "CANCELLED";
+        /**
+         * @description Non-negative exact decimal input with at most four fractional digits; never a JSON number.
+         * @example 0.0000
+         * @example 10.1250
+         */
+        TransferQuantityInput: string;
+        /**
+         * @description Positive exact decimal input with at most four fractional digits; never a JSON number.
+         * @example 0.0001
+         * @example 10.1250
+         */
+        TransferPositiveQuantityInput: string;
+        /**
+         * @description Canonical non-negative numeric(19,4) quantity serialized as an exact decimal string.
+         * @example 0.0000
+         * @example 10.1250
+         */
+        TransferQuantity: string;
         StockTransferLineInput: {
             /** Format: uuid */
             sku_id: string;
@@ -1522,7 +1545,7 @@ export interface components {
             source_stock_location_id: string;
             /** Format: uuid */
             destination_stock_location_id: string;
-            quantity: string;
+            quantity: components["schemas"]["TransferPositiveQuantityInput"];
         };
         StockTransferCreateRequest: {
             /** Format: uuid */
@@ -1545,28 +1568,59 @@ export interface components {
             expected_version?: number;
             /** Format: uuid */
             dispatch_id: string;
-            lines: {
-                /** Format: uuid */
-                line_id: string;
-                quantity_base: string;
-            }[];
+            lines: components["schemas"]["StockTransferDispatchLineRequest"][];
+        };
+        StockTransferDispatchLineRequest: {
+            /** Format: uuid */
+            line_id: string;
+            quantity_base: components["schemas"]["TransferPositiveQuantityInput"];
         };
         StockTransferReceiptRequest: {
             expected_version?: number;
             /** Format: uuid */
             receipt_id: string;
-            lines: {
-                /** Format: uuid */
-                line_id: string;
-                accepted_qty_base: string;
-                damaged_qty_base?: string;
-                rejected_qty_base?: string;
-                shortage_qty_base?: string;
-                overage_qty_base?: string;
-                /** Format: uuid */
-                reason_code_id?: string;
-                notes?: string;
-            }[];
+            lines: components["schemas"]["StockTransferReceiptLineRequest"][];
+        };
+        StockTransferReceiptLineRequest: {
+            /** Format: uuid */
+            line_id: string;
+            accepted_qty_base: components["schemas"]["TransferQuantityInput"];
+            damaged_qty_base?: components["schemas"]["TransferQuantityInput"];
+            rejected_qty_base?: components["schemas"]["TransferQuantityInput"];
+            shortage_qty_base?: components["schemas"]["TransferQuantityInput"];
+            overage_qty_base?: components["schemas"]["TransferQuantityInput"];
+            /** Format: uuid */
+            reason_code_id?: string;
+            notes?: string;
+        };
+        StockTransferLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            stock_transfer_id: string;
+            line_no: number;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            sku_unit_id: string;
+            /** Format: uuid */
+            source_stock_location_id: string;
+            /** Format: uuid */
+            destination_stock_location_id: string;
+            quantity: components["schemas"]["TransferQuantity"];
+            requested_qty_base: components["schemas"]["TransferQuantity"];
+            /** @description Cumulative quantity backed by immutable transfer dispatch evidence. */
+            shipped_qty_base: components["schemas"]["TransferQuantity"];
+            /** @description Cumulative physical quantity backed by immutable transfer receipt evidence. */
+            received_qty_base: components["schemas"]["TransferQuantity"];
+            /** @description Cumulative received, damaged, rejected, and shortage quantity accounted for. */
+            accounted_qty_base: components["schemas"]["TransferQuantity"];
+            /** @description Exact requested quantity minus cumulative dispatched quantity. */
+            remaining_to_ship_qty_base: components["schemas"]["TransferQuantity"];
+            /** @description Exact cumulative dispatched quantity minus cumulative physically received quantity. */
+            remaining_in_transit_qty_base: components["schemas"]["TransferQuantity"];
         };
         StockTransfer: {
             /** Format: uuid */
@@ -1575,17 +1629,27 @@ export interface components {
             company_id: string;
             document_no: string;
             /** Format: uuid */
+            source_branch_id: string;
+            /** Format: uuid */
             source_warehouse_id: string;
             /** Format: uuid */
+            destination_branch_id: string;
+            /** Format: uuid */
             destination_warehouse_id: string;
+            /** Format: uuid */
+            reason_code_id: string;
+            notes: string | null;
             status: components["schemas"]["StockTransferStatus"];
-            approval_status?: components["schemas"]["ApprovalRequestStatus"] | null;
+            approval_status: components["schemas"]["ApprovalRequestStatus"] | null;
+            effective_workflow_status: components["schemas"]["StockTransferEffectiveWorkflowStatus"];
+            /** Format: uuid */
+            approval_request_id: string | null;
             version_no: number;
-            lines: {
-                [key: string]: unknown;
-            }[];
-        } & {
-            [key: string]: unknown;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            lines: components["schemas"]["StockTransferLine"][];
         };
         StockTransferEnvelope: {
             data: components["schemas"]["StockTransfer"];
@@ -1599,31 +1663,52 @@ export interface components {
             expected_version?: number;
             /** Format: uuid */
             line_id: string;
-            /** @enum {unknown} */
-            category: "SHORT_RECEIPT" | "OVER_RECEIPT" | "DAMAGED" | "REJECTED" | "WRONG_ITEM" | "OTHER";
-            quantity_base: string;
+            category: components["schemas"]["TransferDiscrepancyCategory"];
+            quantity_base: components["schemas"]["TransferPositiveQuantityInput"];
             /** Format: uuid */
             reason_code_id: string;
             notes?: string | null;
         };
         TransferDiscrepancyResolutionRequest: {
             expected_version?: number;
-            /** @enum {unknown} */
-            resolution_code: "CONFIRM_SHORTAGE" | "ACCEPT_TO_QUARANTINE" | "RECORD_DISPOSITION";
+            resolution_code: components["schemas"]["TransferDiscrepancyResolutionCode"];
         };
+        /** @enum {string} */
+        TransferDiscrepancyCategory: "SHORT_RECEIPT" | "OVER_RECEIPT" | "DAMAGED" | "REJECTED" | "WRONG_ITEM" | "OTHER";
+        /** @enum {string} */
+        TransferDiscrepancyStatus: "OPEN" | "PENDING_APPROVAL" | "RESOLVED";
+        /** @enum {string} */
+        TransferDiscrepancyResolutionCode: "CONFIRM_SHORTAGE" | "ACCEPT_TO_QUARANTINE" | "RECORD_DISPOSITION";
         TransferDiscrepancy: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             stock_transfer_id: string;
-            /** @enum {unknown} */
-            category: "SHORT_RECEIPT" | "OVER_RECEIPT" | "DAMAGED" | "REJECTED" | "WRONG_ITEM" | "OTHER";
-            quantity_base: string;
-            /** @enum {unknown} */
-            status: "OPEN" | "PENDING_APPROVAL" | "RESOLVED";
+            /** Format: uuid */
+            stock_transfer_item_id?: string;
+            /** Format: uuid */
+            transfer_receipt_item_id?: string | null;
+            category: components["schemas"]["TransferDiscrepancyCategory"];
+            quantity_base: components["schemas"]["TransferQuantity"];
+            /** Format: uuid */
+            reason_code_id?: string;
+            notes?: string | null;
+            status: components["schemas"]["TransferDiscrepancyStatus"];
+            /** Format: uuid */
+            approval_request_id: string | null;
             version_no: number;
-        } & {
-            [key: string]: unknown;
+            /** Format: date-time */
+            created_at?: string;
+            /**
+             * Format: date-time
+             * @description Canonical resolution timestamp when the approved resolution is activated.
+             */
+            resolved_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Actor recorded by canonical resolution evidence when resolved.
+             */
+            resolved_by?: string | null;
         };
         TransferDiscrepancyEnvelope: {
             data: components["schemas"]["TransferDiscrepancy"];
@@ -3089,7 +3174,6 @@ export interface components {
         /** @description Warehouse transfer discrepancy returned. */
         TransferDiscrepancySuccess: {
             headers: {
-                ETag?: string;
                 [name: string]: unknown;
             };
             content: {

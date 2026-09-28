@@ -449,6 +449,176 @@ describe('F0-A through F2-A.6 OpenAPI 3.1 contract', () => {
     }
   });
 
+  it('closes the F2-A transfer response schemas over the exact runtime fields', async () => {
+    interface Schema {
+      type?: string;
+      additionalProperties?: boolean;
+      required?: string[];
+      properties?: Record<string, Schema & { $ref?: string; allOf?: Array<{ $ref?: string }> }>;
+      enum?: string[];
+      pattern?: string;
+    }
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      components: { schemas: Record<string, Schema> };
+    };
+    const schemas = document.components.schemas;
+    const transfer = schemas.StockTransfer!;
+    const line = schemas.StockTransferLine!;
+    const discrepancy = schemas.TransferDiscrepancy!;
+
+    expect(transfer.additionalProperties).toBe(false);
+    expect(line.additionalProperties).toBe(false);
+    expect(discrepancy.additionalProperties).toBe(false);
+    expect(transfer.required).toEqual(
+      expect.arrayContaining([
+        'source_branch_id',
+        'destination_branch_id',
+        'reason_code_id',
+        'notes',
+        'approval_status',
+        'effective_workflow_status',
+        'approval_request_id',
+        'created_at',
+        'updated_at',
+        'lines',
+      ]),
+    );
+    expect(transfer.properties?.lines).toMatchObject({
+      type: 'array',
+      items: { $ref: '#/components/schemas/StockTransferLine' },
+    });
+    expect(schemas.StockTransferEffectiveWorkflowStatus?.enum).toContain('RETURNED');
+    expect(discrepancy.properties).toEqual(
+      expect.objectContaining({
+        stock_transfer_item_id: { type: 'string', format: 'uuid' },
+        transfer_receipt_item_id: { type: ['string', 'null'], format: 'uuid' },
+        reason_code_id: { type: 'string', format: 'uuid' },
+        notes: { type: ['string', 'null'] },
+        approval_request_id: { type: ['string', 'null'], format: 'uuid' },
+        resolved_at: expect.objectContaining({ type: ['string', 'null'], format: 'date-time' }),
+        resolved_by: expect.objectContaining({ type: ['string', 'null'], format: 'uuid' }),
+      }),
+    );
+    for (const unexposed of [
+      'dispatches',
+      'receipts',
+      'reservations',
+      'inventory_postings',
+      'resolution_code',
+    ]) {
+      expect(transfer.properties).not.toHaveProperty(unexposed);
+      expect(discrepancy.properties).not.toHaveProperty(unexposed);
+    }
+  });
+
+  it('uses exact decimal strings for every transfer request and line projection quantity', async () => {
+    interface Schema {
+      pattern?: string;
+      properties?: Record<string, { $ref?: string; allOf?: Array<{ $ref?: string }> }>;
+    }
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      components: { schemas: Record<string, Schema> };
+    };
+    const schemas = document.components.schemas;
+    const exact = new RegExp(schemas.TransferQuantity!.pattern!);
+    const input = new RegExp(schemas.TransferQuantityInput!.pattern!);
+    const positive = new RegExp(schemas.TransferPositiveQuantityInput!.pattern!);
+    expect(exact.test('10.1250')).toBe(true);
+    expect(exact.test('10.125')).toBe(false);
+    expect(input.test('0.0000')).toBe(true);
+    expect(positive.test('0.0000')).toBe(false);
+    expect(positive.test('0.0001')).toBe(true);
+
+    for (const property of [
+      'quantity',
+      'requested_qty_base',
+      'shipped_qty_base',
+      'received_qty_base',
+      'accounted_qty_base',
+      'remaining_to_ship_qty_base',
+      'remaining_in_transit_qty_base',
+    ]) {
+      const quantity = schemas.StockTransferLine!.properties?.[property];
+      expect(
+        quantity?.$ref ?? quantity?.allOf?.[0]?.$ref,
+        `${property} must be an exact numeric(19,4) decimal string`,
+      ).toBe('#/components/schemas/TransferQuantity');
+    }
+    expect(schemas.StockTransferLineInput!.properties?.quantity?.$ref).toBe(
+      '#/components/schemas/TransferPositiveQuantityInput',
+    );
+    expect(schemas.StockTransferDispatchLineRequest!.properties?.quantity_base?.$ref).toBe(
+      '#/components/schemas/TransferPositiveQuantityInput',
+    );
+    for (const property of [
+      'accepted_qty_base',
+      'damaged_qty_base',
+      'rejected_qty_base',
+      'shortage_qty_base',
+      'overage_qty_base',
+    ]) {
+      expect(schemas.StockTransferReceiptLineRequest!.properties?.[property]?.$ref).toBe(
+        '#/components/schemas/TransferQuantityInput',
+      );
+    }
+  });
+
+  it('matches F2-A transfer operation bodies and responses to the runtime controller', async () => {
+    interface Operation {
+      requestBody?: {
+        content?: { 'application/json'?: { schema?: { $ref?: string } } };
+      };
+      responses?: Record<string, { $ref?: string }>;
+    }
+    const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
+      paths: Record<string, Record<string, Operation>>;
+      components: { responses: Record<string, { headers?: Record<string, unknown> }> };
+    };
+    const cases = [
+      ['post', '/api/v1/stock-transfers', 'StockTransferCreateRequest', '201'],
+      ['patch', '/api/v1/stock-transfers/{transferId}', 'StockTransferUpdateRequest', '200'],
+      ['post', '/api/v1/stock-transfers/{transferId}/request', 'VersionRequest', '200'],
+      [
+        'post',
+        '/api/v1/stock-transfers/{transferId}/dispatch',
+        'StockTransferDispatchRequest',
+        '200',
+      ],
+      [
+        'post',
+        '/api/v1/stock-transfers/{transferId}/receipts',
+        'StockTransferReceiptRequest',
+        '200',
+      ],
+      ['post', '/api/v1/stock-transfers/{transferId}/complete', 'VersionRequest', '200'],
+      ['post', '/api/v1/stock-transfers/{transferId}/cancel', 'VersionRequest', '200'],
+      [
+        'post',
+        '/api/v1/stock-transfers/{transferId}/discrepancies',
+        'TransferDiscrepancyCreateRequest',
+        '201',
+      ],
+      [
+        'post',
+        '/api/v1/stock-transfers/{transferId}/discrepancies/{discrepancyId}/resolution-requests',
+        'TransferDiscrepancyResolutionRequest',
+        '200',
+      ],
+    ] as const;
+    for (const [method, path, schema, status] of cases) {
+      const operation = document.paths[path]?.[method];
+      expect(operation?.requestBody?.content?.['application/json']?.schema?.$ref).toBe(
+        `#/components/schemas/${schema}`,
+      );
+      expect(operation?.responses?.[status]?.$ref).toBe(
+        schema.startsWith('TransferDiscrepancy')
+          ? '#/components/responses/TransferDiscrepancySuccess'
+          : '#/components/responses/StockTransferSuccess',
+      );
+    }
+    expect(document.components.responses.TransferDiscrepancySuccess?.headers).toBeUndefined();
+  });
+
   it('keeps the generated TypeScript client byte-for-byte fresh', async () => {
     const generated = generatedHeader + astToString(await openapiTS(pathToFileURL(contractPath)));
     expect(await readFile(generatedClientPath, 'utf8')).toBe(generated);
