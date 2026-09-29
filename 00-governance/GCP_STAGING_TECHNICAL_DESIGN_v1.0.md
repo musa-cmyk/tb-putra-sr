@@ -173,12 +173,12 @@ Secret versions injected as environment values must be pinned to an explicit ver
 | `public-web` | None beyond platform `NODE_ENV` | None |
 | `api` | Section 5.1 inputs; `APP_ENV=staging`; exact `API_ALLOWED_ORIGINS` equals operations `run.app` origin | Runtime database URL and API auth/security secrets |
 | `worker` | `NODE_ENV`, `APP_ENV`, `DATABASE_URL`, `WORKER_HEALTH_PORT`, `MAINTENANCE_INTERVAL_MS`, `DB_POOL_MAX` | Runtime database URL only |
-| `outbox-dispatcher` | `NODE_ENV`, `APP_ENV`, `DATABASE_URL`, `OUTBOX_HEALTH_PORT`, `OUTBOX_POLL_INTERVAL_MS`, `DB_POOL_MAX`; future adapter names `OUTBOX_SINK=PUBSUB` and `OUTBOX_PUBSUB_TOPIC` | Runtime database URL only; Pub/Sub uses workload identity, not a key |
+| `outbox-dispatcher` | `NODE_ENV`, `APP_ENV`, `DATABASE_URL`, `OUTBOX_HEALTH_PORT`, `OUTBOX_POLL_INTERVAL_MS`, `DB_POOL_MAX`; `OUTBOX_SINK_MODE=LOG\|PUBSUB`; fully qualified `OUTBOX_PUBSUB_TOPIC` required for `PUBSUB` | Runtime database URL only; Pub/Sub uses workload identity, not a key |
 | `db-release` | `DATABASE_URL` only | Release database URL |
 | `bootstrap-tenant` | `NODE_ENV`, `APP_ENV`, `DATABASE_URL`, `PASSWORD_PEPPER_ID`, `PASSWORD_PEPPER`, `BOOTSTRAP_COMPANY_CODE`, `BOOTSTRAP_COMPANY_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, optional `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_OPERATIONS_HOSTNAME`, `DB_POOL_MAX` | Bootstrap database URL, password pepper, bootstrap password |
 | `bootstrap-operations` | `NODE_ENV`, `APP_ENV`, `DATABASE_URL`, `OPERATIONS_BOOTSTRAP_COMPANY_CODE`, `OPERATIONS_BOOTSTRAP_BRANCH_CODE`, `OPERATIONS_BOOTSTRAP_BRANCH_NAME`, `OPERATIONS_BOOTSTRAP_BRANCH_ADDRESS_JSON`, `OPERATIONS_BOOTSTRAP_WAREHOUSE_CODE`, `OPERATIONS_BOOTSTRAP_WAREHOUSE_NAME`, `OPERATIONS_BOOTSTRAP_WAREHOUSE_ADDRESS_JSON`, `OPERATIONS_BOOTSTRAP_STOCK_LOCATION_CODE`, `OPERATIONS_BOOTSTRAP_STOCK_LOCATION_NAME`, `OPERATIONS_BOOTSTRAP_ACTOR_USERNAME`, `DB_POOL_MAX` | Bootstrap database URL only |
 
-`OUTBOX_SINK` and `OUTBOX_PUBSUB_TOPIC` are reserved design names for the future adapter contract. They do not exist in the current implementation and must not be configured as if durable delivery were active.
+STG-7C implements the typed sink boundary. `LOG` remains development/test-only and is rejected when `APP_ENV=production`; staging configures `PUBSUB`. `PUBSUB` has no logging fallback and fails configuration validation unless `OUTBOX_PUBSUB_TOPIC` is a fully qualified `projects/{project-id}/topics/{topic-id}` resource. The exact staging resource remains CONFIG until provisioning.
 
 ### 5.3 Per-process configuration contracts
 
@@ -225,10 +225,13 @@ These are logical names, not provisioned resource IDs.
 ### 7.2 Publisher and message contract
 
 - `outbox-dispatcher` is the only application publisher.
-- It publishes the canonical outbox event envelope and carries the immutable outbox UUID as the deduplication/idempotency identity.
+- STG-7C publishes one message per sink invocation using the Google-supported Pub/Sub client and Application Default Credentials from the attached dispatcher identity; the application exposes no service-account key-file configuration and requires no downloaded key.
+- Message data is UTF-8 JSON with exactly `outbox_event_id`, `company_id`, `event_type`, and the unchanged canonical `payload_json`. The same three routing identifiers are Pub/Sub string attributes; attempt counters and transport timestamps are not part of the canonical message.
+- The immutable outbox UUID is the durable deduplication/idempotency identity and remains identical across dispatcher retries.
 - Pub/Sub acknowledgement of publish is required before `published_at` may be written.
 - A publish failure leaves `published_at` null and follows the existing dispatcher retry/backoff contract.
-- Publishing and marking the PostgreSQL row cannot be globally atomic; therefore duplicate publication is possible after an ambiguous response. Consumers must deduplicate by canonical outbox event ID.
+- Publishing and marking the PostgreSQL row cannot be globally atomic. A crash or ambiguous response can occur after Pub/Sub accepts the message but before `published_at` commits, so duplicate publication/delivery remains possible. This is an at-least-once contract, not exactly-once; every future consumer must deduplicate by canonical outbox event ID.
+- Dispatcher health checks remain observation-only and never publish a probe message or inspect topic contents.
 
 ### 7.3 Consumer, acknowledgement, retry, and dead letter
 
@@ -312,7 +315,7 @@ No step below is authorized for execution by STG-6B.
 7. Create Secret Manager metadata/IAM, then add approved secret versions through the authorized secret ceremony.
 8. Create Cloud SQL PostgreSQL 17.x with private IP, required encrypted connection mode, automated backups, and PITR; create separated database roles/secrets.
 9. Configure Pub/Sub topic, future consumer subscription, dead-letter topic/subscription, retry/retention values, and narrow IAM. Do not claim delivery until the publisher adapter passes evidence.
-10. Re-verify the completed STG-7B operations-to-API token/header contract against Cloud Run IAM and the exact configured audience; complete the remaining trusted-host deployment binding and implement the separately authorized Pub/Sub outbox adapter.
+10. Re-verify the completed STG-7B operations-to-API token/header contract against Cloud Run IAM and the exact configured audience; complete the remaining trusted-host deployment binding; re-verify the completed STG-7C Pub/Sub adapter against the provisioned topic and publisher IAM.
 11. Re-verify the completed STG-7A per-process configuration evidence against the exact service/job environment bindings; do not inject secrets outside each loader contract.
 12. Define the three Cloud Run Jobs from approved image digests; do not execute bootstrap jobs yet.
 13. Run the approved pre-release backup procedure, execute `db-release`, and require canonical verification PASS.
@@ -341,7 +344,7 @@ No step below is authorized for execution by STG-6B.
 
 - deployment evidence for the completed STG-7B operations-to-API authentication contract, exact Cloud Run audience/IAM binding, and remaining trusted-host binding;
 - deployment evidence that the completed STG-7A per-process loader contracts are matched by Cloud Run environment/Secret Manager bindings;
-- Pub/Sub outbox publisher adapter with ambiguous-publish/idempotency tests;
+- deployment evidence for the completed STG-7C Pub/Sub adapter, exact topic configuration, publisher IAM, acknowledged publish, retry, and duplicate-ID handling;
 - current Cloud SQL 17.x compatibility plus `btree_gist` verification;
 - encrypted private database connection validation;
 - complete CI image provenance/digest evidence; and
@@ -361,5 +364,6 @@ No step below is authorized for execution by STG-6B.
 - [Cloud SQL PITR](https://cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr)
 - [Cloud Run Secret Manager integration](https://cloud.google.com/run/docs/configuring/services/secrets)
 - [Pub/Sub subscriber guidance](https://cloud.google.com/pubsub/docs/subscribe-best-practices)
+- [Pub/Sub publishing guidance](https://cloud.google.com/pubsub/docs/publisher)
 - [Pub/Sub dead-letter topics](https://cloud.google.com/pubsub/docs/dead-letter-topics)
 - [Artifact Registry Docker authorization](https://cloud.google.com/artifact-registry/docs/docker/pushing-and-pulling)

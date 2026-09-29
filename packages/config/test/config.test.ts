@@ -103,6 +103,44 @@ describe('per-process configuration boundaries', () => {
       databasePoolMax: 10,
       healthPort: 4102,
       pollIntervalMs: 2_500,
+      sink: { mode: 'LOG' },
+    });
+  });
+
+  it('requires durable Pub/Sub delivery in production and exact Pub/Sub configuration', () => {
+    const productionEnvironment = {
+      ...databaseEnvironment,
+      NODE_ENV: 'production',
+      APP_ENV: 'production',
+      DATABASE_URL: 'postgresql://runtime:password@private-db.internal:5432/tbpsr',
+    } satisfies NodeJS.ProcessEnv;
+
+    expect(() => loadOutboxDispatcherConfig(productionEnvironment)).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({
+        ...databaseEnvironment,
+        APP_ENV: 'staging',
+        OUTBOX_SINK_MODE: 'PUBSUB',
+      }),
+    ).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({
+        ...databaseEnvironment,
+        APP_ENV: 'staging',
+        OUTBOX_SINK_MODE: 'PUBSUB',
+        OUTBOX_PUBSUB_TOPIC: 'domain-events',
+      }),
+    ).toThrow();
+
+    expect(
+      loadOutboxDispatcherConfig({
+        ...productionEnvironment,
+        OUTBOX_SINK_MODE: 'PUBSUB',
+        OUTBOX_PUBSUB_TOPIC: 'projects/tbpsr-staging/topics/tbpsr-domain-events',
+      }).sink,
+    ).toEqual({
+      mode: 'PUBSUB',
+      topic: 'projects/tbpsr-staging/topics/tbpsr-domain-events',
     });
   });
 

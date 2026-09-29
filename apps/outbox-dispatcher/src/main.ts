@@ -16,8 +16,9 @@ import {
   type DispatcherSignalSource,
 } from './dispatcher-lifecycle.js';
 import { createDispatcherHealthServer } from './dispatcher-health.js';
+import { createConfiguredEventSink } from './pubsub-event-sink.js';
 
-interface PendingEvent {
+export interface PendingEvent {
   id: string;
   company_id: string;
   event_type: string;
@@ -83,24 +84,19 @@ const processSignalSource: DispatcherSignalSource = {
 
 function createDefaultDispatcherRuntime(): DispatcherLifecycleOptions {
   const config = loadOutboxDispatcherConfig();
-  if (config.appEnv === 'production')
-    throw new Error('Production outbox sink is CONFIG/TBD and is not activated by F0-A');
   const pool = createPool(config.databaseUrl, { max: config.databasePoolMax });
   const db = createDatabase(pool);
-  const sink: EventSink = (event) => {
-    logger.info(
-      {
-        outbox_event_id: event.id,
-        company_id: event.company_id,
-        event_type: event.event_type,
-        attempt_count: event.attempt_count,
-      },
-      'development outbox event',
-    );
-    return Promise.resolve();
-  };
+  const eventSink = createConfiguredEventSink(config.sink, { logger });
   return {
-    database: db,
+    database: {
+      destroy: async () => {
+        try {
+          await eventSink.close();
+        } finally {
+          await db.destroy();
+        }
+      },
+    },
     healthServer: createDispatcherHealthServer({
       pool,
       port: config.healthPort,
@@ -108,7 +104,7 @@ function createDefaultDispatcherRuntime(): DispatcherLifecycleOptions {
     }),
     intervalMs: config.pollIntervalMs,
     logger: dispatcherLogger,
-    dispatch: () => dispatchOnce(db, sink),
+    dispatch: () => dispatchOnce(db, eventSink.sink),
   };
 }
 

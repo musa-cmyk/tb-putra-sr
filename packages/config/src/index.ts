@@ -109,11 +109,33 @@ const outboxDispatcherEnvironmentSchema = z
     ...databaseRuntimeShape,
     OUTBOX_HEALTH_PORT: port.default(4002),
     OUTBOX_POLL_INTERVAL_MS: positiveInt.default(1_000),
+    OUTBOX_SINK_MODE: z.enum(['LOG', 'PUBSUB']).default('LOG'),
+    OUTBOX_PUBSUB_TOPIC: z
+      .string()
+      .regex(
+        /^projects\/[a-z][a-z0-9-]{4,28}[a-z0-9]\/topics\/[A-Za-z][A-Za-z0-9._~+%-]{2,254}$/,
+        'must be a fully qualified Pub/Sub topic resource',
+      )
+      .optional(),
     API_PORT: port.optional(),
     WORKER_HEALTH_PORT: port.optional(),
   })
   .superRefine((value, context) => {
     rejectProductionLocalhostDatabase(value, context);
+    if (value.APP_ENV === 'production' && value.OUTBOX_SINK_MODE === 'LOG') {
+      context.addIssue({
+        code: 'custom',
+        path: ['OUTBOX_SINK_MODE'],
+        message: 'production requires a durable outbox sink',
+      });
+    }
+    if (value.OUTBOX_SINK_MODE === 'PUBSUB' && !value.OUTBOX_PUBSUB_TOPIC) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OUTBOX_PUBSUB_TOPIC'],
+        message: 'is required when Pub/Sub outbox delivery is enabled',
+      });
+    }
     if (
       value.OUTBOX_HEALTH_PORT === value.API_PORT ||
       value.OUTBOX_HEALTH_PORT === value.WORKER_HEALTH_PORT
@@ -238,7 +260,7 @@ export function loadWorkerConfig(environment: NodeJS.ProcessEnv = process.env) {
 
 export function loadOutboxDispatcherConfig(environment: NodeJS.ProcessEnv = process.env) {
   const value = outboxDispatcherEnvironmentSchema.parse(environment);
-  return {
+  const base = {
     nodeEnv: value.NODE_ENV,
     appEnv: value.APP_ENV,
     databaseUrl: value.DATABASE_URL,
@@ -246,6 +268,15 @@ export function loadOutboxDispatcherConfig(environment: NodeJS.ProcessEnv = proc
     healthPort: value.OUTBOX_HEALTH_PORT,
     pollIntervalMs: value.OUTBOX_POLL_INTERVAL_MS,
   } as const;
+  return value.OUTBOX_SINK_MODE === 'PUBSUB'
+    ? ({
+        ...base,
+        sink: {
+          mode: 'PUBSUB',
+          topic: value.OUTBOX_PUBSUB_TOPIC!,
+        },
+      } as const)
+    : ({ ...base, sink: { mode: 'LOG' } } as const);
 }
 
 export function loadTenantBootstrapConfig(environment: NodeJS.ProcessEnv = process.env) {

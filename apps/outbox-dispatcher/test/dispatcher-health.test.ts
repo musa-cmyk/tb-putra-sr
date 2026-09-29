@@ -155,7 +155,11 @@ describe('STG-4B2 outbox dispatcher health and readiness', () => {
       host: '127.0.0.1',
       verifyMigrations: createMigrationVerifier(),
     });
-    const dispatch = vi.fn(() => Promise.resolve({ published: 0, failed: 0 }));
+    const publishMessage = vi.fn(() => Promise.resolve('startup-message-id'));
+    const dispatch = vi.fn(async () => {
+      await publishMessage();
+      return { published: 1, failed: 0 };
+    });
     const destroy = vi.fn(() => Promise.resolve());
     const lifecycle = createDispatcherLifecycle({
       database: { destroy },
@@ -180,6 +184,7 @@ describe('STG-4B2 outbox dispatcher health and readiness', () => {
       body: '{"status":"ok"}',
     });
     expect(dispatch.mock.calls).toHaveLength(1);
+    expect(publishMessage.mock.calls).toHaveLength(1);
     expect(
       current.query.mock.calls.every(
         ([statement]) =>
@@ -192,6 +197,7 @@ describe('STG-4B2 outbox dispatcher health and readiness', () => {
 
     await expect(request(port, '/health/live')).rejects.toBeDefined();
     expect(dispatch.mock.calls).toHaveLength(1);
+    expect(publishMessage.mock.calls).toHaveLength(1);
     expect(destroy.mock.calls).toHaveLength(1);
   });
 });

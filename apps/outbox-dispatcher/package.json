@@ -13,6 +13,7 @@
     "test": "vitest run test"
   },
   "dependencies": {
+    "@google-cloud/pubsub": "catalog:",
     "@tbpsr/config": "workspace:*",
     "@tbpsr/database": "workspace:*",
     "@tbpsr/observability": "workspace:*",
