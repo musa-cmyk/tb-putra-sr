@@ -69,15 +69,17 @@ The operations-to-API hop requires both Cloud Run invoker authentication and the
 | Secret Manager | Google API boundary | Per-secret IAM binding to explicit service/job identities | No runtime-wide project accessor role |
 | Artifact Registry | Google API boundary | CI writer; runtime/deployer reader | Immutable digest flow |
 
-### 3.1 Private API implementation prerequisite
+### 3.1 Private API integration boundary
 
-The current `operations-web` proxy forwards application authorization and a sanitized `x-tbpsr-routed-host`, but it does not yet obtain a Cloud Run ID token. The current API hostname guard also trusts configured CIDRs rather than a verified Cloud Run caller identity.
+STG-7B implements the operations-side service authentication boundary. In `CLOUD_RUN` mode, the server-side proxy uses Application Default Credentials from the attached `operations-web` service identity to obtain a Google-signed ID token for the configured API audience. It removes every browser-supplied `X-Serverless-Authorization` value and sets the trusted token on the server-to-API request without changing the TB Putra SR application `Authorization` bearer token, cookies, CSRF header, company context, idempotency key, version header, or sanitized `x-tbpsr-routed-host`.
 
-Before deployment, a separately authorized narrow integration change must:
+`DIRECT` mode performs no Google token acquisition and remains the explicit local-development contract. `CLOUD_RUN` mode has no unauthenticated fallback: configuration or token acquisition failure returns a sanitized dependency-unavailable response and does not proxy the request.
 
-1. obtain a Google-signed ID token with the private API service URL as audience;
-2. send it in `X-Serverless-Authorization` while preserving the user `Authorization` header;
-3. bind trusted routed-host acceptance to the authenticated `operations-web` service identity or another documented private edge, never a broad Google proxy CIDR; and
+Provisioning must still:
+
+1. grant the `operations-web` service identity Cloud Run Invoker on the API and no broader runtime role;
+2. bind the exact API service URL or approved custom audience to `OPERATIONS_API_ID_TOKEN_AUDIENCE`;
+3. bind trusted routed-host acceptance to the authenticated `operations-web` service path or another documented private edge, never a broad Google proxy CIDR; and
 4. retain fail-closed `PUBLIC_SITE_NOT_FOUND` behavior for untrusted/missing routed hosts.
 
 The API uses `internal` ingress plus Cloud Run IAM. To make the generated API URL count as internal, `operations-web` routes all egress through the staging VPC with Private Google Access according to the Cloud Run private-networking contract. Database-consuming runtimes may route only private ranges through Direct VPC egress. The API must not be made public merely to avoid this integration. `TRUSTED_PROXY_CIDRS` must not be widened to undocumented or internet-shared Google frontend ranges.
@@ -167,7 +169,7 @@ Secret versions injected as environment values must be pinned to an explicit ver
 
 | Runtime | Additional environment names | Secret access |
 |---|---|---|
-| `operations-web` | `INTERNAL_API_BASE` | None in the current slice; service-to-service ID token uses workload identity, not a key |
+| `operations-web` | `INTERNAL_API_BASE`; `OPERATIONS_API_AUTH_MODE=DIRECT\|CLOUD_RUN`; `OPERATIONS_API_ID_TOKEN_AUDIENCE` required only for `CLOUD_RUN` | None; service-to-service ID tokens use ADC and the attached runtime identity, not a key |
 | `public-web` | None beyond platform `NODE_ENV` | None |
 | `api` | Section 5.1 inputs; `APP_ENV=staging`; exact `API_ALLOWED_ORIGINS` equals operations `run.app` origin | Runtime database URL and API auth/security secrets |
 | `worker` | `NODE_ENV`, `APP_ENV`, `DATABASE_URL`, `WORKER_HEALTH_PORT`, `MAINTENANCE_INTERVAL_MS`, `DB_POOL_MAX` | Runtime database URL only |
@@ -188,7 +190,7 @@ STG-7A closes the configuration-loader prerequisite with explicit validated cont
 - `loadTenantBootstrapConfig()` owns only the database/pool, environment boundary, and password-pepper inputs required by tenant bootstrap; and
 - `loadOperationsBootstrapConfig()` owns only the database/pool and environment boundary required by operations bootstrap.
 
-`db-release` retains its existing narrow `DATABASE_URL`-only contract. `operations-web` retains `INTERNAL_API_BASE`; the current fail-closed `public-web` requires no application secret or database/API configuration. Bootstrap command-specific inputs remain validated by their own entry points and are not added to unrelated runtime contracts.
+`db-release` retains its existing narrow `DATABASE_URL`-only contract. STG-7B adds `loadOperationsWebConfig()` for the operations API target, explicit direct/Cloud Run mode, and Cloud Run audience; the current fail-closed `public-web` requires no application secret or database/API configuration. Bootstrap command-specific inputs remain validated by their own entry points and are not added to unrelated runtime contracts.
 
 Environment-variable names and security defaults are unchanged. API-only JWT signing/verification, HMAC, encryption, and password-pepper secrets are no longer prerequisites for worker, dispatcher, or operations bootstrap startup. Tenant bootstrap receives the password pepper because it hashes the initial administrator password; it receives no JWT, HMAC, or envelope-encryption key.
 
@@ -286,7 +288,7 @@ No deployment workflow is created by this design.
 - Only those two URLs are advertised to staging reviewers.
 - Register the exact generated operations hostname in the isolated staging hostname registry during `bootstrap:tenant`; no wildcard/default tenant is permitted.
 - Set `API_ALLOWED_ORIGINS` to the exact operations origin and `BOOTSTRAP_OPERATIONS_HOSTNAME` to the hostname only, without scheme/path/port.
-- The API generated URL is private, used as `INTERNAL_API_BASE` and Cloud Run token audience, and is never presented as a browser entry point.
+- The API generated URL is private, used as `INTERNAL_API_BASE` and normally as `OPERATIONS_API_ID_TOKEN_AUDIENCE`, and is never presented as a browser entry point. A separately configured Cloud Run custom audience may replace the URL audience after explicit platform configuration; custom domains are not used as token audiences.
 - Worker and dispatcher generated URLs are not advertised and have no public invoker binding.
 - The public web generated URL continues to return the approved health responses and fail-closed 404 for ordinary routes; no tenant/product/publication data is exposed.
 - Custom domains, Cloud DNS, managed custom certificates, external load balancing, and official/production hostnames remain deferred.
@@ -310,7 +312,7 @@ No step below is authorized for execution by STG-6B.
 7. Create Secret Manager metadata/IAM, then add approved secret versions through the authorized secret ceremony.
 8. Create Cloud SQL PostgreSQL 17.x with private IP, required encrypted connection mode, automated backups, and PITR; create separated database roles/secrets.
 9. Configure Pub/Sub topic, future consumer subscription, dead-letter topic/subscription, retry/retention values, and narrow IAM. Do not claim delivery until the publisher adapter passes evidence.
-10. Implement and verify the separately authorized Cloud Run service-to-service authentication/trusted-host integration and Pub/Sub outbox adapter.
+10. Re-verify the completed STG-7B operations-to-API token/header contract against Cloud Run IAM and the exact configured audience; complete the remaining trusted-host deployment binding and implement the separately authorized Pub/Sub outbox adapter.
 11. Re-verify the completed STG-7A per-process configuration evidence against the exact service/job environment bindings; do not inject secrets outside each loader contract.
 12. Define the three Cloud Run Jobs from approved image digests; do not execute bootstrap jobs yet.
 13. Run the approved pre-release backup procedure, execute `db-release`, and require canonical verification PASS.
@@ -337,7 +339,7 @@ No step below is authorized for execution by STG-6B.
 
 ### Required implementation/evidence before rollout
 
-- private operations-to-API Cloud Run authentication and trusted-host binding;
+- deployment evidence for the completed STG-7B operations-to-API authentication contract, exact Cloud Run audience/IAM binding, and remaining trusted-host binding;
 - deployment evidence that the completed STG-7A per-process loader contracts are matched by Cloud Run environment/Secret Manager bindings;
 - Pub/Sub outbox publisher adapter with ambiguous-publish/idempotency tests;
 - current Cloud SQL 17.x compatibility plus `btree_gist` verification;

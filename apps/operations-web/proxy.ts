@@ -1,23 +1,78 @@
+import { loadOperationsWebConfig, type OperationsWebConfig } from '@tbpsr/config';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import {
+  GoogleCloudRunIdentityTokenProvider,
+  type CloudRunIdentityTokenProvider,
+} from './app/lib/cloud-run-identity';
 
-export function proxy(request: NextRequest) {
-  const apiBase = process.env.INTERNAL_API_BASE;
-  if (!apiBase) return new NextResponse('API dependency is unavailable', { status: 503 });
-  const rawHost = request.headers.get('host') ?? '';
-  const hostname = rawHost.replace(/:\d+$/, '').toLowerCase();
-  if (
-    !/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
-      hostname,
-    )
-  ) {
-    return new NextResponse('Site not found', { status: 404 });
-  }
-  const headers = new Headers(request.headers);
-  headers.delete('x-tbpsr-routed-host');
-  headers.set('x-tbpsr-routed-host', hostname);
-  const target = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, apiBase);
-  return NextResponse.rewrite(target, { request: { headers } });
+interface OperationsProxyDependencies {
+  loadConfig?: () => OperationsWebConfig;
+  identityTokenProvider?: CloudRunIdentityTokenProvider;
+}
+
+const hostnamePattern =
+  /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+function unavailable(): NextResponse {
+  return new NextResponse('API dependency is unavailable', { status: 503 });
+}
+
+export function createOperationsProxy(dependencies: OperationsProxyDependencies = {}) {
+  const loadConfig = dependencies.loadConfig ?? loadOperationsWebConfig;
+  let identityTokenProvider = dependencies.identityTokenProvider;
+
+  return async function operationsProxy(request: NextRequest): Promise<NextResponse> {
+    let runtimeConfig: OperationsWebConfig;
+    try {
+      runtimeConfig = loadConfig();
+    } catch {
+      return unavailable();
+    }
+
+    const rawHost = request.headers.get('host') ?? '';
+    const hostname = rawHost.replace(/:\d+$/, '').toLowerCase();
+    if (!hostnamePattern.test(hostname)) {
+      return new NextResponse('Site not found', { status: 404 });
+    }
+
+    const headers = new Headers(request.headers);
+    headers.delete('x-tbpsr-routed-host');
+    for (const name of [...headers.keys()]) {
+      if (
+        name === 'x-serverless-authorization' ||
+        name === 'metadata-flavor' ||
+        name.startsWith('x-goog-')
+      ) {
+        headers.delete(name);
+      }
+    }
+    headers.set('x-tbpsr-routed-host', hostname);
+
+    if (runtimeConfig.apiAuthentication.mode === 'CLOUD_RUN') {
+      try {
+        identityTokenProvider ??= new GoogleCloudRunIdentityTokenProvider();
+        const token = await identityTokenProvider.getToken(
+          runtimeConfig.apiAuthentication.audience,
+        );
+        headers.set('x-serverless-authorization', `Bearer ${token}`);
+      } catch {
+        return unavailable();
+      }
+    }
+
+    const target = new URL(
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+      runtimeConfig.internalApiBase,
+    );
+    return NextResponse.rewrite(target, { request: { headers } });
+  };
+}
+
+const defaultProxy = createOperationsProxy();
+
+export function proxy(request: NextRequest): Promise<NextResponse> {
+  return defaultProxy(request);
 }
 
 export const config = { matcher: ['/api/v1/:path*', '/health/:path*'] };

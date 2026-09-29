@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   loadApiConfig,
   loadOperationsBootstrapConfig,
+  loadOperationsWebConfig,
   loadOutboxDispatcherConfig,
   loadTenantBootstrapConfig,
   loadWorkerConfig,
@@ -191,6 +192,49 @@ describe('per-process configuration boundaries', () => {
         ...productionDatabase,
         PASSWORD_PEPPER_ID: apiEnvironment.PASSWORD_PEPPER_ID,
         PASSWORD_PEPPER: apiEnvironment.PASSWORD_PEPPER,
+      }),
+    ).toThrow();
+  });
+
+  it('supports direct operations-web proxying without Google credentials or an audience', () => {
+    expect(loadOperationsWebConfig({ INTERNAL_API_BASE: 'http://127.0.0.1:4000' })).toEqual({
+      internalApiBase: 'http://127.0.0.1:4000',
+      apiAuthentication: { mode: 'DIRECT' },
+    });
+  });
+
+  it('requires an explicit audience when Cloud Run authentication is enabled', () => {
+    expect(() =>
+      loadOperationsWebConfig({
+        INTERNAL_API_BASE: 'https://private-api.run.app',
+        OPERATIONS_API_AUTH_MODE: 'CLOUD_RUN',
+      }),
+    ).toThrow();
+    expect(
+      loadOperationsWebConfig({
+        INTERNAL_API_BASE: 'https://private-api.run.app',
+        OPERATIONS_API_AUTH_MODE: 'CLOUD_RUN',
+        OPERATIONS_API_ID_TOKEN_AUDIENCE: 'https://api-audience.run.app',
+      }),
+    ).toEqual({
+      internalApiBase: 'https://private-api.run.app',
+      apiAuthentication: {
+        mode: 'CLOUD_RUN',
+        audience: 'https://api-audience.run.app',
+      },
+    });
+  });
+
+  it('rejects invalid operations-web modes and API targets', () => {
+    expect(() =>
+      loadOperationsWebConfig({
+        INTERNAL_API_BASE: 'file:///private-api',
+      }),
+    ).toThrow();
+    expect(() =>
+      loadOperationsWebConfig({
+        INTERNAL_API_BASE: 'http://127.0.0.1:4000',
+        OPERATIONS_API_AUTH_MODE: 'AUTOMATIC',
       }),
     ).toThrow();
   });

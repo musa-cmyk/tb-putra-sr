@@ -138,11 +138,33 @@ const operationsBootstrapEnvironmentSchema = z
   .object(databaseRuntimeShape)
   .superRefine(rejectProductionLocalhostDatabase);
 
+const operationsWebEnvironmentSchema = z
+  .object({
+    INTERNAL_API_BASE: z
+      .string()
+      .url()
+      .refine((value) => /^https?:\/\//.test(value), {
+        message: 'must be an HTTP(S) URL',
+      }),
+    OPERATIONS_API_AUTH_MODE: z.enum(['DIRECT', 'CLOUD_RUN']).default('DIRECT'),
+    OPERATIONS_API_ID_TOKEN_AUDIENCE: z.string().trim().min(1).max(2_048).optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.OPERATIONS_API_AUTH_MODE === 'CLOUD_RUN' && !value.OPERATIONS_API_ID_TOKEN_AUDIENCE) {
+      context.addIssue({
+        code: 'custom',
+        path: ['OPERATIONS_API_ID_TOKEN_AUDIENCE'],
+        message: 'is required when Cloud Run API authentication is enabled',
+      });
+    }
+  });
+
 export type ApiConfig = ReturnType<typeof loadApiConfig>;
 export type WorkerConfig = ReturnType<typeof loadWorkerConfig>;
 export type OutboxDispatcherConfig = ReturnType<typeof loadOutboxDispatcherConfig>;
 export type TenantBootstrapConfig = ReturnType<typeof loadTenantBootstrapConfig>;
 export type OperationsBootstrapConfig = ReturnType<typeof loadOperationsBootstrapConfig>;
+export type OperationsWebConfig = ReturnType<typeof loadOperationsWebConfig>;
 
 export function loadApiConfig(environment: NodeJS.ProcessEnv = process.env) {
   const value = apiEnvironmentSchema.parse(environment);
@@ -248,4 +270,20 @@ export function loadOperationsBootstrapConfig(environment: NodeJS.ProcessEnv = p
     databaseUrl: value.DATABASE_URL,
     databasePoolMax: value.DB_POOL_MAX,
   } as const;
+}
+
+export function loadOperationsWebConfig(environment: NodeJS.ProcessEnv = process.env) {
+  const value = operationsWebEnvironmentSchema.parse(environment);
+  return value.OPERATIONS_API_AUTH_MODE === 'CLOUD_RUN'
+    ? ({
+        internalApiBase: value.INTERNAL_API_BASE,
+        apiAuthentication: {
+          mode: 'CLOUD_RUN',
+          audience: value.OPERATIONS_API_ID_TOKEN_AUDIENCE!,
+        },
+      } as const)
+    : ({
+        internalApiBase: value.INTERNAL_API_BASE,
+        apiAuthentication: { mode: 'DIRECT' },
+      } as const);
 }
