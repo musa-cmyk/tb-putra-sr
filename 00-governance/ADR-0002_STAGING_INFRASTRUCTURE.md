@@ -1,5 +1,7 @@
 # ADR-0002 — Staging Infrastructure
 
+> **FUTURE CLOUD STAGING — NOT PROVISIONED.** Until a new explicit Technical Owner authorization, the active pre-UAT target is the zero-cost local environment defined by `ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md`. This accepted GCP decision remains future design only and grants no STG-6C authority.
+
 ## TB Putra SR Unified Retail & Distribution System
 
 **Status:** ACCEPTED  
@@ -54,7 +56,7 @@ Use Cloud Run, Cloud SQL for PostgreSQL 17.x, Pub/Sub, and a staging environment
 | `api` | Cloud Run service with bounded autoscaling and database pool | Port `4000`; `/health/live` and migration-aware `/health/ready`; private Cloud SQL access; no direct untrusted routed-host injection | MEDIUM |
 | `worker` | Cloud Run service with instance-based billing, minimum `1`, initial maximum `1` | Health port `4001`; always-allocated CPU; private ingress; existing SIGTERM lifecycle retained | MEDIUM |
 | `outbox-dispatcher` | Cloud Run service with instance-based billing, minimum `1`, initial maximum `1` | Health port `4002`; always-allocated CPU; private ingress; readiness proves process/DB/schema only, not durable delivery | MEDIUM |
-| Managed PostgreSQL | Cloud SQL for PostgreSQL **17.x**, Enterprise edition candidate, private IP | `btree_gist` installed by committed migration; exact size/availability/maintenance configuration remains CONFIG | MEDIUM |
+| Managed PostgreSQL | Cloud SQL for PostgreSQL **17.x**, Enterprise edition, private IP | `btree_gist` installed by committed migration; the approved future staging size, availability, storage, and maintenance defaults are recorded in STG-7D | MEDIUM |
 | Private connectivity | VPC plus private services access/Direct VPC egress as required by Cloud Run and Cloud Run Jobs | Database is not exposed publicly; egress and service identities are least privilege | MEDIUM |
 | Secret manager | Secret Manager with one service identity per deployable/job | No secrets in images, Terraform state outputs, logs, command arguments, or repository files | MEDIUM |
 | Durable outbox destination | **Pub/Sub topic/subscription recommended**, behind the existing outbox sink adapter | At-least-once delivery keyed by outbox event ID; durable adapter implementation and consumer contract require a separately authorized slice | MEDIUM |
@@ -63,8 +65,8 @@ Use Cloud Run, Cloud SQL for PostgreSQL 17.x, Pub/Sub, and a staging environment
 | Tenant bootstrap | Separately invoked Cloud Run Job executing `pnpm bootstrap:tenant` | Manual/approved input and secrets; never embedded into migration or ordinary service startup | LOW |
 | Operations bootstrap | Separately invoked Cloud Run Job executing `pnpm bootstrap:operations` | Runs only after tenant bootstrap; no Counter/demo/stock data | LOW |
 | Centralized logging | Cloud Logging from structured container stdout/stderr | Existing sensitive-data redaction and audit/log separation remain authoritative | LOW |
-| Metrics/alerts | Cloud Monitoring dashboards, uptime/readiness checks, Cloud SQL metrics, and minimum alert policies | Recipients and thresholds are CONFIG; audit logs are not replaced by monitoring | MEDIUM |
-| Backup/PITR | Cloud SQL automated backup plus PITR; approved pre-release on-demand backup evidence | Retention/window/RPO/RTO and provider-specific restore procedure must be approved and tested before staging release | MEDIUM |
+| Metrics/alerts | Cloud Monitoring dashboards, uptime/readiness checks, Cloud SQL metrics, and minimum alert policies | STG-7D thresholds are approved; the exact notification channel remains CONFIG; audit logs are not replaced by monitoring | MEDIUM |
+| Backup/PITR | Cloud SQL automated backup plus PITR; approved pre-release on-demand backup evidence | STG-7D retention/window/RPO/RTO defaults are approved; the provider-specific restore procedure remains CONFIG and must be tested before cloud staging release | MEDIUM |
 
 ### 3.1 Runtime constraints
 
@@ -91,7 +93,7 @@ These staging architecture decisions were approved on 2026-09-28:
 
 ### 4.2 Approved, deferred, and CONFIG values
 
-The approved direction and unresolved values are recorded below. Unresolved values are not inferred by Terraform or provider defaults.
+The approved direction and remaining owner-supplied values are recorded below. The detailed approved staging defaults are authoritative in `STAGING_CONFIGURATION_DECISION_PACK_v1.0.md`. Remaining values are not inferred by Terraform or provider defaults.
 
 | ID | Required configuration | Recommended direction | Required before |
 |---|---|---|---|
@@ -99,14 +101,14 @@ The approved direction and unresolved values are recorded below. Unresolved valu
 | `STG-CFG-002` | Staging operations hostname | **DEFERRED:** use the provider-generated staging service URL initially | Custom-domain TLS, ingress and hostname mapping |
 | `STG-CFG-003` | Staging public hostname | **DEFERRED:** use the provider-generated staging service URL initially | Custom-domain TLS, ingress and hostname mapping |
 | `STG-CFG-004` | DNS ownership/operator | **DEFERRED:** no domain currently exists | Any DNS/custom-domain provisioning |
-| `STG-CFG-005` | Cloud SQL edition/machine/storage/availability class | Smallest measured staging class that supports PostgreSQL 17, connection limits, release tests, and restore drills | Cloud SQL provisioning |
-| `STG-CFG-006` | Automated/on-demand backup retention | **REQUIRED, value CONFIG/TBD** | Backup policy/Cloud SQL provisioning |
-| `STG-CFG-007` | PITR transaction-log window | **REQUIRED, value CONFIG/TBD** within selected Cloud SQL edition limits | Cloud SQL provisioning |
-| `STG-CFG-008` | Staging RPO | Explicit duration | Backup/PITR acceptance |
-| `STG-CFG-009` | Staging RTO | Explicit duration | Restore/runbook acceptance |
+| `STG-CFG-005` | Cloud SQL edition/machine/storage/availability class | **LOCKED FUTURE DEFAULT:** Enterprise, `2 vCPU / 8 GiB`, `20 GiB` SSD with auto-growth capped at `100 GiB`, zonal | Cloud SQL provisioning |
+| `STG-CFG-006` | Automated/on-demand backup retention | **LOCKED FUTURE DEFAULT:** 14 daily backups; pre-release backup retained at least 30 days | Backup policy/Cloud SQL provisioning |
+| `STG-CFG-007` | PITR transaction-log window | **LOCKED FUTURE DEFAULT:** PITR enabled with 7-day retention | Cloud SQL provisioning |
+| `STG-CFG-008` | Staging RPO | **LOCKED FUTURE DEFAULT:** 15 minutes | Backup/PITR acceptance |
+| `STG-CFG-009` | Staging RTO | **LOCKED FUTURE DEFAULT:** 4 hours | Restore/runbook acceptance |
 | `STG-CFG-010` | Secret ownership and rotation approver | **LOCKED:** project owner; exact cloud principal remains provisioning input | Secret/IAM provisioning |
 | `STG-CFG-011` | Deployment approver | **LOCKED:** project owner; Technical Owner retains the locked technical approval responsibilities | CI/CD and rollout authorization |
-| `STG-CFG-012` | Monitoring recipient and thresholds | **Recipient LOCKED:** project owner; thresholds remain CONFIG/TBD | Alert policies |
+| `STG-CFG-012` | Monitoring recipient and thresholds | **LOCKED FUTURE DEFAULT:** project owner plus the STG-7D minimum alert baseline; exact notification channel remains CONFIG/TBD | Alert policies |
 
 The Technical Owner, Secret Owner, Deployment Approver, and initial Monitoring Recipient are assigned to the project owner. Musa Abdullah Muhammad remains the named Technical Owner and development/staging/pilot primary on-call under ADR-0001. Exact GCP principals and notification endpoints remain non-secret provisioning inputs; no owner/editor role is implied for runtime identities.
 
@@ -163,11 +165,13 @@ STG-CFG-011 = PROJECT OWNER
 STG-CFG-012 recipient = PROJECT OWNER
 ```
 
-`STG-CFG-005..009` and monitoring thresholds remain unresolved and block provisioning of their affected resources. Approval of this ADR does not authorize application feature work, production resources, production/official hosting, production go-live, Purchasing, public catalog implementation, data migration/import, or STG-6C provisioning.
+`STG-CFG-005..009` and the STG-7D monitoring thresholds are approved and locked as future cloud-staging defaults. Exact project/billing identifiers, human and cloud principals, notification channel, CI workload identity principal, and the provider-specific restore command/procedure remain CONFIG/TBD. The active zero-cost policy independently prohibits STG-6C and all billable cloud provisioning until the Technical Owner gives a new explicit authorization. Approval of this ADR does not authorize application feature work, production resources, production/official hosting, production go-live, Purchasing, public catalog implementation, data migration/import, or STG-6C provisioning.
 
 ## 8. References
 
 - [ADR-0001 — Technology Stack & Runtime Architecture](ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md)
+- [Zero-Cost Local Pre-UAT Policy](ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md)
+- [STG-7D — Staging Configuration Decision Pack](STAGING_CONFIGURATION_DECISION_PACK_v1.0.md)
 - [Staging Database Migration Failure Recovery](../09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md)
 - [Cloud Run container runtime contract](https://cloud.google.com/run/docs/container-contract)
 - [Cloud Run jobs](https://cloud.google.com/run/docs/create-jobs)

@@ -13,11 +13,13 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 7. [F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md](<00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md>) - active locked narrow override untuk state separation, submit/resubmit, dan event stock adjustment.
 8. [F2A_TRANSFER_ADDENDUM_v1.0.md](<00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md>) - active locked reconciliation untuk partial dispatch/receipt, reservation, completion, paired in-transit posting, dan discrepancy transfer.
 9. [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) - accepted technology/runtime architecture.
-10. [ADR-0002_STAGING_INFRASTRUCTURE.md](<00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md>) - accepted GCP staging architecture decision; no provisioning authority.
-11. [GCP_STAGING_TECHNICAL_DESIGN_v1.0.md](<00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md>) - provider-specific STG-6B topology, identity, connectivity, secrets, dan provisioning dependency design.
-12. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
-13. Baca dokumen authoritative yang relevan pada indeks di bawah.
-14. Tautkan implementasi serta test evidence ke ID yang dikunci.
+10. [ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md](<00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md>) - active/locked zero-out-of-pocket-cloud-cost policy; local pre-UAT adalah target aktif dan STG-6C dilarang.
+11. [ADR-0002_STAGING_INFRASTRUCTURE.md](<00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md>) - accepted future GCP staging architecture decision; not provisioned dan tanpa provisioning authority.
+12. [GCP_STAGING_TECHNICAL_DESIGN_v1.0.md](<00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md>) - future provider-specific STG-6B topology, identity, connectivity, secrets, dan provisioning dependency design.
+13. [STAGING_CONFIGURATION_DECISION_PACK_v1.0.md](<00-governance/STAGING_CONFIGURATION_DECISION_PACK_v1.0.md>) - approved/locked future cloud-staging defaults; owner-supplied configuration tetap CONFIG/TBD dan bukan provisioning authority.
+14. [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) - scope produk, requirement, dependency, dan release gate.
+15. Baca dokumen authoritative yang relevan pada indeks di bawah.
+16. Tautkan implementasi serta test evidence ke ID yang dikunci.
 
 ## Source of Truth by Concern
 
@@ -31,7 +33,9 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 | Stock-adjustment state separation, submit/resubmit, approval outcome projection, and `DEC-F2A3-01..03` | F2-A Stock Adjustment Addendum v1.0 |
 | Transfer partial dispatch/receipt, approval-time reservation, completion, paired in-transit posting, discrepancy, and `DEC-F2A5-01..05` | F2-A Transfer Addendum v1.0 |
 | Technology stack, runtime/deployment architecture, repository and testing model | ADR-0001 — Technology Stack & Runtime Architecture |
+| Active local pre-UAT environment, zero-cloud-cost boundary, Pub/Sub emulator, local recovery simulation, and STG-6C prohibition | Zero-Cost Local Pre-UAT Policy v1.0 and Local Pre-UAT Staging Simulation runbook |
 | GCP staging provider, topology, exposure, IAM, secrets, database, Pub/Sub, image flow, and provisioning dependency design | ADR-0002 and GCP Staging Technical Design v1.0 |
+| Approved future cloud-staging sizing, backup/recovery, Cloud Run, Pub/Sub, monitoring, generated-URL binding, and pending owner-supplied cloud values | STG-7D Staging Configuration Decision Pack v1.0; future design only and STG-6C remains unauthorized |
 | Product scope, goals, priority, release | PRD Final |
 | Observable behavior and test evidence | Acceptance Criteria |
 | Screen, route, UI state, responsive behavior | Wireframe |
@@ -58,16 +62,20 @@ Untuk topik yang secara eksplisit dicakup active amendments, addendum terkait me
 | F2-A Stock Adjustment Addendum v1.0 | [F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md](<00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md>) | Active locked narrow override untuk DEC-F2A3-01..03 dan F2-A.3 stock-adjustment workflow |
 | F2-A Transfer Addendum v1.0 | [F2A_TRANSFER_ADDENDUM_v1.0.md](<00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md>) | Active locked narrow reconciliation untuk DEC-F2A5-01..05 dan F2-A.5 transfer workflow |
 | ADR-0001 — Technology Stack & Runtime Architecture | [ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md](<00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md>) | Accepted TypeScript modular-monolith architecture and runtime/deployment boundaries |
-| ADR-0002 — Staging Infrastructure | [ADR-0002_STAGING_INFRASTRUCTURE.md](<00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md>) | Accepted GCP/Jakarta/Cloud Run/Cloud SQL/Pub/Sub staging architecture; does not authorize provisioning |
-| GCP Staging Technical Design v1.0 | [GCP_STAGING_TECHNICAL_DESIGN_v1.0.md](<00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md>) | STG-6B provider-specific service/job, connectivity, IAM, secret, Cloud SQL, Pub/Sub, image, and future provisioning design; no resources created |
+| Zero-Cost Local Pre-UAT Policy v1.0 | [ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md](<00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md>) | Active/locked local pre-UAT boundary; prohibits STG-6C and all billable cloud provisioning until new explicit Technical Owner authorization |
+| ADR-0002 — Staging Infrastructure | [ADR-0002_STAGING_INFRASTRUCTURE.md](<00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md>) | Accepted GCP/Jakarta/Cloud Run/Cloud SQL/Pub/Sub future staging architecture; not provisioned and does not authorize provisioning |
+| GCP Staging Technical Design v1.0 | [GCP_STAGING_TECHNICAL_DESIGN_v1.0.md](<00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md>) | STG-6B future provider-specific service/job, connectivity, IAM, secret, Cloud SQL, Pub/Sub, image, and provisioning design; no resources created |
+| STG-7D Staging Configuration Decision Pack v1.0 | [STAGING_CONFIGURATION_DECISION_PACK_v1.0.md](<00-governance/STAGING_CONFIGURATION_DECISION_PACK_v1.0.md>) | Approved/locked future Cloud SQL, backup/PITR, Cloud Run, Pub/Sub, monitoring, IAM-boundary, and generated-URL defaults; exact owner inputs remain CONFIG/TBD and STG-6C remains unauthorized |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
 | Staging Database Migration Failure Recovery Runbook | [STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Provider-neutral containment, forward-fix/restore decision, escalation, and evidence procedure for failed `db:release` |
+| Local Pre-UAT Staging Simulation | [LOCAL_PRE_UAT_STAGING_SIMULATION.md](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Approved local PostgreSQL 17/Pub/Sub-emulator topology, recovery drill, E2E targets, and implementation sequence; implementation pending |
 
 ## Operational Runbooks
 
 | Runbook | Scope | Status |
 |---|---|---|
 | [Staging Database Migration Failure Recovery](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Failed staging `db:release`/`db:verify`; no provider-specific restore command | ACTIVE |
+| [Local Pre-UAT Staging Simulation](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Zero-cost local runtime topology, PostgreSQL 17, Pub/Sub emulator, recovery drill, E2E targets, and evidence classification | APPROVED DESIGN — IMPLEMENTATION PENDING |
 
 ## Public Web Reference Assets
 

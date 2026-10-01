@@ -1,5 +1,7 @@
 # GCP Staging Technical Design v1.0
 
+> **FUTURE CLOUD STAGING — NOT PROVISIONED.** The zero-cost local pre-UAT policy is the active execution boundary. This design remains valid for a future separately authorized cloud staging implementation and creates no current infrastructure or spend.
+
 ## TB Putra SR Unified Retail & Distribution System
 
 **Status:** STG-6B DESIGN COMPLETE — NO PROVISIONING AUTHORITY  
@@ -9,7 +11,7 @@
 **Authority:** [ADR-0002 — Staging Infrastructure](ADR-0002_STAGING_INFRASTRUCTURE.md)  
 **Scope:** Provider-specific staging resource, connectivity, identity, configuration, and future provisioning design only
 
-This document creates no Google Cloud project, billing relationship, Terraform resource, domain, secret, image, database, queue, runtime, or deployment workflow. STG-6C requires a separate explicit owner authorization after every blocking `CONFIG/TBD` value and implementation prerequisite is closed.
+This document creates no Google Cloud project, billing relationship, Terraform resource, domain, secret, image, database, queue, runtime, or deployment workflow. STG-6C requires a separate explicit owner authorization after every remaining owner-supplied `CONFIG/TBD` value and implementation prerequisite is closed. The active zero-cost policy prohibits STG-6C even if those inputs are later supplied, until the Technical Owner gives a new explicit authorization.
 
 Production/official hosting remains explicitly deferred until client review/UAT is complete and the client approves production hosting.
 
@@ -326,19 +328,16 @@ No step below is authorized for execution by STG-6B.
 18. Execute and record backup restore/PITR evidence against the approved staging RPO/RTO before declaring staging release-ready.
 19. Obtain Deployment Approver sign-off. Client review/UAT may then begin; production remains unauthorized.
 
-## 14. Blocking CONFIG and implementation prerequisites
+## 14. Remaining owner inputs and implementation prerequisites
 
-### CONFIG/TBD before provisioning
+### Owner-supplied CONFIG/TBD before provisioning
 
-- Cloud SQL edition, machine class, storage size/autogrowth, availability class, and maintenance window;
-- automated/on-demand backup retention;
-- PITR transaction-log retention window;
-- staging RPO and RTO;
-- per-runtime `DB_POOL_MAX` and Cloud Run max instances/concurrency;
-- Pub/Sub message retention, acknowledgement deadline, retry backoff, and dead-letter attempts;
-- monitoring thresholds and exact notification endpoint;
-- exact staging project/billing boundary and human/cloud principals; and
-- provider-specific restore commands and successful drill criteria.
+- exact staging project ID/display name, billing attachment, and organization/folder placement when applicable;
+- concrete human and cloud IAM principals, including the CI workload identity principal;
+- exact Cloud Monitoring notification channel; and
+- provider-specific restore commands/procedure and the authorized recovery operator/approver.
+
+Cloud SQL sizing, backup/PITR retention, staging RPO/RTO, per-runtime Cloud Run sizing and pool budgets, Pub/Sub retention/retry/dead-letter parameters, and the minimum monitoring thresholds are already approved and locked as **future cloud-staging defaults** by `STAGING_CONFIGURATION_DECISION_PACK_v1.0.md`. They are dormant while the zero-cost local pre-UAT policy is active and are not production decisions.
 
 ### Required implementation/evidence before rollout
 
@@ -354,6 +353,8 @@ No step below is authorized for execution by STG-6B.
 
 - [ADR-0001 — Technology Stack & Runtime Architecture](ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md)
 - [ADR-0002 — Staging Infrastructure](ADR-0002_STAGING_INFRASTRUCTURE.md)
+- [Zero-Cost Local Pre-UAT Policy](ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md)
+- [STG-7D — Staging Configuration Decision Pack](STAGING_CONFIGURATION_DECISION_PACK_v1.0.md)
 - [Staging Database Migration Failure Recovery](../09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md)
 - [Cloud Run service-to-service authentication](https://cloud.google.com/run/docs/authenticating/service-to-service)
 - [Cloud Run ingress](https://cloud.google.com/run/docs/securing/ingress)

@@ -4,7 +4,7 @@
 
 File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md`, seluruh active amendment pada `00-governance/`, dan `08-prd/PRD_FINAL.md`, sebelum merencanakan atau mengubah kode.
 
-**Project status:** ADR-0001 dan ADR-0002 telah ACCEPTED; Technical Contract Addendum v1.0, F0-B Approval Execution Addendum v1.0, F1-A Product Master Addendum v1.0, F2-A Stock Adjustment Addendum v1.0, dan F2-A Transfer Addendum v1.0 telah ACTIVE/LOCKED; Gate 0 telah APPROVED/CLOSED; F0-A, F0-B, F1-A, dan F2-A telah **ACCEPTED/LOCKED**. DEC-F0A-OWNER-01/02, DEC-F0B-01, DEC-F1A-01..04, DEC-F2A3-01..03, serta DEC-F2A5-01..05 telah LOCKED. F2-A inventory ledger, balance projection, adjustment, opname, warehouse transfer, read/reporting foundation, dan Operations UI telah diterima berdasarkan evidence `evidence/f2-a/`. Staging memakai GCP `asia-southeast2`, Cloud Run, Cloud SQL PostgreSQL, dan Pub/Sub sebagai architecture decision; STG-6B hanya menghasilkan technical design dan belum mengotorisasi provisioning. Production/official hosting tetap ditunda sampai client review/UAT dan persetujuan client.
+**Project status:** ADR-0001 dan ADR-0002 telah ACCEPTED; Technical Contract Addendum v1.0, F0-B Approval Execution Addendum v1.0, F1-A Product Master Addendum v1.0, F2-A Stock Adjustment Addendum v1.0, F2-A Transfer Addendum v1.0, serta Zero-Cost Local Pre-UAT Policy v1.0 telah ACTIVE/LOCKED; Gate 0 telah APPROVED/CLOSED; F0-A, F0-B, F1-A, dan F2-A telah **ACCEPTED/LOCKED**. DEC-F0A-OWNER-01/02, DEC-F0B-01, DEC-F1A-01..04, DEC-F2A3-01..03, serta DEC-F2A5-01..05 telah LOCKED. F2-A inventory ledger, balance projection, adjustment, opname, warehouse transfer, read/reporting foundation, dan Operations UI telah diterima berdasarkan evidence `evidence/f2-a/`. Local pre-UAT tanpa biaya cloud adalah target eksekusi aktif. GCP `asia-southeast2`, Cloud Run, Cloud SQL PostgreSQL, Pub/Sub, dan nilai STG-7D tetap **FUTURE CLOUD STAGING — NOT PROVISIONED**. STG-6C dan seluruh billable cloud provisioning dilarang sampai ada otorisasi eksplisit baru dari Technical Owner. Production/official hosting tetap ditunda sampai client review/UAT dan persetujuan client.
 **PRD:** implementation-ready pada level produk/kontrak; nilai `CONFIG` dan future `TBD` mengikuti gate masing-masing.  
 **Default language:** Bahasa Indonesia untuk komunikasi dan UI; technical identifiers mengikuti Lock Database/API.  
 
@@ -25,6 +25,7 @@ Active **LOCKED AMENDMENTS** yang wajib dibaca sebelum PRD:
 Accepted technology authority yang wajib dibaca:
 
 - `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md`
+- `00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md`
 - `00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md`
 - `00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md`
 
@@ -53,13 +54,14 @@ Tujuan utama bukan menyalin RootScripts dan Toqoo, melainkan menggabungkan kemam
 5. `00-governance/TECHNICAL_CONTRACT_ADDENDUM_v1.0.md`
 6. `00-governance/F0B_APPROVAL_EXECUTION_ADDENDUM_v1.0.md`
 7. `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md`
-8. `00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md`
-9. `00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md`
-10. `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md`
-11. `00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md`
-12. `08-prd/PRD_FINAL.md`
-13. Dokumen authoritative yang relevan dengan task.
-14. Acceptance criterion IDs yang harus lulus.
+8. `00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md`
+9. `00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md`
+10. `00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md`
+11. `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md`
+12. `00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md`
+13. `08-prd/PRD_FINAL.md`
+14. Dokumen authoritative yang relevan dengan task.
+15. Acceptance criterion IDs yang harus lulus.
 
 ### 2.2 Otoritas per jenis keputusan
 
@@ -72,6 +74,7 @@ Tujuan utama bukan menyalin RootScripts dan Toqoo, melainkan menggabungkan kemam
 | Stock-adjustment state, submit/resubmit, approval projection, and event ownership | `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md` |
 | Transfer partial dispatch/receipt, reservation timing, completion, in-transit custody, discrepancy, and event/permission reconciliation | `00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md` |
 | Technology stack, runtime, repository, deployment, testing architecture | `00-governance/ADR-0001_TECHNOLOGY_STACK_RUNTIME_ARCHITECTURE.md` |
+| Active development/pre-UAT environment, zero-cost boundary, local PostgreSQL/Pub/Sub simulation, and cloud-provisioning prohibition | `00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md` dan `09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md` |
 | GCP staging provider, service/job topology, connectivity, IAM, secrets, Cloud SQL, Pub/Sub, image flow, and provisioning dependency | `00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md` dan `00-governance/GCP_STAGING_TECHNICAL_DESIGN_v1.0.md` |
 | Scope, tujuan, prioritas, release | `08-prd/PRD_FINAL.md` |
 | Test, observable outcome, release evidence | `07-acceptance-criteria/08-Acceptance Criteria v0.1 TB Putra SR.md` |
@@ -313,7 +316,7 @@ ADR-0001 is **ACCEPTED**. Its LOCKED architecture is:
 - Vitest, real PostgreSQL/Testcontainers, React Testing Library, Playwright, axe, and k6 evidence layers.
 - OCI deployables, infrastructure as code, structured JSON telemetry, OpenTelemetry, and separate immutable audit.
 
-The following remain `CONFIG`: exact package patches, actual supported PostgreSQL 17 minor compatibility, staging project/billing boundary, Cloud SQL sizing/availability/storage, backup retention, PITR window, staging RPO/RTO, custom hostnames/DNS, exact IAM principals, monitoring thresholds, auth TTLs and rate limits, cache/worker schedules, file limits/retention, and printer/device matrix. GCP Jakarta, Cloud Run, Cloud SQL PostgreSQL, Pub/Sub, and staging/production isolation are locked for staging by ADR-0002; provisioning remains unauthorized. Production/official hosting and all production values remain deferred pending client review/UAT and approval.
+The following remain `CONFIG`: exact package patches, actual supported PostgreSQL 17 minor compatibility, staging project/billing boundary, custom hostnames/DNS, exact IAM principals, monitoring notification channel, CI workload-identity principal, provider-specific restore command/procedure, auth TTLs and rate limits, cache/worker schedules, file limits/retention, and printer/device matrix. Cloud SQL sizing/storage/availability, backup/PITR, staging RPO/RTO, Cloud Run sizing, Pub/Sub parameters, and monitoring thresholds are locked as **future** staging defaults by STG-7D but are not active infrastructure. GCP Jakarta, Cloud Run, Cloud SQL PostgreSQL, Pub/Sub, and staging/production isolation remain accepted future design; the active pre-UAT environment is local and zero-cloud-cost. STG-6C remains prohibited. Production/official hosting and all production values remain deferred pending client review/UAT and approval.
 
 `ADR-TBD-01` is **RESOLVED — LOCKED**. Musa Abdullah Muhammad is the primary accountable Technical Owner and development/staging/pilot primary on-call. He approves technical ADR changes, DB/API/security/runtime contract changes, production migrations and rollback plans, unresolved technical blockers, deployments to staging/pilot/production, and development/pilot incident escalation.
 
