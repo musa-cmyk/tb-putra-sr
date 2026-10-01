@@ -13,7 +13,7 @@ Current repository baseline:
 - `infra/docker/compose.yaml` already defines PostgreSQL `17.9`, API, operations-web, public-web, worker, outbox-dispatcher, and Caddy;
 - existing commands provide `db:release`, `db:verify`, `bootstrap:tenant`, `bootstrap:operations`, and the PostgreSQL-native suite;
 - the dispatcher has a locked `PUBSUB` sink using the official Google Node.js client; and
-- Compose does **not yet** define the official Pub/Sub emulator, its resource initializer, or local Pub/Sub acceptance evidence. Those are implementation work for a later explicitly authorized local-only slice.
+- ZERO-COST-2 adds the official Pub/Sub emulator and one-shot local topic initializer to Compose. Real-emulator acceptance remains pending until Docker is available and the integration test is executed.
 
 ## 2. Target topology
 
@@ -46,7 +46,7 @@ The local gateway remains `https://ops.localhost` and `https://public.localhost`
 | `worker` | Local PostgreSQL, configured local health port | Scheduling, expiry work, readiness, non-overlap, and graceful shutdown pass |
 | `outbox-dispatcher` | `PUBSUB` sink pointed at emulator | Readiness, publish acknowledgement, retry, `published_at`, and shutdown behavior pass |
 | PostgreSQL | Official PostgreSQL 17 container | Migrations, `btree_gist`, constraints, concurrency, native tests, backup, and restore pass |
-| Pub/Sub emulator | Official Google emulator, local container/process | Topic/subscription creation, publish, pull/inspect, and failure recovery pass within emulator limits |
+| Pub/Sub emulator | Official Google emulator, local container/process | Idempotent topic creation, publish acknowledgement, and failure/retry pass within emulator limits; subscriptions/consumers are not added in ZERO-COST-2 |
 
 All local environment values are operator-supplied through an ignored local environment file or process environment. Secret values, database URLs containing credentials, private keys, and backup artifacts must not be committed or printed in evidence.
 
@@ -84,7 +84,7 @@ APP_ENV=development
 OUTBOX_SINK_MODE=PUBSUB
 PUBSUB_EMULATOR_HOST=pubsub-emulator:8085
 PUBSUB_PROJECT_ID=tbpsr-local
-OUTBOX_PUBSUB_TOPIC=projects/tbpsr-local/topics/tbpsr-stg-domain-events
+OUTBOX_PUBSUB_TOPIC=projects/tbpsr-local/topics/tbpsr-local-domain-events
 ```
 
 Rules:
@@ -92,7 +92,7 @@ Rules:
 - no ADC login, service-account key, actual project, billing account, or enabled cloud API is used;
 - the existing `PUBSUB` adapter and canonical envelope remain unchanged;
 - the Google client is allowed to select the emulator only through its supported `PUBSUB_EMULATOR_HOST` behavior;
-- a local initializer creates the topic and inspection subscription after emulator readiness and is idempotent;
+- a local initializer creates only the topic after emulator readiness and is idempotent; no subscription or consumer is added in ZERO-COST-2;
 - test evidence proves the canonical message data/attributes and stable `outbox_event_id`;
 - success marks an event published only after the emulator acknowledges the publish;
 - stopping/unrouting the emulator simulates publish failure, leaving `published_at` null and exercising retry/backoff; and

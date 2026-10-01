@@ -4,6 +4,21 @@ This topology is development-only. Copy `.env.example` to `.env`, replace every 
 
 No production provider, task queue, object store, external event sink, or deployment is selected here.
 
+## Local Pub/Sub emulator (ZERO-COST-2)
+
+This Compose file uses Google's official pinned CLI emulator image and the synthetic `tbpsr-local` project. The emulator is reachable only on the internal `spine` network; it has no host-published port. No Google login, real project, billing, service-account key, or cloud Pub/Sub resource is involved. `PUBSUB_EMULATOR_HOST` is **local pre-UAT only** and must never be supplied to future cloud staging/production.
+
+With a local ignored `.env` and `POSTGRES_PASSWORD` set, run from the repository root:
+
+```sh
+docker compose --env-file .env -f infra/docker/compose.yaml up -d pubsub-topic-init
+docker compose --env-file .env -f infra/docker/compose.yaml up -d outbox-dispatcher
+```
+
+The emulator's TCP health check gates the one-shot topic initializer. The initializer creates `projects/tbpsr-local/topics/tbpsr-local-domain-events` through the official Node.js client, treats only an already-existing topic as a successful replay, then exits. Compose waits for that successful exit before starting the dispatcher; PostgreSQL's existing health dependency is unchanged. Repeated startup is safe. The dispatcher uses its existing `PUBSUB` sink, with the SDK routed to the emulator by `PUBSUB_EMULATOR_HOST`; no cloud credentials are used.
+
+Database migrations and approved bootstrap remain separate prerequisites. An emulator publish acknowledgement is local transport evidence only, not proof of cloud IAM, retention, dead-letter, or future consumer behavior. With Docker available, the focused real-emulator test can be run inside the dispatcher container with `pnpm --filter @tbpsr/outbox-dispatcher test -- local-pubsub-emulator.integration.test.ts`; without Docker, this case remains unverified rather than claimed as passed.
+
 ## Provider-neutral staging database release gate
 
 Supply `DATABASE_URL` through the environment or the staging secret-injection mechanism, then run:

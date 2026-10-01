@@ -144,6 +144,37 @@ describe('per-process configuration boundaries', () => {
     });
   });
 
+  it('accepts the synthetic local emulator only in local PUBSUB mode without cloud credentials', () => {
+    const local = {
+      ...databaseEnvironment,
+      APP_ENV: 'development',
+      OUTBOX_SINK_MODE: 'PUBSUB',
+      PUBSUB_EMULATOR_HOST: 'pubsub-emulator:8085',
+      PUBSUB_PROJECT_ID: 'tbpsr-local',
+      OUTBOX_PUBSUB_TOPIC: 'projects/tbpsr-local/topics/tbpsr-local-domain-events',
+    } satisfies NodeJS.ProcessEnv;
+
+    expect(loadOutboxDispatcherConfig(local).sink).toEqual({
+      mode: 'PUBSUB',
+      topic: local.OUTBOX_PUBSUB_TOPIC,
+    });
+    expect(() => loadOutboxDispatcherConfig({ ...local, APP_ENV: 'staging' })).toThrow();
+    expect(() => loadOutboxDispatcherConfig({ ...local, APP_ENV: 'production' })).toThrow();
+    expect(() => loadOutboxDispatcherConfig({ ...local, OUTBOX_SINK_MODE: 'LOG' })).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({ ...local, PUBSUB_PROJECT_ID: 'real-project' }),
+    ).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({
+        ...local,
+        OUTBOX_PUBSUB_TOPIC: 'projects/real-project/topics/events',
+      }),
+    ).toThrow();
+    expect(() =>
+      loadOutboxDispatcherConfig({ ...local, GOOGLE_APPLICATION_CREDENTIALS: '/secret/key.json' }),
+    ).toThrow();
+  });
+
   it('limits bootstrap configuration to the values each command uses', () => {
     expect(
       loadTenantBootstrapConfig({

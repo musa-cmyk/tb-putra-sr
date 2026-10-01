@@ -110,6 +110,12 @@ const outboxDispatcherEnvironmentSchema = z
     OUTBOX_HEALTH_PORT: port.default(4002),
     OUTBOX_POLL_INTERVAL_MS: positiveInt.default(1_000),
     OUTBOX_SINK_MODE: z.enum(['LOG', 'PUBSUB']).default('LOG'),
+    PUBSUB_EMULATOR_HOST: z
+      .string()
+      .regex(/^(?:pubsub-emulator|localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/)
+      .optional(),
+    PUBSUB_PROJECT_ID: z.string().optional(),
+    GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
     OUTBOX_PUBSUB_TOPIC: z
       .string()
       .regex(
@@ -135,6 +141,21 @@ const outboxDispatcherEnvironmentSchema = z
         path: ['OUTBOX_PUBSUB_TOPIC'],
         message: 'is required when Pub/Sub outbox delivery is enabled',
       });
+    }
+    if (value.PUBSUB_EMULATOR_HOST) {
+      if (
+        !['development', 'test'].includes(value.APP_ENV) ||
+        value.OUTBOX_SINK_MODE !== 'PUBSUB' ||
+        value.PUBSUB_PROJECT_ID !== 'tbpsr-local' ||
+        !value.OUTBOX_PUBSUB_TOPIC?.startsWith('projects/tbpsr-local/topics/') ||
+        value.GOOGLE_APPLICATION_CREDENTIALS
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: ['PUBSUB_EMULATOR_HOST'],
+          message: 'local emulator requires local Pub/Sub configuration without cloud credentials',
+        });
+      }
     }
     if (
       value.OUTBOX_HEALTH_PORT === value.API_PORT ||

@@ -53,6 +53,41 @@ services:
     environment: { DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr' }
     depends_on: { postgres: { condition: service_healthy } }
     networks: [spine]
+  pubsub-emulator:
+    # Official Google Cloud CLI emulator image; local pre-UAT only.
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:583.0.0-emulators
+    command:
+      - gcloud
+      - beta
+      - emulators
+      - pubsub
+      - start
+      - --project=tbpsr-local
+      - --host-port=0.0.0.0:8085
+    expose: ['8085']
+    healthcheck:
+      test: ['CMD', 'bash', '-c', '</dev/tcp/127.0.0.1/8085']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [spine]
+  pubsub-topic-init:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args:
+        {
+          TARGET: '@tbpsr/outbox-dispatcher',
+          START_COMMAND: 'pnpm --filter @tbpsr/outbox-dispatcher local:pubsub:init',
+        }
+    environment:
+      APP_ENV: development
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:8085
+      PUBSUB_PROJECT_ID: tbpsr-local
+      OUTBOX_PUBSUB_TOPIC: projects/tbpsr-local/topics/tbpsr-local-domain-events
+    depends_on: { pubsub-emulator: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
   outbox-dispatcher:
     build:
       context: ../..
@@ -63,8 +98,15 @@ services:
           START_COMMAND: 'pnpm --filter @tbpsr/outbox-dispatcher start',
         }
     env_file: ../../.env
-    environment: { DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr' }
-    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      OUTBOX_SINK_MODE: PUBSUB
+      PUBSUB_EMULATOR_HOST: pubsub-emulator:8085
+      PUBSUB_PROJECT_ID: tbpsr-local
+      OUTBOX_PUBSUB_TOPIC: projects/tbpsr-local/topics/tbpsr-local-domain-events
+    depends_on:
+      postgres: { condition: service_healthy }
+      pubsub-topic-init: { condition: service_completed_successfully }
     networks: [spine]
   gateway:
     image: caddy:2.11.2-alpine
