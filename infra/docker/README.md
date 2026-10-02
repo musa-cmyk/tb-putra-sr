@@ -1,6 +1,6 @@
 # F0-A local container topology
 
-This topology is development-only. Copy `.env.example` to `.env`, replace every secret placeholder, set `POSTGRES_PASSWORD`, run migrations and the explicit `BOOTSTRAP_SEED` ceremony, then start Compose. The Caddy development CA must be trusted locally before browser testing because refresh and CSRF cookies are always `Secure`.
+This topology is development-only. The supported Windows PowerShell orchestration is `pnpm local:preuat:start`, `pnpm local:preuat:status`, and `pnpm local:preuat:stop` from the repository root. See [Local Pre-UAT Staging Simulation](../../09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md) for exact ignored `.env` inputs, ordered release/verification/bootstrap/topic gates, and local CA trust steps. The Caddy development CA must be trusted locally before browser testing because refresh and CSRF cookies are always `Secure`.
 
 No production provider, task queue, object store, external event sink, or deployment is selected here.
 

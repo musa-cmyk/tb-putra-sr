@@ -1,6 +1,6 @@
 # Local Pre-UAT Staging Simulation
 
-**Status:** APPROVED DESIGN — IMPLEMENTATION PENDING  
+**Status:** ZERO-COST-3 ORCHESTRATION IMPLEMENTED — DOCKER-NATIVE VERIFICATION PENDING
 **Authority:** `ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md`  
 **Cloud resources:** PROHIBITED
 
@@ -14,6 +14,73 @@ Current repository baseline:
 - existing commands provide `db:release`, `db:verify`, `bootstrap:tenant`, `bootstrap:operations`, and the PostgreSQL-native suite;
 - the dispatcher has a locked `PUBSUB` sink using the official Google Node.js client; and
 - ZERO-COST-2 adds the official Pub/Sub emulator and one-shot local topic initializer to Compose. Real-emulator acceptance remains pending until Docker is available and the integration test is executed.
+- ZERO-COST-3 adds explicit Compose one-shot release/bootstrap jobs and root `local:preuat:*` commands. The scripts do not perform business UAT or cloud provisioning.
+
+### 1.1 Windows PowerShell operator procedure (repository root)
+
+Prerequisites: Docker Desktop with Compose v2, Node.js `24.20.0`, pnpm `11.19.0`, and a free local TCP port `443`. Use an ignored `.env`; do not paste its contents into logs or issue reports.
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env locally: replace every secret placeholder and supply every uncommented
+# bootstrap input listed in Section 1.2. Never commit or share this file.
+pnpm local:preuat:start
+pnpm local:preuat:status
+```
+
+To stop without deleting PostgreSQL or Caddy volumes:
+
+```powershell
+pnpm local:preuat:stop
+```
+
+Run `pnpm local:preuat:start` again to restart with the retained PostgreSQL volume. It deliberately reruns `db:release`, `db:verify`, both idempotent bootstrap commands, and topic initialization. A changed/conflicting bootstrap input fails closed; it does not replace the existing company or administrative identity. There is **no** reset command in this slice. Never use `docker compose down -v` as the ordinary stop procedure.
+
+### 1.2 Required local operator inputs
+
+Set these names in ignored `.env` with operator-chosen local values; the example contains no credentials:
+
+| Purpose | Required names and relationship |
+|---|---|
+| Local PostgreSQL | `POSTGRES_PASSWORD` (at least 16 URL-safe characters for the Compose URL); the services override `DATABASE_URL` with the internal `postgres:5432` address |
+| Local mode/host | `NODE_ENV=development`, `APP_ENV=development`, `OPERATIONS_API_AUTH_MODE=DIRECT`, `BOOTSTRAP_OPERATIONS_HOSTNAME=ops.localhost`, `API_ALLOWED_ORIGINS=https://ops.localhost` |
+| Tenant | `BOOTSTRAP_COMPANY_CODE`, `BOOTSTRAP_COMPANY_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (minimum 16 characters) |
+| Operations hierarchy | `OPERATIONS_BOOTSTRAP_COMPANY_CODE` (same company code), `OPERATIONS_BOOTSTRAP_ACTOR_USERNAME` (same admin username), `OPERATIONS_BOOTSTRAP_BRANCH_CODE`, `OPERATIONS_BOOTSTRAP_BRANCH_NAME`, `OPERATIONS_BOOTSTRAP_BRANCH_ADDRESS_JSON`, `OPERATIONS_BOOTSTRAP_WAREHOUSE_CODE`, `OPERATIONS_BOOTSTRAP_WAREHOUSE_NAME`, `OPERATIONS_BOOTSTRAP_WAREHOUSE_ADDRESS_JSON`, `OPERATIONS_BOOTSTRAP_STOCK_LOCATION_CODE`, `OPERATIONS_BOOTSTRAP_STOCK_LOCATION_NAME` |
+| Existing API security contract | Valid local `JWT_PRIVATE_KEY_PEM`, `JWT_PUBLIC_KEY_PEM`, `TOKEN_HMAC_KEY_BASE64`, `ENCRYPTION_KEY_BASE64`, `PASSWORD_PEPPER`, `PASSWORD_PEPPER_ID`, and the other required API variables already documented in `.env.example` |
+
+Address inputs are JSON objects. The bootstrap creates only the existing company/System Administrator and one Branch → Warehouse → `WAREHOUSE` stock location; it does not create a Counter, stock, ledger entry, or demo business records. `GOOGLE_APPLICATION_CREDENTIALS` must be absent. The script prints stage names/results only, not supplied values. The Compose file's explicit jobs are profile-scoped `setup` services; release/bootstrap are not hidden inside the API, worker, or dispatcher startup.
+
+### 1.3 Deterministic startup and status gates
+
+`local:preuat:start` performs this order and stops at the first failed gate:
+
+1. Validate local inputs and `docker compose config --quiet`.
+2. Start PostgreSQL 17.9 and the Pub/Sub emulator; wait for both health checks.
+3. Build the existing images and the four profile-scoped one-shot job images.
+4. Run `db-release` → `db-verify` → `bootstrap-tenant` → `bootstrap-operations` as separate, disposable Compose jobs.
+5. Recreate the idempotent Pub/Sub topic initializer and require exit code `0`.
+6. Start API, worker, dispatcher, operations-web, public-web, and Caddy.
+7. Require running containers, PostgreSQL/emulator health, completed topic initialization, API/worker/dispatcher/public `/health/ready`, and a TLS-validated `https://ops.localhost/login` response through Caddy.
+
+`pnpm local:preuat:status` checks those same live dependencies and exits non-zero if any is not ready. It reads the Caddy local root CA inside the gateway container to validate the operations HTTPS probe; it does not weaken TLS or change browser cookie flags. Status is observational only: no migration, bootstrap, maintenance, dispatch, or publish is invoked. `local:preuat:stop` uses `docker compose stop` and never removes the named PostgreSQL/Caddy volumes.
+
+### 1.4 Trust the Caddy local CA on Windows
+
+After a successful first start, a browser may reject Caddy's locally issued certificate until its CA is trusted. Confirm the certificate came from your own running `gateway` container before importing it. From the repository root in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force .local | Out-Null
+docker compose --env-file .env -f infra/docker/compose.yaml cp gateway:/data/caddy/pki/authorities/local/root.crt .local/caddy-root.crt
+Get-FileHash .local/caddy-root.crt -Algorithm SHA256
+# After reviewing the fingerprint, trust only this local CA for the current Windows user:
+Import-Certificate -FilePath .local/caddy-root.crt -CertStoreLocation Cert:\CurrentUser\Root
+```
+
+The `.local/` directory is ignored by Git and Docker build context. Browser refresh/CSRF cookies remain `Secure`; no HTTP downgrade is allowed. Remove the CA from the user trust store when the local environment is retired. Never import an unverified certificate supplied by another party.
+
+### 1.5 ZERO-COST-3 verification boundary (2026-10-02)
+
+The focused orchestration/configuration suite passed `7/7`; the selected API/worker/dispatcher/public health and tenant/operations bootstrap regression suite passed `30/30`; formatting and `git diff --check` passed. The Docker CLI is not installed in the execution environment used for this change. Therefore `docker compose config --quiet`, a clean first container startup, persisted-volume restart, actual job execution, TLS reachability, and real emulator/health checks are **PENDING-LOCAL-DOCKER**, not `LOCAL-PASS`. An operator with Docker must execute the Section 1.1 commands and retain the resulting non-secret status evidence before calling the environment ready for business UAT.
 
 ## 2. Target topology
 
@@ -75,9 +142,9 @@ Use an isolated local PostgreSQL 17 test database through the existing `DATABASE
 
 ## 5. Official Pub/Sub emulator strategy
 
-The emulator runs locally and uses a syntactically valid fake project string that does not represent a real GCP project. The implementation slice must add an emulator process/container and a deterministic one-shot initializer using the official client/API—not cloud provisioning commands.
+The emulator runs locally and uses a syntactically valid fake project string that does not represent a real GCP project. ZERO-COST-2 added an emulator container and a deterministic one-shot initializer using the official client/API—not cloud provisioning commands.
 
-Planned local dispatcher values:
+Current local dispatcher values:
 
 ```text
 APP_ENV=development
@@ -153,14 +220,14 @@ The local pre-UAT environment is acceptable only when evidence shows:
 
 Existing accepted F0-A, F0-B, F1-A, and F2-A evidence remains authoritative; local pre-UAT evidence supplements rather than rewrites it.
 
-## 9. Implementation sequence — not authorized by this design alone
+## 9. Local pre-UAT implementation sequence and remaining gates
 
-1. Add a pinned official Pub/Sub emulator service and health check to the existing local Compose topology.
-2. Add an idempotent local emulator resource initializer with no cloud credentials or real project dependency.
-3. Add an ignored/local-only environment template that selects `DIRECT`, PostgreSQL 17, and the emulator without secret values.
-4. Wire dispatcher `PUBSUB` mode to the emulator exclusively through supported environment variables; do not change the cloud path.
-5. Add focused emulator integration evidence for acknowledgement, failure/retry, duplicate event ID, and shutdown.
-6. Add operator commands/documentation for clean database release, verification, and the two bootstrap commands.
+1. COMPLETE: pinned official Pub/Sub emulator service and health check in local Compose.
+2. COMPLETE: idempotent local emulator topic initializer with no cloud credentials or real project dependency.
+3. COMPLETE: ignored local `.env` input with explicit `DIRECT`, PostgreSQL 17, and emulator configuration; no secret values are committed.
+4. COMPLETE: dispatcher `PUBSUB` mode wired to the emulator only through supported environment variables; the cloud path is unchanged.
+5. PARTIAL: focused unit/contract evidence covers emulator configuration and adapter semantics; real-emulator execution awaits Docker availability.
+6. COMPLETE: ZERO-COST-3 operator commands/documentation for ordered database release, verification, and both bootstrap jobs, plus status and non-destructive stop. Docker-native startup/restart evidence awaits Docker availability.
 7. Add the isolated logical backup/restore drill and evidence template without automating destructive cleanup.
 8. Run the focused runtime/health/outbox tests, PostgreSQL-native suite, browser E2E, accessibility checks, and accepted module scenarios.
 9. Produce a local pre-UAT evidence manifest with `LOCAL-PASS`, `CI-PASS`, `PENDING-FUTURE-CLOUD`, and `NOT-APPLICABLE-LOCAL` classifications.

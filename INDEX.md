@@ -68,14 +68,14 @@ Untuk topik yang secara eksplisit dicakup active amendments, addendum terkait me
 | STG-7D Staging Configuration Decision Pack v1.0 | [STAGING_CONFIGURATION_DECISION_PACK_v1.0.md](<00-governance/STAGING_CONFIGURATION_DECISION_PACK_v1.0.md>) | Approved/locked future Cloud SQL, backup/PITR, Cloud Run, Pub/Sub, monitoring, IAM-boundary, and generated-URL defaults; exact owner inputs remain CONFIG/TBD and STG-6C remains unauthorized |
 | PRD Final v0.1 | [PRD_FINAL.md](<08-prd/PRD_FINAL.md>) | Implementation-ready product baseline |
 | Staging Database Migration Failure Recovery Runbook | [STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Provider-neutral containment, forward-fix/restore decision, escalation, and evidence procedure for failed `db:release` |
-| Local Pre-UAT Staging Simulation | [LOCAL_PRE_UAT_STAGING_SIMULATION.md](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Approved local PostgreSQL 17/Pub/Sub-emulator topology, recovery drill, E2E targets, and implementation sequence; implementation pending |
+| Local Pre-UAT Staging Simulation | [LOCAL_PRE_UAT_STAGING_SIMULATION.md](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Local PostgreSQL 17/Pub/Sub-emulator topology, ZERO-COST-3 start/status/stop procedure, recovery drill, and later E2E targets; Docker-native orchestration verification pending |
 
 ## Operational Runbooks
 
 | Runbook | Scope | Status |
 |---|---|---|
 | [Staging Database Migration Failure Recovery](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Failed staging `db:release`/`db:verify`; no provider-specific restore command | ACTIVE |
-| [Local Pre-UAT Staging Simulation](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Zero-cost local runtime topology, PostgreSQL 17, Pub/Sub emulator, recovery drill, E2E targets, and evidence classification | APPROVED DESIGN — IMPLEMENTATION PENDING |
+| [Local Pre-UAT Staging Simulation](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Zero-cost local runtime topology, PostgreSQL 17, Pub/Sub emulator, deterministic startup/status/stop, recovery drill, E2E targets, and evidence classification | ZERO-COST-3 ORCHESTRATION IMPLEMENTED — DOCKER-NATIVE VERIFICATION PENDING |
 
 ## Public Web Reference Assets
 

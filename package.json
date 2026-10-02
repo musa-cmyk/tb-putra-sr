@@ -28,6 +28,10 @@
     "db:release": "tsx packages/database/src/cli.ts release",
     "bootstrap:tenant": "tsx tools/bootstrap-tenant/src/index.ts",
     "bootstrap:operations": "tsx tools/bootstrap-operations/src/index.ts",
+    "local:preuat:start": "node infra/docker/local-pre-uat.mjs start",
+    "local:preuat:status": "node infra/docker/local-pre-uat.mjs status",
+    "local:preuat:stop": "node infra/docker/local-pre-uat.mjs stop",
+    "local:preuat:test": "node --test infra/docker/test/local-pre-uat.test.mjs",
     "dev": "turbo run dev --parallel",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

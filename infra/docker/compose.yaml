@@ -15,15 +15,117 @@ services:
         retries: 12,
       }
     networks: [spine]
+  db-release:
+    profiles: [setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/database', START_COMMAND: 'pnpm db:release' }
+    environment:
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
+  db-verify:
+    profiles: [setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/database', START_COMMAND: 'pnpm db:verify' }
+    environment:
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
+  bootstrap-tenant:
+    profiles: [setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/bootstrap-tenant', START_COMMAND: 'pnpm bootstrap:tenant' }
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      PASSWORD_PEPPER_ID: ${PASSWORD_PEPPER_ID:?set PASSWORD_PEPPER_ID}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER}
+      BOOTSTRAP_COMPANY_CODE: ${BOOTSTRAP_COMPANY_CODE:?set BOOTSTRAP_COMPANY_CODE}
+      BOOTSTRAP_COMPANY_NAME: ${BOOTSTRAP_COMPANY_NAME:?set BOOTSTRAP_COMPANY_NAME}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:?set BOOTSTRAP_ADMIN_USERNAME}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?set BOOTSTRAP_ADMIN_PASSWORD}
+      BOOTSTRAP_OPERATIONS_HOSTNAME: ${BOOTSTRAP_OPERATIONS_HOSTNAME:?set BOOTSTRAP_OPERATIONS_HOSTNAME}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
+  bootstrap-operations:
+    profiles: [setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/bootstrap-operations', START_COMMAND: 'pnpm bootstrap:operations' }
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      OPERATIONS_BOOTSTRAP_COMPANY_CODE: ${OPERATIONS_BOOTSTRAP_COMPANY_CODE:?set OPERATIONS_BOOTSTRAP_COMPANY_CODE}
+      OPERATIONS_BOOTSTRAP_BRANCH_CODE: ${OPERATIONS_BOOTSTRAP_BRANCH_CODE:?set OPERATIONS_BOOTSTRAP_BRANCH_CODE}
+      OPERATIONS_BOOTSTRAP_BRANCH_NAME: ${OPERATIONS_BOOTSTRAP_BRANCH_NAME:?set OPERATIONS_BOOTSTRAP_BRANCH_NAME}
+      OPERATIONS_BOOTSTRAP_BRANCH_ADDRESS_JSON: ${OPERATIONS_BOOTSTRAP_BRANCH_ADDRESS_JSON:?set OPERATIONS_BOOTSTRAP_BRANCH_ADDRESS_JSON}
+      OPERATIONS_BOOTSTRAP_WAREHOUSE_CODE: ${OPERATIONS_BOOTSTRAP_WAREHOUSE_CODE:?set OPERATIONS_BOOTSTRAP_WAREHOUSE_CODE}
+      OPERATIONS_BOOTSTRAP_WAREHOUSE_NAME: ${OPERATIONS_BOOTSTRAP_WAREHOUSE_NAME:?set OPERATIONS_BOOTSTRAP_WAREHOUSE_NAME}
+      OPERATIONS_BOOTSTRAP_WAREHOUSE_ADDRESS_JSON: ${OPERATIONS_BOOTSTRAP_WAREHOUSE_ADDRESS_JSON:?set OPERATIONS_BOOTSTRAP_WAREHOUSE_ADDRESS_JSON}
+      OPERATIONS_BOOTSTRAP_STOCK_LOCATION_CODE: ${OPERATIONS_BOOTSTRAP_STOCK_LOCATION_CODE:?set OPERATIONS_BOOTSTRAP_STOCK_LOCATION_CODE}
+      OPERATIONS_BOOTSTRAP_STOCK_LOCATION_NAME: ${OPERATIONS_BOOTSTRAP_STOCK_LOCATION_NAME:?set OPERATIONS_BOOTSTRAP_STOCK_LOCATION_NAME}
+      OPERATIONS_BOOTSTRAP_ACTOR_USERNAME: ${OPERATIONS_BOOTSTRAP_ACTOR_USERNAME:?set OPERATIONS_BOOTSTRAP_ACTOR_USERNAME}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
   api:
     build:
       context: ../..
       dockerfile: infra/docker/Dockerfile
       args: { TARGET: '@tbpsr/api', START_COMMAND: 'pnpm --filter @tbpsr/api start' }
-    env_file: ../../.env
     environment:
+      NODE_ENV: development
+      APP_ENV: development
       DATABASE_URL: postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      API_PORT: ${API_PORT:-4000}
+      API_ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:?set API_ALLOWED_ORIGINS}
       TRUSTED_PROXY_CIDRS: 172.28.0.0/16
+      TRUSTED_HOST_HEADER: x-tbpsr-routed-host
+      JWT_ISSUER: ${JWT_ISSUER:?set JWT_ISSUER}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:?set JWT_AUDIENCE}
+      JWT_PRIVATE_KEY_PEM: ${JWT_PRIVATE_KEY_PEM:?set JWT_PRIVATE_KEY_PEM}
+      JWT_PUBLIC_KEY_PEM: ${JWT_PUBLIC_KEY_PEM:?set JWT_PUBLIC_KEY_PEM}
+      TOKEN_HMAC_KEY_ID: ${TOKEN_HMAC_KEY_ID:?set TOKEN_HMAC_KEY_ID}
+      TOKEN_HMAC_KEY_BASE64: ${TOKEN_HMAC_KEY_BASE64:?set TOKEN_HMAC_KEY_BASE64}
+      ENCRYPTION_KEY_ID: ${ENCRYPTION_KEY_ID:?set ENCRYPTION_KEY_ID}
+      ENCRYPTION_KEY_BASE64: ${ENCRYPTION_KEY_BASE64:?set ENCRYPTION_KEY_BASE64}
+      PASSWORD_PEPPER_ID: ${PASSWORD_PEPPER_ID:?set PASSWORD_PEPPER_ID}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER}
+      PUBLIC_HOST_POSITIVE_TTL_SECONDS: ${PUBLIC_HOST_POSITIVE_TTL_SECONDS:-300}
+      PUBLIC_HOST_NEGATIVE_TTL_SECONDS: ${PUBLIC_HOST_NEGATIVE_TTL_SECONDS:-60}
+      AUTH_ACCESS_TTL_SECONDS: ${AUTH_ACCESS_TTL_SECONDS:-600}
+      AUTH_SESSION_IDLE_SECONDS: ${AUTH_SESSION_IDLE_SECONDS:-43200}
+      AUTH_SESSION_ABSOLUTE_SECONDS: ${AUTH_SESSION_ABSOLUTE_SECONDS:-604800}
+      AUTH_CHALLENGE_TTL_SECONDS: ${AUTH_CHALLENGE_TTL_SECONDS:-300}
+      AUTH_RETRY_RECOVERY_SECONDS: ${AUTH_RETRY_RECOVERY_SECONDS:-30}
+      AUTH_MAX_ACTIVE_SESSIONS: ${AUTH_MAX_ACTIVE_SESSIONS:-5}
+      AUTH_CLOCK_SKEW_SECONDS: ${AUTH_CLOCK_SKEW_SECONDS:-60}
+      AUTH_MFA_MAX_ATTEMPTS: ${AUTH_MFA_MAX_ATTEMPTS:-5}
+      AUTH_RECENT_AUTH_SECONDS: ${AUTH_RECENT_AUTH_SECONDS:-900}
+      AUTH_LOGIN_USER_FAILURE_LIMIT: ${AUTH_LOGIN_USER_FAILURE_LIMIT:-5}
+      AUTH_LOGIN_SOURCE_ATTEMPT_LIMIT: ${AUTH_LOGIN_SOURCE_ATTEMPT_LIMIT:-30}
+      AUTH_LOGIN_WINDOW_SECONDS: ${AUTH_LOGIN_WINDOW_SECONDS:-900}
+      AUTH_REFRESH_RATE_LIMIT: ${AUTH_REFRESH_RATE_LIMIT:-10}
+      AUTH_REFRESH_RATE_WINDOW_SECONDS: ${AUTH_REFRESH_RATE_WINDOW_SECONDS:-60}
+      AUTH_MFA_RATE_LIMIT: ${AUTH_MFA_RATE_LIMIT:-10}
+      AUTH_MFA_RATE_WINDOW_SECONDS: ${AUTH_MFA_RATE_WINDOW_SECONDS:-900}
+      AUTH_SENSITIVE_RATE_LIMIT: ${AUTH_SENSITIVE_RATE_LIMIT:-5}
+      AUTH_SENSITIVE_RATE_WINDOW_SECONDS: ${AUTH_SENSITIVE_RATE_WINDOW_SECONDS:-3600}
     depends_on: { postgres: { condition: service_healthy } }
     networks: [spine]
   operations:
@@ -35,7 +137,7 @@ services:
           TARGET: '@tbpsr/operations-web',
           START_COMMAND: 'pnpm --filter @tbpsr/operations-web start',
         }
-    environment: { INTERNAL_API_BASE: 'http://api:4000' }
+    environment: { INTERNAL_API_BASE: 'http://api:4000', OPERATIONS_API_AUTH_MODE: DIRECT }
     depends_on: [api]
     networks: [spine]
   public:
@@ -49,8 +151,13 @@ services:
       context: ../..
       dockerfile: infra/docker/Dockerfile
       args: { TARGET: '@tbpsr/worker', START_COMMAND: 'pnpm --filter @tbpsr/worker start' }
-    env_file: ../../.env
-    environment: { DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr' }
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      WORKER_HEALTH_PORT: ${WORKER_HEALTH_PORT:-4001}
+      MAINTENANCE_INTERVAL_MS: ${MAINTENANCE_INTERVAL_MS:-60000}
     depends_on: { postgres: { condition: service_healthy } }
     networks: [spine]
   pubsub-emulator:
@@ -97,9 +204,13 @@ services:
           TARGET: '@tbpsr/outbox-dispatcher',
           START_COMMAND: 'pnpm --filter @tbpsr/outbox-dispatcher start',
         }
-    env_file: ../../.env
     environment:
+      NODE_ENV: development
+      APP_ENV: development
       DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      OUTBOX_HEALTH_PORT: ${OUTBOX_HEALTH_PORT:-4002}
+      OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_INTERVAL_MS:-1000}
       OUTBOX_SINK_MODE: PUBSUB
       PUBSUB_EMULATOR_HOST: pubsub-emulator:8085
       PUBSUB_PROJECT_ID: tbpsr-local
