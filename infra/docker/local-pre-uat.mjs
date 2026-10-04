@@ -181,7 +181,10 @@ function operationsHttpsReady(values) {
         port: 443,
         path: '/login',
         method: 'GET',
-        lookup: (_hostname, options, callback) => options.all ? callback(null, [{ address: '127.0.0.1', family: 4 }]) : callback(null, '127.0.0.1', 4),
+        lookup: (_hostname, options, callback) =>
+          options.all
+            ? callback(null, [{ address: '127.0.0.1', family: 4 }])
+            : callback(null, '127.0.0.1', 4),
         headers: { host: 'ops.localhost' },
         ca,
         timeout: 3_000,
