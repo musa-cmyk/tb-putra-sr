@@ -7,10 +7,26 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { apiRequest, csrfCookie } from './lib/api';
+import {
+  ApiError,
+  apiRequest,
+  assertApiSession,
+  bindApiSession,
+  clearPendingCommands,
+  contextIdentityFor,
+  csrfCookie,
+  refreshAccessToken,
+  runSessionLogout,
+  selectSessionContext,
+  waitForAccessTokenRefresh,
+  type ApiSessionRecovery,
+  type ApiSessionSnapshot,
+  type OperationalContext,
+} from './lib/api';
 import { LocaleProvider } from './lib/i18n';
 
 export interface SessionProfile {
@@ -36,6 +52,7 @@ interface SessionContextValue {
   profile: SessionProfile | null;
   status: 'loading' | 'anonymous' | 'authenticated';
   setAccessToken: (token: string) => Promise<void>;
+  selectContext: (context: OperationalContext) => Promise<void>;
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -44,69 +61,212 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 15_000 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: (count, error) =>
+              count < 1 &&
+              !(
+                error instanceof ApiError &&
+                [
+                  'AUTHENTICATION_REQUIRED',
+                  'AUTH_SESSION_CHANGED',
+                  'AUTH_ACCESS_TOKEN_EXPIRED',
+                  'AUTH_REFRESH_INVALID',
+                  'AUTH_REFRESH_REUSED',
+                  'AUTH_SESSION_REVOKED',
+                  'AUTH_CSRF_FAILED',
+                ].includes(error.code)
+              ),
+            staleTime: 15_000,
+          },
+        },
+      }),
   );
   const [accessToken, storeAccessToken] = useState<string | null>(null);
   const [profile, setProfile] = useState<SessionProfile | null>(null);
   const [status, setStatus] = useState<SessionContextValue['status']>('loading');
+  const [initialAuthority] = useState<ApiSessionSnapshot>(() => ({
+    accessToken: null,
+    authBoundary: crypto.randomUUID(),
+    contextIdentity: 'unselected',
+    contextRevision: 0,
+    revision: 0,
+  }));
+  const authority = useRef(initialAuthority);
+  const acceptedTokens = useRef(new Set<string>());
+  const currentProfile = useRef<SessionProfile | null>(null);
+  const profileLoad = useRef(0);
 
-  const loadProfile = useCallback(async (token: string) => {
-    const response = await apiRequest<SessionProfile>('/api/v1/me', { accessToken: token });
-    setProfile(response.data);
-    setStatus('authenticated');
-  }, []);
+  const clearSession = useCallback(() => {
+    clearPendingCommands(authority.current.authBoundary);
+    authority.current = {
+      accessToken: null,
+      authBoundary: crypto.randomUUID(),
+      contextIdentity: 'unselected',
+      contextRevision: 0,
+      revision: authority.current.revision + 1,
+    };
+    acceptedTokens.current.clear();
+    currentProfile.current = null;
+    profileLoad.current++;
+    storeAccessToken(null);
+    setProfile(null);
+    setStatus('anonymous');
+    queryClient.clear();
+    return authority.current;
+  }, [queryClient]);
 
-  const setAccessToken = useCallback(
-    async (token: string) => {
+  const loadProfile = useCallback(
+    async (token: string, renewExpiredToken = true) => {
+      const revision = authority.current.revision;
+      const load = ++profileLoad.current;
+      const response = await apiRequest<SessionProfile>('/api/v1/me', {
+        accessToken: token,
+        renewExpiredToken,
+      });
+      if (revision !== authority.current.revision || !authority.current.accessToken) return;
+      const retained = currentProfile.current;
+      if (retained?.session.id === response.data.session.id) {
+        const version = response.data.session.version_no;
+        // A superseding read may still be in flight. Newer authoritative versions
+        // can commit now; older/equal stale results cannot overwrite them.
+        if (
+          version < retained.session.version_no ||
+          (version === retained.session.version_no && load !== profileLoad.current)
+        )
+          return;
+      }
+      const contextIdentity = contextIdentityFor(response.data.session.context);
+      if (authority.current.contextIdentity !== contextIdentity) {
+        const changedContext = authority.current.contextIdentity !== 'unselected';
+        authority.current = {
+          ...authority.current,
+          contextIdentity,
+          contextRevision: authority.current.contextRevision + (changedContext ? 1 : 0),
+        };
+        if (changedContext) queryClient.clear();
+      }
+      currentProfile.current = response.data;
+      setProfile(response.data);
+      setStatus('authenticated');
+    },
+    [queryClient],
+  );
+
+  const recovery = useMemo<ApiSessionRecovery>(
+    () => ({
+      snapshot: () => authority.current,
+      recognizesToken: (token) => acceptedTokens.current.has(token),
+      acceptRefreshedToken: async (token) => {
+        authority.current = {
+          ...authority.current,
+          accessToken: token,
+          revision: authority.current.revision + 1,
+        };
+        acceptedTokens.current.add(token);
+        storeAccessToken(token);
+        // Rotation increments the backend session version. Reload its authoritative profile
+        // before releasing waiters; this fresh-token check cannot start another rotation.
+        await loadProfile(token, false);
+      },
+      clear: clearSession,
+    }),
+    [clearSession, loadProfile],
+  );
+
+  const installToken = useCallback(
+    async (token: string, contextReplacement?: OperationalContext) => {
+      if (!contextReplacement) clearPendingCommands(authority.current.authBoundary);
+      authority.current = {
+        accessToken: token,
+        authBoundary: contextReplacement ? authority.current.authBoundary : crypto.randomUUID(),
+        contextIdentity: contextReplacement ? contextIdentityFor(contextReplacement) : 'unselected',
+        contextRevision: contextReplacement ? authority.current.contextRevision + 1 : 0,
+        revision: authority.current.revision + 1,
+      };
+      acceptedTokens.current = new Set([token]);
+      currentProfile.current = null;
+      profileLoad.current++;
       storeAccessToken(token);
+      setProfile(null);
+      setStatus('loading');
+      queryClient.clear();
       await loadProfile(token);
     },
-    [loadProfile],
+    [loadProfile, queryClient],
+  );
+
+  const setAccessToken = useCallback((token: string) => installToken(token), [installToken]);
+
+  const selectContext = useCallback(
+    async (context: OperationalContext) => {
+      const snapshot = authority.current;
+      const current = currentProfile.current;
+      if (!snapshot.accessToken || !current) {
+        throw new ApiError('AUTHENTICATION_REQUIRED', 'Silakan masuk kembali.');
+      }
+      const response = await selectSessionContext(
+        context,
+        snapshot.accessToken,
+        current.session.version_no,
+        () => currentProfile.current?.session.version_no ?? 0,
+      );
+      assertApiSession(recovery, snapshot);
+      await installToken(response.data.access_token, context);
+    },
+    [installToken, recovery],
   );
 
   const refreshProfile = useCallback(async () => {
-    if (!accessToken) return;
-    await loadProfile(accessToken);
-  }, [accessToken, loadProfile]);
+    const token = authority.current.accessToken;
+    if (token) await loadProfile(token);
+  }, [loadProfile]);
 
   const logout = useCallback(async () => {
-    try {
-      await apiRequest('/api/v1/auth/logout', {
-        method: 'POST',
-        ...(accessToken ? { accessToken } : {}),
-        idempotent: true,
-        csrf: Boolean(csrfCookie()),
-      });
-    } finally {
-      storeAccessToken(null);
-      setProfile(null);
-      setStatus('anonymous');
-      queryClient.clear();
-    }
-  }, [accessToken, queryClient]);
+    const token = authority.current.accessToken;
+    const cleared = clearSession();
+    await runSessionLogout(async () => {
+      try {
+        await waitForAccessTokenRefresh();
+        await apiRequest('/api/v1/auth/logout', {
+          method: 'POST',
+          ...(token ? { accessToken: token } : {}),
+          idempotent: true,
+          csrf: Boolean(csrfCookie()),
+        });
+      } finally {
+        if (authority.current.revision === cleared.revision) clearSession();
+      }
+    });
+  }, [clearSession]);
 
   useEffect(() => {
+    const unbind = bindApiSession(recovery);
+    let mounted = true;
     if (!csrfCookie()) {
       setStatus('anonymous');
-      return;
+      return unbind;
     }
-    void apiRequest<{ access_token: string }>('/api/v1/auth/refresh', {
-      method: 'POST',
-      body: {},
-      idempotent: true,
-      csrf: true,
-    })
-      .then((response) => setAccessToken(response.data.access_token))
-      .catch(() => {
-        storeAccessToken(null);
-        setProfile(null);
-        setStatus('anonymous');
-      });
-  }, [setAccessToken]);
+    const snapshot = authority.current;
+    void refreshAccessToken(recovery).catch(() => {
+      if (
+        mounted &&
+        authority.current.authBoundary === snapshot.authBoundary &&
+        authority.current.contextRevision === snapshot.contextRevision
+      )
+        clearSession();
+    });
+    return () => {
+      mounted = false;
+      unbind();
+    };
+  }, [clearSession, recovery]);
 
   const value = useMemo(
-    () => ({ accessToken, profile, status, setAccessToken, refreshProfile, logout }),
-    [accessToken, profile, status, setAccessToken, refreshProfile, logout],
+    () => ({ accessToken, profile, status, setAccessToken, selectContext, refreshProfile, logout }),
+    [accessToken, profile, status, setAccessToken, selectContext, refreshProfile, logout],
   );
   return (
     <LocaleProvider>

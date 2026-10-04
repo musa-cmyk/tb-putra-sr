@@ -31,7 +31,7 @@ interface ContextCatalog {
 
 export default function SelectContextPage() {
   const router = useRouter();
-  const { accessToken, profile, setAccessToken } = useSession();
+  const { accessToken, profile, selectContext } = useSession();
   const { t } = useLocale();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
@@ -57,14 +57,7 @@ export default function SelectContextPage() {
     setSaving(true);
     setFailure(null);
     try {
-      const response = await apiRequest<{ access_token: string }>('/api/v1/me/context', {
-        method: 'POST',
-        accessToken,
-        idempotent: true,
-        expectedVersion: profile.session.version_no,
-        body: { ...choice, expected_version: profile.session.version_no },
-      });
-      await setAccessToken(response.data.access_token);
+      await selectContext(choice);
       router.replace('/');
     } catch (error) {
       setFailure(
