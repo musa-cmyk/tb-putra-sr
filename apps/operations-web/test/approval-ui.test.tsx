@@ -13,6 +13,7 @@ import type {
   ApprovalListItem,
 } from '../app/approvals/approval-ui';
 import { LocaleProvider } from '../app/lib/i18n';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const companyId = '40000000-0000-4000-8000-000000000001';
 const approvalId = '40000000-0000-4000-8000-000000000002';
@@ -147,13 +148,17 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('APR-01 approval UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
+
   beforeEach(() => {
     localStorage.clear();
     sessionState.profile.permissions = ['approval.request.read', 'approval.action.create'];
+    apiSession = bindAuthenticatedApiSession(sessionState);
   });
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 

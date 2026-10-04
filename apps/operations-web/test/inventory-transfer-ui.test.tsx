@@ -10,6 +10,7 @@ import { StockTransferDetailContent } from '../app/inventory/transfers/[transfer
 import { StockTransferListContent } from '../app/inventory/transfers/page';
 import type { StockTransfer, TransferDiscrepancy } from '../app/inventory/inventory-api';
 import { LocaleProvider } from '../app/lib/i18n';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const ids = {
   company: '81000000-0000-4000-8000-000000000001',
@@ -147,7 +148,10 @@ function detailResponse(input: RequestInfo | URL, current: StockTransfer) {
 }
 
 describe('F2-A.7c3 warehouse transfer UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
+
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     push.mockReset();
     sessionState.profile.permissions = [...allPermissions];
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => detailResponse(input, transfer()));
@@ -156,6 +160,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 

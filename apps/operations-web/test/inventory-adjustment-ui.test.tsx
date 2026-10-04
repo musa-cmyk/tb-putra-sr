@@ -9,6 +9,7 @@ import { StockAdjustmentDetailContent } from '../app/inventory/adjustments/[adju
 import { StockAdjustmentListContent } from '../app/inventory/adjustments/page';
 import { LocaleProvider } from '../app/lib/i18n';
 import type { StockAdjustment } from '../app/inventory/inventory-api';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const ids = {
   company: '76000000-0000-4000-8000-000000000001',
@@ -119,13 +120,17 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('F2-A.7c1 stock adjustment UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
+
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     push.mockReset();
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(envelope([adjustment()], 'next')));
   });
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 

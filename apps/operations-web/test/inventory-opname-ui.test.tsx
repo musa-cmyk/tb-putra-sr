@@ -10,6 +10,7 @@ import { StockOpnameDetailContent } from '../app/inventory/opname/[opnameId]/pag
 import { StockOpnameListContent } from '../app/inventory/opname/page';
 import type { StockOpname } from '../app/inventory/inventory-api';
 import { LocaleProvider } from '../app/lib/i18n';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const ids = {
   company: '78000000-0000-4000-8000-000000000001',
@@ -126,7 +127,10 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('F2-A.7c2 stock opname UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
+
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     push.mockReset();
     sessionState.profile.permissions = [
       'inventory.opname.read',
@@ -140,6 +144,7 @@ describe('F2-A.7c2 stock opname UI', () => {
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 
