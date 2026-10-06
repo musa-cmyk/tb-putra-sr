@@ -381,9 +381,10 @@ export class MasterAdminService {
     actor: ActorContext,
     key: string,
     input: ApprovalInput,
+    transaction?: Transaction<DatabaseSchema>,
   ): Promise<Record<string, JsonValue>> {
     const requestHash = this.idempotency.requestHash(input);
-    return this.db.transaction().execute(async (trx) => {
+    const work = async (trx: Transaction<DatabaseSchema>) => {
       const claim = await this.claim(trx, actor, 'admin.approval_policy.create', key, requestHash);
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
       await this.assertPolicyScope(trx, actor.companyId, input.scope_type, input.scope_id ?? null);
@@ -412,7 +413,8 @@ export class MasterAdminService {
         response,
       );
       return response;
-    });
+    };
+    return transaction ? work(transaction) : this.db.transaction().execute(work);
   }
 
   async updateApprovalPolicy(
@@ -493,9 +495,10 @@ export class MasterAdminService {
     key: string,
     policyId: string,
     input: ApprovalStepInput,
+    transaction?: Transaction<DatabaseSchema>,
   ): Promise<Record<string, JsonValue>> {
     const requestHash = this.idempotency.requestHash({ policyId, ...input });
-    return this.db.transaction().execute(async (trx) => {
+    const work = async (trx: Transaction<DatabaseSchema>) => {
       const claim = await this.claim(
         trx,
         actor,
@@ -528,7 +531,8 @@ export class MasterAdminService {
         response,
       );
       return response;
-    });
+    };
+    return transaction ? work(transaction) : this.db.transaction().execute(work);
   }
 
   async updateApprovalStep(
