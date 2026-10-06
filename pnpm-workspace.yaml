@@ -5,6 +5,8 @@ packages:
 
 overrides:
   ajv>fast-uri: 3.1.8
+  next>sharp: 0.35.5
+  source-map-js: 1.2.2
 
 allowBuilds:
   argon2: true
