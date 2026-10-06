@@ -203,13 +203,19 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     await screen.findByText('Belum ada transfer gudang pada scope ini.');
     await user.click(screen.getByRole('button', { name: 'Buat draft transfer' }));
     const editor = screen.getByRole('heading', { name: 'Buat draft transfer' }).closest('section')!;
-    await user.type(within(editor).getByLabelText('Gudang sumber'), ids.sourceWarehouse);
-    await user.type(within(editor).getByLabelText('Gudang tujuan'), ids.destinationWarehouse);
-    await user.type(within(editor).getByLabelText('ID alasan'), ids.reason);
-    await user.type(within(editor).getByLabelText('ID SKU'), ids.sku);
-    await user.type(within(editor).getByLabelText('ID unit SKU'), ids.skuUnit);
-    await user.type(within(editor).getByLabelText('Lokasi sumber'), ids.sourceLocation);
-    await user.type(within(editor).getByLabelText('Lokasi tujuan'), ids.destinationLocation);
+    // Pasting opaque IDs exercises input events without 252 per-character timer delays.
+    for (const [label, value] of [
+      ['Gudang sumber', ids.sourceWarehouse],
+      ['Gudang tujuan', ids.destinationWarehouse],
+      ['ID alasan', ids.reason],
+      ['ID SKU', ids.sku],
+      ['ID unit SKU', ids.skuUnit],
+      ['Lokasi sumber', ids.sourceLocation],
+      ['Lokasi tujuan', ids.destinationLocation],
+    ] as const) {
+      await user.click(within(editor).getByLabelText(label));
+      await user.paste(value);
+    }
     await user.type(within(editor).getByLabelText('Kuantitas diminta'), '10.1250');
     await user.click(within(editor).getByRole('button', { name: 'Buat draft' }));
 
@@ -218,7 +224,16 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     expect((await request?.json()) as unknown).toMatchObject({
       source_warehouse_id: ids.sourceWarehouse,
       destination_warehouse_id: ids.destinationWarehouse,
-      lines: [{ quantity: '10.1250' }],
+      reason_code_id: ids.reason,
+      lines: [
+        {
+          sku_id: ids.sku,
+          sku_unit_id: ids.skuUnit,
+          source_stock_location_id: ids.sourceLocation,
+          destination_stock_location_id: ids.destinationLocation,
+          quantity: '10.1250',
+        },
+      ],
     });
   });
 
