@@ -242,6 +242,7 @@ export async function localStart(values, dependencies = {}) {
     'db-verify',
     'bootstrap-tenant',
     'bootstrap-operations',
+    'bootstrap-uat-authority',
     'pubsub-topic-init',
     'api',
     'worker',
@@ -249,7 +250,13 @@ export async function localStart(values, dependencies = {}) {
     'operations',
     'public',
   ]);
-  for (const job of ['db-release', 'db-verify', 'bootstrap-tenant', 'bootstrap-operations']) {
+  for (const job of [
+    'db-release',
+    'db-verify',
+    'bootstrap-tenant',
+    'bootstrap-operations',
+    'bootstrap-uat-authority',
+  ]) {
     run(['run', '--rm', '--no-deps', job]);
     log(`${job}: PASS`);
   }

@@ -82,12 +82,49 @@ services:
     depends_on: { postgres: { condition: service_healthy } }
     restart: 'no'
     networks: [spine]
+  bootstrap-uat-authority:
+    profiles: [setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args:
+        { TARGET: '@tbpsr/bootstrap-uat-authority', START_COMMAND: 'pnpm bootstrap:uat-authority' }
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      BOOTSTRAP_COMPANY_CODE: ${BOOTSTRAP_COMPANY_CODE:?set BOOTSTRAP_COMPANY_CODE}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:?set BOOTSTRAP_ADMIN_USERNAME}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
+  bootstrap-uat-checker:
+    profiles: [uat-setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args: { TARGET: '@tbpsr/bootstrap-uat-checker', START_COMMAND: 'pnpm bootstrap:uat-checker' }
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      PASSWORD_PEPPER_ID: ${PASSWORD_PEPPER_ID:?set PASSWORD_PEPPER_ID}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER}
+      BOOTSTRAP_COMPANY_CODE: ${BOOTSTRAP_COMPANY_CODE:?set BOOTSTRAP_COMPANY_CODE}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:?set BOOTSTRAP_ADMIN_USERNAME}
+      UAT_CHECKER_USERNAME: ${UAT_CHECKER_USERNAME:-}
+      UAT_CHECKER_PASSWORD: ${UAT_CHECKER_PASSWORD:-}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
   api:
     build:
       context: ../..
       dockerfile: infra/docker/Dockerfile
       args: { TARGET: '@tbpsr/api', START_COMMAND: 'pnpm --filter @tbpsr/api start' }
-    environment:
+    environment: &api-environment
       NODE_ENV: development
       APP_ENV: development
       DATABASE_URL: postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr
@@ -127,6 +164,25 @@ services:
       AUTH_SENSITIVE_RATE_LIMIT: ${AUTH_SENSITIVE_RATE_LIMIT:-5}
       AUTH_SENSITIVE_RATE_WINDOW_SECONDS: ${AUTH_SENSITIVE_RATE_WINDOW_SECONDS:-3600}
     depends_on: { postgres: { condition: service_healthy } }
+    networks: [spine]
+  uat-approval-setup:
+    profiles: [uat-setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args:
+        {
+          TARGET: '@tbpsr/api',
+          START_COMMAND: 'node apps/api/dist/local-uat/approval-setup.cli.js',
+        }
+    environment:
+      <<: *api-environment
+      BOOTSTRAP_COMPANY_CODE: ${BOOTSTRAP_COMPANY_CODE:?set BOOTSTRAP_COMPANY_CODE}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:?set BOOTSTRAP_ADMIN_USERNAME}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?set BOOTSTRAP_ADMIN_PASSWORD}
+      UAT_CHECKER_USERNAME: ${UAT_CHECKER_USERNAME:-}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
     networks: [spine]
   operations:
     build:

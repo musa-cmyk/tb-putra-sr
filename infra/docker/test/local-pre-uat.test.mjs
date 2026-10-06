@@ -92,11 +92,12 @@ test('clean and repeated startup serialize release, verification, bootstrap, top
   const expected = [
     'config --quiet',
     'up -d postgres pubsub-emulator',
-    'build db-release db-verify bootstrap-tenant bootstrap-operations pubsub-topic-init api worker outbox-dispatcher operations public',
+    'build db-release db-verify bootstrap-tenant bootstrap-operations bootstrap-uat-authority pubsub-topic-init api worker outbox-dispatcher operations public',
     'run --rm --no-deps db-release',
     'run --rm --no-deps db-verify',
     'run --rm --no-deps bootstrap-tenant',
     'run --rm --no-deps bootstrap-operations',
+    'run --rm --no-deps bootstrap-uat-authority',
     'up -d --force-recreate pubsub-topic-init',
     'up -d api worker outbox-dispatcher operations public gateway',
   ];
@@ -182,7 +183,13 @@ test('stop leaves PostgreSQL and Caddy volumes intact', () => {
 
 test('Compose contains explicit isolated jobs and synthetic internal emulator only', () => {
   const compose = parse(readFileSync(new URL('infra/docker/compose.yaml', root), 'utf8'));
-  for (const name of ['db-release', 'db-verify', 'bootstrap-tenant', 'bootstrap-operations']) {
+  for (const name of [
+    'db-release',
+    'db-verify',
+    'bootstrap-tenant',
+    'bootstrap-operations',
+    'bootstrap-uat-authority',
+  ]) {
     assert.deepEqual(compose.services[name].profiles, ['setup']);
     assert.equal(compose.services[name].restart, 'no');
     assert.equal(compose.services[name].env_file, undefined);
@@ -194,10 +201,74 @@ test('Compose contains explicit isolated jobs and synthetic internal emulator on
     assert.equal(compose.services[name].environment.BOOTSTRAP_ADMIN_PASSWORD, undefined);
   }
   assert.equal(compose.services.postgres.image, 'postgres:17.9-bookworm');
+  const authority = compose.services['bootstrap-uat-authority'];
+  assert.equal(authority.environment.APP_ENV, 'development');
+  assert.equal(
+    authority.environment.BOOTSTRAP_ADMIN_USERNAME,
+    '${BOOTSTRAP_ADMIN_USERNAME:?set BOOTSTRAP_ADMIN_USERNAME}',
+  );
+  assert.equal(
+    authority.environment.BOOTSTRAP_COMPANY_CODE,
+    '${BOOTSTRAP_COMPANY_CODE:?set BOOTSTRAP_COMPANY_CODE}',
+  );
+  assert.equal(authority.environment.BOOTSTRAP_ADMIN_PASSWORD, undefined);
+  assert.equal(authority.environment.JWT_PRIVATE_KEY_PEM, undefined);
+  assert.equal(authority.build.args.TARGET, '@tbpsr/bootstrap-uat-authority');
+  assert.equal(authority.build.args.START_COMMAND, 'pnpm bootstrap:uat-authority');
   assert.equal(compose.services['pubsub-emulator'].ports, undefined);
   assert.equal(compose.services['pubsub-topic-init'].environment.PUBSUB_PROJECT_ID, 'tbpsr-local');
   assert.equal(compose.services['outbox-dispatcher'].environment.OUTBOX_SINK_MODE, 'PUBSUB');
   assert.equal(compose.services.operations.environment.OPERATIONS_API_AUTH_MODE, 'DIRECT');
   const caddy = readFileSync(new URL('infra/docker/Caddyfile', root), 'utf8');
   assert.match(caddy, /https:\/\/ops\.localhost\s*\{\s*tls internal/);
+});
+
+test('checker and policy ceremonies are opt-in jobs, excluded from normal startup', async () => {
+  const compose = parse(readFileSync(new URL('infra/docker/compose.yaml', root), 'utf8'), {
+    merge: true,
+  });
+  for (const name of ['bootstrap-uat-checker', 'uat-approval-setup']) {
+    assert.deepEqual(compose.services[name].profiles, ['uat-setup']);
+    assert.equal(compose.services[name].restart, 'no');
+    assert.equal(compose.services[name].environment.APP_ENV, 'development');
+    assert.match(compose.services[name].environment.DATABASE_URL, /@postgres:5432\/tbpsr$/);
+    assert.equal(
+      compose.services[name].environment.UAT_CHECKER_USERNAME,
+      '${UAT_CHECKER_USERNAME:-}',
+    );
+  }
+  assert.equal(
+    compose.services['bootstrap-uat-checker'].environment.JWT_PRIVATE_KEY_PEM,
+    undefined,
+  );
+  assert.equal(
+    compose.services['bootstrap-uat-checker'].environment.BOOTSTRAP_ADMIN_PASSWORD,
+    undefined,
+  );
+  assert.equal(compose.services['uat-approval-setup'].environment.UAT_CHECKER_PASSWORD, undefined);
+  assert.equal(compose.services.api.environment.UAT_CHECKER_PASSWORD, undefined);
+  const runtime = fakeRuntime();
+  await localStart(localValues(), runtime);
+  assert.equal(
+    runtime.calls.some((command) => /bootstrap-uat-checker|uat-approval-setup/.test(command)),
+    false,
+  );
+});
+
+test('failed UAT authority bootstrap prevents topic and runtime rollout', async () => {
+  const runtime = fakeRuntime();
+  const original = runtime.compose;
+  runtime.compose = (args) => {
+    if (args.join(' ') === 'run --rm --no-deps bootstrap-uat-authority') {
+      throw new Error('authority bootstrap failed');
+    }
+    return original(args);
+  };
+  await assert.rejects(localStart(localValues(), runtime), /authority bootstrap failed/);
+  assert.equal(runtime.calls.includes('run --rm --no-deps bootstrap-operations'), true);
+  assert.equal(runtime.calls.includes('up -d --force-recreate pubsub-topic-init'), false);
+  assert.equal(
+    runtime.calls.some((step) => step.includes('gateway')),
+    false,
+  );
 });
