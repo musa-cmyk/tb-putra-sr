@@ -25,6 +25,7 @@ import {
   type Unit,
 } from '../master-api';
 import { useMasterText } from '../master-i18n';
+import { masterErrorMessage } from '../master-errors';
 
 type ReferenceItem = Category | Brand | Unit;
 
@@ -106,7 +107,6 @@ export function ReferenceMasterContent() {
   const canUpdate = permissions.includes(`${prefix}.update`);
   const canLifecycle = permissions.includes(`${prefix}.deactivate`);
   const error = mutation.error instanceof MasterApiError ? mutation.error : null;
-  const conflict = error && ['VERSION_CONFLICT', 'STATE_CONFLICT'].includes(error.code);
 
   return (
     <PageShell
@@ -121,11 +121,7 @@ export function ReferenceMasterContent() {
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
         {mutation.isSuccess ? <Notice kind="success">{t('saved')}</Notice> : null}
         {mutation.isError ? (
-          <Notice kind="error">
-            {conflict
-              ? t('conflict')
-              : `${error?.code ?? ''} ${error?.message ?? t('unavailable')}`}
-          </Notice>
+          <Notice kind="error">{masterErrorMessage(error, t('unavailable'), t)}</Notice>
         ) : null}
       </div>
       <div className="master-tabs" role="tablist" aria-label={t('referenceData')}>

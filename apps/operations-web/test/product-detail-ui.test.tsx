@@ -19,6 +19,7 @@ const skuUnitId = '72000000-0000-4000-8000-000000000007';
 const approvalId = '72000000-0000-4000-8000-000000000008';
 let productPatchConflict = false;
 let barcodeConflict = false;
+let conversionPolicyMissing = false;
 
 const sessionState = vi.hoisted(() => ({
   accessToken: 'detail-token',
@@ -200,6 +201,7 @@ describe('F1-A.7 product detail UI', () => {
   beforeEach(() => {
     productPatchConflict = false;
     barcodeConflict = false;
+    conversionPolicyMissing = false;
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const path = new URL(url(input)).pathname;
       const requestMethod = method(input, init);
@@ -249,7 +251,14 @@ describe('F1-A.7 product detail UI', () => {
           path.includes('/supersede-requests') ||
           path.includes('/deactivate-requests'))
       )
-        return json(envelope({ id: approvalId, document_no: 'APR-F1A-002' }), 201);
+        return conversionPolicyMissing
+          ? json(
+              {
+                error: { code: 'STATE_CONFLICT', message: 'No effective approval policy applies' },
+              },
+              409,
+            )
+          : json(envelope({ id: approvalId, document_no: 'APR-F1A-002' }), 201);
       if (barcodeConflict && requestMethod === 'POST' && path.endsWith('/barcode'))
         return json(
           { error: { code: 'BARCODE_ALREADY_CLAIMED', message: 'duplicate barcode' } },
@@ -291,6 +300,20 @@ describe('F1-A.7 product detail UI', () => {
       'href',
       `/approvals/${approvalId}`,
     );
+  });
+
+  it('explains a missing approval policy without stale-data reload guidance', async () => {
+    conversionPolicyMissing = true;
+    const user = userEvent.setup();
+    render(<ProductDetailContent productId={productId} />, { wrapper: Wrapper });
+    await user.click(await screen.findByRole('button', { name: /SKU-DETAIL/ }));
+    await user.click(screen.getByRole('button', { name: 'Ajukan unit alternatif' }));
+    await user.selectOptions(screen.getByLabelText('Unit'), alternateUnitId);
+    await user.type(screen.getByLabelText('Faktor ke unit dasar'), '12');
+    await user.type(screen.getByLabelText('Efektif mulai'), '2026-09-21T08:00');
+    await user.click(screen.getAllByRole('button', { name: 'Ajukan unit alternatif' }).at(-1)!);
+    expect(await screen.findByText(/Belum ada kebijakan persetujuan yang berlaku/)).toBeVisible();
+    expect(screen.queryByText(/Data sudah berubah/)).not.toBeInTheDocument();
   });
 
   it('creates and deactivates an SKU while keeping its base unit immutable', async () => {

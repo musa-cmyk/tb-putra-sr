@@ -20,6 +20,7 @@ import {
   type MasterContext,
 } from '../master-api';
 import { useMasterText } from '../master-i18n';
+import { masterErrorMessage } from '../master-errors';
 
 interface ProductFilters {
   search: string;
@@ -29,12 +30,6 @@ interface ProductFilters {
 }
 
 const initialFilters: ProductFilters = { search: '', active: '', categoryId: '', brandId: '' };
-
-function apiMessage(error: unknown, fallback: string, conflict: string) {
-  if (!(error instanceof MasterApiError)) return fallback;
-  if (error.code === 'VERSION_CONFLICT' || error.code === 'STATE_CONFLICT') return conflict;
-  return `${error.code}: ${error.message}`;
-}
 
 export function ProductListContent() {
   const { accessToken, profile } = useSession();
@@ -133,7 +128,7 @@ export function ProductListContent() {
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
         {create.isSuccess ? <Notice kind="success">{t('saved')}</Notice> : null}
         {create.isError ? (
-          <Notice kind="error">{apiMessage(create.error, t('unavailable'), t('conflict'))}</Notice>
+          <Notice kind="error">{masterErrorMessage(create.error, t('unavailable'), t)}</Notice>
         ) : null}
       </div>
 

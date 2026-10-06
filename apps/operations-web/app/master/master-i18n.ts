@@ -44,6 +44,12 @@ const id = {
   required: 'Wajib diisi.',
   saved: 'Perubahan berhasil disimpan.',
   conflict: 'Data sudah berubah. Muat ulang data terbaru dan tinjau kembali perubahan Anda.',
+  missingApprovalPolicy:
+    'Belum ada kebijakan persetujuan yang berlaku. Hubungi administrator untuk mengatur kebijakan dan pemeriksa independen.',
+  stateConflict:
+    'Tindakan tidak dapat dilakukan pada keadaan saat ini. Periksa status dan aturan bisnis sebelum melanjutkan.',
+  proposalTimePassed:
+    'Waktu berlaku usulan telah lewat. Buat usulan baru dengan waktu berlaku setelah pemeriksa menyelesaikan persetujuan.',
   validation: 'Periksa kembali isian yang ditandai.',
   normalizeHint: 'Kode disimpan dengan huruf besar; nama dirapikan otomatis.',
   activate: 'Aktifkan',
@@ -141,6 +147,12 @@ const en: Record<MasterKey, string> = {
   required: 'Required.',
   saved: 'Changes saved successfully.',
   conflict: 'The data changed. Reload the latest data and review your changes.',
+  missingApprovalPolicy:
+    'No effective approval policy applies. Ask an administrator to configure the policy and an independent checker.',
+  stateConflict:
+    'This action is unavailable in the current state. Review the status and business rules before continuing.',
+  proposalTimePassed:
+    'The proposed effective time has passed. Submit a new proposal with an effective time after the checker completes approval.',
   validation: 'Review the marked fields.',
   normalizeHint: 'Codes are stored uppercase; names are normalized automatically.',
   activate: 'Activate',

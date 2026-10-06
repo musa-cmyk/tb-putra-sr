@@ -36,13 +36,7 @@ import {
   type BarcodeAssignment,
 } from '../../master-api';
 import { useMasterText } from '../../master-i18n';
-
-function message(error: unknown, fallback: string, conflict: string) {
-  if (!(error instanceof MasterApiError)) return fallback;
-  if (error.code === 'VERSION_CONFLICT' || error.code === 'STATE_CONFLICT') return conflict;
-  if (error.code === 'RESOURCE_NOT_FOUND') return fallback;
-  return `${error.code}: ${error.message}`;
-}
+import { masterErrorMessage } from '../../master-errors';
 
 export function ProductDetailContent({ productId }: { productId: string }) {
   const { accessToken, profile } = useSession();
@@ -133,7 +127,7 @@ export function ProductDetailContent({ productId }: { productId: string }) {
   });
 
   const currentError = productMutation.error ?? skuCreate.error;
-  const errorText = currentError ? message(currentError, t('unavailable'), t('conflict')) : null;
+  const errorText = currentError ? masterErrorMessage(currentError, t('unavailable'), t) : null;
   const category = references.data?.categories.find(
     (item) => item.id === product.data?.category_id,
   );
@@ -535,7 +529,7 @@ function SkuWorkspace({
       await onChanged();
     },
   });
-  const error = mutation.error ? message(mutation.error, t('unavailable'), t('conflict')) : null;
+  const error = mutation.error ? masterErrorMessage(mutation.error, t('unavailable'), t) : null;
   return (
     <section className="card master-section" aria-labelledby="sku-workspace-heading">
       <div className="master-section-heading">
@@ -675,7 +669,7 @@ function BarcodeLookup({ context }: { context: MasterContext }) {
     mutationFn: (form: FormData) => lookupBarcode(context, formString(form, 'barcode')),
     onSuccess: setResult,
   });
-  const error = mutation.error ? message(mutation.error, t('notFound'), t('conflict')) : undefined;
+  const error = mutation.error ? masterErrorMessage(mutation.error, t('notFound'), t) : undefined;
   return (
     <section className="card master-section" aria-labelledby="barcode-lookup-heading">
       <div className="master-section-heading">
