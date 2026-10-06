@@ -133,6 +133,10 @@ abstract class ReferenceControllerBase {
 export class CategoriesController extends ReferenceControllerBase {
   protected readonly kind = 'category' as const;
 
+  constructor(service: ReferenceMasterService) {
+    super(service);
+  }
+
   @Get()
   @RequirePermission('master.category.read')
   list(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
@@ -221,6 +225,10 @@ export class CategoriesController extends ReferenceControllerBase {
 @RequireCompanyContext()
 export class BrandsController extends ReferenceControllerBase {
   protected readonly kind = 'brand' as const;
+
+  constructor(service: ReferenceMasterService) {
+    super(service);
+  }
   @Get() @RequirePermission('master.brand.read') list(
     @Req() request: AuthenticatedRequest,
     @Query() query: unknown,
@@ -293,6 +301,10 @@ export class BrandsController extends ReferenceControllerBase {
 @RequireCompanyContext()
 export class UnitsController extends ReferenceControllerBase {
   protected readonly kind = 'unit' as const;
+
+  constructor(service: ReferenceMasterService) {
+    super(service);
+  }
   @Get() @RequirePermission('master.unit.read') list(
     @Req() request: AuthenticatedRequest,
     @Query() query: unknown,
