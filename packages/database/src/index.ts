@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect } from 'kysely';
 import { Pool, types } from 'pg';
 import type { DatabaseSchema } from './types.js';
+export { revokeAffectedUserSessions } from './session-revocation.js';
 
 types.setTypeParser(20, (value) => value);
 types.setTypeParser(1700, (value) => value);

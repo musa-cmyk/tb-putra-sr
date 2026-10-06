@@ -531,6 +531,25 @@ importers:
         specifier: workspace:*
         version: link:../../packages/testing
 
+  tools/bootstrap-uat-authority:
+    dependencies:
+      '@tbpsr/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@tbpsr/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      kysely:
+        specifier: 'catalog:'
+        version: 0.29.5
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.4
+    devDependencies:
+      '@tbpsr/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+
 packages:
 
   '@adobe/css-tools@4.5.0':
