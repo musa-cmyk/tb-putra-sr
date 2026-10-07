@@ -368,6 +368,8 @@ containers after recording results.
 
 ## 12. References
 
+Inventory closure is opt-in and is not part of automatic stack startup. See [F2-A Local Inventory UAT](F2A_LOCAL_UAT.md) for dedicated authority/policy/custody ceremonies and the owner-approved deferred verification order. No F2-A closure runtime verification has been performed by this implementation step.
+
 - [Zero-Cost Local Pre-UAT Policy v1.0](../00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md)
 - [Staging Database Migration Failure Recovery](STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md)
 - [Local Compose topology](../infra/docker/compose.yaml)

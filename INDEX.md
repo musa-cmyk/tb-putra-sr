@@ -72,10 +72,13 @@ Untuk topik yang secara eksplisit dicakup active amendments, addendum terkait me
 
 ## Operational Runbooks
 
+F2-A additive closure source audit and implementation record: [closure-implementation.md](evidence/f2-a/closure-implementation.md). Verification is deferred pending owner approval; historical accepted evidence is unchanged.
+
 | Runbook | Scope | Status |
 |---|---|---|
 | [Staging Database Migration Failure Recovery](<09-runbooks/STAGING_DATABASE_MIGRATION_FAILURE_RECOVERY.md>) | Failed staging `db:release`/`db:verify`; no provider-specific restore command | ACTIVE |
 | [Local Pre-UAT Staging Simulation](<09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md>) | Zero-cost local runtime topology, PostgreSQL 17, Pub/Sub emulator, deterministic startup/status/stop, recovery drill, E2E targets, and evidence classification | ZERO-COST-3 ORCHESTRATION IMPLEMENTED — DOCKER-NATIVE VERIFICATION PENDING |
+| [F2-A Local Inventory UAT](09-runbooks/F2A_LOCAL_UAT.md) | Explicit inventory authority, four F0-B policies, virtual custody, isolated maker-checker verification and replay | IMPLEMENTATION ONLY — OWNER APPROVAL REQUIRED BEFORE EXECUTION |
 
 ## Public Web Reference Assets
 

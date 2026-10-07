@@ -1,0 +1,168 @@
+F2-A final source-control snapshot (2026-10-07)
+HEAD: 9221937afc051d4b49b49665e74dda6fa32cf95e
+Stash (untouched): 2074f7feed1232d9838ceccd1f513037e68db8f6 stash@{0}
+
+git diff --stat (tracked changes):
+ 09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md    |   2 +
+ INDEX.md                                           |   3 +
+ apps/api/src/local-uat/approval-setup.cli.ts       |  10 +-
+ apps/api/src/local-uat/approval-setup.ts           | 147 ++++++++++++++++--
+ .../modules/inventory/inventory-read.controller.ts |  30 ++++
+ .../modules/inventory/inventory-read.service.ts    |  80 ++++++++++
+ .../inventory/stock-adjustment-approval.adapter.ts |   8 +-
+ .../inventory/stock-opname-approval.adapter.ts     |   7 +-
+ .../inventory/stock-transfer-approval.adapter.ts   |  28 +++-
+ .../stock-transfer-discrepancy-approval.adapter.ts |  22 ++-
+ .../modules/inventory/stock-transfer.service.ts    |  12 +-
+ .../security/stock-transfer.integration.test.ts    |   2 +-
+ .../stock-transfer.postgres.integration.test.ts    |   2 +-
+ apps/operations-web/app/components/app-header.tsx  |   5 +-
+ .../inventory/adjustments/[adjustmentId]/page.tsx  |  16 +-
+ .../app/inventory/adjustments/page.tsx             |  13 +-
+ apps/operations-web/app/inventory/inventory-api.ts | 166 ++++++++++++++-------
+ .../operations-web/app/inventory/inventory-i18n.ts |   6 +
+ apps/operations-web/app/inventory/ledger/page.tsx  |  42 +++++-
+ .../app/inventory/opname/[opnameId]/page.tsx       |  17 +--
+ apps/operations-web/app/inventory/opname/page.tsx  |  15 +-
+ apps/operations-web/app/inventory/stock/page.tsx   |  44 +++++-
+ .../app/inventory/transfers/[transferId]/page.tsx  | 133 ++++++++++++++---
+ .../app/inventory/transfers/page.tsx               |  15 +-
+ .../app/inventory/transfers/transfer-i18n.ts       |  16 ++
+ apps/operations-web/app/lib/api.ts                 |   6 +-
+ apps/operations-web/app/lib/i18n.tsx               |   2 +
+ .../test/inventory-adjustment-ui.test.tsx          |   2 +-
+ .../test/inventory-ledger-ui.test.tsx              |  10 +-
+ .../test/inventory-stock-ui.test.tsx               |  23 ++-
+ .../test/inventory-transfer-ui.test.tsx            |  87 +++++++++++
+ e2e/inventory-stock-ui.spec.ts                     |   3 +-
+ e2e/inventory-transfer-ui.spec.ts                  | 146 ++++++++++++++++++
+ evidence/f2-a/README.md                            |   2 +
+ package.json                                       |   2 +
+ packages/api-client/src/generated.ts               |  85 +++++++++++
+ packages/api-contract/openapi/v1/openapi.yaml      |  86 +++++++++++
+ packages/database/test/migrations.test.ts          |  11 +-
+ tools/bootstrap-uat-authority/src/bootstrap.ts     |  93 +++++++++---
+ tools/bootstrap-uat-authority/src/config.ts        |   1 +
+ 40 files changed, 1207 insertions(+), 193 deletions(-)
+
+git status --short:
+ M 09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md
+ M INDEX.md
+ M apps/api/src/local-uat/approval-setup.cli.ts
+ M apps/api/src/local-uat/approval-setup.ts
+ M apps/api/src/modules/inventory/inventory-read.controller.ts
+ M apps/api/src/modules/inventory/inventory-read.service.ts
+ M apps/api/src/modules/inventory/stock-adjustment-approval.adapter.ts
+ M apps/api/src/modules/inventory/stock-opname-approval.adapter.ts
+ M apps/api/src/modules/inventory/stock-transfer-approval.adapter.ts
+ M apps/api/src/modules/inventory/stock-transfer-discrepancy-approval.adapter.ts
+ M apps/api/src/modules/inventory/stock-transfer.service.ts
+ M apps/api/test/security/stock-transfer.integration.test.ts
+ M apps/api/test/security/stock-transfer.postgres.integration.test.ts
+ M apps/operations-web/app/components/app-header.tsx
+ M apps/operations-web/app/inventory/adjustments/[adjustmentId]/page.tsx
+ M apps/operations-web/app/inventory/adjustments/page.tsx
+ M apps/operations-web/app/inventory/inventory-api.ts
+ M apps/operations-web/app/inventory/inventory-i18n.ts
+ M apps/operations-web/app/inventory/ledger/page.tsx
+ M apps/operations-web/app/inventory/opname/[opnameId]/page.tsx
+ M apps/operations-web/app/inventory/opname/page.tsx
+ M apps/operations-web/app/inventory/stock/page.tsx
+ M apps/operations-web/app/inventory/transfers/[transferId]/page.tsx
+ M apps/operations-web/app/inventory/transfers/page.tsx
+ M apps/operations-web/app/inventory/transfers/transfer-i18n.ts
+ M apps/operations-web/app/lib/api.ts
+ M apps/operations-web/app/lib/i18n.tsx
+ M apps/operations-web/test/inventory-adjustment-ui.test.tsx
+ M apps/operations-web/test/inventory-ledger-ui.test.tsx
+ M apps/operations-web/test/inventory-stock-ui.test.tsx
+ M apps/operations-web/test/inventory-transfer-ui.test.tsx
+ M e2e/inventory-stock-ui.spec.ts
+ M e2e/inventory-transfer-ui.spec.ts
+ M evidence/f2-a/README.md
+ M package.json
+ M packages/api-client/src/generated.ts
+ M packages/api-contract/openapi/v1/openapi.yaml
+ M packages/database/test/migrations.test.ts
+ M tools/bootstrap-uat-authority/src/bootstrap.ts
+ M tools/bootstrap-uat-authority/src/config.ts
+?? 09-runbooks/F2A_LOCAL_UAT.md
+?? apps/api/src/modules/inventory/stock-transfer-evidence.ts
+?? apps/api/test/contract/uat-inventory-setup.integration.test.ts
+?? apps/api/test/contract/uat-inventory.http.integration.test.ts
+?? apps/operations-web/app/inventory/inventory-errors.ts
+?? apps/operations-web/app/inventory/inventory-workspaces.tsx
+?? apps/operations-web/app/inventory/page.tsx
+?? apps/operations-web/app/inventory/reservations/
+?? apps/operations-web/app/inventory/transfers/[transferId]/receive/
+?? apps/operations-web/test/inventory-closure-api.test.ts
+?? apps/operations-web/test/inventory-workspaces-ui.test.tsx
+?? e2e/inventory-closure-ui.spec.ts
+?? evidence/f2-a/closure-implementation.md
+?? evidence/f2-a/closure-verification-working-tree.txt
+?? evidence/f2-a/closure-verification.md
+?? packages/api-contract/test/inventory-closure.test.ts
+?? packages/database/migrations/000021_f2a_reservation_read.sql
+?? tools/bootstrap-uat-authority/src/inventory.ts
+?? tools/bootstrap-uat-authority/test/inventory.test.ts
+
+Complete changed-file inventory (59 files):
+09-runbooks/F2A_LOCAL_UAT.md
+09-runbooks/LOCAL_PRE_UAT_STAGING_SIMULATION.md
+INDEX.md
+apps/api/src/local-uat/approval-setup.cli.ts
+apps/api/src/local-uat/approval-setup.ts
+apps/api/src/modules/inventory/inventory-read.controller.ts
+apps/api/src/modules/inventory/inventory-read.service.ts
+apps/api/src/modules/inventory/stock-adjustment-approval.adapter.ts
+apps/api/src/modules/inventory/stock-opname-approval.adapter.ts
+apps/api/src/modules/inventory/stock-transfer-approval.adapter.ts
+apps/api/src/modules/inventory/stock-transfer-discrepancy-approval.adapter.ts
+apps/api/src/modules/inventory/stock-transfer-evidence.ts
+apps/api/src/modules/inventory/stock-transfer.service.ts
+apps/api/test/contract/uat-inventory-setup.integration.test.ts
+apps/api/test/contract/uat-inventory.http.integration.test.ts
+apps/api/test/security/stock-transfer.integration.test.ts
+apps/api/test/security/stock-transfer.postgres.integration.test.ts
+apps/operations-web/app/components/app-header.tsx
+apps/operations-web/app/inventory/adjustments/[adjustmentId]/page.tsx
+apps/operations-web/app/inventory/adjustments/page.tsx
+apps/operations-web/app/inventory/inventory-api.ts
+apps/operations-web/app/inventory/inventory-errors.ts
+apps/operations-web/app/inventory/inventory-i18n.ts
+apps/operations-web/app/inventory/inventory-workspaces.tsx
+apps/operations-web/app/inventory/ledger/page.tsx
+apps/operations-web/app/inventory/opname/[opnameId]/page.tsx
+apps/operations-web/app/inventory/opname/page.tsx
+apps/operations-web/app/inventory/page.tsx
+apps/operations-web/app/inventory/reservations/page.tsx
+apps/operations-web/app/inventory/stock/page.tsx
+apps/operations-web/app/inventory/transfers/[transferId]/page.tsx
+apps/operations-web/app/inventory/transfers/[transferId]/receive/page.tsx
+apps/operations-web/app/inventory/transfers/page.tsx
+apps/operations-web/app/inventory/transfers/transfer-i18n.ts
+apps/operations-web/app/lib/api.ts
+apps/operations-web/app/lib/i18n.tsx
+apps/operations-web/test/inventory-adjustment-ui.test.tsx
+apps/operations-web/test/inventory-closure-api.test.ts
+apps/operations-web/test/inventory-ledger-ui.test.tsx
+apps/operations-web/test/inventory-stock-ui.test.tsx
+apps/operations-web/test/inventory-transfer-ui.test.tsx
+apps/operations-web/test/inventory-workspaces-ui.test.tsx
+e2e/inventory-closure-ui.spec.ts
+e2e/inventory-stock-ui.spec.ts
+e2e/inventory-transfer-ui.spec.ts
+evidence/f2-a/README.md
+evidence/f2-a/closure-implementation.md
+evidence/f2-a/closure-verification-working-tree.txt
+evidence/f2-a/closure-verification.md
+package.json
+packages/api-client/src/generated.ts
+packages/api-contract/openapi/v1/openapi.yaml
+packages/api-contract/test/inventory-closure.test.ts
+packages/database/migrations/000021_f2a_reservation_read.sql
+packages/database/test/migrations.test.ts
+tools/bootstrap-uat-authority/src/bootstrap.ts
+tools/bootstrap-uat-authority/src/config.ts
+tools/bootstrap-uat-authority/src/inventory.ts
+tools/bootstrap-uat-authority/test/inventory.test.ts
