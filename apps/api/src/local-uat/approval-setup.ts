@@ -14,13 +14,18 @@ export const UAT_CONVERSION_ACTIONS = [
   'master.sku_unit.supersede',
   'master.sku_unit.deactivate',
 ] as const;
-const scope = 'LOCAL_UAT_APPROVAL_SETUP';
-const key = 'f1a-conversion-policies-v1';
+export const UAT_INVENTORY_ACTIONS = [
+  'inventory.adjustment.post',
+  'inventory.opname.post',
+  'inventory.transfer.approve',
+  'inventory.transfer.discrepancy.resolve',
+] as const;
 const storedSchema = z.object({
   company_id: z.uuid(),
   checker_user_id: z.uuid(),
   checker_role_id: z.uuid(),
-  policy_ids: z.array(z.uuid()).length(3),
+  policy_ids: z.array(z.uuid()).min(1),
+  custody_location_ids: z.array(z.uuid()).length(2).optional(),
   fingerprint: z.string(),
 });
 
@@ -49,8 +54,16 @@ export async function setupUatApprovalPolicies(
     idempotency: new IdempotencyService(),
     outbox: new OutboxService(),
   },
+  slice: 'F1A' | 'F2A' = 'F1A',
 ) {
   assertLocalApprovalSetup(config.appEnv, config.databaseUrl, config.nodeEnv);
+  const actions: readonly string[] =
+    slice === 'F1A' ? UAT_CONVERSION_ACTIONS : UAT_INVENTORY_ACTIONS;
+  const module = slice === 'F1A' ? 'master' : 'inventory';
+  const scope = slice === 'F1A' ? 'LOCAL_UAT_APPROVAL_SETUP' : 'LOCAL_UAT_INVENTORY_APPROVAL_SETUP';
+  const key = slice === 'F1A' ? 'f1a-conversion-policies-v1' : 'f2a-inventory-policies-v1';
+  const eventType =
+    slice === 'F1A' ? 'uat.approval_setup.completed' : 'uat.inventory_approval_setup.completed';
   return db.transaction().execute(async (trx) => {
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`system-admin-continuity:${actor.companyId}`},0))`.execute(
       trx,
@@ -155,7 +168,7 @@ export async function setupUatApprovalPolicies(
     };
     const candidates =
       await sql<Policy>`SELECT id,module,action_code,scope_type,scope_id,condition_json,active,deleted_at,effective_from,effective_to,expires_after_minutes,version_no
-      FROM approval_policies WHERE company_id=${actor.companyId} AND action_code=ANY(${[...UAT_CONVERSION_ACTIONS]}::text[]) ORDER BY action_code FOR UPDATE`.execute(
+      FROM approval_policies WHERE company_id=${actor.companyId} AND action_code=ANY(${[...actions]}::text[]) ORDER BY action_code FOR UPDATE`.execute(
         trx,
       );
     const now = (await sql<{ now: Date }>`SELECT clock_timestamp() AS now`.execute(trx)).rows[0]!
@@ -164,7 +177,7 @@ export async function setupUatApprovalPolicies(
     for (const p of candidates.rows) {
       if (
         policies.has(p.action_code) ||
-        p.module !== 'master' ||
+        p.module !== module ||
         p.scope_type !== 'COMPANY' ||
         p.scope_id !== actor.companyId ||
         !p.active ||
@@ -174,8 +187,50 @@ export async function setupUatApprovalPolicies(
         p.expires_after_minutes !== null ||
         JSON.stringify(p.condition_json) !== '{}'
       )
-        throw new Error('Incompatible existing conversion approval policy');
+        throw new Error(
+          slice === 'F1A'
+            ? 'Incompatible existing conversion approval policy'
+            : 'Incompatible existing inventory approval policy',
+        );
       policies.set(p.action_code, p);
+    }
+    // These company custody locations are required by the locked transfer posting
+    // adapter. They contain no opening stock and cannot be selected as a warehouse.
+    type Custody = {
+      id: string;
+      location_type: string;
+      code: string;
+      name: string;
+      active: boolean;
+      sellable: boolean;
+      branch_id: string | null;
+      warehouse_id: string | null;
+      deleted_at: Date | null;
+    };
+    const custody: Custody[] =
+      slice === 'F2A'
+        ? (
+            await sql<Custody>`SELECT id,location_type,code,name,active,sellable,branch_id,warehouse_id,deleted_at
+      FROM stock_locations WHERE company_id=${actor.companyId} AND (location_type IN ('IN_TRANSIT','QUARANTINE') OR code IN ('UAT-IN-TRANSIT','UAT-QUARANTINE')) ORDER BY location_type,id FOR UPDATE`.execute(
+              trx,
+            )
+          ).rows
+        : [];
+    for (const type of ['IN_TRANSIT', 'QUARANTINE']) {
+      const own = custody.filter((location) => location.location_type === type);
+      if (
+        own.length > 1 ||
+        own.some(
+          (location) =>
+            !location.active ||
+            location.sellable ||
+            location.branch_id ||
+            location.warehouse_id ||
+            location.deleted_at,
+        ) ||
+        custody.some((location) => !['IN_TRANSIT', 'QUARANTINE'].includes(location.location_type))
+      )
+        throw new Error('Incompatible existing inventory custody configuration');
     }
     type Step = {
       id: string;
@@ -210,7 +265,11 @@ export async function setupUatApprovalPolicies(
             s.sla_minutes !== null,
         )
       )
-        throw new Error('Incompatible existing conversion approval step');
+        throw new Error(
+          slice === 'F1A'
+            ? 'Incompatible existing conversion approval step'
+            : 'Incompatible existing inventory approval step',
+        );
     }
     const prior = (
       await sql<{
@@ -224,7 +283,7 @@ export async function setupUatApprovalPolicies(
     const requestHash = services.idempotency.requestHash({
       administrator: actor.userId,
       checker: target,
-      actions: UAT_CONVERSION_ACTIONS,
+      actions,
     });
     const fingerprint = () =>
       services.idempotency.requestHash(
@@ -236,6 +295,13 @@ export async function setupUatApprovalPolicies(
             steps: [...steps].sort((a, b) =>
               a.approval_policy_id.localeCompare(b.approval_policy_id),
             ),
+            ...(slice === 'F2A'
+              ? {
+                  custody: [...custody].sort((a, b) =>
+                    a.location_type.localeCompare(b.location_type),
+                  ),
+                }
+              : {}),
           }),
         ),
       );
@@ -243,22 +309,63 @@ export async function setupUatApprovalPolicies(
       const stored = storedSchema.parse(prior.response_json);
       if (
         prior.request_hash !== requestHash ||
-        policies.size !== 3 ||
-        steps.length !== 3 ||
+        policies.size !== actions.length ||
+        steps.length !== actions.length ||
+        stored.policy_ids.length !== actions.length ||
+        (slice === 'F2A' && (custody.length !== 2 || stored.custody_location_ids?.length !== 2)) ||
         stored.fingerprint !== fingerprint()
       )
         throw new Error('Approval configuration replay drift');
       return { ...stored, replayed: true };
     }
+    if (slice === 'F2A') {
+      for (const type of ['IN_TRANSIT', 'QUARANTINE']) {
+        if (!custody.some((location) => location.location_type === type)) {
+          const location = (
+            await sql<Custody>`INSERT INTO stock_locations(id,company_id,location_type,code,name,sellable,created_by,updated_by)
+            VALUES (${randomUUID()},${actor.companyId},${type},${type === 'IN_TRANSIT' ? 'UAT-IN-TRANSIT' : 'UAT-QUARANTINE'},${type === 'IN_TRANSIT' ? 'Local UAT In Transit' : 'Local UAT Quarantine'},false,${actor.userId},${actor.userId})
+            RETURNING id,location_type,code,name,active,sellable,branch_id,warehouse_id,deleted_at`.execute(
+              trx,
+            )
+          ).rows[0]!;
+          custody.push(location);
+          const locationEvidence = {
+            id: location.id,
+            location_type: type,
+            sellable: false,
+            seed_class: 'BUSINESS_UAT_SEED',
+            environment: 'LOCAL_PRE_UAT',
+          };
+          await services.audit.append(trx, {
+            companyId: actor.companyId,
+            actorUserId: actor.userId,
+            actorType: 'USER',
+            action: 'uat.inventory_custody.created',
+            entityType: 'stock_location',
+            entityId: location.id,
+            requestId: actor.requestId,
+            after: locationEvidence,
+          });
+          await services.outbox.append(trx, {
+            companyId: actor.companyId,
+            aggregateType: 'stock_location',
+            aggregateId: location.id,
+            eventType: 'uat.inventory_custody.created',
+            requestId: actor.requestId,
+            payload: locationEvidence,
+          });
+        }
+      }
+    }
     const admin = new MasterAdminService(db, services.audit, services.idempotency, services.outbox);
-    for (const action of UAT_CONVERSION_ACTIONS) {
+    for (const action of actions) {
       let p = policies.get(action);
       if (!p) {
         const created = await admin.createApprovalPolicy(
           actor,
           `local-uat-policy:${action}`,
           {
-            module: 'master',
+            module,
             action_code: action,
             scope_type: 'COMPANY',
             scope_id: actor.companyId,
@@ -303,20 +410,28 @@ export async function setupUatApprovalPolicies(
       company_id: actor.companyId,
       checker_user_id: target.user_id,
       checker_role_id: target.role_id,
-      policy_ids: UAT_CONVERSION_ACTIONS.map((a) => policies.get(a)!.id),
+      policy_ids: actions.map((a) => policies.get(a)!.id),
+      ...(slice === 'F2A'
+        ? {
+            custody_location_ids: [...custody]
+              .sort((a, b) => a.location_type.localeCompare(b.location_type))
+              .map((location) => location.id),
+          }
+        : {}),
       fingerprint: fingerprint(),
     };
     const evidence = {
       ...result,
       seed_class: 'BUSINESS_UAT_SEED',
       environment: 'LOCAL_PRE_UAT',
-      actions: [...UAT_CONVERSION_ACTIONS],
+      ...(slice === 'F2A' ? { module } : {}),
+      actions: [...actions],
     };
     await services.audit.append(trx, {
       companyId: actor.companyId,
       actorUserId: actor.userId,
       actorType: 'USER',
-      action: 'uat.approval_setup.completed',
+      action: eventType,
       entityType: 'uat_approval_setup',
       entityId: actor.companyId,
       requestId: actor.requestId,
@@ -326,7 +441,7 @@ export async function setupUatApprovalPolicies(
       companyId: actor.companyId,
       aggregateType: 'uat_approval_setup',
       aggregateId: actor.companyId,
-      eventType: 'uat.approval_setup.completed',
+      eventType,
       requestId: actor.requestId,
       payload: evidence,
     });

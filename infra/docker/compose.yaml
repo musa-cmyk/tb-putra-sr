@@ -82,6 +82,26 @@ services:
     depends_on: { postgres: { condition: service_healthy } }
     restart: 'no'
     networks: [spine]
+  bootstrap-uat-inventory-config:
+    profiles: [uat-setup]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      args:
+        {
+          TARGET: '@tbpsr/bootstrap-operations',
+          START_COMMAND: 'pnpm bootstrap:uat-inventory-config',
+        }
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      DATABASE_URL: 'postgresql://tbpsr:${POSTGRES_PASSWORD}@postgres:5432/tbpsr'
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      OPERATIONS_BOOTSTRAP_COMPANY_CODE: ${OPERATIONS_BOOTSTRAP_COMPANY_CODE:?set OPERATIONS_BOOTSTRAP_COMPANY_CODE}
+      OPERATIONS_BOOTSTRAP_ACTOR_USERNAME: ${OPERATIONS_BOOTSTRAP_ACTOR_USERNAME:?set OPERATIONS_BOOTSTRAP_ACTOR_USERNAME}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: 'no'
+    networks: [spine]
   bootstrap-uat-authority:
     profiles: [setup]
     build:

@@ -119,7 +119,7 @@ async function assertExactReplay(
   }
 }
 
-async function resolveActor(
+export async function resolveOperationsBootstrapActor(
   trx: Transaction<DatabaseSchema>,
   companyId: string,
   username: string,
@@ -184,7 +184,7 @@ export async function bootstrapOperations(
     const companyId = company.rows[0]?.id;
     if (!companyId) throw new Error('Target company was not found or is inactive');
 
-    const actorId = await resolveActor(trx, companyId, input.actorUsername);
+    const actorId = await resolveOperationsBootstrapActor(trx, companyId, input.actorUsername);
     const hash = requestHash(input);
     const existing = await sql<IdempotencyRow>`
       SELECT id,request_hash,response_json

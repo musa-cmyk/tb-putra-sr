@@ -12,6 +12,25 @@ import {
 
 const root = new URL('../../../', import.meta.url);
 
+test('inventory runtime configuration is an explicit local UAT job, never a startup dependency', () => {
+  const configuration = parse(readFileSync(new URL('infra/docker/compose.yaml', root), 'utf8'));
+  const job = configuration.services['bootstrap-uat-inventory-config'];
+  assert.deepEqual(job.profiles, ['uat-setup']);
+  assert.equal(job.environment.APP_ENV, 'development');
+  assert.equal(job.environment.NODE_ENV, 'development');
+  assert.equal(job.build.args.START_COMMAND, 'pnpm bootstrap:uat-inventory-config');
+  for (const service of ['api', 'worker', 'outbox-dispatcher', 'operations', 'public', 'gateway'])
+    assert.equal(
+      Object.hasOwn(
+        configuration.services[service].depends_on ?? {},
+        'bootstrap-uat-inventory-config',
+      ),
+      false,
+    );
+  const startup = readFileSync(new URL('infra/docker/local-pre-uat.mjs', root), 'utf8');
+  assert.equal(startup.includes('bootstrap-uat-inventory-config'), false);
+});
+
 function localValues() {
   return new Map(
     Object.entries({

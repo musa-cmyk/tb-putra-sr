@@ -31,12 +31,28 @@ export const F1A_UAT_PERMISSIONS = [
   'master.unit.update',
 ] as const;
 
-const ROLE_CODE = 'MASTER_DATA_ADMIN';
-const ROLE_NAME = 'Master Data Administrator';
-const SCOPE = 'BOOTSTRAP_UAT_AUTHORITY';
-const KEY = 'f1a-master-data-admin-v1';
-const ACTION = 'bootstrap.uat_authority.reconciled';
-const permissionSet = new Set<string>(F1A_UAT_PERMISSIONS);
+export const F2A_UAT_PERMISSIONS = [
+  'inventory.balance.read',
+  'inventory.ledger.read',
+  'inventory.reservation.read',
+  'inventory.adjustment.read',
+  'inventory.adjustment.create',
+  'inventory.adjustment.post',
+  'inventory.opname.read',
+  'inventory.opname.create',
+  'inventory.opname.count',
+  'inventory.opname.review',
+  'inventory.opname.post',
+  'transfer.read',
+  'transfer.create',
+  'transfer.update',
+  'transfer.request',
+  'transfer.dispatch',
+  'transfer.receive',
+  'transfer.discrepancy.resolve',
+  'transfer.complete',
+  'transfer.cancel',
+] as const;
 const resultSchema = z.object({
   company_id: z.uuid(),
   administrator_user_id: z.uuid(),
@@ -53,12 +69,33 @@ export interface UatAuthorityInput {
 
 export async function bootstrapUatAuthority(
   db: Database,
-  config: { appEnv: string },
+  config: { appEnv: string; databaseUrl?: string; nodeEnv?: string },
   input: UatAuthorityInput,
+  slice: 'F1A' | 'F2A' = 'F1A',
 ): Promise<z.infer<typeof resultSchema> & { replayed: boolean }> {
   if (config.appEnv !== 'development') {
     throw new Error('Local pre-UAT authority bootstrap requires APP_ENV=development');
   }
+  if (slice === 'F2A') {
+    const target = new URL(config.databaseUrl ?? '');
+    if (
+      config.nodeEnv === 'production' ||
+      !['postgres:', 'postgresql:'].includes(target.protocol) ||
+      !['postgres', 'localhost', '127.0.0.1', '[::1]'].includes(target.hostname)
+    )
+      throw new Error('Explicit local development PostgreSQL is required');
+  }
+  // Closed profiles only: never accept arbitrary role/permission input from the CLI.
+  const ROLE_CODE = slice === 'F1A' ? 'MASTER_DATA_ADMIN' : 'INVENTORY_OPERATOR';
+  const ROLE_NAME = slice === 'F1A' ? 'Master Data Administrator' : 'Inventory Operator';
+  const SCOPE = slice === 'F1A' ? 'BOOTSTRAP_UAT_AUTHORITY' : 'BOOTSTRAP_UAT_INVENTORY_AUTHORITY';
+  const KEY = slice === 'F1A' ? 'f1a-master-data-admin-v1' : 'f2a-inventory-operator-v1';
+  const ACTION =
+    slice === 'F1A'
+      ? 'bootstrap.uat_authority.reconciled'
+      : 'bootstrap.uat_inventory_authority.reconciled';
+  const catalog: readonly string[] = slice === 'F1A' ? F1A_UAT_PERMISSIONS : F2A_UAT_PERMISSIONS;
+  const permissionSet = new Set(catalog);
   const requestHash = createHash('sha256')
     .update(
       JSON.stringify({
@@ -67,7 +104,7 @@ export async function bootstrapUatAuthority(
         administrator: input.administratorUsername,
         role: ROLE_CODE,
         name: ROLE_NAME,
-        permissions: F1A_UAT_PERMISSIONS,
+        permissions: catalog,
       }),
     )
     .digest('hex');
@@ -127,10 +164,10 @@ export async function bootstrapUatAuthority(
         'Approved local administrator requires active SYSTEM_ADMIN and existing COMPANY ALLOW without DENY',
       );
     const permissions = await sql<{ id: string }>`
-      SELECT id FROM permissions WHERE code=ANY(${[...F1A_UAT_PERMISSIONS]}::text[]) FOR SHARE
+      SELECT id FROM permissions WHERE code=ANY(${[...catalog]}::text[]) FOR SHARE
     `.execute(trx);
-    if (permissions.rows.length !== F1A_UAT_PERMISSIONS.length) {
-      throw new Error('The canonical F1-A permission catalog is incomplete');
+    if (permissions.rows.length !== catalog.length) {
+      throw new Error('The canonical local UAT permission catalog is incomplete');
     }
     const roles = await sql<{
       id: string;
@@ -154,7 +191,7 @@ export async function bootstrapUatAuthority(
           !existingRole.active ||
           existingRole.deleted_at))
     ) {
-      throw new Error('Conflicting MASTER_DATA_ADMIN role identity or state');
+      throw new Error(`Conflicting ${ROLE_CODE} role identity or state`);
     }
     const roleId = existingRole?.id ?? randomUUID();
     const roleScopes = await sql<{
@@ -162,14 +199,13 @@ export async function bootstrapUatAuthority(
     }>`SELECT role_id FROM user_scopes WHERE company_id=${companyId} AND role_id=${roleId}`.execute(
       trx,
     );
-    if (roleScopes.rows.length)
-      throw new Error('MASTER_DATA_ADMIN must rely on existing user scope');
+    if (roleScopes.rows.length) throw new Error(`${ROLE_CODE} must rely on existing user scope`);
     const beforePermissions = await sql<{ code: string; effect: string }>`
       SELECT p.code,rp.effect FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id
       WHERE rp.company_id=${companyId} AND rp.role_id=${roleId} ORDER BY p.code
     `.execute(trx);
     const exactPermissions =
-      beforePermissions.rows.length === F1A_UAT_PERMISSIONS.length &&
+      beforePermissions.rows.length === catalog.length &&
       beforePermissions.rows.every((row) => permissionSet.has(row.code) && row.effect === 'ALLOW');
     const assignments = await sql<{
       effective_from: Date;
@@ -185,7 +221,7 @@ export async function bootstrapUatAuthority(
       assignments.rows.length > 1 ||
       assignments.rows.some((row) => !row.current || row.effective_to !== null)
     ) {
-      throw new Error('Conflicting current or future MASTER_DATA_ADMIN assignment');
+      throw new Error(`Conflicting current or future ${ROLE_CODE} assignment`);
     }
     const denied = await sql<{ code: string }>`
       SELECT p.code FROM user_roles ur JOIN roles r ON r.company_id=ur.company_id AND r.id=ur.role_id
@@ -194,10 +230,12 @@ export async function bootstrapUatAuthority(
       WHERE ur.company_id=${companyId} AND ur.user_id=${userId} AND ur.role_id<>${roleId}
         AND ur.effective_from<=statement_timestamp() AND (ur.effective_to IS NULL OR ur.effective_to>statement_timestamp())
         AND r.active=true AND r.deleted_at IS NULL AND rp.effect='DENY'
-        AND p.code=ANY(${[...F1A_UAT_PERMISSIONS]}::text[])
+        AND p.code=ANY(${[...catalog]}::text[])
     `.execute(trx);
     if (denied.rows.length)
-      throw new Error('Existing effective F1-A DENY conflicts with local UAT authority');
+      throw new Error(
+        `Existing effective ${slice === 'F1A' ? 'F1-A' : 'F2-A'} DENY conflicts with local UAT authority`,
+      );
     const prior = await sql<{ request_hash: string; response_json: JsonValue | null }>`
       SELECT request_hash,response_json FROM idempotency_keys
       WHERE company_id=${companyId} AND scope=${SCOPE} AND key_value=${KEY} FOR UPDATE
@@ -234,7 +272,7 @@ export async function bootstrapUatAuthority(
       );
       await sql`
         INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
-        SELECT ${companyId},${roleId},id,'ALLOW',${userId} FROM permissions WHERE code=ANY(${[...F1A_UAT_PERMISSIONS]}::text[])
+        SELECT ${companyId},${roleId},id,'ALLOW',${userId} FROM permissions WHERE code=ANY(${[...catalog]}::text[])
       `.execute(trx);
       if (existingRole) {
         await sql`UPDATE roles SET version_no=version_no+1,updated_at=now(),updated_by=${userId} WHERE company_id=${companyId} AND id=${roleId}`.execute(
@@ -262,9 +300,16 @@ export async function bootstrapUatAuthority(
         AND (${!exactPermissions} OR user_id=${userId}) ORDER BY user_id
     `.execute(trx);
     const revoked: string[] = [];
-    const requestId = `bootstrap:uat-authority:${companyId}`;
+    const requestId =
+      slice === 'F1A'
+        ? `bootstrap:uat-authority:${companyId}`
+        : `bootstrap:uat-inventory-authority:${companyId}`;
     if (changed) {
-      for (const user of affected.rows) {
+      // A newly assigned recipient is known to have changed authority in this
+      // transaction. Revocation must not depend on a second effective-time lookup.
+      const affectedUserIds = new Set(affected.rows.map((user) => user.user_id));
+      if (!assignments.rows.length) affectedUserIds.add(userId);
+      for (const affectedUserId of [...affectedUserIds].sort()) {
         revoked.push(
           ...(await revokeAffectedUserSessions(
             trx,
@@ -272,8 +317,8 @@ export async function bootstrapUatAuthority(
             { append: appendOutboxEvent },
             {
               actor: { companyId, userId, requestId },
-              userId: user.user_id,
-              reason: 'LOCAL_PRE_UAT_F1A_AUTHORITY_CHANGED',
+              userId: affectedUserId,
+              reason: `LOCAL_PRE_UAT_${slice}_AUTHORITY_CHANGED`,
             },
           )),
         );
@@ -292,7 +337,7 @@ export async function bootstrapUatAuthority(
       environment: 'LOCAL_PRE_UAT',
       role_code: ROLE_CODE,
       role_name: ROLE_NAME,
-      permissions: [...F1A_UAT_PERMISSIONS],
+      permissions: [...catalog],
       ...result,
     };
     await appendAuditLog(trx, {

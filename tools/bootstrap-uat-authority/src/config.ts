@@ -25,6 +25,7 @@ export function loadUatAuthorityConfig(environment: NodeJS.ProcessEnv = process.
   }
   return {
     ...runtime,
+    ...(environment.NODE_ENV ? { nodeEnv: environment.NODE_ENV } : {}),
     companyCode: input.BOOTSTRAP_COMPANY_CODE,
     administratorUsername: input.BOOTSTRAP_ADMIN_USERNAME,
   };

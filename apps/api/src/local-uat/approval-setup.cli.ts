@@ -17,6 +17,10 @@ import { assertLocalApprovalSetup, setupUatApprovalPolicies } from './approval-s
 class LocalApprovalSetupModule {}
 let phase = 'configuration';
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--inventory'))
+    throw new Error('Unsupported local approval setup arguments');
+  const slice = args[0] === '--inventory' ? 'F2A' : 'F1A';
   assertLocalApprovalSetup(
     process.env.APP_ENV,
     process.env.DATABASE_URL ?? '',
@@ -67,7 +71,7 @@ async function main() {
     ceremonyActor = await auth.validateAccessToken(login.data.access_token, randomUUID());
     phase = 'policy configuration';
     process.stdout.write(
-      `${JSON.stringify(await setupUatApprovalPolicies(db, config, ceremonyActor, input.UAT_CHECKER_USERNAME))}\n`,
+      `${JSON.stringify(await setupUatApprovalPolicies(db, config, ceremonyActor, input.UAT_CHECKER_USERNAME, undefined, slice))}\n`,
     );
   } finally {
     try {
@@ -92,7 +96,11 @@ main().catch((error: unknown) => {
     'Checker authority conflicts with approved configuration',
     'Incompatible existing conversion approval policy',
     'Incompatible existing conversion approval step',
+    'Incompatible existing inventory approval policy',
+    'Incompatible existing inventory approval step',
     'Approval configuration replay drift',
+    'Incompatible existing inventory custody configuration',
+    'Incompatible existing inventory custody configuration',
     'Active approved company is required',
     'Active local company is required',
     'Administrative authentication is required',
