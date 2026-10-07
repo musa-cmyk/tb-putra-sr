@@ -139,7 +139,10 @@ export class StockOpnameApprovalAdapter implements ApprovalSubjectAdapter, OnMod
       row.status === 'COUNTING' ||
       row.status === 'REVIEW' ||
       (row.status === 'PENDING_APPROVAL' &&
-        (row.approval_status === 'REJECTED' || row.approval_status === 'RETURNED'));
+        (row.approval_status === 'PENDING' ||
+          row.approval_status === 'IN_REVIEW' ||
+          row.approval_status === 'REJECTED' ||
+          row.approval_status === 'RETURNED'));
     if (
       !editable ||
       payload.opname_id !== row.id ||
@@ -192,7 +195,7 @@ export class StockOpnameApprovalAdapter implements ApprovalSubjectAdapter, OnMod
     if (!condition || typeof condition !== 'object' || Array.isArray(condition)) {
       throw new Error('invalid stock opname approval condition');
     }
-    return Promise.resolve(true);
+    return Promise.resolve(Object.keys(condition).length === 0);
   }
 
   safeSubjectSummary(context: ApprovalAdapterContext): Promise<JsonValue> {

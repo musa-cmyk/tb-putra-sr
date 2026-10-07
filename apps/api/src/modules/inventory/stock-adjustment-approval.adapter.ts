@@ -135,7 +135,10 @@ export class StockAdjustmentApprovalAdapter implements ApprovalSubjectAdapter, O
       !(
         row.status === 'DRAFT' ||
         (row.status === 'PENDING_APPROVAL' &&
-          (row.approval_status === 'REJECTED' || row.approval_status === 'RETURNED'))
+          (row.approval_status === 'PENDING' ||
+            row.approval_status === 'IN_REVIEW' ||
+            row.approval_status === 'REJECTED' ||
+            row.approval_status === 'RETURNED'))
       ) ||
       payload.adjustment_id !== row.id ||
       payload.document_no !== row.document_no ||
@@ -187,7 +190,8 @@ export class StockAdjustmentApprovalAdapter implements ApprovalSubjectAdapter, O
     if (!condition || typeof condition !== 'object' || Array.isArray(condition)) {
       throw new Error('invalid stock adjustment approval condition');
     }
-    return Promise.resolve(true);
+    // Unknown condition schemas must not silently authorize a proposal.
+    return Promise.resolve(Object.keys(condition).length === 0);
   }
 
   safeSubjectSummary(context: ApprovalAdapterContext): Promise<JsonValue> {

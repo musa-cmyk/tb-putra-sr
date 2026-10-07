@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { transferTransitQuery } from './stock-transfer-evidence.js';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   ApprovalRequestStatus,
@@ -662,6 +663,30 @@ export class StockTransferService {
           physical: sums.rows[0].physical,
         });
       }
+      // The parent domain lock serializes receipts and approved shortages. Re-read
+      // attributed custody after that lock; pooled company transit may also hold
+      // stock for unrelated transfers and cannot authorize this receipt.
+      const physicalBySku = new Map<string, string>();
+      for (const event of evidence)
+        physicalBySku.set(
+          event.line.sku_id,
+          sumTransferQuantities([physicalBySku.get(event.line.sku_id) ?? '0', event.physical]),
+        );
+      for (const [skuId, physical] of physicalBySku) {
+        if (isZeroTransferQuantity(physical)) continue;
+        const custody = await sql<{
+          sufficient: boolean;
+        }>`SELECT remaining>=${physical}::numeric(19,4) AS sufficient
+          FROM (${transferTransitQuery(actor.companyId, id)}) transit WHERE sku_id=${skuId}`.execute(
+          trx,
+        );
+        if (!custody.rows[0]?.sufficient)
+          throw new AppError(
+            409,
+            'STATE_CONFLICT',
+            'Receipt exceeds transfer-attributed in-transit stock',
+          );
+      }
       const posted =
         pairs.length > 0
           ? await this.posting.postTransferPairsWithinTransaction(
@@ -839,6 +864,15 @@ export class StockTransferService {
       );
       if (Number(blockers.rows[0]!.n) > 0)
         throw new AppError(409, 'STATE_CONFLICT', 'Transfer reconciliation is incomplete');
+      const custody = await sql<{ nonzero: boolean }>`SELECT EXISTS (
+        SELECT 1 FROM (${transferTransitQuery(actor.companyId, id)}) transit WHERE remaining<>0
+      ) AS nonzero`.execute(trx);
+      if (custody.rows[0]!.nonzero)
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'Transfer-attributed in-transit stock is not zero',
+        );
       await sql`UPDATE stock_transfers SET status='COMPLETED',completed_at=now(),completed_by=${actor.userId},version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}`.execute(
         trx,
       );
@@ -1016,7 +1050,7 @@ export class StockTransferService {
         trx,
       );
       const response =
-        await sql<TransferDiscrepancyView>`SELECT id,stock_transfer_id,category,quantity_base::text,status,approval_request_id,version_no FROM transfer_discrepancies WHERE company_id=${actor.companyId} AND id=${discrepancyId}`
+        await sql<TransferDiscrepancyView>`SELECT id,stock_transfer_id,stock_transfer_item_id,transfer_receipt_item_id,category,quantity_base::text,reason_code_id,notes,status,approval_request_id,version_no,created_at::text,resolved_at::text,resolved_by FROM transfer_discrepancies WHERE company_id=${actor.companyId} AND id=${discrepancyId}`
           .execute(trx)
           .then((r) => r.rows[0]!);
       await this.idempotency.complete(trx, {

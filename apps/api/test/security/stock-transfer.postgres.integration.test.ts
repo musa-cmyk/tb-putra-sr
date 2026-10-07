@@ -100,7 +100,7 @@ describe.skipIf(!runNative)('F2-A.5 PostgreSQL-native warehouse transfer evidenc
     const registry = new ApprovalSubjectAdapterRegistry();
     const approvals = new ApprovalRequestService(db, registry, access, idempotency, audit, outbox);
     posting = new InventoryPostingService(db, audit, idempotency, outbox);
-    transferAdapter = new StockTransferApprovalAdapter(registry);
+    transferAdapter = new StockTransferApprovalAdapter(registry, access);
     discrepancyAdapter = new StockTransferDiscrepancyApprovalAdapter(registry, access, posting);
     transferAdapter.onModuleInit();
     discrepancyAdapter.onModuleInit();

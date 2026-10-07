@@ -3,6 +3,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
 import { AppError } from '../../common/contracts.js';
+import { AccessPolicyService } from '../identity-access/access-policy.service.js';
 import type {
   ApprovalAdapterContext,
   ApprovalSubjectActivationResult,
@@ -68,7 +69,10 @@ export class StockTransferApprovalAdapter implements ApprovalSubjectAdapter, OnM
   readonly supportedActionCodes = [STOCK_TRANSFER_ACTION] as const;
   readonly requiresSubjectVersion = true;
 
-  constructor(private readonly registry: ApprovalSubjectAdapterRegistry) {}
+  constructor(
+    private readonly registry: ApprovalSubjectAdapterRegistry,
+    private readonly access: AccessPolicyService,
+  ) {}
   onModuleInit(): void {
     this.registry.register(this);
   }
@@ -109,9 +113,23 @@ export class StockTransferApprovalAdapter implements ApprovalSubjectAdapter, OnM
       data: row,
     };
   }
-  authorizeSubjectRead(context: ApprovalAdapterContext): Promise<boolean> {
-    return Promise.resolve(
-      (context.subject.data as TransferSubjectRow).company_id === context.actor.companyId,
+  async authorizeSubjectRead(context: ApprovalAdapterContext): Promise<boolean> {
+    const row = context.subject.data as TransferSubjectRow;
+    const scopes = await this.access.scopes(context.actor, context.transaction);
+    return (
+      row.company_id === context.actor.companyId &&
+      this.access.isContextAllowed(
+        scopes,
+        row.company_id,
+        row.source_branch_id,
+        row.source_warehouse_id,
+      ) &&
+      this.access.isContextAllowed(
+        scopes,
+        row.company_id,
+        row.destination_branch_id,
+        row.destination_warehouse_id,
+      )
     );
   }
   canonicalizeProposal(_context: ApprovalAdapterContext, value: unknown): Promise<JsonValue> {
@@ -170,7 +188,7 @@ export class StockTransferApprovalAdapter implements ApprovalSubjectAdapter, OnM
     proposal(value);
     if (!condition || typeof condition !== 'object' || Array.isArray(condition))
       throw new Error('invalid transfer policy condition');
-    return Promise.resolve(true);
+    return Promise.resolve(Object.keys(condition).length === 0);
   }
   safeSubjectSummary(context: ApprovalAdapterContext): Promise<JsonValue> {
     const row = context.subject.data as TransferSubjectRow;

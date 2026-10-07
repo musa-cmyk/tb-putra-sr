@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { transferTransitQuery } from './stock-transfer-evidence.js';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
@@ -144,7 +145,7 @@ export class StockTransferDiscrepancyApprovalAdapter
     parse(v);
     if (!condition || typeof condition !== 'object' || Array.isArray(condition))
       throw new Error('invalid discrepancy policy condition');
-    return Promise.resolve(true);
+    return Promise.resolve(Object.keys(condition).length === 0);
   }
   safeSubjectSummary(context: ApprovalAdapterContext): Promise<JsonValue> {
     const r = context.subject.data as Row;
@@ -161,6 +162,11 @@ export class StockTransferDiscrepancyApprovalAdapter
     return Promise.resolve({ ...p });
   }
   async acquireSubjectLock(context: ApprovalAdapterContext) {
+    const transfer = context.subject.data as Row;
+    // Same order as request/receipt/complete: parent transfer, then discrepancy.
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`stock-transfer:${context.actor.companyId}:${transfer.stock_transfer_id}`},0))`.execute(
+      context.transaction,
+    );
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`transfer-discrepancy:${context.actor.companyId}:${context.subjectId}`},0))`.execute(
       context.transaction,
     );
@@ -185,6 +191,20 @@ export class StockTransferDiscrepancyApprovalAdapter
     );
     const p = parse(value);
     let postingId: string | null = null;
+    if (locked.category === 'SHORT_RECEIPT') {
+      const custody = await sql<{
+        sufficient: boolean;
+      }>`SELECT remaining>=${locked.quantity_base}::numeric(19,4) AS sufficient
+        FROM (${transferTransitQuery(locked.company_id, locked.stock_transfer_id)}) transit WHERE sku_id=${locked.sku_id}`.execute(
+        context.transaction,
+      );
+      if (!custody.rows[0]?.sufficient)
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'Shortage exceeds transfer-attributed in-transit stock',
+        );
+    }
     if (
       locked.category === 'SHORT_RECEIPT' ||
       locked.category === 'OVER_RECEIPT' ||
