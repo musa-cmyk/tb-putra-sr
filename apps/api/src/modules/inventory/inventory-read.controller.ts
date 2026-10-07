@@ -75,11 +75,41 @@ const reconciliationQuery = z
     reconciliation_status: z.enum(['PENDING', 'RECONCILED', 'MISMATCH']).optional(),
   })
   .strict();
+const reservationQuery = z
+  .object({
+    ...page,
+    q: z.string().trim().min(1).max(160).optional(),
+    branch_id: uuid.optional(),
+    warehouse_id: uuid.optional(),
+    location_id: uuid.optional(),
+    sku_id: uuid.optional(),
+    transfer_id: uuid.optional(),
+    status: z.enum(['ACTIVE', 'PARTIAL', 'CONSUMED', 'RELEASED', 'CANCELLED']).optional(),
+  })
+  .strict();
 
 @Controller()
 @RequireCompanyContext()
 export class InventoryReadController {
   constructor(private readonly service: InventoryReadService) {}
+
+  @Get('stock-reservations')
+  @RequirePermission('inventory.reservation.read')
+  async reservations(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    const input = reservationQuery.parse(query);
+    const result = await this.service.reservations(request.actor, {
+      pageSize: input.page_size,
+      ...(input.cursor ? { cursor: input.cursor } : {}),
+      ...(input.q ? { q: input.q } : {}),
+      ...(input.branch_id ? { branchId: input.branch_id } : {}),
+      ...(input.warehouse_id ? { warehouseId: input.warehouse_id } : {}),
+      ...(input.location_id ? { locationId: input.location_id } : {}),
+      ...(input.sku_id ? { skuId: input.sku_id } : {}),
+      ...(input.transfer_id ? { transferId: input.transfer_id } : {}),
+      ...(input.status ? { status: input.status } : {}),
+    });
+    return success(request, result.items, this.meta(result));
+  }
 
   @Get('stock-balances')
   @RequirePermission('inventory.balance.read')

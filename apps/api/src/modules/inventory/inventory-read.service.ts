@@ -52,6 +52,31 @@ interface WarehouseScope {
   systemLocationsAllowed: boolean;
 }
 
+export interface ReservationFilters extends BalanceFilters {
+  status?: 'ACTIVE' | 'PARTIAL' | 'CONSUMED' | 'RELEASED' | 'CANCELLED';
+  transferId?: string;
+}
+
+export interface ReservationRow {
+  id: string;
+  sku_id: string;
+  sku: string;
+  base_unit_code: string;
+  stock_location_id: string;
+  location_code: string;
+  warehouse_id: string;
+  stock_transfer_id: string;
+  stock_transfer_item_id: string;
+  document_no: string;
+  quantity_reserved_base: string;
+  quantity_consumed_base: string;
+  quantity_remaining_base: string;
+  status: string;
+  version_no: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
 export interface BalanceRow {
   company_id: string;
   sku_id: string;
@@ -152,6 +177,61 @@ export class InventoryReadService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly access: AccessPolicyService,
   ) {}
+
+  async reservations(
+    actor: ActorContext,
+    filters: ReservationFilters,
+  ): Promise<Page<ReservationRow>> {
+    await this.requirePermission(actor, 'inventory.reservation.read');
+    const scope = await this.warehouseScope(actor);
+    const conditions: RawBuilder<boolean>[] = [this.locationScope('location', scope)];
+    if (filters.branchId) conditions.push(sql<boolean>`location.branch_id=${filters.branchId}`);
+    if (filters.warehouseId)
+      conditions.push(sql<boolean>`location.warehouse_id=${filters.warehouseId}`);
+    if (filters.locationId)
+      conditions.push(sql<boolean>`reservation.stock_location_id=${filters.locationId}`);
+    if (filters.skuId) conditions.push(sql<boolean>`reservation.sku_id=${filters.skuId}`);
+    if (filters.transferId)
+      conditions.push(sql<boolean>`reservation.stock_transfer_id=${filters.transferId}`);
+    if (filters.status) conditions.push(sql<boolean>`reservation.status=${filters.status}`);
+    if (filters.q) {
+      const search = `%${filters.q.trim()}%`;
+      conditions.push(
+        sql<boolean>`(sku.sku ILIKE ${search} OR transfer.document_no ILIKE ${search})`,
+      );
+    }
+    if (filters.cursor) {
+      const cursor = this.decodeCursor<{ at: string; id: string }>(filters.cursor, ['at', 'id']);
+      conditions.push(
+        sql<boolean>`(reservation.updated_at,reservation.id)<(${cursor.at}::timestamptz,${cursor.id}::uuid)`,
+      );
+    }
+    const result = await sql<ReservationRow>`SELECT reservation.id,reservation.sku_id,sku.sku,
+      unit.code AS base_unit_code,reservation.stock_location_id,location.code AS location_code,
+      location.warehouse_id,reservation.stock_transfer_id,reservation.stock_transfer_item_id,transfer.document_no,
+      reservation.quantity_reserved_base::text,reservation.quantity_consumed_base::text,
+      (CASE WHEN reservation.status IN ('ACTIVE','PARTIAL') THEN reservation.quantity_reserved_base-reservation.quantity_consumed_base ELSE 0 END)::numeric(19,4)::text AS quantity_remaining_base,
+      reservation.status,reservation.version_no,reservation.created_at,reservation.updated_at
+      FROM stock_reservations reservation
+      JOIN product_skus sku ON sku.company_id=reservation.company_id AND sku.id=reservation.sku_id
+      JOIN units unit ON unit.company_id=sku.company_id AND unit.id=sku.base_unit_id
+      JOIN stock_locations location ON location.company_id=reservation.company_id AND location.id=reservation.stock_location_id
+      JOIN stock_transfers transfer ON transfer.company_id=reservation.company_id AND transfer.id=reservation.stock_transfer_id
+      WHERE reservation.company_id=${actor.companyId} AND ${sql.join(conditions, sql` AND `)}
+      ORDER BY reservation.updated_at DESC,reservation.id DESC LIMIT ${filters.pageSize + 1}`.execute(
+      this.db,
+    );
+    const rows = result.rows.slice(0, filters.pageSize);
+    const last = rows.at(-1);
+    return {
+      items: rows,
+      next:
+        result.rows.length > filters.pageSize && last
+          ? this.encodeCursor({ at: last.updated_at.toISOString(), id: last.id })
+          : null,
+      dataAsOf: await this.databaseTime(),
+    };
+  }
 
   async balances(actor: ActorContext, filters: BalanceFilters): Promise<Page<BalanceRow>> {
     await this.requirePermission(actor, 'inventory.balance.read');

@@ -1,8 +1,10 @@
 'use client';
+import { useInventoryErrorMessage } from '../inventory-errors';
 
 import { useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useLocale } from '../../lib/i18n';
@@ -202,16 +204,21 @@ function LedgerCards({ items }: { items: InventoryLedgerEntry[] }) {
   );
 }
 
-export function StockLedgerContent() {
+export function StockLedgerContent({
+  initialScope = {},
+}: {
+  initialScope?: Partial<Pick<LedgerFilters, 'warehouseId' | 'locationId' | 'skuId'>>;
+}) {
   const { accessToken, profile } = useSession();
   const t = useLedgerText();
+  const errorMessage = useInventoryErrorMessage();
   const { formatDateTime } = useLocale();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
     () => (accessToken && companyId ? { accessToken, companyId } : null),
     [accessToken, companyId],
   );
-  const [draft, setDraft] = useState(initialFilters);
+  const [draft, setDraft] = useState(() => ({ ...initialFilters, ...initialScope }));
   const [filters, setFilters] = useState(initialFilters);
   const [cursor, setCursor] = useState<string>();
   const [history, setHistory] = useState<string[]>([]);
@@ -380,16 +387,16 @@ export function StockLedgerContent() {
         {forbidden ? <Notice kind="error">{t('forbidden')}</Notice> : null}
         {ledger.isError && !forbidden ? (
           <Notice kind="error">
-            {t('unavailable')}{' '}
+            {errorMessage(ledger.error, t('unavailable'))}{' '}
             <button className="secondary inline-action" onClick={() => void ledger.refetch()}>
               {t('retry')}
             </button>
           </Notice>
         ) : null}
-        {ledger.data?.items.length === 0 ? (
+        {ledger.isSuccess && ledger.data?.items.length === 0 ? (
           <Notice>{hasFilters ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
-        {ledger.data?.items.length ? (
+        {ledger.isSuccess && ledger.data?.items.length ? (
           <>
             <p className="inventory-freshness">
               {t('dataAsOf')} {formatDateTime(ledger.data.dataAsOf)} ·{' '}
@@ -403,7 +410,7 @@ export function StockLedgerContent() {
         ) : null}
       </section>
 
-      {ledger.data?.items.length ? (
+      {ledger.isSuccess && ledger.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
           <button
             type="button"
@@ -435,11 +442,30 @@ export function StockLedgerContent() {
   );
 }
 
+function LedgerRouteContent() {
+  const params = useSearchParams();
+  // Only operational read filters are accepted; the API remains authoritative.
+  const initialScope = {
+    warehouseId: params.get('warehouse_id') ?? '',
+    locationId: params.get('stock_location_id') ?? '',
+    skuId: params.get('sku_id') ?? '',
+  };
+  return <StockLedgerContent key={params.toString()} initialScope={initialScope} />;
+}
+
 export default function StockLedgerPage() {
   return (
     <Protected permission="inventory.ledger.read">
       <AppHeader />
-      <StockLedgerContent />
+      <Suspense
+        fallback={
+          <div className="loading" role="status">
+            …
+          </div>
+        }
+      >
+        <LedgerRouteContent />
+      </Suspense>
     </Protected>
   );
 }

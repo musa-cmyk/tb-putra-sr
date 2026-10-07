@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StockLedgerContent } from '../app/inventory/ledger/page';
 import { LocaleProvider } from '../app/lib/i18n';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const companyId = '74000000-0000-4000-8000-000000000001';
 const warehouseId = '74000000-0000-4000-8000-000000000002';
@@ -91,7 +92,9 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('F2-A.7b stock ledger history UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       json(envelope([ledgerEntry], 'next-ledger')),
     );
@@ -99,6 +102,7 @@ describe('F2-A.7b stock ledger history UI', () => {
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 
@@ -159,9 +163,9 @@ describe('F2-A.7b stock ledger history UI', () => {
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('cursor')).toBe('next-ledger'));
     expect(screen.getByRole('button', { name: 'Halaman sebelumnya' })).toBeEnabled();
 
-    const lastRequest = vi.mocked(globalThis.fetch).mock.calls.at(-1)?.[0];
-    expect(lastRequest).toBeInstanceOf(Request);
-    expect((lastRequest as Request).headers.get('X-Company-Id')).toBe(companyId);
+    expect(
+      new Headers(vi.mocked(globalThis.fetch).mock.calls.at(-1)?.[1]?.headers).get('X-Company-Id'),
+    ).toBe(companyId);
   });
 
   it('distinguishes empty and filtered-empty states', async () => {

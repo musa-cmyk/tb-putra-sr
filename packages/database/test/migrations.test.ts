@@ -48,6 +48,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000018_f2a_transfer_workflow.sql',
       '000019_f2a_inventory_read_foundation.sql',
       '000020_f2a_transfer_discrepancy_immutability.sql',
+      '000021_f2a_reservation_read.sql',
     ]);
     for (const file of files) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
@@ -122,11 +123,11 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
     ).toBe(false);
   });
 
-  it('installs only the approved foundation through F2-A.6 permission catalog', async () => {
+  it('installs only the approved foundation through the F2-A closure permission catalog', async () => {
     const result = await db.query<{ count: number }>(
       'SELECT count(*)::int AS count FROM permissions',
     );
-    expect(result.rows[0]?.count).toBe(68);
+    expect(result.rows[0]?.count).toBe(69);
     const approvals = await db.query<{ code: string }>(
       "SELECT code FROM permissions WHERE code LIKE 'approval.%' ORDER BY code",
     );
@@ -178,22 +179,24 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       'transfer.update',
     ]);
     const inventoryReads = await db.query<{ code: string }>(
-      "SELECT code FROM permissions WHERE code IN ('inventory.balance.read','inventory.ledger.read') ORDER BY code",
+      "SELECT code FROM permissions WHERE code IN ('inventory.balance.read','inventory.ledger.read','inventory.reservation.read') ORDER BY code",
     );
     expect(inventoryReads.rows.map((row) => row.code)).toEqual([
       'inventory.balance.read',
       'inventory.ledger.read',
+      'inventory.reservation.read',
     ]);
   });
 
   it('installs the justified inventory read indexes without adding reporting tables', async () => {
     const indexes = await db.query<{ indexname: string }>(
-      "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND indexname IN ('inventory_ledger_movement_time_idx','inventory_ledger_reference_time_idx','stock_balances_updated_cursor_idx') ORDER BY indexname",
+      "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND indexname IN ('inventory_ledger_movement_time_idx','inventory_ledger_reference_time_idx','stock_balances_updated_cursor_idx','stock_reservations_updated_cursor_idx') ORDER BY indexname",
     );
     expect(indexes.rows.map((row) => row.indexname)).toEqual([
       'inventory_ledger_movement_time_idx',
       'inventory_ledger_reference_time_idx',
       'stock_balances_updated_cursor_idx',
+      'stock_reservations_updated_cursor_idx',
     ]);
   });
 

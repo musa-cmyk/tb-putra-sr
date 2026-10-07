@@ -489,4 +489,91 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     expect(await screen.findByText('Anda tidak diizinkan mengakses transfer ini.')).toBeVisible();
     expect(screen.queryByText('TRF-2026-0001')).not.toBeInTheDocument();
   });
+  it('requests discrepancy approval with discrepancy OCC and no direct stock activation', async () => {
+    const current = transfer({
+      status: 'RECEIVED',
+      effective_workflow_status: 'RECEIVED',
+      version_no: 9,
+    });
+    const difference = discrepancy({ approval_request_id: null, version_no: 3 });
+    const commands: Request[] = [];
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+      const url = urlOf(input);
+      if (init?.method === 'POST') {
+        commands.push(new Request(url, init));
+        return json(
+          envelope({
+            ...difference,
+            status: 'PENDING_APPROVAL',
+            approval_request_id: ids.approval,
+          }),
+          201,
+        );
+      }
+      if (url.pathname.endsWith('/discrepancies')) return json(envelope([difference]));
+      return detailResponse(input, current);
+    });
+    const user = userEvent.setup();
+    render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
+    const submit = await screen.findByRole('button', { name: 'Ajukan resolusi untuk approval' });
+    expect(submit).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Kode resolusi'), 'CONFIRM_SHORTAGE');
+    await user.click(submit);
+    await waitFor(() => expect(commands).toHaveLength(1));
+    expect(commands[0]!.url).toContain(
+      '/discrepancies/' + ids.discrepancy + '/resolution-requests',
+    );
+    expect(commands[0]!.headers.get('If-Match')).toBe('"v3"');
+    expect(commands[0]!.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(await commands[0]!.json()).toEqual({
+      expected_version: 3,
+      resolution_code: 'CONFIRM_SHORTAGE',
+    });
+    expect(screen.queryByRole('button', { name: /Setujui|Approve/ })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Stok belum berubah sebelum checker/)).toBeVisible();
+  });
+
+  it.each([
+    ['VERSION_CONFLICT', 'stale', /Versi berubah/],
+    ['STATE_CONFLICT', 'No effective approval policy applies', /Kebijakan approval belum tersedia/],
+  ])('distinguishes %s in command feedback', async (code, message, expected) => {
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) =>
+      init?.method === 'POST'
+        ? json({ error: { code, message } }, 409)
+        : detailResponse(input, transfer()),
+    );
+    const user = userEvent.setup();
+    render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Ajukan persetujuan' }));
+    expect(await screen.findByText(expected)).toBeVisible();
+    if (code === 'STATE_CONFLICT')
+      expect(screen.queryByText(/Versi berubah/)).not.toBeInTheDocument();
+  });
+
+  it.each(['SHIPPED', 'IN_TRANSIT'] as const)(
+    'receiving workspace respects %s lifecycle',
+    async (status) => {
+      const current = transfer({
+        status,
+        effective_workflow_status: status,
+        lines: [
+          {
+            ...transfer().lines[0]!,
+            shipped_qty_base: '10.1250',
+            remaining_in_transit_qty_base: '10.1250',
+          },
+        ],
+      });
+      vi.mocked(globalThis.fetch).mockImplementation((input) => detailResponse(input, current));
+      render(<StockTransferDetailContent transferId={ids.transfer} receiveMode />, {
+        wrapper: Wrapper,
+      });
+      await screen.findByText('TRF-2026-0001');
+      if (status === 'IN_TRANSIT') expect(screen.getByLabelText('Diterima baik')).toBeVisible();
+      else {
+        expect(screen.queryByLabelText('Diterima baik')).not.toBeInTheDocument();
+        expect(screen.getByText(/belum dapat diterima/)).toBeVisible();
+      }
+    },
+  );
 });

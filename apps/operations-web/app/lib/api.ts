@@ -5,6 +5,8 @@ export interface ApiEnvelope<T> {
     server_time: string;
     page_size?: number;
     next_cursor?: string | null;
+    data_as_of?: string;
+    freshness_status?: 'CURRENT' | 'STALE';
   };
   links?: {
     self: string;
@@ -16,7 +18,7 @@ interface ErrorEnvelope {
   error: {
     code: string;
     message: string;
-    field_errors?: Array<{ field: string; message: string }>;
+    field_errors?: Array<{ field: string; code?: string; message: string }>;
   };
   meta?: { request_id?: string };
 }
@@ -27,6 +29,7 @@ export class ApiError extends Error {
     message: string,
     public readonly requestId?: string,
     public readonly status?: number,
+    public readonly fieldErrors: Array<{ field: string; code?: string; message: string }> = [],
   ) {
     super(message);
   }
@@ -446,6 +449,7 @@ async function executeApiRequest<T>(
       failure.error.message,
       failure.meta?.request_id,
       response.status,
+      failure.error.field_errors ?? [],
     );
   }
   if (commandKey) releaseCommand(commandKey);

@@ -1,5 +1,7 @@
 'use client';
 
+import { useInventoryErrorMessage } from '../../inventory-errors';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
@@ -165,6 +167,7 @@ function WorkflowNotice({ opname }: { opname: StockOpname }) {
 export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
   const { accessToken, profile } = useSession();
   const t = useOpnameText();
+  const errorMessage = useInventoryErrorMessage();
   const { formatDateTime } = useLocale();
   const queryClient = useQueryClient();
   const companyId = profile?.session.context.company_id;
@@ -182,7 +185,7 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
   });
   const mutation = useMutation({
     mutationFn: async (command: Command) => {
-      const opname = detail.data;
+      const opname = detail.isSuccess ? detail.data : undefined;
       if (!context || !opname) throw new Error('Stock opname unavailable');
       if (command.kind === 'counts') {
         return updateStockOpnameCounts(context, opname.id, opname.version_no, command.body);
@@ -227,12 +230,10 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
   const notFound = error?.code === 'RESOURCE_NOT_FOUND';
   const forbidden = error?.code === 'FORBIDDEN' || error?.code === 'SCOPE_FORBIDDEN';
   const commandError = mutation.error instanceof InventoryApiError ? mutation.error : null;
-  const conflict =
-    commandError?.code === 'VERSION_CONFLICT' || commandError?.code === 'STATE_CONFLICT';
   const snapshotDrift =
     commandError?.code === 'VERSION_CONFLICT' &&
     /snapshot|recount|stock changed/i.test(commandError.message);
-  const opname = detail.data;
+  const opname = detail.isSuccess ? detail.data : undefined;
   const permissions = profile?.permissions ?? [];
   const revisableApproval =
     opname?.status === 'PENDING_APPROVAL' &&
@@ -273,11 +274,7 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
         {success ? <Notice kind="success">{success}</Notice> : null}
         {mutation.error ? (
           <Notice kind="error">
-            {snapshotDrift
-              ? t('snapshotDrift')
-              : conflict
-                ? t('conflict')
-                : (commandError?.message ?? t('unavailable'))}
+            {snapshotDrift ? t('snapshotDrift') : errorMessage(mutation.error, t('unavailable'))}
           </Notice>
         ) : null}
       </div>
@@ -290,7 +287,7 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
       {forbidden ? <Notice kind="error">{t('forbidden')}</Notice> : null}
       {detail.isError && !notFound && !forbidden ? (
         <Notice kind="error">
-          {t('unavailable')}{' '}
+          {errorMessage(detail.error, t('unavailable'))}{' '}
           <button className="secondary inline-action" onClick={() => void detail.refetch()}>
             {t('retry')}
           </button>

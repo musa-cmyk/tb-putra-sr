@@ -1,5 +1,7 @@
 'use client';
 
+import { useInventoryErrorMessage } from '../../inventory-errors';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
@@ -102,6 +104,7 @@ function WorkflowNotice({ adjustment }: { adjustment: StockAdjustment }) {
 export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: string }) {
   const { accessToken, profile } = useSession();
   const t = useAdjustmentText();
+  const errorMessage = useInventoryErrorMessage();
   const queryClient = useQueryClient();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
@@ -118,7 +121,7 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
   });
   const mutation = useMutation({
     mutationFn: async (command: Command) => {
-      const adjustment = detail.data;
+      const adjustment = detail.isSuccess ? detail.data : undefined;
       if (!context || !adjustment) throw new Error('Adjustment unavailable');
       if (command.kind === 'update') {
         return updateStockAdjustment(
@@ -167,10 +170,7 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
   const error = detail.error instanceof InventoryApiError ? detail.error : null;
   const notFound = error?.code === 'RESOURCE_NOT_FOUND';
   const forbidden = error?.code === 'FORBIDDEN' || error?.code === 'SCOPE_FORBIDDEN';
-  const commandError = mutation.error instanceof InventoryApiError ? mutation.error : null;
-  const conflict =
-    commandError?.code === 'VERSION_CONFLICT' || commandError?.code === 'STATE_CONFLICT';
-  const adjustment = detail.data;
+  const adjustment = detail.isSuccess ? detail.data : undefined;
   const permissions = profile?.permissions ?? [];
   const revisableApproval =
     adjustment?.status === 'PENDING_APPROVAL' &&
@@ -204,9 +204,7 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
         {success ? <Notice kind="success">{success}</Notice> : null}
         {mutation.error ? (
-          <Notice kind="error">
-            {conflict ? t('conflict') : (commandError?.message ?? t('unavailable'))}
-          </Notice>
+          <Notice kind="error">{errorMessage(mutation.error, t('unavailable'))}</Notice>
         ) : null}
       </div>
       {detail.isLoading ? (
@@ -218,7 +216,7 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
       {forbidden ? <Notice kind="error">{t('forbidden')}</Notice> : null}
       {detail.isError && !notFound && !forbidden ? (
         <Notice kind="error">
-          {t('unavailable')}{' '}
+          {errorMessage(detail.error, t('unavailable'))}{' '}
           <button className="secondary inline-action" onClick={() => void detail.refetch()}>
             {t('retry')}
           </button>

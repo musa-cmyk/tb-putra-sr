@@ -1,6 +1,6 @@
 'use client';
 
-import { createApiClient, type components } from '@tbpsr/api-client';
+import type { components } from '@tbpsr/api-client';
 import { ApiError, apiRequest } from '../lib/api';
 
 export type StockBalance = components['schemas']['StockBalanceRead'];
@@ -25,6 +25,9 @@ export type StockTransferLine = components['schemas']['StockTransferLine'];
 export type StockTransfer = components['schemas']['StockTransfer'];
 export type TransferDiscrepancy = components['schemas']['TransferDiscrepancy'];
 export type InventoryReconciliation = components['schemas']['InventoryReconciliationRead'];
+export type InventorySummary = components['schemas']['InventorySummaryRead'];
+export type StockReservation = components['schemas']['StockReservationRead'];
+export type ResolutionCode = components['schemas']['TransferDiscrepancyResolutionCode'];
 
 export interface InventoryContext {
   accessToken: string;
@@ -39,6 +42,8 @@ export interface StockBalanceFilters {
   warehouseId?: string;
   locationId?: string;
   skuId?: string;
+  includeZero?: boolean;
+  anomalyOnly?: boolean;
 }
 
 export interface StockBalancePage {
@@ -108,6 +113,7 @@ export class InventoryApiError extends Error {
     readonly code: string,
     message: string,
     readonly requestId?: string,
+    readonly fieldErrors: Array<{ field: string; code?: string; message: string }> = [],
   ) {
     super(message);
   }
@@ -126,48 +132,37 @@ async function adjustmentRequest<T>(
     });
   } catch (error) {
     if (error instanceof ApiError) {
-      throw new InventoryApiError(error.code, error.message, error.requestId);
+      throw new InventoryApiError(error.code, error.message, error.requestId, error.fieldErrors);
     }
     throw error;
   }
 }
 
-const client = createApiClient(
-  typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
-  (...arguments_) => globalThis.fetch(...arguments_),
-);
-
-function unwrap<T>(result: { data?: T; error?: unknown }): T {
-  if (result.data !== undefined) return result.data;
-  const error = result.error as
-    { error?: { code?: string; message?: string }; meta?: { request_id?: string } } | undefined;
-  throw new InventoryApiError(
-    error?.error?.code ?? 'REQUEST_FAILED',
-    error?.error?.message ?? 'Request failed',
-    error?.meta?.request_id,
-  );
+function balanceQuery(filters: StockBalanceFilters) {
+  const query = new URLSearchParams({ page_size: String(filters.pageSize ?? 25) });
+  for (const [name, value] of Object.entries({
+    cursor: filters.cursor,
+    q: filters.search,
+    branch_id: filters.branchId,
+    warehouse_id: filters.warehouseId,
+    location_id: filters.locationId,
+    sku_id: filters.skuId,
+  })) {
+    if (value) query.set(name, value);
+  }
+  if (filters.includeZero !== undefined) query.set('include_zero', String(filters.includeZero));
+  if (filters.anomalyOnly !== undefined) query.set('anomaly_only', String(filters.anomalyOnly));
+  return query;
 }
 
 export async function listStockBalances(
   context: InventoryContext,
   filters: StockBalanceFilters = {},
 ): Promise<StockBalancePage> {
-  const result = await client.GET('/api/v1/stock-balances', {
-    headers: { Authorization: `Bearer ${context.accessToken}` },
-    params: {
-      header: { 'X-Company-Id': context.companyId },
-      query: {
-        page_size: filters.pageSize ?? 25,
-        ...(filters.cursor ? { cursor: filters.cursor } : {}),
-        ...(filters.search ? { q: filters.search } : {}),
-        ...(filters.branchId ? { branch_id: filters.branchId } : {}),
-        ...(filters.warehouseId ? { warehouse_id: filters.warehouseId } : {}),
-        ...(filters.locationId ? { location_id: filters.locationId } : {}),
-        ...(filters.skuId ? { sku_id: filters.skuId } : {}),
-      },
-    },
-  });
-  const envelope = unwrap<components['schemas']['StockBalanceListEnvelope']>(result);
+  const envelope = await adjustmentRequest<StockBalance[]>(
+    `/api/v1/stock-balances?${balanceQuery(filters)}`,
+    context,
+  );
   return {
     items: envelope.data,
     nextCursor: envelope.meta.next_cursor ?? null,
@@ -180,31 +175,100 @@ export async function listInventoryLedger(
   context: InventoryContext,
   filters: InventoryLedgerFilters = {},
 ): Promise<InventoryLedgerPage> {
-  const result = await client.GET('/api/v1/inventory-ledger', {
-    headers: { Authorization: `Bearer ${context.accessToken}` },
-    params: {
-      header: { 'X-Company-Id': context.companyId },
-      query: {
-        page_size: filters.pageSize ?? 25,
-        ...(filters.cursor ? { cursor: filters.cursor } : {}),
-        ...(filters.search ? { q: filters.search } : {}),
-        ...(filters.warehouseId ? { warehouse_id: filters.warehouseId } : {}),
-        ...(filters.locationId ? { location_id: filters.locationId } : {}),
-        ...(filters.skuId ? { sku_id: filters.skuId } : {}),
-        ...(filters.movementType ? { movement_type: filters.movementType } : {}),
-        ...(filters.referenceType ? { reference_type: filters.referenceType } : {}),
-        ...(filters.occurredFrom ? { occurred_at_gte: filters.occurredFrom } : {}),
-        ...(filters.occurredTo ? { occurred_at_lte: filters.occurredTo } : {}),
-      },
-    },
-  });
-  const envelope = unwrap<components['schemas']['InventoryLedgerListEnvelope']>(result);
+  const query = balanceQuery(filters);
+  for (const [name, value] of Object.entries({
+    movement_type: filters.movementType,
+    reference_type: filters.referenceType,
+    occurred_at_gte: filters.occurredFrom,
+    occurred_at_lte: filters.occurredTo,
+  })) {
+    if (value) query.set(name, value);
+  }
+  const envelope = await adjustmentRequest<InventoryLedgerEntry[]>(
+    `/api/v1/inventory-ledger?${query}`,
+    context,
+  );
   return {
     items: envelope.data,
     nextCursor: envelope.meta.next_cursor ?? null,
     dataAsOf: envelope.meta.data_as_of ?? envelope.meta.server_time,
     freshnessStatus: envelope.meta.freshness_status ?? 'CURRENT',
   };
+}
+
+export async function listInventorySummary(
+  context: InventoryContext,
+  filters: StockBalanceFilters = {},
+) {
+  const query = balanceQuery(filters);
+  // Summary dimensions are warehouse/SKU, never silently send unsupported branch/location filters.
+  query.delete('branch_id');
+  query.delete('location_id');
+  const envelope = await adjustmentRequest<InventorySummary[]>(
+    `/api/v1/inventory-summary?${query}`,
+    context,
+  );
+  return {
+    items: envelope.data,
+    nextCursor: envelope.meta.next_cursor ?? null,
+    dataAsOf: envelope.meta.data_as_of ?? envelope.meta.server_time,
+    freshnessStatus: envelope.meta.freshness_status ?? 'CURRENT',
+  };
+}
+
+export async function listStockReservations(
+  context: InventoryContext,
+  filters: StockBalanceFilters & { status?: StockReservation['status']; transferId?: string } = {},
+) {
+  const query = balanceQuery(filters);
+  query.delete('include_zero');
+  query.delete('anomaly_only');
+  if (filters.status) query.set('status', filters.status);
+  if (filters.transferId) query.set('transfer_id', filters.transferId);
+  const envelope = await adjustmentRequest<StockReservation[]>(
+    `/api/v1/stock-reservations?${query}`,
+    context,
+  );
+  return {
+    items: envelope.data,
+    nextCursor: envelope.meta.next_cursor ?? null,
+    dataAsOf: envelope.meta.data_as_of ?? envelope.meta.server_time,
+    freshnessStatus: envelope.meta.freshness_status ?? 'CURRENT',
+  };
+}
+
+export async function listInventoryReconciliation(context: InventoryContext, cursor?: string) {
+  const query = new URLSearchParams({ page_size: '25', ...(cursor ? { cursor } : {}) });
+  const envelope = await adjustmentRequest<InventoryReconciliation[]>(
+    `/api/v1/inventory-reconciliation?${query}`,
+    context,
+  );
+  return {
+    items: envelope.data,
+    nextCursor: envelope.meta.next_cursor ?? null,
+    dataAsOf: envelope.meta.data_as_of ?? envelope.meta.server_time,
+    freshnessStatus: envelope.meta.freshness_status ?? 'CURRENT',
+  };
+}
+
+export async function requestTransferDiscrepancyResolution(
+  context: InventoryContext,
+  transferId: string,
+  discrepancy: TransferDiscrepancy,
+  resolutionCode: ResolutionCode,
+) {
+  return (
+    await adjustmentRequest<TransferDiscrepancy>(
+      `/api/v1/stock-transfers/${encodeURIComponent(transferId)}/discrepancies/${encodeURIComponent(discrepancy.id)}/resolution-requests`,
+      context,
+      {
+        method: 'POST',
+        body: { expected_version: discrepancy.version_no, resolution_code: resolutionCode },
+        expectedVersion: discrepancy.version_no,
+        idempotent: true,
+      },
+    )
+  ).data;
 }
 
 export async function listStockAdjustments(

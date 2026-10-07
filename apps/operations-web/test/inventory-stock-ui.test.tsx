@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurrentStockContent } from '../app/inventory/stock/page';
 import { LocaleProvider } from '../app/lib/i18n';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const companyId = '72000000-0000-4000-8000-000000000001';
 const branchId = '72000000-0000-4000-8000-000000000002';
@@ -93,12 +94,15 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('F2-A.7a current stock UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(envelope([stock], 'next-stock')));
   });
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 
@@ -128,10 +132,15 @@ describe('F2-A.7a current stock UI', () => {
     await screen.findAllByText('SKU-SEMEN-001');
 
     await user.type(screen.getByLabelText('Cari produk atau SKU'), ' semen ');
-    await user.type(screen.getByLabelText('ID cabang'), branchId);
-    await user.type(screen.getByLabelText('ID gudang'), warehouseId);
-    await user.type(screen.getByLabelText('ID lokasi'), locationId);
-    await user.type(screen.getByLabelText('ID SKU'), skuId);
+    for (const [label, value] of [
+      ['ID cabang', branchId],
+      ['ID gudang', warehouseId],
+      ['ID lokasi', locationId],
+      ['ID SKU', skuId],
+    ] as const) {
+      await user.click(screen.getByLabelText(label));
+      await user.paste(value);
+    }
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
 
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('q')).toBe('semen'));
@@ -145,9 +154,9 @@ describe('F2-A.7a current stock UI', () => {
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('cursor')).toBe('next-stock'));
     expect(screen.getByRole('button', { name: 'Halaman sebelumnya' })).toBeEnabled();
 
-    const lastRequest = vi.mocked(globalThis.fetch).mock.calls.at(-1)?.[0];
-    expect(lastRequest).toBeInstanceOf(Request);
-    expect((lastRequest as Request).headers.get('X-Company-Id')).toBe(companyId);
+    expect(
+      new Headers(vi.mocked(globalThis.fetch).mock.calls.at(-1)?.[1]?.headers).get('X-Company-Id'),
+    ).toBe(companyId);
   });
 
   it('distinguishes empty and filtered-empty states', async () => {

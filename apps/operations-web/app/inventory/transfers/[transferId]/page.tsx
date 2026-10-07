@@ -1,8 +1,11 @@
 'use client';
 
+import { useInventoryErrorMessage } from '../../inventory-errors';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { useParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { AppHeader } from '../../../components/app-header';
@@ -20,6 +23,7 @@ import {
   listStockTransferDiscrepancies,
   receiveStockTransfer,
   requestStockTransfer,
+  requestTransferDiscrepancyResolution,
   updateStockTransfer,
   type InventoryContext,
   type StockTransfer,
@@ -27,6 +31,7 @@ import {
   type StockTransferReceiptRequest,
   type TransferDiscrepancy,
   type TransferDiscrepancyCreateRequest,
+  type ResolutionCode,
 } from '../../inventory-api';
 import {
   TransferDiscrepancyForm,
@@ -44,6 +49,7 @@ type Command =
   | { kind: 'request' }
   | { kind: 'cancel' }
   | { kind: 'complete' }
+  | { kind: 'resolution'; discrepancy: TransferDiscrepancy; resolutionCode: ResolutionCode }
   | { kind: 'dispatch'; body: Omit<StockTransferDispatchRequest, 'expected_version'> }
   | { kind: 'receipt'; body: Omit<StockTransferReceiptRequest, 'expected_version'> }
   | {
@@ -184,7 +190,17 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
   );
 }
 
-function DiscrepancyList({ items }: { items: TransferDiscrepancy[] }) {
+function DiscrepancyList({
+  items,
+  canRequest,
+  pending,
+  onRequest,
+}: {
+  items: TransferDiscrepancy[];
+  canRequest: boolean;
+  pending: boolean;
+  onRequest: (item: TransferDiscrepancy, resolutionCode: ResolutionCode) => void;
+}) {
   const t = useTransferText();
   if (items.length === 0) return <Notice>{t('noDiscrepancy')}</Notice>;
   return (
@@ -218,16 +234,68 @@ function DiscrepancyList({ items }: { items: TransferDiscrepancy[] }) {
               {t('discrepancyApproval')}
             </Link>
           ) : null}
+          {canRequest && item.status === 'OPEN' && !item.approval_request_id ? (
+            <DiscrepancyResolutionForm item={item} pending={pending} onRequest={onRequest} />
+          ) : null}
         </li>
       ))}
     </ul>
   );
 }
 
-export function StockTransferDetailContent({ transferId }: { transferId: string }) {
+function DiscrepancyResolutionForm({
+  item,
+  pending,
+  onRequest,
+}: {
+  item: TransferDiscrepancy;
+  pending: boolean;
+  onRequest: (item: TransferDiscrepancy, resolutionCode: ResolutionCode) => void;
+}) {
+  const t = useTransferText();
+  const [code, setCode] = useState<ResolutionCode | ''>('');
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (code) onRequest(item, code);
+      }}
+    >
+      <Notice>{t('resolutionApprovalRequired')}</Notice>
+      <label className="field">
+        {t('resolutionCode')}
+        <select
+          required
+          value={code}
+          disabled={pending}
+          onChange={(event) => setCode(event.target.value as ResolutionCode | '')}
+        >
+          <option value="">{t('chooseResolution')}</option>
+          {(['CONFIRM_SHORTAGE', 'ACCEPT_TO_QUARANTINE', 'RECORD_DISPOSITION'] as const).map(
+            (value) => (
+              <option key={value}>{value}</option>
+            ),
+          )}
+        </select>
+      </label>
+      <button type="submit" disabled={pending || !code}>
+        {t('requestResolution')}
+      </button>
+    </form>
+  );
+}
+
+export function StockTransferDetailContent({
+  transferId,
+  receiveMode = false,
+}: {
+  transferId: string;
+  receiveMode?: boolean;
+}) {
   const { accessToken, profile } = useSession();
   const { formatDateTime } = useLocale();
   const t = useTransferText();
+  const errorMessage = useInventoryErrorMessage();
   const queryClient = useQueryClient();
   const companyId = profile?.session.context.company_id;
   const permissions = profile?.permissions ?? [];
@@ -235,7 +303,7 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
     () => (accessToken && companyId ? { accessToken, companyId } : null),
     [accessToken, companyId],
   );
-  const [editor, setEditor] = useState<Editor>(null);
+  const [editor, setEditor] = useState<Editor>(receiveMode ? 'receipt' : null);
   const [success, setSuccess] = useState<string>();
   const feedbackRef = useRef<HTMLDivElement>(null);
   const detail = useQuery({
@@ -256,7 +324,7 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
   });
   const mutation = useMutation({
     mutationFn: async (command: Command) => {
-      const transfer = detail.data;
+      const transfer = detail.isSuccess ? detail.data : undefined;
       if (!context || !transfer) throw new Error('Stock transfer unavailable');
       if (command.kind === 'update') {
         const body = {
@@ -281,6 +349,14 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
       if (command.kind === 'receipt') {
         return receiveStockTransfer(context, transfer.id, transfer.version_no, command.body);
       }
+      if (command.kind === 'resolution') {
+        return requestTransferDiscrepancyResolution(
+          context,
+          transfer.id,
+          command.discrepancy,
+          command.resolutionCode,
+        );
+      }
       return createStockTransferDiscrepancy(
         context,
         transfer.id,
@@ -303,7 +379,9 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
                   ? t('received')
                   : command.kind === 'complete'
                     ? t('completed')
-                    : t('discrepancyCreated'),
+                    : command.kind === 'resolution'
+                      ? t('resolutionRequested')
+                      : t('discrepancyCreated'),
       );
       await Promise.all([
         detail.refetch(),
@@ -327,10 +405,7 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
   const error = detail.error instanceof InventoryApiError ? detail.error : null;
   const notFound = error?.code === 'RESOURCE_NOT_FOUND';
   const forbidden = error?.code === 'FORBIDDEN' || error?.code === 'SCOPE_FORBIDDEN';
-  const commandError = mutation.error instanceof InventoryApiError ? mutation.error : null;
-  const conflict =
-    commandError?.code === 'VERSION_CONFLICT' || commandError?.code === 'STATE_CONFLICT';
-  const transfer = detail.data;
+  const transfer = detail.isSuccess ? detail.data : undefined;
   const returned = transfer?.effective_workflow_status === 'RETURNED';
   const canEdit = Boolean(
     permissions.includes('transfer.update') &&
@@ -385,9 +460,7 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
         {success ? <Notice kind="success">{success}</Notice> : null}
         {mutation.error ? (
-          <Notice kind="error">
-            {conflict ? t('conflict') : (commandError?.message ?? t('unavailable'))}
-          </Notice>
+          <Notice kind="error">{errorMessage(mutation.error, t('unavailable'))}</Notice>
         ) : null}
       </div>
       {detail.isLoading ? (
@@ -399,7 +472,7 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
       {forbidden ? <Notice kind="error">{t('forbidden')}</Notice> : null}
       {detail.isError && !notFound && !forbidden ? (
         <Notice kind="error">
-          {t('unavailable')}{' '}
+          {errorMessage(detail.error, t('unavailable'))}{' '}
           <button className="secondary inline-action" onClick={() => void detail.refetch()}>
             {t('retry')}
           </button>
@@ -506,6 +579,12 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
             {canReadPostingEvidence && reconciliation.isSuccess && !reconciliation.data ? (
               <Notice>{t('evidenceEmpty')}</Notice>
             ) : null}
+            {canReadPostingEvidence && reconciliation.isError ? (
+              <Notice kind="error">
+                {errorMessage(reconciliation.error, t('unavailable'))}
+                <button onClick={() => void reconciliation.refetch()}>{t('retry')}</button>
+              </Notice>
+            ) : null}
             {reconciliation.data ? (
               <dl className="adjustment-metadata">
                 <div>
@@ -552,8 +631,15 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
                 onCancel={() => setEditor(null)}
                 onSubmit={(body) => mutation.mutate({ kind: 'discrepancy', body })}
               />
-            ) : discrepancies.data ? (
-              <DiscrepancyList items={discrepancies.data} />
+            ) : discrepancies.isSuccess && discrepancies.data ? (
+              <DiscrepancyList
+                items={discrepancies.data}
+                canRequest={permissions.includes('transfer.discrepancy.resolve')}
+                pending={mutation.isPending}
+                onRequest={(discrepancy, resolutionCode) =>
+                  mutation.mutate({ kind: 'resolution', discrepancy, resolutionCode })
+                }
+              />
             ) : null}
           </section>
 
@@ -568,7 +654,8 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
               />
             </section>
           ) : null}
-          {editor === 'receipt' ? (
+          {receiveMode && !canReceive ? <Notice>{t('receiveUnavailable')}</Notice> : null}
+          {editor === 'receipt' && canReceive ? (
             <section className="card adjustment-editor" aria-labelledby="transfer-receipt-heading">
               <h2 id="transfer-receipt-heading">{t('receive')}</h2>
               <TransferReceiptForm
@@ -622,9 +709,17 @@ export function StockTransferDetailContent({ transferId }: { transferId: string 
                   </button>
                 ) : null}
                 {canReceive ? (
-                  <button type="button" onClick={() => setEditor('receipt')}>
-                    {t('receive')}
-                  </button>
+                  <>
+                    <button type="button" onClick={() => setEditor('receipt')}>
+                      {t('receive')}
+                    </button>
+                    <Link
+                      className="button-link secondary"
+                      href={`/inventory/transfers/${transfer.id}/receive` as Route}
+                    >
+                      {t('receivingWorkspace')}
+                    </Link>
+                  </>
                 ) : null}
                 {canComplete ? (
                   <button

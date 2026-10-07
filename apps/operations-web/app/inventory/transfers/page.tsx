@@ -1,5 +1,7 @@
 'use client';
 
+import { useInventoryErrorMessage } from '../inventory-errors';
+
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import type { Route } from 'next';
@@ -51,6 +53,7 @@ export function StockTransferListContent() {
   const { accessToken, profile } = useSession();
   const router = useRouter();
   const t = useTransferText();
+  const errorMessage = useInventoryErrorMessage();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
     () => (accessToken && companyId ? { accessToken, companyId } : null),
@@ -103,11 +106,7 @@ export function StockTransferListContent() {
     >
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
         {createMutation.error ? (
-          <Notice kind="error">
-            {createMutation.error instanceof InventoryApiError
-              ? createMutation.error.message
-              : t('unavailable')}
-          </Notice>
+          <Notice kind="error">{errorMessage(createMutation.error, t('unavailable'))}</Notice>
         ) : null}
       </div>
 
@@ -172,10 +171,10 @@ export function StockTransferListContent() {
             </button>
           </Notice>
         ) : null}
-        {transfers.data?.items.length === 0 ? (
+        {transfers.isSuccess && transfers.data?.items.length === 0 ? (
           <Notice>{status ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
-        {transfers.data?.items.length ? (
+        {transfers.isSuccess && transfers.data?.items.length ? (
           <ul className="adjustment-list" aria-label={t('title')}>
             {transfers.data.items.map((item) => (
               <li className="card adjustment-list-item" key={item.id}>
@@ -220,7 +219,7 @@ export function StockTransferListContent() {
         ) : null}
       </section>
 
-      {transfers.data?.items.length ? (
+      {transfers.isSuccess && transfers.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
           <button
             type="button"

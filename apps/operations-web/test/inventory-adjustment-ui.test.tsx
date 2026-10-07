@@ -330,7 +330,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     render(<StockAdjustmentDetailContent adjustmentId={ids.adjustment} />, { wrapper: Wrapper });
     await screen.findByText(/Persetujuan selesai/);
     await user.click(screen.getByRole('button', { name: 'Posting stok' }));
-    expect(await screen.findByText(/Versi atau status telah berubah/)).toBeVisible();
+    expect(await screen.findByText(/Versi berubah/)).toBeVisible();
     expect(detailCalls).toBeGreaterThan(1);
   });
 

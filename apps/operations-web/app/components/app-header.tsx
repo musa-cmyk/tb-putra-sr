@@ -23,10 +23,13 @@ export function AppHeader() {
             <Link href={{ pathname: '/master/products' }}>{t('masterData')}</Link>
           ) : null}
           {profile?.permissions.includes('inventory.balance.read') ? (
-            <Link href={{ pathname: '/inventory/stock' }}>{t('inventory')}</Link>
+            <Link href={{ pathname: '/inventory' }}>{t('inventory')}</Link>
           ) : null}
           {profile?.permissions.includes('inventory.ledger.read') ? (
             <Link href={{ pathname: '/inventory/ledger' }}>{t('inventoryLedger')}</Link>
+          ) : null}
+          {profile?.permissions.includes('inventory.reservation.read') ? (
+            <Link href={{ pathname: '/inventory/reservations' }}>{t('inventoryReservations')}</Link>
           ) : null}
           {profile?.permissions.includes('inventory.adjustment.read') ? (
             <Link href={{ pathname: '/inventory/adjustments' }}>{t('stockAdjustments')}</Link>

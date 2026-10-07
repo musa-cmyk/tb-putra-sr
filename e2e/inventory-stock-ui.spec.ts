@@ -106,7 +106,8 @@ test('AC-INV-01-01/02/04/06 PASS_F2A7A_SCOPE current stock is accessible and res
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Persediaan' }).click();
+  await page.getByRole('link', { name: 'Persediaan', exact: true }).click();
+  await page.getByRole('link', { name: 'Stok per lokasi', exact: true }).click();
   await expect(page).toHaveURL(/\/inventory\/stock$/);
   await expect(page.getByRole('heading', { name: 'Stok saat ini' })).toBeVisible();
 

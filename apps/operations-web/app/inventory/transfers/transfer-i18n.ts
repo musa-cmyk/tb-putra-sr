@@ -5,6 +5,14 @@ import { useLocale } from '../../lib/i18n';
 const id = {
   eyebrow: 'F2-A.7c3 / TRF-01–10',
   title: 'Transfer gudang',
+  resolutionCode: 'Kode resolusi',
+  chooseResolution: 'Pilih resolusi',
+  requestResolution: 'Ajukan resolusi untuk approval',
+  resolutionRequested: 'Resolusi diajukan. Stok belum berubah sebelum checker menyetujui.',
+  resolutionApprovalRequired:
+    'Resolusi membutuhkan checker independen. Evidence dispatch/receipt tidak diubah.',
+  receivingWorkspace: 'Buka workspace penerimaan',
+  receiveUnavailable: 'Transfer belum dapat diterima pada status atau authority saat ini.',
   detail: 'Detail transfer gudang',
   createDraft: 'Buat draft transfer',
   editDraft: 'Edit draft',
@@ -132,6 +140,14 @@ type Key = keyof typeof id;
 const en: Record<Key, string> = {
   eyebrow: 'F2-A.7c3 / TRF-01–10',
   title: 'Warehouse transfers',
+  resolutionCode: 'Resolution code',
+  chooseResolution: 'Choose a resolution',
+  requestResolution: 'Request resolution approval',
+  resolutionRequested: 'Resolution requested. Stock stays unchanged until checker approval.',
+  resolutionApprovalRequired:
+    'Resolution requires an independent checker. Dispatch/receipt evidence remains unchanged.',
+  receivingWorkspace: 'Open receiving workspace',
+  receiveUnavailable: 'The transfer cannot be received in the current state or authority.',
   detail: 'Warehouse transfer detail',
   createDraft: 'Create transfer draft',
   editDraft: 'Edit draft',

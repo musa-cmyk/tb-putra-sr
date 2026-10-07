@@ -1235,6 +1235,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read active and historical transfer reservations. Mutations remain owned by canonical transfer commands. */
+        get: operations["INV-03"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-summary": {
         parameters: {
             query?: never;
@@ -1842,6 +1859,40 @@ export interface components {
             reconciliation_status: "PENDING" | "RECONCILED" | "MISMATCH";
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @enum {string} */
+        StockReservationStatus: "ACTIVE" | "PARTIAL" | "CONSUMED" | "RELEASED" | "CANCELLED";
+        StockReservationRead: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            base_unit_code: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_code: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            stock_transfer_id: string;
+            /** Format: uuid */
+            stock_transfer_item_id: string;
+            document_no: string;
+            quantity_reserved_base: components["schemas"]["InventoryQuantity"];
+            quantity_consumed_base: components["schemas"]["InventoryQuantity"];
+            /** @description Active remaining reservation only; zero after release, cancellation or consumption. */
+            quantity_remaining_base: components["schemas"]["InventoryQuantity"];
+            status: components["schemas"]["StockReservationStatus"];
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StockReservationListEnvelope: {
+            data: components["schemas"]["StockReservationRead"][];
+            meta: components["schemas"]["Meta"];
         };
         StockBalanceListEnvelope: {
             data: components["schemas"]["StockBalanceRead"][];
@@ -5438,6 +5489,40 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["InventoryLedgerListSuccess"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "INV-03": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                q?: string;
+                branch_id?: string;
+                warehouse_id?: string;
+                location_id?: string;
+                sku_id?: string;
+                transfer_id?: string;
+                status?: components["schemas"]["StockReservationStatus"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped reservation evidence with exact base quantities and freshness metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockReservationListEnvelope"];
+                };
+            };
             403: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };

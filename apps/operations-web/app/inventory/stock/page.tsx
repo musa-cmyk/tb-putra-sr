@@ -1,5 +1,8 @@
 'use client';
+import { useInventoryErrorMessage } from '../inventory-errors';
 
+import Link from 'next/link';
+import { useLocale } from '../../lib/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useMemo, useState, type FormEvent } from 'react';
@@ -52,6 +55,28 @@ function StockState({ item }: { item: StockBalance }) {
   );
 }
 
+function StockTrace({ item }: { item: StockBalance }) {
+  const t = useInventoryText();
+  const { formatDateTime } = useLocale();
+  const { profile } = useSession();
+  const query = {
+    sku_id: item.sku_id,
+    stock_location_id: item.stock_location_id,
+    ...(item.warehouse_id ? { warehouse_id: item.warehouse_id } : {}),
+  };
+  return (
+    <span className="inventory-source-evidence">
+      <span>
+        {t('balanceUpdated')}: {formatDateTime(item.updated_at, 'medium')}
+      </span>
+      {item.last_ledger_id ? <span className="mono">{item.last_ledger_id}</span> : null}
+      {profile?.permissions.includes('inventory.ledger.read') ? (
+        <Link href={{ pathname: '/inventory/ledger', query }}>{t('viewLedger')}</Link>
+      ) : null}
+    </span>
+  );
+}
+
 function StockTable({ items }: { items: StockBalance[] }) {
   const t = useInventoryText();
   return (
@@ -68,6 +93,7 @@ function StockTable({ items }: { items: StockBalance[] }) {
             <th scope="col">{t('reserved')}</th>
             <th scope="col">{t('available')}</th>
             <th scope="col">{t('stockStatus')}</th>
+            <th scope="col">{t('latestActivity')}</th>
           </tr>
         </thead>
         <tbody>
@@ -98,6 +124,9 @@ function StockTable({ items }: { items: StockBalance[] }) {
               </td>
               <td>
                 <StockState item={item} />
+              </td>
+              <td>
+                <StockTrace item={item} />
               </td>
             </tr>
           ))}
@@ -153,6 +182,12 @@ function StockCards({ items }: { items: StockBalance[] }) {
                 <Quantity value={item.available} />
               </dd>
             </div>
+            <div>
+              <dt>{t('latestActivity')}</dt>
+              <dd>
+                <StockTrace item={item} />
+              </dd>
+            </div>
           </dl>
         </li>
       ))}
@@ -163,6 +198,7 @@ function StockCards({ items }: { items: StockBalance[] }) {
 export function CurrentStockContent() {
   const { accessToken, profile } = useSession();
   const t = useInventoryText();
+  const errorMessage = useInventoryErrorMessage();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
     () => (accessToken && companyId ? { accessToken, companyId } : null),
@@ -276,16 +312,16 @@ export function CurrentStockContent() {
         {forbidden ? <Notice kind="error">{t('forbidden')}</Notice> : null}
         {stock.isError && !forbidden ? (
           <Notice kind="error">
-            {t('unavailable')}{' '}
+            {errorMessage(stock.error, t('unavailable'))}{' '}
             <button className="secondary inline-action" onClick={() => void stock.refetch()}>
               {t('retry')}
             </button>
           </Notice>
         ) : null}
-        {stock.data?.items.length === 0 ? (
+        {stock.isSuccess && stock.data?.items.length === 0 ? (
           <Notice>{hasFilters ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
-        {stock.data?.items.length ? (
+        {stock.isSuccess && stock.data?.items.length ? (
           <>
             <p className="inventory-freshness">
               {t('dataAsOf')} {new Date(stock.data.dataAsOf).toLocaleString()} ·{' '}
@@ -299,7 +335,7 @@ export function CurrentStockContent() {
         ) : null}
       </section>
 
-      {stock.data?.items.length ? (
+      {stock.isSuccess && stock.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
           <button
             type="button"

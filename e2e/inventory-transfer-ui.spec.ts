@@ -214,3 +214,149 @@ test('F2-A.7c3 warehouse transfer list/detail is accessible and responsive', asy
   const violations = await new AxeBuilder({ page }).analyze();
   expect(violations.violations).toEqual([]);
 });
+
+test('F2-A closure dispatch, receiving workspace and discrepancy proposal preserve command contracts', async ({
+  page,
+}) => {
+  let document = transfer();
+  let discrepancy: null | {
+    id: string;
+    stock_transfer_id: string;
+    stock_transfer_item_id: string;
+    category: string;
+    quantity_base: string;
+    reason_code_id: string;
+    notes: string;
+    status: string;
+    approval_request_id: string | null;
+    version_no: number;
+  } = null;
+  const commands: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login')
+      return json(
+        route,
+        envelope({ access_token: 'transfer-browser-fixture', expires_at: '2099-01-01T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me') return json(route, envelope(profile()));
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === '/api/v1/inventory-reconciliation') return json(route, envelope([]));
+    if (path === '/api/v1/stock-transfers') return json(route, envelope([document]));
+    if (request.method() === 'GET' && path.endsWith('/discrepancies'))
+      return json(route, envelope(discrepancy ? [discrepancy] : []));
+    if (request.method() === 'GET' && path === `/api/v1/stock-transfers/${ids.transfer}`)
+      return json(route, envelope(document));
+    if (request.method() === 'POST') {
+      expect(request.headers()['idempotency-key']).toBeTruthy();
+      expect(request.headers()['x-company-id']).toBe(ids.company);
+      expect(request.headers()['authorization']).toBe('Bearer transfer-browser-fixture');
+      const input = request.postDataJSON() as Record<string, unknown>;
+      commands.push(path);
+      if (path.endsWith('/dispatch')) {
+        expect(input).toMatchObject({
+          expected_version: 5,
+          dispatch_id: expect.any(String),
+          lines: [{ line_id: ids.line, quantity_base: '6.0000' }],
+        });
+        document = {
+          ...document,
+          status: 'IN_TRANSIT',
+          effective_workflow_status: 'IN_TRANSIT',
+          version_no: 6,
+          lines: [
+            {
+              ...document.lines[0]!,
+              shipped_qty_base: '10.1250',
+              remaining_to_ship_qty_base: '0.0000',
+              remaining_in_transit_qty_base: '10.1250',
+            },
+          ],
+        };
+        return json(route, envelope(document));
+      }
+      if (path.endsWith('/receipts')) {
+        expect(input).toMatchObject({
+          expected_version: 6,
+          receipt_id: expect.any(String),
+          lines: [
+            {
+              line_id: ids.line,
+              accepted_qty_base: '9.0000',
+              shortage_qty_base: '1.1250',
+              reason_code_id: ids.reason,
+            },
+          ],
+        });
+        document = {
+          ...document,
+          status: 'PARTIAL_RECEIVED',
+          effective_workflow_status: 'PARTIAL_RECEIVED',
+          version_no: 7,
+          lines: [
+            {
+              ...document.lines[0]!,
+              received_qty_base: '9.0000',
+              accounted_qty_base: '9.0000',
+              remaining_in_transit_qty_base: '1.1250',
+            },
+          ],
+        };
+        discrepancy = {
+          id: ids.discrepancy,
+          stock_transfer_id: ids.transfer,
+          stock_transfer_item_id: ids.line,
+          category: 'SHORT_RECEIPT',
+          quantity_base: '1.1250',
+          reason_code_id: ids.reason,
+          notes: 'Receipt evidence',
+          status: 'OPEN',
+          approval_request_id: null,
+          version_no: 1,
+        };
+        return json(route, envelope(document));
+      }
+      if (path.endsWith('/resolution-requests') && discrepancy) {
+        expect(input).toEqual({ expected_version: 1, resolution_code: 'CONFIRM_SHORTAGE' });
+        discrepancy = {
+          ...discrepancy,
+          status: 'PENDING_APPROVAL',
+          approval_request_id: ids.approval,
+          version_no: 2,
+        };
+        return json(route, envelope(discrepancy));
+      }
+    }
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Transfer gudang', exact: true }).click();
+  await page.getByRole('link', { name: 'Lihat detail', exact: true }).click();
+  await page.getByRole('button', { name: 'Dispatch', exact: true }).click();
+  await page.getByLabel('Kuantitas dispatch').fill('6.0000');
+  await page.getByRole('button', { name: 'Dispatch', exact: true }).click();
+  await expect(page.getByText('Dispatch berhasil dicatat.')).toBeVisible();
+  await page.getByRole('link', { name: 'Buka workspace penerimaan' }).click();
+  await expect(page).toHaveURL(new RegExp(`/inventory/transfers/${ids.transfer}/receive$`));
+  await page.getByLabel('Diterima baik').fill('9.0000');
+  await page.getByLabel('Kurang', { exact: true }).fill('1.1250');
+  await page.getByLabel('ID alasan selisih').fill(ids.reason);
+  await page.getByRole('button', { name: 'Terima barang', exact: true }).click();
+  await expect(page.getByText('Penerimaan berhasil dicatat.')).toBeVisible();
+  await page.getByLabel('Kode resolusi').selectOption('CONFIRM_SHORTAGE');
+  await page.getByRole('button', { name: 'Ajukan resolusi untuk approval' }).click();
+  await expect(page.getByText(/Resolusi diajukan. Stok belum berubah/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buka persetujuan discrepancy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Setujui|Tolak/ })).toHaveCount(0);
+  expect(document.lines[0]!.remaining_in_transit_qty_base).toBe('1.1250');
+  expect(commands).toEqual([
+    `/api/v1/stock-transfers/${ids.transfer}/dispatch`,
+    `/api/v1/stock-transfers/${ids.transfer}/receipts`,
+    `/api/v1/stock-transfers/${ids.transfer}/discrepancies/${ids.discrepancy}/resolution-requests`,
+  ]);
+});

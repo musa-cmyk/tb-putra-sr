@@ -1,5 +1,7 @@
 'use client';
 
+import { useInventoryErrorMessage } from '../inventory-errors';
+
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
@@ -30,6 +32,7 @@ const statuses: StockAdjustmentStatus[] = [
 export function StockAdjustmentListContent() {
   const { accessToken, profile } = useSession();
   const t = useAdjustmentText();
+  const errorMessage = useInventoryErrorMessage();
   const router = useRouter();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
@@ -87,7 +90,9 @@ export function StockAdjustmentListContent() {
       }
     >
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
-        {createMutation.error ? <Notice kind="error">{t('unavailable')}</Notice> : null}
+        {createMutation.error ? (
+          <Notice kind="error">{errorMessage(createMutation.error, t('unavailable'))}</Notice>
+        ) : null}
       </div>
 
       {creating ? (
@@ -164,10 +169,10 @@ export function StockAdjustmentListContent() {
             </button>
           </Notice>
         ) : null}
-        {adjustments.data?.items.length === 0 ? (
+        {adjustments.isSuccess && adjustments.data?.items.length === 0 ? (
           <Notice>{hasFilters ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
-        {adjustments.data?.items.length ? (
+        {adjustments.isSuccess && adjustments.data?.items.length ? (
           <ul className="adjustment-list" aria-label={t('title')}>
             {adjustments.data.items.map((item) => (
               <li className="card adjustment-list-item" key={item.id}>
@@ -212,7 +217,7 @@ export function StockAdjustmentListContent() {
         ) : null}
       </section>
 
-      {adjustments.data?.items.length ? (
+      {adjustments.isSuccess && adjustments.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
           <button
             type="button"
