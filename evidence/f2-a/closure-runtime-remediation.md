@@ -116,3 +116,9 @@ Focused source commits:
 Historical acceptance/manifest/failed verification records are not rewritten. The existing `f2-a-v1` tag points to historical acceptance commit `4300d8fded5a2d6315e156f6839abdd3d45c9adb` and is preserved. A different new tag name requires an owner decision; no tag is moved or invented. Existing stash remains untouched. Purchasing remains unauthorized.
 
 Local gates are PASS. Normal push and final-HEAD GitHub Actions are the remaining source-control closure gate; their results will be recorded additively after completion.
+
+## Source-control CI confirmation — 2026-10-07
+
+The four focused source/evidence commits were pushed normally to `origin/main`, ending at `d2f269b456f22cd0445e7d317db538bbee5d2f30` (`docs: record F2-A closure verification and preserved failures`). GitHub Actions [run 37627555010](https://github.com/musa-cmyk/tb-putra-sr/actions/runs/37627555010) completed **SUCCESS** for that exact HEAD. Migration release, PostgreSQL regressions, OpenAPI/generated freshness, format, lint, typecheck, coverage, production dependency audit, builds and full Playwright E2E all passed.
+
+This confirmation is additive evidence only. Its documentation commit will be pushed normally and its own final-HEAD Actions result must pass before the final closure report. No history, failed evidence, historical tag or stash was rewritten; no application behavior or active stock fixture changed. There is no remaining functional blocker. Purchasing has not started.
