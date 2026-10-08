@@ -437,6 +437,16 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       effective_workflow_status: 'RECEIVED',
       approval_status: 'APPROVED',
       version_no: 9,
+      lines: [
+        {
+          ...transfer().lines[0]!,
+          shipped_qty_base: '10.1250',
+          received_qty_base: '10.1250',
+          accounted_qty_base: '10.1250',
+          remaining_to_ship_qty_base: '0.0000',
+          remaining_in_transit_qty_base: '0.0000',
+        },
+      ],
     });
     const resolved = discrepancy({ status: 'RESOLVED', approval_request_id: null });
     const requests: Request[] = [];
@@ -576,4 +586,263 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       }
     },
   );
+  it.each([
+    ['dispatch', 'DRAFT', 'Kuantitas dispatch'],
+    ['dispatch', 'IN_TRANSIT', 'Kuantitas dispatch'],
+    ['receive', 'SHIPPED', 'Diterima baik'],
+    ['receive', 'COMPLETED', 'Diterima baik'],
+  ] as const)('direct %s workspace cannot edit in %s', async (workspace, status, field) => {
+    vi.mocked(globalThis.fetch).mockImplementation((input) =>
+      detailResponse(input, transfer({ status, effective_workflow_status: status })),
+    );
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace={workspace} />, {
+      wrapper: Wrapper,
+    });
+    await screen.findByText('TRF-2026-0001');
+    expect(screen.queryByLabelText(new RegExp(field))).not.toBeInTheDocument();
+    expect(
+      screen
+        .getByRole('navigation', { name: 'Workspace transfer' })
+        .querySelector('[aria-current="page"]'),
+    ).toHaveAttribute('href', '/inventory/transfers/' + ids.transfer + '/' + workspace);
+    expect(
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.every(([, init]) => !init?.method || init.method === 'GET'),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['dispatch', 'APPROVED', 'Kuantitas dispatch'],
+    ['receive', 'IN_TRANSIT', 'Diterima baik'],
+  ] as const)(
+    'direct %s workspace respects read-only authority',
+    async (workspace, status, field) => {
+      sessionState.profile.permissions = ['transfer.read'];
+      vi.mocked(globalThis.fetch).mockImplementation((input) =>
+        detailResponse(input, transfer({ status, effective_workflow_status: status })),
+      );
+      render(<StockTransferDetailContent transferId={ids.transfer} workspace={workspace} />, {
+        wrapper: Wrapper,
+      });
+      await screen.findByText('TRF-2026-0001');
+      expect(screen.queryByLabelText(new RegExp(field))).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Dispatch' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Terima barang' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('completion fails closed when discrepancy evidence cannot be read', async () => {
+    const current = transfer({
+      status: 'RECEIVED',
+      effective_workflow_status: 'RECEIVED',
+      lines: [
+        {
+          ...transfer().lines[0]!,
+          remaining_to_ship_qty_base: '0.0000',
+          remaining_in_transit_qty_base: '0.0000',
+        },
+      ],
+    });
+    vi.mocked(globalThis.fetch).mockImplementation((input) =>
+      urlOf(input).pathname.endsWith('/discrepancies')
+        ? json({ error: { code: 'SCOPE_FORBIDDEN', message: 'Forbidden' } }, 403)
+        : detailResponse(input, current),
+    );
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace="complete" />, {
+      wrapper: Wrapper,
+    });
+    expect(await screen.findByText('Belum diverifikasi')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Selesaikan transfer' })).not.toBeInTheDocument();
+  });
+
+  it('terminal completion is read-only and does not fabricate historical events', async () => {
+    vi.mocked(globalThis.fetch).mockImplementation((input) =>
+      detailResponse(
+        input,
+        transfer({ status: 'COMPLETED', effective_workflow_status: 'COMPLETED' }),
+      ),
+    );
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace="complete" />, {
+      wrapper: Wrapper,
+    });
+    expect(await screen.findByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
+    for (const name of [
+      'Dispatch',
+      'Terima barang',
+      'Catat discrepancy',
+      'Selesaikan transfer',
+      'Batalkan transfer',
+    ])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.getByText('Timeline audit memerlukan izin audit.read.')).toBeVisible();
+    expect(
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.some(([input]) => urlOf(input).pathname === '/api/v1/audit-logs'),
+    ).toBe(false);
+  });
+
+  it('loads only canonical document audit with company scope, permission and pagination', async () => {
+    sessionState.profile.permissions.push('audit.read');
+    const auditQueries: URL[] = [];
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+      const url = urlOf(input);
+      if (url.pathname === '/api/v1/audit-logs') {
+        auditQueries.push(url);
+        expect(new Headers(init?.headers).get('X-Company-Id')).toBe(ids.company);
+        return json(
+          envelope(
+            [
+              {
+                id: 'audit-fixture',
+                occurred_at: '2026-09-27T09:00:00.000Z',
+                action: url.searchParams.has('cursor')
+                  ? 'inventory.transfer.created'
+                  : 'inventory.transfer.dispatched',
+                actor_type: 'USER',
+                actor_user_id: ids.sourceBranch,
+                request_id: 'audit-request-fixture',
+              },
+            ],
+            url.searchParams.has('cursor') ? null : 'audit-next',
+          ),
+        );
+      }
+      return detailResponse(input, transfer());
+    });
+    const user = userEvent.setup();
+    render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
+    expect(await screen.findByText('inventory.transfer.dispatched')).toBeVisible();
+    expect(auditQueries[0]!.searchParams.get('entity_type')).toBe('stock_transfer');
+    expect(auditQueries[0]!.searchParams.get('entity_id')).toBe(ids.transfer);
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Paginasi audit transfer' })).getByRole(
+        'button',
+        { name: 'Halaman berikutnya' },
+      ),
+    );
+    expect(await screen.findByText('inventory.transfer.created')).toBeVisible();
+    expect(auditQueries.at(-1)!.searchParams.get('cursor')).toBe('audit-next');
+  });
+
+  it('does not request audit or show a document when the transfer is outside scope', async () => {
+    sessionState.profile.permissions.push('audit.read');
+    vi.mocked(globalThis.fetch).mockImplementation(() =>
+      json({ error: { code: 'SCOPE_FORBIDDEN', message: 'Forbidden' } }, 403),
+    );
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace="complete" />, {
+      wrapper: Wrapper,
+    });
+    await screen.findByText('Anda tidak diizinkan mengakses transfer ini.');
+    expect(
+      screen.queryByRole('navigation', { name: 'Workspace transfer' }),
+    ).not.toBeInTheDocument();
+    expect(
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.some(([input]) => urlOf(input).pathname === '/api/v1/audit-logs'),
+    ).toBe(false);
+  });
+  it('closes an open dispatch editor when a conflict refresh returns a terminal state', async () => {
+    let current = transfer({ status: 'APPROVED', effective_workflow_status: 'APPROVED' });
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+      if (init?.method === 'POST') {
+        current = transfer({
+          status: 'COMPLETED',
+          effective_workflow_status: 'COMPLETED',
+          version_no: 8,
+        });
+        return json({ error: { code: 'VERSION_CONFLICT', message: 'stale' } }, 409);
+      }
+      return detailResponse(input, current);
+    });
+    const user = userEvent.setup();
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace="dispatch" />, {
+      wrapper: Wrapper,
+    });
+    await user.type(await screen.findByLabelText(/Kuantitas dispatch/), '1.0000');
+    await user.click(screen.getByRole('button', { name: 'Dispatch' }));
+    expect(await screen.findByText(/Versi berubah/)).toBeVisible();
+    expect(await screen.findByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
+    expect(screen.queryByLabelText(/Kuantitas dispatch/)).not.toBeInTheDocument();
+  });
+
+  it('does not offer completion when the server read model still has quantity in transit', async () => {
+    const current = transfer({
+      status: 'RECEIVED',
+      effective_workflow_status: 'RECEIVED',
+      lines: [
+        {
+          ...transfer().lines[0]!,
+          remaining_to_ship_qty_base: '0.0000',
+          remaining_in_transit_qty_base: '0.1250',
+        },
+      ],
+    });
+    vi.mocked(globalThis.fetch).mockImplementation((input) => detailResponse(input, current));
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace="complete" />, {
+      wrapper: Wrapper,
+    });
+    await screen.findByText('TRF-2026-0001');
+    expect(screen.queryByRole('button', { name: 'Selesaikan transfer' })).not.toBeInTheDocument();
+    expect(screen.getByText('Tidak ada sisa dalam transit').closest('li')).toHaveTextContent(
+      'Belum terpenuhi',
+    );
+  });
+  it('refreshes canonical receiving state after an external final dispatch', async () => {
+    let current = transfer({ status: 'SHIPPED', effective_workflow_status: 'SHIPPED' });
+    vi.mocked(globalThis.fetch).mockImplementation((input) => detailResponse(input, current));
+    const user = userEvent.setup();
+    render(<StockTransferDetailContent transferId={ids.transfer} workspace="receive" />, {
+      wrapper: Wrapper,
+    });
+    await screen.findByText('TRF-2026-0001');
+    expect(screen.queryByLabelText('Diterima baik')).not.toBeInTheDocument();
+    current = transfer({
+      status: 'IN_TRANSIT',
+      effective_workflow_status: 'IN_TRANSIT',
+      version_no: 6,
+    });
+    await user.click(screen.getByRole('button', { name: 'Muat ulang data' }));
+    expect(await screen.findByLabelText('Diterima baik')).toBeVisible();
+    expect(
+      vi
+        .mocked(globalThis.fetch)
+        .mock.calls.every(([, init]) => !init?.method || init.method === 'GET'),
+    ).toBe(true);
+  });
+  it('hides cached inventory evidence if ledger read authority disappears', async () => {
+    vi.mocked(globalThis.fetch).mockImplementation((input) => {
+      if (urlOf(input).pathname === '/api/v1/inventory-reconciliation')
+        return json(
+          envelope([
+            {
+              posting_ids: ['posting-evidence-fixture'],
+              posting_count: 1,
+              ledger_count: 2,
+              reconciliation_status: 'MATCHED',
+            },
+          ]),
+        );
+      return detailResponse(input, transfer());
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = () => (
+      <LocaleProvider>
+        <QueryClientProvider client={client}>
+          <StockTransferDetailContent transferId={ids.transfer} />
+        </QueryClientProvider>
+      </LocaleProvider>
+    );
+    const { rerender } = render(view());
+    expect(await screen.findByText('posting-evidence-fixture')).toBeVisible();
+    sessionState.profile.permissions = sessionState.profile.permissions.filter(
+      (value) => value !== 'inventory.ledger.read',
+    );
+    rerender(view());
+    expect(screen.getByText('Bukti posting memerlukan izin baca kartu stok.')).toBeVisible();
+    expect(screen.queryByText('posting-evidence-fixture')).not.toBeInTheDocument();
+    client.clear();
+  });
 });

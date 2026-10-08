@@ -360,3 +360,143 @@ test('F2-A closure dispatch, receiving workspace and discrepancy proposal preser
     `/api/v1/stock-transfers/${ids.transfer}/discrepancies/${ids.discrepancy}/resolution-requests`,
   ]);
 });
+
+for (const viewportWidth of [1280, 820, 390]) {
+  test(
+    'Stitch TRF-01-06 workspaces preserve server gates at width ' + viewportWidth,
+    async ({ page }, testInfo) => {
+      test.setTimeout(60_000);
+      let current = transfer();
+      await page.route('**/api/v1/**', async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === '/api/v1/auth/login')
+          return json(
+            route,
+            envelope({
+              access_token: 'transfer-browser-fixture',
+              expires_at: '2099-01-01T00:00:00Z',
+            }),
+          );
+        if (path === '/api/v1/me') return json(route, envelope(profile()));
+        if (path === '/api/v1/me/contexts')
+          return json(
+            route,
+            envelope({
+              companies: [],
+              branches: [],
+              warehouses: [],
+              counters: [],
+              combinations: [],
+            }),
+          );
+        if (path === '/api/v1/stock-transfers') return json(route, envelope([current]));
+        if (path.endsWith('/discrepancies') || path === '/api/v1/inventory-reconciliation')
+          return json(route, envelope([]));
+        if (path === '/api/v1/stock-transfers/' + ids.transfer)
+          return json(route, envelope(current));
+        return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+      });
+      await signIn(page);
+      await page.getByRole('link', { name: 'Transfer gudang', exact: true }).click();
+      await expect(page).toHaveURL(/\/inventory\/transfers$/);
+      const width = viewportWidth;
+      {
+        await page.setViewportSize({ width, height: 900 });
+        if (!page.url().endsWith('/inventory/transfers'))
+          await page.getByRole('link', { name: 'Kembali ke transfer gudang' }).click();
+        await expect(
+          page.getByRole('heading', { name: 'Transfer gudang', exact: true }),
+        ).toBeVisible();
+        await page.getByRole('button', { name: 'Buat draft transfer' }).click();
+        await expect(page.getByLabel('Gudang sumber')).toBeVisible();
+        await check('trf-01', width);
+        await page.getByRole('link', { name: 'Lihat detail' }).click();
+        await expect(
+          page.getByRole('heading', { name: current.document_no, exact: true }),
+        ).toBeVisible();
+        await check('trf-03', width);
+        const nav = page.getByRole('navigation', { name: 'Workspace transfer' });
+        await nav.getByRole('link', { name: 'Picking & dispatch' }).click();
+        await expect(page).toHaveURL(/\/dispatch$/);
+        await expect(page.getByLabel('Kuantitas dispatch')).toBeVisible();
+        await check('trf-02', width);
+        await nav.getByRole('link', { name: 'Receiving', exact: true }).click();
+        await expect(page).toHaveURL(/\/receive$/);
+        // SHIPPED is not final dispatch: direct receiving navigation must remain read-only.
+        await expect(page.getByText(/Transfer belum dapat diterima/)).toBeVisible();
+        await expect(page.getByLabel('Diterima baik')).toHaveCount(0);
+        await check('trf-04-blocked', width);
+        current = {
+          ...current,
+          status: 'IN_TRANSIT',
+          effective_workflow_status: 'IN_TRANSIT',
+          lines: [
+            {
+              ...current.lines[0]!,
+              shipped_qty_base: '10.1250',
+              remaining_to_ship_qty_base: '0.0000',
+              remaining_in_transit_qty_base: '10.1250',
+            },
+          ],
+        };
+        await nav.getByRole('link', { name: 'Detail & timeline' }).click();
+        await expect(page).toHaveURL(new RegExp('/' + ids.transfer + '$'));
+        await nav.getByRole('link', { name: 'Receiving', exact: true }).click();
+        await expect(page).toHaveURL(/\/receive$/);
+        await expect(page.getByLabel('Diterima baik')).toBeVisible();
+        await check('trf-04', width);
+        await nav.getByRole('link', { name: 'Resolusi discrepancy' }).click();
+        await expect(page).toHaveURL(/\/discrepancy$/);
+        await page.getByRole('button', { name: 'Catat discrepancy' }).click();
+        await expect(page.getByLabel('Kuantitas discrepancy')).toBeVisible();
+        await check('trf-05', width);
+        await nav.getByRole('link', { name: 'Completion & audit' }).click();
+        await expect(page).toHaveURL(/\/complete$/);
+        await expect(
+          page.getByRole('heading', { name: 'Kesiapan completion dari data server' }),
+        ).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Selesaikan transfer' })).toHaveCount(0);
+        await check('trf-06-blocked', width);
+        current = {
+          ...current,
+          status: 'COMPLETED',
+          effective_workflow_status: 'COMPLETED',
+          lines: [
+            {
+              ...current.lines[0]!,
+              received_qty_base: '10.1250',
+              accounted_qty_base: '10.1250',
+              remaining_in_transit_qty_base: '0.0000',
+            },
+          ],
+        };
+        await nav.getByRole('link', { name: 'Detail & timeline' }).click();
+        await expect(page).toHaveURL(new RegExp('/' + ids.transfer + '$'));
+        await nav.getByRole('link', { name: 'Completion & audit' }).click();
+        await expect(page).toHaveURL(/\/complete$/);
+        await expect(page.getByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
+        await expect(
+          page.getByRole('button', {
+            name: /Dispatch|Terima barang|Selesaikan transfer|Catat discrepancy/,
+          }),
+        ).toHaveCount(0);
+        await check('trf-06', width);
+        current = transfer();
+      }
+      async function check(screen: string, width: number) {
+        // Next streams route metadata separately from the visible workspace.
+        await expect(page).toHaveTitle(/TB Putra SR/);
+        const widths = await page.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+        }));
+        expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await page.screenshot({
+          path: testInfo.outputPath(screen + '-' + width + '.png'),
+          fullPage: true,
+        });
+      }
+    },
+  );
+}

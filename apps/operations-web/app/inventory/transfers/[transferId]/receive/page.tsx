@@ -9,7 +9,7 @@ export default function TransferReceivingPage() {
   return (
     <Protected permission="transfer.read">
       <AppHeader />
-      <StockTransferDetailContent transferId={transferId} receiveMode />
+      <StockTransferDetailContent key={transferId} transferId={transferId} receiveMode />
     </Protected>
   );
 }

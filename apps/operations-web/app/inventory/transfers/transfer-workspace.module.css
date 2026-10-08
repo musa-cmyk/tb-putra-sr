@@ -1,0 +1,239 @@
+.workspace {
+  --transfer-accent: var(--brand);
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.workspace :global(.card) {
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgb(21 33 27 / 3%);
+  min-width: 0;
+}
+.workspace :global(.mono) {
+  overflow-wrap: anywhere;
+}
+.workspace :global(h2) {
+  font-size: 1.15rem;
+}
+.workspace :global(h3) {
+  font-size: 1rem;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.metric {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  min-width: 0;
+}
+.metric dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.metric dd {
+  margin: 0.5rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.column {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--transfer-accent);
+  border-radius: 16px;
+  background: var(--paper);
+  padding: 1.25rem;
+  min-width: 0;
+}
+.panel h2 {
+  margin-top: 0;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.tabs a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0.7rem 1rem;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tabs a[aria-current='page'] {
+  color: var(--paper);
+  background: var(--brand);
+}
+.rail,
+.checklist,
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.rail li {
+  padding: 1rem;
+  border-right: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.rail li[aria-current='step'] {
+  background: var(--wash);
+  color: var(--brand-dark);
+  box-shadow: inset 0 -3px var(--brand);
+  font-weight: 750;
+}
+.rail span {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.checklist li,
+.timeline li {
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.checklist li:last-child,
+.timeline li:last-child {
+  border-bottom: 0;
+}
+.checklist li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+.checklist strong {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--brand-dark);
+}
+.checklist strong[data-result='waiting'] {
+  color: #8b5b10;
+}
+.checklist strong[data-result='unknown'] {
+  color: var(--muted);
+}
+.timeline p {
+  margin: 0.5rem 0;
+}
+.timeline time {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.list > li {
+  border-bottom: 1px solid var(--line);
+  padding: 1.25rem;
+}
+.list > li:last-child {
+  border-bottom: 0;
+}
+.list h2 {
+  margin: 0.4rem 0;
+}
+.workspace :global(.adjustment-detail-layout) {
+  gap: 1.25rem;
+}
+.workspace :global(.adjustment-line-grid) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.workspace :global(.adjustment-lines-table table) {
+  min-width: 1400px;
+  table-layout: auto;
+}
+.workspace :global(.adjustment-lines-table td) {
+  min-width: 110px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.workspace :global(.adjustment-lines-table td.mono) {
+  white-space: nowrap;
+}
+.workspace :global(.transfer-event-grid) {
+  grid-template-columns: 1fr;
+}
+.workspace :global(.adjustment-metadata) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .metric {
+    padding: 0.85rem;
+  }
+  .metric dd {
+    font-size: 1.15rem;
+  }
+  .rail {
+    grid-template-columns: 1fr;
+  }
+  .rail li {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-right: 0;
+  }
+  .rail span {
+    margin: 0;
+  }
+  .tabs a {
+    padding: 0.65rem;
+  }
+  .panel {
+    padding: 1rem;
+  }
+}

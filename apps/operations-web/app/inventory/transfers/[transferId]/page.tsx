@@ -41,7 +41,21 @@ import {
   type TransferDraft,
 } from '../transfer-forms';
 import { useTransferText } from '../transfer-i18n';
-import { hasPhysicalDispatch, hasUnresolvedDiscrepancy, reservationState } from '../transfer-state';
+import {
+  TransferAuditTimeline,
+  TransferCompletionChecks,
+  TransferMetrics,
+  TransferNavigation,
+  TransferWorkflowRail,
+  type TransferWorkspace,
+} from '../transfer-workspace';
+import styles from '../transfer-workspace.module.css';
+import {
+  hasPhysicalDispatch,
+  hasUnresolvedDiscrepancy,
+  isZeroQuantity,
+  reservationState,
+} from '../transfer-state';
 
 type Editor = 'draft' | 'dispatch' | 'receipt' | 'discrepancy' | null;
 type Command =
@@ -96,11 +110,14 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
   const t = useTransferText();
   const columns = [
     'skuId',
+    'skuUnitId',
+    'quantity',
     'sourceLocation',
     'destinationLocation',
     'requestedQuantity',
     'shippedQuantity',
     'receivedQuantity',
+    'accountedQuantity',
     'remainingShip',
     'remainingTransit',
   ] as const;
@@ -123,11 +140,14 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
               <tr key={line.id}>
                 <td>{line.line_no}</td>
                 <td className="mono">{line.sku_id}</td>
+                <td className="mono">{line.sku_unit_id}</td>
+                <td className="mono">{line.quantity}</td>
                 <td className="mono">{line.source_stock_location_id}</td>
                 <td className="mono">{line.destination_stock_location_id}</td>
                 <td className="mono">{line.requested_qty_base}</td>
                 <td className="mono">{line.shipped_qty_base}</td>
                 <td className="mono">{line.received_qty_base}</td>
+                <td className="mono">{line.accounted_qty_base}</td>
                 <td className="mono">{line.remaining_to_ship_qty_base}</td>
                 <td className="mono">{line.remaining_in_transit_qty_base}</td>
               </tr>
@@ -288,9 +308,11 @@ function DiscrepancyResolutionForm({
 export function StockTransferDetailContent({
   transferId,
   receiveMode = false,
+  workspace: requestedWorkspace,
 }: {
   transferId: string;
   receiveMode?: boolean;
+  workspace?: TransferWorkspace;
 }) {
   const { accessToken, profile } = useSession();
   const { formatDateTime } = useLocale();
@@ -303,7 +325,10 @@ export function StockTransferDetailContent({
     () => (accessToken && companyId ? { accessToken, companyId } : null),
     [accessToken, companyId],
   );
-  const [editor, setEditor] = useState<Editor>(receiveMode ? 'receipt' : null);
+  const workspace = requestedWorkspace ?? (receiveMode ? 'receive' : 'detail');
+  const [editor, setEditor] = useState<Editor>(
+    workspace === 'receive' ? 'receipt' : workspace === 'dispatch' ? 'dispatch' : null,
+  );
   const [success, setSuccess] = useState<string>();
   const feedbackRef = useRef<HTMLDivElement>(null);
   const detail = useQuery({
@@ -388,6 +413,7 @@ export function StockTransferDetailContent({
         discrepancies.refetch(),
         canReadPostingEvidence ? reconciliation.refetch() : Promise.resolve(),
         queryClient.invalidateQueries({ queryKey: ['stock-transfers', companyId] }),
+        queryClient.invalidateQueries({ queryKey: ['transfer-audit', companyId, transferId] }),
       ]);
       feedbackRef.current?.focus();
     },
@@ -444,17 +470,77 @@ export function StockTransferDetailContent({
     permissions.includes('transfer.complete') &&
     transfer?.status === 'RECEIVED' &&
     discrepancyDataReady &&
-    !unresolved,
+    !unresolved &&
+    transfer.lines.every(
+      (line) =>
+        isZeroQuantity(line.remaining_to_ship_qty_base) &&
+        isZeroQuantity(line.remaining_in_transit_qty_base),
+    ),
   );
+
+  const discrepancyPanel = transfer ? (
+    <section className="card" aria-labelledby="transfer-discrepancy-heading">
+      <div className="adjustment-list-heading">
+        <h2 id="transfer-discrepancy-heading">{t('discrepancies')}</h2>
+        {canRaiseDiscrepancy && editor !== 'discrepancy' ? (
+          <button type="button" onClick={() => setEditor('discrepancy')}>
+            {t('raiseDiscrepancy')}
+          </button>
+        ) : null}
+      </div>
+      {discrepancies.isLoading ? (
+        <div className="loading" role="status">
+          {t('loading')}
+        </div>
+      ) : null}
+      {discrepancies.isError ? <Notice kind="error">{t('unavailable')}</Notice> : null}
+      {editor === 'discrepancy' && canRaiseDiscrepancy ? (
+        <TransferDiscrepancyForm
+          transfer={transfer}
+          pending={mutation.isPending}
+          onCancel={() => setEditor(null)}
+          onSubmit={(body) => mutation.mutate({ kind: 'discrepancy', body })}
+        />
+      ) : discrepancies.isSuccess && discrepancies.data ? (
+        <DiscrepancyList
+          items={discrepancies.data}
+          canRequest={canRaiseDiscrepancy}
+          pending={mutation.isPending}
+          onRequest={(discrepancy, resolutionCode) =>
+            mutation.mutate({ kind: 'resolution', discrepancy, resolutionCode })
+          }
+        />
+      ) : null}
+    </section>
+  ) : null;
 
   return (
     <PageShell
       eyebrow={t('eyebrow')}
       title={transfer?.document_no ?? t('detail')}
       actions={
-        <Link className="button-link secondary" href={{ pathname: '/inventory/transfers' }}>
-          {t('back')}
-        </Link>
+        <>
+          <button
+            type="button"
+            className="secondary"
+            disabled={detail.isFetching || mutation.isPending}
+            onClick={() => {
+              void Promise.all([
+                detail.refetch(),
+                discrepancies.refetch(),
+                canReadPostingEvidence ? reconciliation.refetch() : Promise.resolve(),
+                queryClient.invalidateQueries({
+                  queryKey: ['transfer-audit', companyId, transferId],
+                }),
+              ]);
+            }}
+          >
+            {t('refresh')}
+          </button>
+          <Link className="button-link secondary" href={{ pathname: '/inventory/transfers' }}>
+            {t('back')}
+          </Link>
+        </>
       }
     >
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
@@ -480,198 +566,245 @@ export function StockTransferDetailContent({
       ) : null}
 
       {transfer ? (
-        <div className="adjustment-detail-layout">
+        <div className={styles.workspace}>
+          <TransferNavigation transferId={transfer.id} workspace={workspace} />
+          <TransferMetrics
+            items={[
+              { label: t('serverState'), value: transfer.effective_workflow_status },
+              { label: t('approvalStatus'), value: transfer.approval_status ?? t('none') },
+              { label: t('lines'), value: transfer.lines.length },
+              { label: t('version'), value: 'v' + transfer.version_no },
+            ]}
+          />
+          <TransferWorkflowRail transfer={transfer} />
+          <section className={styles.panel} aria-labelledby="transfer-workspace-heading">
+            <h2 id="transfer-workspace-heading">
+              {t(
+                workspace === 'dispatch'
+                  ? 'workspaceDispatch'
+                  : workspace === 'receive'
+                    ? 'workspaceReceive'
+                    : workspace === 'discrepancy'
+                      ? 'workspaceDiscrepancy'
+                      : workspace === 'complete'
+                        ? 'workspaceComplete'
+                        : 'workspaceDetail',
+              )}
+            </h2>
+            <p className={styles.caption}>
+              {t(
+                workspace === 'dispatch'
+                  ? 'dispatchGuide'
+                  : workspace === 'receive'
+                    ? 'receiptGuide'
+                    : workspace === 'discrepancy'
+                      ? 'discrepancyGuide'
+                      : workspace === 'complete'
+                        ? 'completeGuide'
+                        : 'quantitySemantics',
+              )}
+            </p>
+          </section>
           <WorkflowNotice transfer={transfer} />
+          {workspace === 'discrepancy' ? discrepancyPanel : null}
           {hasPhysicalDispatch(transfer) &&
           ['APPROVED', 'PICKING', 'REQUESTED', 'DRAFT'].includes(transfer.status) ? (
             <Notice kind="error">{t('cancellationBlocked')}</Notice>
           ) : null}
-          <section className="card" aria-labelledby="transfer-overview-heading">
-            <div className="adjustment-list-heading">
-              <div>
-                <p className="eyebrow">{transfer.status}</p>
-                <h2 id="transfer-overview-heading">{t('document')}</h2>
-              </div>
-              <StatusBadge>{transfer.effective_workflow_status}</StatusBadge>
-            </div>
-            <dl className="adjustment-metadata">
-              <div>
-                <dt>{t('sourceWarehouse')}</dt>
-                <dd className="mono">{transfer.source_warehouse_id}</dd>
-              </div>
-              <div>
-                <dt>{t('destinationWarehouse')}</dt>
-                <dd className="mono">{transfer.destination_warehouse_id}</dd>
-              </div>
-              <div>
-                <dt>{t('status')}</dt>
-                <dd>{transfer.status}</dd>
-              </div>
-              <div>
-                <dt>{t('effectiveStatus')}</dt>
-                <dd>{transfer.effective_workflow_status}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalStatus')}</dt>
-                <dd>{transfer.approval_status ?? t('none')}</dd>
-              </div>
-              <div>
-                <dt>{t('reservation')}</dt>
-                <dd>{t(reservationKey(transfer))}</dd>
-              </div>
-              <div>
-                <dt>{t('reasonCode')}</dt>
-                <dd className="mono">{transfer.reason_code_id}</dd>
-              </div>
-              <div>
-                <dt>{t('version')}</dt>
-                <dd>v{transfer.version_no}</dd>
-              </div>
-              <div>
-                <dt>{t('createdAt')}</dt>
-                <dd>{formatDateTime(transfer.created_at, 'medium')}</dd>
-              </div>
-              <div>
-                <dt>{t('updatedAt')}</dt>
-                <dd>{formatDateTime(transfer.updated_at, 'medium')}</dd>
-              </div>
-              <div>
-                <dt>{t('notes')}</dt>
-                <dd>{transfer.notes ?? t('none')}</dd>
-              </div>
-            </dl>
-            {transfer.approval_request_id ? (
-              <Link
-                className="button-link secondary"
-                href={`/approvals/${transfer.approval_request_id}`}
-              >
-                {t('approvalRequest')}
-              </Link>
-            ) : null}
-          </section>
-
-          {editor === 'draft' ? (
-            <section className="card adjustment-editor" aria-labelledby="transfer-edit-heading">
-              <h2 id="transfer-edit-heading">{t('editDraft')}</h2>
-              <TransferDraftForm
-                key={transfer.version_no}
-                transfer={transfer}
-                pending={mutation.isPending}
-                onCancel={() => setEditor(null)}
-                onSubmit={(body) => mutation.mutate({ kind: 'update', body })}
-              />
-            </section>
-          ) : (
-            <section className="card" aria-labelledby="transfer-lines-heading">
-              <h2 id="transfer-lines-heading">{t('lines')}</h2>
-              <TransferLines transfer={transfer} />
-            </section>
-          )}
-
-          <section className="card" aria-labelledby="transfer-evidence-heading">
-            <h2 id="transfer-evidence-heading">{t('dispatchReceiptEvidence')}</h2>
-            {!canReadPostingEvidence ? <Notice>{t('evidencePermission')}</Notice> : null}
-            {canReadPostingEvidence && reconciliation.isLoading ? (
-              <div className="loading" role="status">
-                {t('loading')}
-              </div>
-            ) : null}
-            {canReadPostingEvidence && reconciliation.isSuccess && !reconciliation.data ? (
-              <Notice>{t('evidenceEmpty')}</Notice>
-            ) : null}
-            {canReadPostingEvidence && reconciliation.isError ? (
-              <Notice kind="error">
-                {errorMessage(reconciliation.error, t('unavailable'))}
-                <button onClick={() => void reconciliation.refetch()}>{t('retry')}</button>
-              </Notice>
-            ) : null}
-            {reconciliation.data ? (
-              <dl className="adjustment-metadata">
-                <div>
-                  <dt>{t('postingReferences')}</dt>
-                  <dd className="mono">
-                    {reconciliation.data.posting_ids.join(', ') || t('none')}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t('postingCount')}</dt>
-                  <dd>{reconciliation.data.posting_count}</dd>
-                </div>
-                <div>
-                  <dt>{t('ledgerCount')}</dt>
-                  <dd>{reconciliation.data.ledger_count}</dd>
-                </div>
-                <div>
-                  <dt>{t('reconciliationStatus')}</dt>
-                  <dd>{reconciliation.data.reconciliation_status}</dd>
-                </div>
-              </dl>
-            ) : null}
-          </section>
-
-          <section className="card" aria-labelledby="transfer-discrepancy-heading">
-            <div className="adjustment-list-heading">
-              <h2 id="transfer-discrepancy-heading">{t('discrepancies')}</h2>
-              {canRaiseDiscrepancy && editor !== 'discrepancy' ? (
-                <button type="button" onClick={() => setEditor('discrepancy')}>
-                  {t('raiseDiscrepancy')}
-                </button>
-              ) : null}
-            </div>
-            {discrepancies.isLoading ? (
-              <div className="loading" role="status">
-                {t('loading')}
-              </div>
-            ) : null}
-            {discrepancies.isError ? <Notice kind="error">{t('unavailable')}</Notice> : null}
-            {editor === 'discrepancy' ? (
-              <TransferDiscrepancyForm
-                transfer={transfer}
-                pending={mutation.isPending}
-                onCancel={() => setEditor(null)}
-                onSubmit={(body) => mutation.mutate({ kind: 'discrepancy', body })}
-              />
-            ) : discrepancies.isSuccess && discrepancies.data ? (
-              <DiscrepancyList
-                items={discrepancies.data}
-                canRequest={permissions.includes('transfer.discrepancy.resolve')}
-                pending={mutation.isPending}
-                onRequest={(discrepancy, resolutionCode) =>
-                  mutation.mutate({ kind: 'resolution', discrepancy, resolutionCode })
-                }
-              />
-            ) : null}
-          </section>
-
-          {editor === 'dispatch' ? (
+          {workspace === 'dispatch' && !canDispatch ? (
+            <Notice>{t('dispatchUnavailable')}</Notice>
+          ) : null}
+          {workspace === 'discrepancy' && !canRaiseDiscrepancy ? (
+            <Notice>{t('discrepancyUnavailable')}</Notice>
+          ) : null}
+          {editor === 'dispatch' && canDispatch ? (
             <section className="card adjustment-editor" aria-labelledby="transfer-dispatch-heading">
               <h2 id="transfer-dispatch-heading">{t('dispatch')}</h2>
-              <TransferDispatchForm
-                transfer={transfer}
-                pending={mutation.isPending}
-                onCancel={() => setEditor(null)}
-                onSubmit={(body) => mutation.mutate({ kind: 'dispatch', body })}
-              />
+              <div className={styles.split}>
+                <TransferDispatchForm
+                  transfer={transfer}
+                  pending={mutation.isPending}
+                  onCancel={() => setEditor(null)}
+                  onSubmit={(body) => mutation.mutate({ kind: 'dispatch', body })}
+                />
+                <aside className={styles.panel}>
+                  <h3>{t('serverState')}</h3>
+                  <p>
+                    {transfer.effective_workflow_status} / v{transfer.version_no}
+                  </p>
+                  <p className={styles.caption}>{t('dispatchGuide')}</p>
+                </aside>
+              </div>
             </section>
           ) : null}
-          {receiveMode && !canReceive ? <Notice>{t('receiveUnavailable')}</Notice> : null}
+          {workspace === 'receive' && !canReceive ? (
+            <Notice>{t('receiveUnavailable')}</Notice>
+          ) : null}
           {editor === 'receipt' && canReceive ? (
             <section className="card adjustment-editor" aria-labelledby="transfer-receipt-heading">
               <h2 id="transfer-receipt-heading">{t('receive')}</h2>
-              <TransferReceiptForm
-                transfer={transfer}
-                pending={mutation.isPending}
-                onCancel={() => setEditor(null)}
-                onSubmit={(body) => mutation.mutate({ kind: 'receipt', body })}
-              />
+              <div className={styles.split}>
+                <TransferReceiptForm
+                  transfer={transfer}
+                  pending={mutation.isPending}
+                  onCancel={() => setEditor(null)}
+                  onSubmit={(body) => mutation.mutate({ kind: 'receipt', body })}
+                />
+                <aside className={styles.panel}>
+                  <h3>{t('serverState')}</h3>
+                  <p>
+                    {transfer.effective_workflow_status} / v{transfer.version_no}
+                  </p>
+                  <p className={styles.caption}>{t('receiptGuide')}</p>
+                </aside>
+              </div>
             </section>
           ) : null}
 
+          <div className={styles.split}>
+            <div className={styles.column}>
+              <section className="card" aria-labelledby="transfer-overview-heading">
+                <div className="adjustment-list-heading">
+                  <div>
+                    <p className="eyebrow">{transfer.status}</p>
+                    <h2 id="transfer-overview-heading">{t('document')}</h2>
+                  </div>
+                  <StatusBadge>{transfer.effective_workflow_status}</StatusBadge>
+                </div>
+                <dl className="adjustment-metadata">
+                  <div>
+                    <dt>{t('sourceWarehouse')}</dt>
+                    <dd className="mono">{transfer.source_warehouse_id}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('destinationWarehouse')}</dt>
+                    <dd className="mono">{transfer.destination_warehouse_id}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('status')}</dt>
+                    <dd>{transfer.status}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('effectiveStatus')}</dt>
+                    <dd>{transfer.effective_workflow_status}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('approvalStatus')}</dt>
+                    <dd>{transfer.approval_status ?? t('none')}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('reservation')}</dt>
+                    <dd>{t(reservationKey(transfer))}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('reasonCode')}</dt>
+                    <dd className="mono">{transfer.reason_code_id}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('version')}</dt>
+                    <dd>v{transfer.version_no}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('createdAt')}</dt>
+                    <dd>{formatDateTime(transfer.created_at, 'medium')}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('updatedAt')}</dt>
+                    <dd>{formatDateTime(transfer.updated_at, 'medium')}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('notes')}</dt>
+                    <dd>{transfer.notes ?? t('none')}</dd>
+                  </div>
+                </dl>
+                {transfer.approval_request_id ? (
+                  <Link
+                    className="button-link secondary"
+                    href={`/approvals/${transfer.approval_request_id}`}
+                  >
+                    {t('approvalRequest')}
+                  </Link>
+                ) : null}
+              </section>
+
+              {editor === 'draft' && canEdit ? (
+                <section className="card adjustment-editor" aria-labelledby="transfer-edit-heading">
+                  <h2 id="transfer-edit-heading">{t('editDraft')}</h2>
+                  <TransferDraftForm
+                    key={transfer.version_no}
+                    transfer={transfer}
+                    pending={mutation.isPending}
+                    onCancel={() => setEditor(null)}
+                    onSubmit={(body) => mutation.mutate({ kind: 'update', body })}
+                  />
+                </section>
+              ) : (
+                <section className="card" aria-labelledby="transfer-lines-heading">
+                  <h2 id="transfer-lines-heading">{t('lines')}</h2>
+                  <TransferLines transfer={transfer} />
+                </section>
+              )}
+            </div>
+            <div className={styles.column}>
+              <TransferCompletionChecks
+                transfer={transfer}
+                discrepancies={discrepancies.data ?? []}
+                ready={discrepancies.isSuccess}
+              />
+              <section className="card" aria-labelledby="transfer-evidence-heading">
+                <h2 id="transfer-evidence-heading">{t('dispatchReceiptEvidence')}</h2>
+                {!canReadPostingEvidence ? <Notice>{t('evidencePermission')}</Notice> : null}
+                {canReadPostingEvidence && reconciliation.isLoading ? (
+                  <div className="loading" role="status">
+                    {t('loading')}
+                  </div>
+                ) : null}
+                {canReadPostingEvidence && reconciliation.isSuccess && !reconciliation.data ? (
+                  <Notice>{t('evidenceEmpty')}</Notice>
+                ) : null}
+                {canReadPostingEvidence && reconciliation.isError ? (
+                  <Notice kind="error">
+                    {errorMessage(reconciliation.error, t('unavailable'))}
+                    <button onClick={() => void reconciliation.refetch()}>{t('retry')}</button>
+                  </Notice>
+                ) : null}
+                {canReadPostingEvidence && reconciliation.isSuccess && reconciliation.data ? (
+                  <dl className="adjustment-metadata">
+                    <div>
+                      <dt>{t('postingReferences')}</dt>
+                      <dd className="mono">
+                        {reconciliation.data.posting_ids.join(', ') || t('none')}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('postingCount')}</dt>
+                      <dd>{reconciliation.data.posting_count}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('ledgerCount')}</dt>
+                      <dd>{reconciliation.data.ledger_count}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('reconciliationStatus')}</dt>
+                      <dd>{reconciliation.data.reconciliation_status}</dd>
+                    </div>
+                  </dl>
+                ) : null}
+              </section>
+            </div>
+          </div>
+          {workspace !== 'discrepancy' ? discrepancyPanel : null}
+
+          {['detail', 'complete'].includes(workspace) ? (
+            <TransferAuditTimeline key={transfer.id} transferId={transfer.id} />
+          ) : null}
           {transfer.status === 'RECEIVED' && !canComplete ? (
             <Notice kind="error">{t('completionBlocked')}</Notice>
           ) : null}
 
-          {editor === null &&
+          {(editor === null ||
+            (editor === 'dispatch' && !canDispatch) ||
+            (editor === 'receipt' && !canReceive)) &&
           (canEdit || canRequest || canCancel || canDispatch || canReceive || canComplete) ? (
             <section className="card" aria-label={t('status')}>
               <div className="page-actions">
@@ -748,7 +881,7 @@ export default function StockTransferDetailPage() {
   return (
     <Protected permission="transfer.read">
       <AppHeader />
-      <StockTransferDetailContent transferId={params.transferId} />
+      <StockTransferDetailContent key={params.transferId} transferId={params.transferId} />
     </Protected>
   );
 }
