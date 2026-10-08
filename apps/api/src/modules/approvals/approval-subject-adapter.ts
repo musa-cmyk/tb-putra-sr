@@ -50,6 +50,14 @@ export interface ApprovalSubjectAdapter {
   readonly module: string;
   readonly supportedActionCodes: readonly string[];
   readonly requiresSubjectVersion: boolean;
+  readonly requiresIndependentChecker?: boolean;
+  readonly domainCancellationPermission?: string;
+
+  // Optional registered domain outcome port. RETURN never activates a proposal.
+  projectReturnedOutcome?(
+    context: ApprovalAdapterContext,
+    input: { approvalRequestId: string; comment: string },
+  ): Promise<ApprovalSubjectActivationResult>;
 
   makerPermission(actionCode: string): string;
   supportsPayloadSchemaVersion(actionCode: string, schemaVersion: number): boolean;

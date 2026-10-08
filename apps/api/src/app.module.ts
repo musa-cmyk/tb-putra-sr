@@ -11,6 +11,7 @@ import { AuthenticationGuard, AuthorizationGuard } from './modules/identity-acce
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module.js';
 import { OrganizationContextModule } from './modules/organization-context/organization-context.module.js';
 import { ReferenceMasterModule } from './modules/reference-master/reference-master.module.js';
+import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { ReferenceMasterModule } from './modules/reference-master/reference-mast
     ApprovalsModule,
     ReferenceMasterModule,
     InventoryModule,
+    PurchasingModule,
     AuditModule,
     HealthModule,
   ],

@@ -250,6 +250,13 @@ export class ApprovalRequestService {
       policyCandidates,
     );
     const steps = await this.readAndValidateSteps(transaction, actor.companyId, policy.id);
+    if (adapter.requiresIndependentChecker && steps.some((step) => step.allow_self_approval)) {
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'This domain requires independent maker-checker approval',
+      );
+    }
     const firstStep = steps[0];
     if (!firstStep?.approver_role_id) {
       throw new AppError(409, 'STATE_CONFLICT', 'Approval policy has no valid first step');

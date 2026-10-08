@@ -177,6 +177,12 @@ export class ApprovalActionService {
     approvalId: string,
     idempotencyKey: string,
     command: RecordApprovalActionCommand,
+    domain?: {
+      subjectType: string;
+      subjectId: string;
+      expectedVersion: number;
+      permission: string;
+    },
   ): Promise<ApprovalActionRecorded> {
     const comment = normalizeComment(command.action, command.comment);
     if (!Number.isInteger(command.expectedVersion) || command.expectedVersion < 1) {
@@ -192,6 +198,7 @@ export class ApprovalActionService {
       action: command.action,
       comment,
       expected_version: command.expectedVersion,
+      ...(domain ? { domain } : {}),
     });
 
     try {
@@ -207,6 +214,12 @@ export class ApprovalActionService {
         if (!row) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Approval request was not found');
 
         await this.assertActiveIdentityAndPermission(transaction, actor);
+        if (domain) {
+          await this.assertActiveIdentityAndPermission(transaction, actor, domain.permission);
+          if (row.subject_type !== domain.subjectType || row.subject_id !== domain.subjectId) {
+            throw new AppError(409, 'STATE_CONFLICT', 'Approval subject lineage differs');
+          }
+        }
         if (claim.replay) {
           const replayAdapter = this.registry.resolve(row.subject_type, row.action_code);
           await this.authorizedSubject(transaction, actor, replayAdapter, row, false);
@@ -228,6 +241,16 @@ export class ApprovalActionService {
 
         const adapter = this.registry.resolve(row.subject_type, row.action_code);
         const authorized = await this.authorizedSubject(transaction, actor, adapter, row);
+        const domainData = authorized.context.subject.data;
+        if (
+          domain &&
+          (!domainData ||
+            typeof domainData !== 'object' ||
+            !('version_no' in domainData) ||
+            domainData.version_no !== domain.expectedVersion)
+        ) {
+          throw new AppError(409, 'VERSION_CONFLICT', 'Domain document version is stale');
+        }
 
         const steps = this.policySteps(row.policy_snapshot_json);
         const step = steps.find((item) => item.step_no === row.current_step_no);
@@ -268,16 +291,19 @@ export class ApprovalActionService {
 
         let activation: ApprovalSubjectActivationResult | null = null;
         let activationContext = authorized.context;
-        if (finalApproval) {
+        const projectReturn =
+          command.action === 'RETURN' && adapter.projectReturnedOutcome !== undefined;
+        if (finalApproval || projectReturn) {
           await this.acquireCanonicalSubjectLock(transaction, row);
           await adapter.acquireSubjectLock(activationContext);
           const refreshed = await this.authorizedSubject(transaction, actor, adapter, row);
           activationContext = refreshed.context;
-          await adapter.validateProposal(
-            activationContext,
-            row.proposed_payload_json,
-            row.payload_schema_version,
-          );
+          if (finalApproval)
+            await adapter.validateProposal(
+              activationContext,
+              row.proposed_payload_json,
+              row.payload_schema_version,
+            );
         }
 
         const actionId = randomUUID();
@@ -300,6 +326,13 @@ export class ApprovalActionService {
             row.proposed_payload_json,
             row.payload_schema_version,
           );
+          await this.validateActivation(transaction, row, activation);
+        }
+        if (projectReturn && adapter.projectReturnedOutcome) {
+          activation = await adapter.projectReturnedOutcome(activationContext, {
+            approvalRequestId: row.id,
+            comment: comment!,
+          });
           await this.validateActivation(transaction, row, activation);
         }
 
@@ -459,6 +492,7 @@ export class ApprovalActionService {
   private async assertActiveIdentityAndPermission(
     transaction: Transaction<DatabaseSchema>,
     actor: ActorContext,
+    permission = 'approval.action.create',
   ): Promise<void> {
     const identity = await sql<{ active: boolean }>`
       SELECT true AS active
@@ -474,9 +508,104 @@ export class ApprovalActionService {
     if (!identity.rows[0]) {
       throw new AppError(401, 'AUTHENTICATION_REQUIRED', 'Authentication is no longer valid');
     }
-    if (!(await this.access.hasPermission(actor, 'approval.action.create', transaction))) {
+    if (!(await this.access.hasPermission(actor, permission, transaction))) {
       throw new AppError(403, 'FORBIDDEN', 'Approval action permission is required');
     }
+  }
+
+  // Registered domain withdrawal uses the same request lock, expiry materialization,
+  // identity/scope/version and evidence implementation as CTL-03. Outer domain
+  // command owns idempotency; EXPIRED must be committed before exposing conflict.
+  async cancelForDomainWithinTransaction(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    requestId: string,
+    expectedVersion: number,
+    reason: string,
+  ): Promise<'EXPIRED' | 'CANCELLED'> {
+    const row = await this.lockRequest(transaction, actor.companyId, requestId);
+    if (!row) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Approval request not found');
+    const adapter = this.registry.resolve(row.subject_type, row.action_code),
+      permission = adapter.domainCancellationPermission;
+    if (!permission || !reason.trim())
+      throw new AppError(409, 'STATE_CONFLICT', 'Domain cancellation is not supported');
+    await this.assertActiveIdentityAndPermission(transaction, actor, permission);
+    const authorized = await this.authorizedSubject(transaction, actor, adapter, row);
+    const now = await this.databaseTime(transaction);
+    if (row.expires_at && now >= row.expires_at && openStatuses.has(row.status)) {
+      await this.materializeExpiration(transaction, actor, row, now);
+      return 'EXPIRED';
+    }
+    if (!openStatuses.has(row.status))
+      throw new AppError(409, 'STATE_CONFLICT', 'Approval request is terminal');
+    if (row.version_no !== expectedVersion)
+      throw new AppError(409, 'VERSION_CONFLICT', 'Approval request version is stale');
+    const roles = await sql<{
+      id: string;
+    }>`SELECT r.id FROM user_roles ur JOIN roles r ON r.company_id=ur.company_id AND r.id=ur.role_id
+      JOIN role_permissions rp ON rp.company_id=r.company_id AND rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id
+      WHERE ur.company_id=${actor.companyId} AND ur.user_id=${actor.userId} AND ur.effective_from<=now() AND (ur.effective_to IS NULL OR ur.effective_to>now())
+      AND r.active AND r.deleted_at IS NULL AND p.code=${permission} AND rp.effect='ALLOW' ORDER BY r.id LIMIT 1`.execute(
+      transaction,
+    );
+    if (!roles.rows[0])
+      throw new AppError(403, 'FORBIDDEN', 'Domain cancellation role is required');
+    const actionId = randomUUID(),
+      after = row.version_no + 1;
+    await sql`INSERT INTO approval_actions(id,company_id,occurred_at,approval_request_id,step_no,actor_id,actor_role_id,action,comment,scope_type,scope_id,request_version_before,request_version_after,correlation_id)
+      VALUES(${actionId},${actor.companyId},${now.toISOString()},${row.id},${row.current_step_no},${actor.userId},${roles.rows[0].id},'CANCEL',${reason.trim()},${row.scope_type},${row.scope_id},${row.version_no},${after},${actor.requestId})`.execute(
+      transaction,
+    );
+    await sql`UPDATE approval_requests SET status='CANCELLED',version_no=${after},decision_at=${now.toISOString()},updated_at=${now.toISOString()},updated_by=${actor.userId},current_approver_role_id=NULL WHERE company_id=${actor.companyId} AND id=${row.id}`.execute(
+      transaction,
+    );
+    const evidence = {
+      approval_action_id: actionId,
+      action_code: row.action_code,
+      action: 'CANCEL',
+      policy_version_no: row.approval_policy_version_no,
+      step_no: row.current_step_no,
+      scope_type: row.scope_type,
+      scope_id: row.scope_id,
+      correlation_id: actor.requestId,
+      version_before: row.version_no,
+      version_after: after,
+      approval_request_id: row.id,
+      subject_type: row.subject_type,
+      subject_id: row.subject_id,
+      status: 'CANCELLED',
+      reason: reason.trim(),
+      domain_permission: permission,
+      action_id: actionId,
+      request_version_before: row.version_no,
+      request_version_after: after,
+    };
+    await this.audit.append(transaction, {
+      companyId: actor.companyId,
+      actorUserId: actor.userId,
+      actorType: 'USER',
+      action: 'approval.action.cancelled',
+      branchId: authorized.scope.branchId,
+      before: {
+        status: row.status,
+        version_no: row.version_no,
+        current_step_no: row.current_step_no,
+      },
+      entityType: 'approval_request',
+      entityId: row.id,
+      requestId: actor.requestId,
+      after: evidence,
+    });
+    await this.outbox.append(transaction, {
+      companyId: actor.companyId,
+      aggregateType: 'approval_request',
+      aggregateId: row.id,
+      eventType: 'approval.action.recorded',
+      requestId: actor.requestId,
+      causationId: actionId,
+      payload: evidence,
+    });
+    return 'CANCELLED';
   }
 
   private async assertStepRole(

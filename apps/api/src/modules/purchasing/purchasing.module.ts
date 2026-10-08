@@ -1,0 +1,49 @@
+import { Module } from '@nestjs/common';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
+import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
+import { DocumentNumberService } from './document-number.service.js';
+import { GoodsReceiptApprovalAdapter } from './goods-receipt-approval.adapter.js';
+import { GoodsReceiptService } from './goods-receipt.service.js';
+import { PurchaseOrderApprovalAdapter } from './purchase-order-approval.adapter.js';
+import { PurchaseOrderService } from './purchase-order.service.js';
+import { PurchasingKernel } from './purchasing-kernel.service.js';
+import { PurchasingReadService } from './purchasing-read.service.js';
+import {
+  GoodsReceiptController,
+  PurchaseOrderController,
+  SupplierController,
+  SupplierContactController,
+  SupplierInvoiceController,
+  SkuReceiptPolicyController,
+} from './purchasing.controller.js';
+import { SkuReceiptPolicyService } from './sku-receipt-policy.service.js';
+import { SupplierInvoiceService, PurchaseReturnPhysicalPort } from './supplier-invoice.service.js';
+import { SupplierService } from './supplier.service.js';
+@Module({
+  imports: [ApprovalsModule, ControlPlaneModule, IdentityAccessModule, InventoryModule],
+  controllers: [
+    SupplierController,
+    SupplierContactController,
+    PurchaseOrderController,
+    GoodsReceiptController,
+    SupplierInvoiceController,
+    SkuReceiptPolicyController,
+  ],
+  providers: [
+    PurchasingKernel,
+    PurchasingReadService,
+    DocumentNumberService,
+    SupplierService,
+    SkuReceiptPolicyService,
+    PurchaseOrderService,
+    GoodsReceiptService,
+    SupplierInvoiceService,
+    PurchaseReturnPhysicalPort,
+    PurchaseOrderApprovalAdapter,
+    GoodsReceiptApprovalAdapter,
+  ],
+  exports: [PurchaseOrderService, GoodsReceiptService, PurchaseReturnPhysicalPort],
+})
+export class PurchasingModule {}
