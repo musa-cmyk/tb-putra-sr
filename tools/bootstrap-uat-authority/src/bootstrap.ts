@@ -53,6 +53,40 @@ export const F2A_UAT_PERMISSIONS = [
   'transfer.complete',
   'transfer.cancel',
 ] as const;
+export const F4_UAT_PERMISSIONS = [
+  'master.supplier.read',
+  'master.supplier.create',
+  'master.supplier.update',
+  'master.supplier.deactivate',
+  'master.supplier_contact.read',
+  'master.supplier_contact.create',
+  'master.supplier_contact.update',
+  'master.supplier_contact.deactivate',
+  'master.product.read',
+  'master.sku.read',
+  'master.sku_unit.read',
+  'master.unit.read',
+  'purchase.order.read',
+  'purchase.order.create',
+  'purchase.order.update',
+  'purchase.order.submit',
+  'purchase.order.send',
+  'purchase.order.close',
+  'purchase.order.cancel',
+  'purchase.receipt.read',
+  'purchase.receipt.create',
+  'purchase.receipt.post',
+  'purchase.receipt.reverse',
+  'purchase.receipt.non_po',
+  'purchase.receipt.over_receive',
+  'payable.invoice.read',
+  'payable.invoice.create',
+] as const;
+// Owner-approved local-only provisioning boundary; never extend a locked role.
+export const F4_RECEIPT_POLICY_UAT_PERMISSIONS = [
+  'master.sku_receipt_policy.read',
+  'master.sku_receipt_policy.create',
+] as const;
 const resultSchema = z.object({
   company_id: z.uuid(),
   administrator_user_id: z.uuid(),
@@ -71,12 +105,12 @@ export async function bootstrapUatAuthority(
   db: Database,
   config: { appEnv: string; databaseUrl?: string; nodeEnv?: string },
   input: UatAuthorityInput,
-  slice: 'F1A' | 'F2A' = 'F1A',
+  slice: 'F1A' | 'F2A' | 'F4' | 'F4_RECEIPT_POLICY' = 'F1A',
 ): Promise<z.infer<typeof resultSchema> & { replayed: boolean }> {
   if (config.appEnv !== 'development') {
     throw new Error('Local pre-UAT authority bootstrap requires APP_ENV=development');
   }
-  if (slice === 'F2A') {
+  if (slice !== 'F1A') {
     const target = new URL(config.databaseUrl ?? '');
     if (
       config.nodeEnv === 'production' ||
@@ -86,15 +120,49 @@ export async function bootstrapUatAuthority(
       throw new Error('Explicit local development PostgreSQL is required');
   }
   // Closed profiles only: never accept arbitrary role/permission input from the CLI.
-  const ROLE_CODE = slice === 'F1A' ? 'MASTER_DATA_ADMIN' : 'INVENTORY_OPERATOR';
-  const ROLE_NAME = slice === 'F1A' ? 'Master Data Administrator' : 'Inventory Operator';
-  const SCOPE = slice === 'F1A' ? 'BOOTSTRAP_UAT_AUTHORITY' : 'BOOTSTRAP_UAT_INVENTORY_AUTHORITY';
-  const KEY = slice === 'F1A' ? 'f1a-master-data-admin-v1' : 'f2a-inventory-operator-v1';
-  const ACTION =
-    slice === 'F1A'
-      ? 'bootstrap.uat_authority.reconciled'
-      : 'bootstrap.uat_inventory_authority.reconciled';
-  const catalog: readonly string[] = slice === 'F1A' ? F1A_UAT_PERMISSIONS : F2A_UAT_PERMISSIONS;
+  const receiptPolicy = slice === 'F4_RECEIPT_POLICY';
+  const ROLE_CODE = receiptPolicy
+    ? 'LOCAL_UAT_F4_RECEIPT_POLICY'
+    : slice === 'F4'
+      ? 'PURCHASING_OPERATOR'
+      : slice === 'F1A'
+        ? 'MASTER_DATA_ADMIN'
+        : 'INVENTORY_OPERATOR';
+  const ROLE_NAME = receiptPolicy
+    ? 'Local UAT F4 receipt policy configuration'
+    : slice === 'F4'
+      ? 'Purchasing Operator'
+      : slice === 'F1A'
+        ? 'Master Data Administrator'
+        : 'Inventory Operator';
+  const SCOPE = receiptPolicy
+    ? 'BOOTSTRAP_UAT_RECEIPT_POLICY_AUTHORITY'
+    : slice === 'F4'
+      ? 'BOOTSTRAP_UAT_PURCHASING_AUTHORITY'
+      : slice === 'F1A'
+        ? 'BOOTSTRAP_UAT_AUTHORITY'
+        : 'BOOTSTRAP_UAT_INVENTORY_AUTHORITY';
+  const KEY = receiptPolicy
+    ? 'f4-receipt-policy-authority-v1'
+    : slice === 'F4'
+      ? 'f4-purchasing-operator-v1'
+      : slice === 'F1A'
+        ? 'f1a-master-data-admin-v1'
+        : 'f2a-inventory-operator-v1';
+  const ACTION = receiptPolicy
+    ? 'bootstrap.uat_receipt_policy_authority.reconciled'
+    : slice === 'F4'
+      ? 'bootstrap.uat_purchasing_authority.reconciled'
+      : slice === 'F1A'
+        ? 'bootstrap.uat_authority.reconciled'
+        : 'bootstrap.uat_inventory_authority.reconciled';
+  const catalog: readonly string[] = receiptPolicy
+    ? F4_RECEIPT_POLICY_UAT_PERMISSIONS
+    : slice === 'F4'
+      ? F4_UAT_PERMISSIONS
+      : slice === 'F1A'
+        ? F1A_UAT_PERMISSIONS
+        : F2A_UAT_PERMISSIONS;
   const permissionSet = new Set(catalog);
   const requestHash = createHash('sha256')
     .update(
@@ -194,6 +262,14 @@ export async function bootstrapUatAuthority(
       throw new Error(`Conflicting ${ROLE_CODE} role identity or state`);
     }
     const roleId = existingRole?.id ?? randomUUID();
+    if (slice === 'F4' || receiptPolicy) {
+      const others =
+        await sql`SELECT user_id FROM user_roles WHERE company_id=${companyId} AND role_id=${roleId} AND user_id<>${userId} AND (effective_to IS NULL OR effective_to>statement_timestamp())`.execute(
+          trx,
+        );
+      if (others.rows.length)
+        throw new Error('Purchasing local fixture role is assigned to another identity');
+    }
     const roleScopes = await sql<{
       role_id: string;
     }>`SELECT role_id FROM user_scopes WHERE company_id=${companyId} AND role_id=${roleId}`.execute(
@@ -204,6 +280,11 @@ export async function bootstrapUatAuthority(
       SELECT p.code,rp.effect FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id
       WHERE rp.company_id=${companyId} AND rp.role_id=${roleId} ORDER BY p.code
     `.execute(trx);
+    if (
+      (slice === 'F4' || receiptPolicy) &&
+      beforePermissions.rows.some((row) => row.effect !== 'ALLOW' || !permissionSet.has(row.code))
+    )
+      throw new Error('Conflicting Purchasing Operator permissions');
     const exactPermissions =
       beforePermissions.rows.length === catalog.length &&
       beforePermissions.rows.every((row) => permissionSet.has(row.code) && row.effect === 'ALLOW');
@@ -300,8 +381,9 @@ export async function bootstrapUatAuthority(
         AND (${!exactPermissions} OR user_id=${userId}) ORDER BY user_id
     `.execute(trx);
     const revoked: string[] = [];
-    const requestId =
-      slice === 'F1A'
+    const requestId = receiptPolicy
+      ? `bootstrap:uat-receipt-policy:${companyId}`
+      : slice === 'F1A'
         ? `bootstrap:uat-authority:${companyId}`
         : `bootstrap:uat-inventory-authority:${companyId}`;
     if (changed) {

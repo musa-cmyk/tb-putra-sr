@@ -20,6 +20,12 @@ export const UAT_INVENTORY_ACTIONS = [
   'inventory.transfer.approve',
   'inventory.transfer.discrepancy.resolve',
 ] as const;
+export const UAT_PURCHASING_ACTIONS = [
+  'purchase.order.approve',
+  'purchase.receipt.non_po',
+  'purchase.receipt.over_receive',
+  'purchase.receipt.reverse',
+] as const;
 const storedSchema = z.object({
   company_id: z.uuid(),
   checker_user_id: z.uuid(),
@@ -54,16 +60,34 @@ export async function setupUatApprovalPolicies(
     idempotency: new IdempotencyService(),
     outbox: new OutboxService(),
   },
-  slice: 'F1A' | 'F2A' = 'F1A',
+  slice: 'F1A' | 'F2A' | 'F4' = 'F1A',
 ) {
   assertLocalApprovalSetup(config.appEnv, config.databaseUrl, config.nodeEnv);
   const actions: readonly string[] =
-    slice === 'F1A' ? UAT_CONVERSION_ACTIONS : UAT_INVENTORY_ACTIONS;
-  const module = slice === 'F1A' ? 'master' : 'inventory';
-  const scope = slice === 'F1A' ? 'LOCAL_UAT_APPROVAL_SETUP' : 'LOCAL_UAT_INVENTORY_APPROVAL_SETUP';
-  const key = slice === 'F1A' ? 'f1a-conversion-policies-v1' : 'f2a-inventory-policies-v1';
+    slice === 'F4'
+      ? UAT_PURCHASING_ACTIONS
+      : slice === 'F1A'
+        ? UAT_CONVERSION_ACTIONS
+        : UAT_INVENTORY_ACTIONS;
+  const module = slice === 'F4' ? 'purchasing' : slice === 'F1A' ? 'master' : 'inventory';
+  const scope =
+    slice === 'F4'
+      ? 'LOCAL_UAT_PURCHASING_APPROVAL_SETUP'
+      : slice === 'F1A'
+        ? 'LOCAL_UAT_APPROVAL_SETUP'
+        : 'LOCAL_UAT_INVENTORY_APPROVAL_SETUP';
+  const key =
+    slice === 'F4'
+      ? 'f4-purchasing-policies-v1'
+      : slice === 'F1A'
+        ? 'f1a-conversion-policies-v1'
+        : 'f2a-inventory-policies-v1';
   const eventType =
-    slice === 'F1A' ? 'uat.approval_setup.completed' : 'uat.inventory_approval_setup.completed';
+    slice === 'F4'
+      ? 'uat.purchasing_approval_setup.completed'
+      : slice === 'F1A'
+        ? 'uat.approval_setup.completed'
+        : 'uat.inventory_approval_setup.completed';
   return db.transaction().execute(async (trx) => {
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`system-admin-continuity:${actor.companyId}`},0))`.execute(
       trx,

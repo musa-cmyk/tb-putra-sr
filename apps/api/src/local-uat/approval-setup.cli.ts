@@ -12,15 +12,20 @@ import { DATABASE } from '../infrastructure/tokens.js';
 import { AuthService } from '../modules/authentication/auth.service.js';
 import { IdentityAccessModule } from '../modules/identity-access/identity-access.module.js';
 import { assertLocalApprovalSetup, setupUatApprovalPolicies } from './approval-setup.js';
+import { setupUatPurchasingConfig } from './purchasing-config.js';
 
 @Module({ imports: [InfrastructureModule, IdentityAccessModule] })
 class LocalApprovalSetupModule {}
 let phase = 'configuration';
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length > 1 || (args.length === 1 && args[0] !== '--inventory'))
+  if (
+    args.length > 1 ||
+    (args.length === 1 &&
+      !['--inventory', '--purchasing', '--purchasing-config'].includes(args[0]!))
+  )
     throw new Error('Unsupported local approval setup arguments');
-  const slice = args[0] === '--inventory' ? 'F2A' : 'F1A';
+  const slice = args[0] === '--purchasing' ? 'F4' : args[0] === '--inventory' ? 'F2A' : 'F1A';
   assertLocalApprovalSetup(
     process.env.APP_ENV,
     process.env.DATABASE_URL ?? '',
@@ -70,9 +75,14 @@ async function main() {
       throw new Error('Administrative authentication is required');
     ceremonyActor = await auth.validateAccessToken(login.data.access_token, randomUUID());
     phase = 'policy configuration';
-    process.stdout.write(
-      `${JSON.stringify(await setupUatApprovalPolicies(db, config, ceremonyActor, input.UAT_CHECKER_USERNAME, undefined, slice))}\n`,
-    );
+    if (args[0] === '--purchasing-config') {
+      process.stdout.write(
+        `${JSON.stringify(await setupUatPurchasingConfig(db, config, ceremonyActor))}\n`,
+      );
+    } else
+      process.stdout.write(
+        `${JSON.stringify(await setupUatApprovalPolicies(db, config, ceremonyActor, input.UAT_CHECKER_USERNAME, undefined, slice))}\n`,
+      );
   } finally {
     try {
       // Close only this ceremony's login session, including on configuration failure.
