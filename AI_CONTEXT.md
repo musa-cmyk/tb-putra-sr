@@ -12,6 +12,12 @@ File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md
 
 ## 0. Specification Amendments
 
+F4 Purchasing Core contract is **LOCKED — OWNER APPROVED** (2026-10-07): `00-governance/F4_PURCHASING_CORE_ADDENDUM_v1.0.md`. Read it before Purchasing work. It resolves PO submit/resubmit, mark-sent, optional non-activation RETURN projection and partial per-line/quantity reversal (F4-DEC-011A). Implementation is authorized; final verification, active UAT, commit and push await separate owner approval.
+
+Owner decision 2026-10-08 resolves F4-DEC-009/CMD-08 with explicit company/SKU effective-dated batch/expiry policies (F4-DEC-009A). No defaults/backfill; canonical GR posting fails closed without exactly one applicable policy. See `09-runbooks/F4_LOCAL_UAT.md`. Final campaign and active DB mutation remain unauthorized.
+
+Subsequent owner authorization on 2026-10-08 supersedes the execution restrictions above for the completed F4 verification and its source-control checkpoint. [F4 verification evidence](evidence/f4/verification-2026-10-08.md) records 850 unique Vitest cases, 46 Playwright executions, 10 orchestration checks and 65 active-runtime checks passing. The owner authorizes focused commits, normal publication to `origin/main` and waiting for final CI; a release tag and further modules remain outside this checkpoint.
+
 Active **LOCKED AMENDMENTS** yang wajib dibaca sebelum PRD:
 
 - `00-governance/PUBLIC_WEB_ADDENDUM_v1.0.md`
@@ -21,6 +27,7 @@ Active **LOCKED AMENDMENTS** yang wajib dibaca sebelum PRD:
 - `00-governance/F1A_PRODUCT_MASTER_ADDENDUM_v1.0.md`
 - `00-governance/F2A_STOCK_ADJUSTMENT_ADDENDUM_v1.0.md`
 - `00-governance/F2A_TRANSFER_ADDENDUM_v1.0.md`
+- `00-governance/F4_PURCHASING_CORE_ADDENDUM_v1.0.md`
 
 Accepted technology authority yang wajib dibaca:
 

@@ -148,7 +148,8 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     expect(screen.getAllByText('DRAFT').length).toBeGreaterThan(1);
     expect(screen.getByText(ids.warehouse)).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Status dokumen'), 'POSTED');
-    await user.type(screen.getByLabelText('ID gudang'), ` ${ids.warehouse} `);
+    await user.click(screen.getByLabelText('ID gudang'));
+    await user.paste(` ${ids.warehouse} `);
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('status')).toBe('POSTED'));
     expect(urls.at(-1)?.searchParams.get('warehouse_id')).toBe(ids.warehouse);
@@ -173,12 +174,17 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     const editor = screen
       .getByRole('heading', { name: 'Buat draft', level: 2 })
       .closest('section')!;
-    await user.type(within(editor).getByLabelText('ID gudang'), ids.warehouse);
     await user.type(within(editor).getByLabelText('Jenis penyesuaian'), 'manual');
-    await user.type(within(editor).getByLabelText('ID alasan'), ids.reason);
-    await user.type(within(editor).getByLabelText('ID SKU'), ids.sku);
-    await user.type(within(editor).getByLabelText('ID lokasi stok'), ids.location);
-    await user.type(within(editor).getByLabelText('ID unit SKU'), ids.skuUnit);
+    for (const [label, value] of [
+      ['ID gudang', ids.warehouse],
+      ['ID alasan', ids.reason],
+      ['ID SKU', ids.sku],
+      ['ID lokasi stok', ids.location],
+      ['ID unit SKU', ids.skuUnit],
+    ] as const) {
+      await user.click(within(editor).getByLabelText(label));
+      await user.paste(value);
+    }
     await user.type(within(editor).getByLabelText('Perubahan kuantitas'), '-2.1250');
     await user.click(within(editor).getByRole('button', { name: 'Buat draft' }));
 

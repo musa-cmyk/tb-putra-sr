@@ -23,6 +23,12 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 
 ## Source of Truth by Concern
 
+Purchasing Core work must additionally read [F4 Purchasing Core Addendum v1.0](00-governance/F4_PURCHASING_CORE_ADDENDUM_v1.0.md), **LOCKED — OWNER APPROVED** on 2026-10-07. It supplies additive PO commands, sent evidence, non-activation RETURN projection, partial per-line/quantity receipt reversal (F4-DEC-011A) and dependency boundaries. Implementation is authorized; final verification and source-control publication await separate owner approval.
+
+F4-DEC-009A (owner approved 2026-10-08) resolves the batch/expiry configuration gate. Local preparation is documented in [F4 local UAT](09-runbooks/F4_LOCAL_UAT.md); execution requires the separate verification/active-UAT approval.
+
+Subsequent owner approval on 2026-10-08 authorized the completed verification and active local UAT recorded in [F4 verification evidence](evidence/f4/verification-2026-10-08.md). The current source-control checkpoint authorizes focused commits, normal push to `origin/main` and final CI inspection; it does not authorize a release tag or another module.
+
 | Concern | Authority |
 |---|---|
 | Website/katalog publik, public API/data exposure, branding demo, WhatsApp inquiry | Public Website Integration Addendum v1.0 |
@@ -37,6 +43,7 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 | GCP staging provider, topology, exposure, IAM, secrets, database, Pub/Sub, image flow, and provisioning dependency design | ADR-0002 and GCP Staging Technical Design v1.0 |
 | Approved future cloud-staging sizing, backup/recovery, Cloud Run, Pub/Sub, monitoring, generated-URL binding, and pending owner-supplied cloud values | STG-7D Staging Configuration Decision Pack v1.0; future design only and STG-6C remains unauthorized |
 | Product scope, goals, priority, release | PRD Final |
+| F4 Purchasing Core commands, PO RETURN projection, sent evidence, GR correction, numbering and Finance boundaries | F4 Purchasing Core Addendum v1.0; only its explicit limited overrides supersede older text |
 | Observable behavior and test evidence | Acceptance Criteria |
 | Screen, route, UI state, responsive behavior | Wireframe |
 | Endpoint, payload, permission, error, event | Lock API |

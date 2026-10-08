@@ -132,9 +132,16 @@ describe('F2-A.7b stock ledger history UI', () => {
     await screen.findAllByText('SKU-SEMEN-001');
 
     await user.type(screen.getByLabelText('Cari produk atau SKU'), ' semen ');
-    await user.type(screen.getByLabelText('ID gudang'), warehouseId);
-    await user.type(screen.getByLabelText('ID lokasi'), locationId);
-    await user.type(screen.getByLabelText('ID SKU'), skuId);
+    // Paste opaque identifiers as an operator would; per-key UUID rendering is
+    // unrelated to this filter/cursor contract.
+    for (const [label, value] of [
+      ['ID gudang', warehouseId],
+      ['ID lokasi', locationId],
+      ['ID SKU', skuId],
+    ] as const) {
+      await user.click(screen.getByLabelText(label));
+      await user.paste(value);
+    }
     await user.selectOptions(screen.getByLabelText('Jenis pergerakan'), 'TRANSFER_IN');
     await user.type(screen.getByLabelText('Jenis dokumen sumber'), ' STOCK_TRANSFER ');
     fireEvent.change(screen.getByLabelText('Waktu mulai'), {
