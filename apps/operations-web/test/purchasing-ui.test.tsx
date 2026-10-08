@@ -1,0 +1,373 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PurchasingDetail, PurchasingList } from '../app/purchasing/purchasing-workspaces';
+import { PurchasingEditor } from '../app/purchasing/purchasing-editor';
+import ReceiptPolicyPage from '../app/purchasing/receipt-policies/page';
+import { LocaleProvider } from '../app/lib/i18n';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
+import type { ReactNode } from 'react';
+const state = vi.hoisted(() => ({
+  status: 'authenticated',
+  accessToken: 'test-fixture-purchasing',
+  profile: {
+    permissions: [
+      'purchase.order.read',
+      'purchase.order.update',
+      'purchase.order.submit',
+      'purchase.order.send',
+      'purchase.order.cancel',
+      'purchase.order.close',
+      'purchase.receipt.read',
+      'purchase.receipt.reverse',
+      'purchase.receipt.post',
+    ],
+    session: {
+      id: '77000000-0000-4000-8000-000000000001',
+      context: {
+        company_id: '77000000-0000-4000-8000-000000000002',
+        branch_id: null,
+        warehouse_id: null,
+        counter_id: null,
+      },
+    },
+  },
+  logout: async () => {},
+}));
+vi.mock('../app/providers', () => ({ useSession: () => state }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const id = '77000000-0000-4000-8000-000000000003',
+  line = '77000000-0000-4000-8000-000000000004';
+const json = (data: unknown, status = 200) =>
+  Promise.resolve(
+    new Response(
+      JSON.stringify(
+        status < 400
+          ? { data, meta: { request_id: id, server_time: '2026-10-07T00:00:00Z' } }
+          : data,
+      ),
+      { status, headers: { 'content-type': 'application/json' } },
+    ),
+  );
+const defaultPermissions = [...state.profile.permissions];
+let dispose: () => void;
+let document: Record<string, unknown>;
+let commands: Array<{ url: string; body: Record<string, unknown>; key: string | null }>;
+function Wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return (
+    <QueryClientProvider client={client}>
+      <LocaleProvider>{children}</LocaleProvider>
+    </QueryClientProvider>
+  );
+}
+beforeEach(() => {
+  state.profile.permissions = [...defaultPermissions];
+  commands = [];
+  document = {
+    id,
+    document_no: 'TEST-PO-1',
+    status: 'APPROVED',
+    version_no: 3,
+    lines: [],
+    sent_evidence: [],
+  };
+  ({ dispose } = bindAuthenticatedApiSession(state));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith('/api/v1/goods-receipts/options?'))
+        return json({ reasons: [{ id, code: 'UAT', name: 'Alasan UAT' }], locations: [] });
+      if (init?.method === 'POST' || init?.method === 'PATCH') {
+        commands.push({
+          url,
+          body: JSON.parse(typeof init.body === 'string' ? init.body : '{}') as Record<
+            string,
+            unknown
+          >,
+          key: new Headers(init.headers).get('Idempotency-Key'),
+        });
+        return json({ id, status: 'REQUESTED', version_no: 4 });
+      }
+      return json(document);
+    }),
+  );
+});
+afterEach(() => {
+  dispose?.();
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+describe('F4 UI bound authenticated sessions and workflow controls', () => {
+  it('renders empty list and loading-complete state', async () => {
+    document = { items: [], next_cursor: null };
+    render(<PurchasingList kind="orders" />, { wrapper: Wrapper });
+    expect(await screen.findByText('Belum ada dokumen yang sesuai.')).toBeVisible();
+  });
+  it.each(['REQUESTED', 'RETURNED', 'CANCELLED', 'PARTIAL_RECEIVED', 'RECEIVED'])(
+    'presents canonical %s state',
+    async (status) => {
+      document.status = status;
+      render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+      expect(await screen.findByRole('heading', { name: 'TEST-PO-1' })).toBeVisible();
+      if (status === 'RETURNED') {
+        expect(screen.getByRole('button', { name: 'Edit draft' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Kirim ulang' })).toBeVisible();
+      }
+      if (status === 'REQUESTED' || status === 'CANCELLED')
+        expect(screen.queryByRole('button', { name: 'Edit draft' })).not.toBeInTheDocument();
+    },
+  );
+  it('sent evidence preserves APPROVED state and authenticated idempotency/OCC', async () => {
+    const user = userEvent.setup();
+    render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'TEST-PO-1' });
+    await user.type(screen.getByLabelText('Referensi pengiriman'), 'REF-TEST');
+    await user.click(screen.getByRole('button', { name: 'Catat dikirim ke pemasok' }));
+    await waitFor(() => expect(commands).toHaveLength(1));
+    expect(commands[0]!.body).toMatchObject({ expected_version: 3, reference: 'REF-TEST' });
+    expect(commands[0]!.key).toBeTruthy();
+  });
+  it('partial reversal sends only selected source lines and exact decimal text', async () => {
+    document = {
+      id,
+      document_no: 'TEST-GR-1',
+      warehouse_id: id,
+      status: 'POSTED',
+      version_no: 2,
+      reversal_condition: 'NONE',
+      lines: [
+        {
+          id: line,
+          sku_id: 'TEST-SKU',
+          remaining_reversible_qty: '8.0000',
+          accepted_qty_base: '10.0000',
+          rejected_qty_base: '0.0000',
+        },
+      ],
+    };
+    const user = userEvent.setup();
+    render(<PurchasingDetail kind="receipts" id={id} />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'TEST-GR-1' });
+    await user.type(screen.getByLabelText('Alasan wajib'), 'Test correction');
+    await user.selectOptions(screen.getByLabelText('Kode alasan Purchasing'), id);
+    await user.type(screen.getByLabelText(/Qty dasar dibalik/), '2.1250');
+    await user.click(screen.getByRole('button', { name: 'Ajukan reversal' }));
+    await waitFor(() => expect(commands).toHaveLength(1));
+    expect(commands[0]!.body.lines).toEqual([
+      { goods_receipt_item_id: line, quantity_base: '2.1250' },
+    ]);
+  });
+  it.each([
+    ['VERSION_CONFLICT', 'Versi berubah.'],
+    ['STATE_CONFLICT', 'Aturan atau konfigurasi'],
+    ['FORBIDDEN', 'Anda tidak memiliki izin'],
+  ])('distinguishes %s failure', async (code, message) => {
+    vi.mocked(fetch).mockImplementation(async () =>
+      json({ error: { code, message: 'Fixed test failure' } }, 409),
+    );
+    render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+    expect(await screen.findByText(new RegExp(message))).toBeVisible();
+  });
+  it('has no financial POST button and shows Finance boundary', async () => {
+    document = { id, version_no: 1, status: 'DRAFT', supplier_invoice_no: 'TEST-INV' };
+    state.profile.permissions.push('payable.invoice.read');
+    render(<PurchasingDetail kind="invoices" id={id} />, { wrapper: Wrapper });
+    expect(await screen.findByText(/Posting payable menunggu layanan Finance/)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /Posting invoice|Posting payable/ }),
+    ).not.toBeInTheDocument();
+    state.profile.permissions = state.profile.permissions.filter(
+      (permission) => permission !== 'payable.invoice.read',
+    );
+  });
+  it('refreshes an expired command session and preserves its idempotency identity', async () => {
+    vi.spyOn(globalThis.document, 'cookie', 'get').mockReturnValue('__Host-tbpsr_csrf=f4-test');
+    const requests: Array<{ url: string; key: string | null; authorization: string | null }> = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+        headers = new Headers(init?.headers);
+      requests.push({
+        url,
+        key: headers.get('Idempotency-Key'),
+        authorization: headers.get('Authorization'),
+      });
+      if (url === '/api/v1/auth/refresh') return json({ access_token: 'rotated-test-purchasing' });
+      if (url === '/api/v1/me') return json(state.profile);
+      if (url.endsWith('/mark-sent'))
+        return requests.filter((request) => request.url === url).length === 1
+          ? json(
+              { error: { code: 'AUTH_ACCESS_TOKEN_EXPIRED', message: 'Expired test session' } },
+              401,
+            )
+          : json({ id, reference: 'REF-RENEWED' });
+      return json(document);
+    });
+    const user = userEvent.setup();
+    render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'TEST-PO-1' });
+    await user.type(screen.getByLabelText('Referensi pengiriman'), 'REF-RENEWED');
+    await user.click(screen.getByRole('button', { name: 'Catat dikirim ke pemasok' }));
+    await waitFor(() =>
+      expect(requests.filter((request) => request.url.endsWith('/mark-sent'))).toHaveLength(2),
+    );
+    const attempts = requests.filter((request) => request.url.endsWith('/mark-sent'));
+    expect(attempts[1]!.key).toBe(attempts[0]!.key);
+    expect(attempts[1]!.authorization).toBe('Bearer rotated-test-purchasing');
+    expect(requests.filter((request) => request.url === '/api/v1/auth/refresh')).toHaveLength(1);
+  });
+  it('shows frozen commercial amounts, receiving progress, batch/expiry and inventory lineage', async () => {
+    document = {
+      id,
+      version_no: 2,
+      status: 'POSTED',
+      document_no: 'COMMERCIAL-GR',
+      grand_total: '90.00',
+      inventory_posting_id: 'POSTING-F4',
+      lines: [
+        {
+          id: line,
+          description_snapshot: 'Frozen SKU',
+          qty: '10.0000',
+          unit_price: '10.00',
+          discount_amount: '10.00',
+          tax_amount: '0.00',
+          line_total: '90.00',
+          received_qty_base_cache: '8.0000',
+          remaining_qty_base: '2.0000',
+          stock_location_id: 'LOCATION-F4',
+          batch_no: 'BATCH-F4',
+          expiry_date: '2030-01-01',
+        },
+      ],
+    };
+    render(<PurchasingDetail kind="receipts" id={id} />, { wrapper: Wrapper });
+    expect(await screen.findByText('Frozen SKU')).toBeVisible();
+    expect(screen.getByText('BATCH-F4')).toBeVisible();
+    expect(screen.getByText('2030-01-01')).toBeVisible();
+    expect(screen.getByText('POSTING-F4')).toBeVisible();
+    expect(screen.getByText('8.0000')).toBeVisible();
+  });
+  it('policy UI requires explicit boolean choices and sends no invented defaults', async () => {
+    state.profile.permissions.push(
+      'master.sku_receipt_policy.read',
+      'master.sku_receipt_policy.create',
+    );
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (init?.method === 'POST') {
+        const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as Record<
+          string,
+          unknown
+        >;
+        commands.push({ url, body, key: new Headers(init.headers).get('Idempotency-Key') });
+        return json({ id, version_no: 1, ...body });
+      }
+      if (url.startsWith('/api/v1/master/products?')) return json([{ id, name: 'Product F4' }]);
+      if (url.includes('/skus?')) return json([{ id: line, sku: 'SKU-F4' }]);
+      if (url.endsWith('/units')) return json({ revisions: [] });
+      return json({ items: [] });
+    });
+    const user = userEvent.setup();
+    render(<ReceiptPolicyPage />, { wrapper: Wrapper });
+    await screen.findByRole('option', { name: 'Product F4' });
+    await user.selectOptions(await screen.findByLabelText('Produk'), id);
+    await screen.findByRole('option', { name: 'SKU-F4' });
+    await user.selectOptions(await screen.findByLabelText('SKU'), line);
+    expect(await screen.findByText('Belum ada policy. Posting GR akan diblokir.')).toBeVisible();
+    expect(screen.getByLabelText('Batch wajib')).toHaveValue('');
+    expect(screen.getByLabelText('Kedaluwarsa wajib')).toHaveValue('');
+    fireEvent.submit(screen.getByRole('form', { name: 'Policy SKU' }));
+    expect(commands).toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText('Batch wajib'), 'false');
+    await user.selectOptions(screen.getByLabelText('Kedaluwarsa wajib'), 'false');
+    await user.type(screen.getByLabelText(/Berlaku mulai/), '2020-01-01T00:00:00Z');
+    await user.click(screen.getByRole('button', { name: 'Simpan policy' }));
+    await waitFor(() => expect(commands).toHaveLength(1));
+    expect(commands[0]!.body).toEqual({
+      batch_required: false,
+      expiry_required: false,
+      effective_from: '2020-01-01T00:00:00Z',
+      effective_to: null,
+    });
+  });
+  it('scope switch removes the previous scope document immediately', async () => {
+    const original = state.profile.session.context.company_id;
+    const view = render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'TEST-PO-1' });
+    try {
+      state.profile.session.context.company_id = '77000000-0000-4000-8000-000000000099';
+      document = { id, version_no: 1, status: 'DRAFT', document_no: 'OTHER-SCOPE' };
+      view.rerender(<PurchasingDetail kind="orders" id={id} />);
+      expect(screen.queryByRole('heading', { name: 'TEST-PO-1' })).not.toBeInTheDocument();
+    } finally {
+      state.profile.session.context.company_id = original;
+    }
+  });
+  it('receiving scanner verifies frozen PO SKU without changing its purchase unit', async () => {
+    const submit = vi.fn(),
+      user = userEvent.setup();
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith('/api/v1/master/products?')) return json([]);
+      if (url.includes('/barcodes/'))
+        return json({ target_type: 'SKU', target_id: line, association_state: 'CURRENT' });
+      if (url.endsWith('/units'))
+        return json({
+          revisions: [
+            {
+              id,
+              unit_code: 'PCS',
+              allow_purchase: true,
+              currently_effective: true,
+              conversion_to_base: '1',
+            },
+          ],
+        });
+      if (url === '/api/v1/me/contexts') return json({ warehouses: [{ id, name: 'Warehouse' }] });
+      if (url.includes('/options?')) return json({ reasons: [], locations: [] });
+      return json({ items: [{ id, name: 'Supplier' }] });
+    });
+    render(
+      <PurchasingEditor
+        kind="receipts"
+        context={{
+          accessToken: state.accessToken,
+          companyId: state.profile.session.context.company_id,
+        }}
+        initial={{
+          id,
+          version_no: 1,
+          purchase_order_id: id,
+          supplier_id: id,
+          warehouse_id: id,
+          lines: [
+            {
+              id: line,
+              version_no: 1,
+              purchase_order_item_id: line,
+              sku_id: line,
+              sku_unit_id: id,
+            },
+          ],
+        }}
+        pending={false}
+        onSubmit={submit}
+        onCancel={() => {}}
+      />,
+      { wrapper: Wrapper },
+    );
+    await user.type(screen.getByLabelText('Scan barcode'), 'SKU-F4{Enter}');
+    await waitFor(() => expect(screen.getByLabelText('Satuan pembelian')).toHaveValue(id));
+    expect(screen.getByLabelText('SKU')).toBeDisabled();
+    expect(screen.getByLabelText('Satuan pembelian')).toBeDisabled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+});

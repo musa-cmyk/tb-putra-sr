@@ -1,0 +1,201 @@
+'use client';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Notice, PageShell } from '@tbpsr/ui';
+import { useState } from 'react';
+import { AppHeader } from '../../components/app-header';
+import { Protected } from '../../components/protected';
+import { useSession } from '../../providers';
+import { SkuUnitSelector } from '../purchasing-editor';
+import {
+  purchasingRead,
+  purchasingText,
+  purchasingCommand,
+  purchasingError,
+  type PurchasingRow,
+} from '../purchasing-api';
+
+function PolicyWorkspace() {
+  const { profile, accessToken } = useSession();
+  const context = {
+    accessToken: accessToken ?? '',
+    companyId: profile?.session.context.company_id ?? '',
+    cacheScope: JSON.stringify(profile?.session),
+  };
+  const [sku, setSku] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<PurchasingRow>();
+  const [batch, setBatch] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [keys] = useState(() => new Map<string, string>());
+  const path = `/api/v1/master/skus/${sku.sku_id}/receipt-policies`;
+  const policies = useQuery({
+    queryKey: ['receipt-policies', context.cacheScope, sku.sku_id],
+    enabled: Boolean(accessToken && sku.sku_id),
+    queryFn: () => purchasingRead<{ items: PurchasingRow[] }>(context, path),
+  });
+  const command = useMutation({
+    mutationFn: ({
+      url,
+      body,
+      method = 'POST',
+    }: {
+      url: string;
+      body: Record<string, unknown>;
+      method?: 'POST' | 'PATCH';
+    }) => {
+      const hash = JSON.stringify({ url, body, method });
+      if (!keys.has(hash)) keys.set(hash, crypto.randomUUID());
+      return purchasingCommand(
+        context,
+        url,
+        body,
+        keys.get(hash)!,
+        typeof body.expected_version === 'number' ? body.expected_version : undefined,
+        method,
+      );
+    },
+    onSuccess: () => {
+      keys.clear();
+      setEditing(undefined);
+      setBatch('');
+      setExpiry('');
+      setFrom('');
+      setTo('');
+      void policies.refetch();
+    },
+  });
+  const can = (action: string) =>
+    profile?.permissions.includes(`master.sku_receipt_policy.${action}`);
+  return (
+    <Protected permission="master.sku_receipt_policy.read">
+      <AppHeader />
+      <PageShell eyebrow="Master" title="Policy batch / kedaluwarsa SKU">
+        <Notice>
+          Konfigurasi wajib eksplisit. Tidak ada policy bawaan. Masa berlaku memakai waktu posting;
+          histori GR tidak diubah.
+        </Notice>
+        <SkuUnitSelector
+          context={context}
+          skuOnly
+          value={sku}
+          onChange={(field, value) => {
+            setSku((previous) => ({ ...previous, [field]: value }));
+            setEditing(undefined);
+            setBatch('');
+            setExpiry('');
+            setFrom('');
+            setTo('');
+          }}
+        />
+        {policies.isLoading ? <p role="status">Memuat policy…</p> : null}
+        {policies.isError ? <Notice kind="error">{purchasingError(policies.error)}</Notice> : null}
+        {command.isError ? <Notice kind="error">{purchasingError(command.error)}</Notice> : null}
+        {policies.isSuccess && !policies.data.items.length ? (
+          <Notice>Belum ada policy. Posting GR akan diblokir.</Notice>
+        ) : null}
+        <ul>
+          {policies.data?.items.map((policy) => (
+            <li key={policy.id}>
+              v{policy.version_no} · batch {purchasingText(policy.batch_required)} · expiry{' '}
+              {purchasingText(policy.expiry_required)} · {purchasingText(policy.effective_from)} —{' '}
+              {purchasingText(policy.effective_to ?? 'tanpa akhir')} ·{' '}
+              {policy.currently_effective
+                ? 'efektif'
+                : policy.active
+                  ? 'belum/tidak efektif'
+                  : 'nonaktif'}
+              {policy.active && can('update') ? (
+                <button
+                  type="button"
+                  disabled={command.isPending}
+                  onClick={() => {
+                    setEditing(policy);
+                    setBatch(purchasingText(policy.batch_required));
+                    setExpiry(purchasingText(policy.expiry_required));
+                    setFrom(purchasingText(policy.effective_from));
+                    setTo(purchasingText(policy.effective_to ?? ''));
+                  }}
+                >
+                  Edit policy
+                </button>
+              ) : null}
+              {policy.active && can('deactivate') ? (
+                <button
+                  type="button"
+                  disabled={command.isPending}
+                  onClick={() =>
+                    command.mutate({
+                      url: `${path}/${policy.id}/deactivate`,
+                      body: { expected_version: policy.version_no },
+                    })
+                  }
+                >
+                  Nonaktifkan
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {sku.sku_id && can(editing ? 'update' : 'create') ? (
+          <form
+            aria-label="Policy SKU"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (![batch, expiry].every((value) => value === 'true' || value === 'false')) return;
+              command.mutate({
+                url: editing ? `${path}/${editing.id}` : path,
+                method: editing ? 'PATCH' : 'POST',
+                body: {
+                  batch_required: batch === 'true',
+                  expiry_required: expiry === 'true',
+                  effective_from: from,
+                  effective_to: to || null,
+                  ...(editing ? { expected_version: editing.version_no } : {}),
+                },
+              });
+            }}
+          >
+            <fieldset disabled={command.isPending}>
+              <legend>{editing ? 'Ubah' : 'Buat'} policy eksplisit</legend>
+              <label className="field">
+                Batch wajib
+                <select required value={batch} onChange={(event) => setBatch(event.target.value)}>
+                  <option value="">Pilih keputusan</option>
+                  <option value="true">Ya</option>
+                  <option value="false">Tidak</option>
+                </select>
+              </label>
+              <label className="field">
+                Kedaluwarsa wajib
+                <select required value={expiry} onChange={(event) => setExpiry(event.target.value)}>
+                  <option value="">Pilih keputusan</option>
+                  <option value="true">Ya</option>
+                  <option value="false">Tidak</option>
+                </select>
+              </label>
+              <label className="field">
+                Berlaku mulai (ISO 8601 dengan zona waktu)
+                <input
+                  required
+                  value={from}
+                  placeholder="YYYY-MM-DDTHH:mm:ss+07:00"
+                  onChange={(event) => setFrom(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                Berlaku sampai (kosong tanpa akhir)
+                <input value={to} onChange={(event) => setTo(event.target.value)} />
+              </label>
+              <button type="submit">Simpan policy</button>
+            </fieldset>
+          </form>
+        ) : null}
+      </PageShell>
+    </Protected>
+  );
+}
+export default function Page() {
+  const { profile } = useSession();
+  return <PolicyWorkspace key={JSON.stringify(profile?.session)} />;
+}

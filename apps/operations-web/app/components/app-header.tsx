@@ -13,6 +13,9 @@ export function AppHeader() {
       <div className="topbar-inner">
         <strong>TB Putra SR</strong>
         <nav aria-label="Primary navigation">
+          {profile?.permissions.includes('purchase.order.read') ? (
+            <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
+          ) : null}
           <Link href="/">{t('home')}</Link>
           <Link href="/select-context">{t('context')}</Link>
           <Link href="/security">{t('security')}</Link>
