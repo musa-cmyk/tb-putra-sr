@@ -13,7 +13,15 @@ export function AppHeader() {
       <div className="topbar-inner">
         <strong>TB Putra SR</strong>
         <nav aria-label="Primary navigation">
-          {profile?.permissions.includes('purchase.order.read') ? (
+          {profile?.permissions.some((permission) =>
+            [
+              'purchase.order.read',
+              'purchase.receipt.read',
+              'master.supplier.read',
+              'payable.invoice.read',
+              'master.sku_receipt_policy.read',
+            ].includes(permission),
+          ) ? (
             <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
           ) : null}
           <Link href="/">{t('home')}</Link>

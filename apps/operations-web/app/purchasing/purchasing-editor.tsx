@@ -2,6 +2,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice } from '@tbpsr/ui';
 import { useState, type FormEvent } from 'react';
+import { useSession } from '../providers';
 import {
   purchasingRead,
   purchasingText,
@@ -110,15 +111,19 @@ export function SkuUnitSelector({
   skuOnly?: boolean;
   locked?: boolean;
 }) {
+  const { profile } = useSession();
+  const can = (permission: string) => Boolean(profile?.permissions.includes(permission));
   const [productId, setProductId] = useState('');
   const products = useQuery({
     queryKey: ['purchase-products', context.cacheScope ?? context.companyId],
+    enabled:
+      Boolean(context.accessToken && context.companyId) && can('master.product.read') && !locked,
     queryFn: () =>
       purchasingRead<PurchasingRow[]>(context, '/api/v1/master/products?page_size=100&active=true'),
   });
   const skus = useQuery({
     queryKey: ['purchase-skus', context.cacheScope ?? context.companyId, productId],
-    enabled: Boolean(productId),
+    enabled: Boolean(productId) && can('master.sku.read') && !locked,
     queryFn: () =>
       purchasingRead<PurchasingRow[]>(
         context,
@@ -127,7 +132,7 @@ export function SkuUnitSelector({
   });
   const units = useQuery({
     queryKey: ['purchase-units', context.cacheScope ?? context.companyId, value.sku_id],
-    enabled: Boolean(value.sku_id) && !skuOnly,
+    enabled: Boolean(value.sku_id) && !skuOnly && can('master.sku_unit.read'),
     queryFn: () =>
       purchasingRead<{
         revisions: Array<{
@@ -139,6 +144,9 @@ export function SkuUnitSelector({
         }>;
       }>(context, `/api/v1/master/skus/${value.sku_id}/units`),
   });
+  const productItems = products.isSuccess && can('master.product.read') ? products.data : [];
+  const skuItems = skus.isSuccess && can('master.sku.read') ? skus.data : [];
+  const unitItems = units.isSuccess && can('master.sku_unit.read') ? units.data.revisions : [];
   const [barcode, setBarcode] = useState('');
   const scan = useMutation({
     mutationFn: () =>
@@ -155,7 +163,7 @@ export function SkuUnitSelector({
           onChange('sku_unit_id', '');
         }
       } else if (
-        units.data?.revisions.some(
+        unitItems.some(
           (unit) => unit.id === result.target_id && unit.allow_purchase && unit.currently_effective,
         )
       )
@@ -172,14 +180,14 @@ export function SkuUnitSelector({
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
-              if (barcode.trim()) scan.mutate();
+              if (barcode.trim() && can('master.sku.read')) scan.mutate();
             }
           }}
         />
       </label>
       <button
         type="button"
-        disabled={!barcode.trim() || scan.isPending}
+        disabled={!barcode.trim() || scan.isPending || !can('master.sku.read')}
         onClick={() => scan.mutate()}
       >
         Cari barcode
@@ -207,7 +215,7 @@ export function SkuUnitSelector({
           }}
         >
           <option value="">Pilih produk</option>
-          {products.data?.map((item) => (
+          {productItems.map((item) => (
             <option key={item.id} value={item.id}>
               {purchasingText(item.name)}
             </option>
@@ -226,10 +234,10 @@ export function SkuUnitSelector({
           }}
         >
           <option value="">Pilih SKU</option>
-          {value.sku_id && !skus.data?.some((item) => item.id === value.sku_id) ? (
+          {value.sku_id && !skuItems.some((item) => item.id === value.sku_id) ? (
             <option value={value.sku_id}>{value.sku_id}</option>
           ) : null}
-          {skus.data?.map((item) => (
+          {skuItems.map((item) => (
             <option key={item.id} value={item.id}>
               {purchasingText(item.sku)}
             </option>
@@ -247,16 +255,16 @@ export function SkuUnitSelector({
           >
             <option value="">Pilih satuan</option>
             {value.sku_unit_id &&
-            !units.data?.revisions.some(
+            !unitItems.some(
               (item) =>
                 item.id === value.sku_unit_id && item.allow_purchase && item.currently_effective,
             ) ? (
               <option value={value.sku_unit_id}>
-                {units.data?.revisions.find((unit) => unit.id === value.sku_unit_id)?.unit_code ??
+                {unitItems.find((unit) => unit.id === value.sku_unit_id)?.unit_code ??
                   'Satuan snapshot PO'}
               </option>
             ) : null}
-            {units.data?.revisions
+            {unitItems
               .filter((unit) => unit.allow_purchase && unit.currently_effective)
               .map((unit) => (
                 <option key={unit.id} value={unit.id}>
@@ -265,6 +273,12 @@ export function SkuUnitSelector({
               ))}
           </select>
         </label>
+      ) : null}
+      {!locked &&
+      (!can('master.product.read') ||
+        !can('master.sku.read') ||
+        (!skuOnly && !can('master.sku_unit.read'))) ? (
+        <Notice>Pemilihan SKU/satuan memerlukan permission baca master yang sesuai.</Notice>
       ) : null}
       {products.isError || skus.isError || (!skuOnly && units.isError) ? (
         <Notice kind="error">Pilihan SKU/satuan belum tersedia.</Notice>
@@ -287,6 +301,7 @@ export function PurchasingEditor({
   onSubmit: (input: Record<string, unknown>) => void;
   onCancel: () => void;
 }) {
+  const { profile } = useSession();
   const [values, setValues] = useState(() => initialValues(kind, initial));
   const [lines, setLines] = useState<Record<string, string>[]>(
     () =>
@@ -306,20 +321,34 @@ export function PurchasingEditor({
   });
   const suppliers = useQuery({
     queryKey: ['purchase-suppliers', context.cacheScope ?? context.companyId],
-    enabled: kind !== 'suppliers',
+    enabled: kind !== 'suppliers' && Boolean(profile?.permissions.includes('master.supplier.read')),
     queryFn: () =>
       purchasingRead<{ items: PurchasingRow[] }>(context, '/api/v1/master/suppliers?page_size=100'),
   });
   const options = useQuery({
     queryKey: ['purchase-options', context.cacheScope ?? context.companyId, values.warehouse_id],
-    enabled: kind === 'receipts' && Boolean(values.warehouse_id),
+    enabled:
+      kind === 'receipts' &&
+      Boolean(values.warehouse_id) &&
+      Boolean(profile?.permissions.includes('purchase.receipt.read')),
     queryFn: () =>
       purchasingRead<{ reasons: PurchasingRow[]; locations: PurchasingRow[] }>(
         context,
         `/api/v1/goods-receipts/options?warehouse_id=${values.warehouse_id}`,
       ),
   });
-  const reasonOptions = options.data?.reasons ?? [];
+  const reasonOptions =
+    options.isSuccess && profile?.permissions.includes('purchase.receipt.read')
+      ? options.data.reasons
+      : [];
+  const locations =
+    options.isSuccess && profile?.permissions.includes('purchase.receipt.read')
+      ? options.data.locations
+      : [];
+  const supplierItems =
+    suppliers.isSuccess && profile?.permissions.includes('master.supplier.read')
+      ? suppliers.data.items
+      : [];
   function selection(
     field: Field,
     value: string,
@@ -328,7 +357,7 @@ export function PurchasingEditor({
   ) {
     const items =
       field.key === 'stock_location_id'
-        ? (options.data?.locations ?? []).filter((location) =>
+        ? locations.filter((location) =>
             line?.condition === 'DAMAGED'
               ? location.location_type !== 'WAREHOUSE'
               : location.location_type === 'WAREHOUSE',
@@ -399,7 +428,7 @@ export function PurchasingEditor({
                   }
                 >
                   <option value="">Pilih pemasok</option>
-                  {suppliers.data?.items
+                  {supplierItems
                     .filter((item) => item.active !== false)
                     .map((item) => (
                       <option key={item.id} value={item.id}>

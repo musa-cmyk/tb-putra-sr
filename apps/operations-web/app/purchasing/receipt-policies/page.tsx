@@ -6,6 +6,9 @@ import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
 import { SkuUnitSelector } from '../purchasing-editor';
+import { ApiError } from '../../lib/api';
+import { PurchasingNavigation, PurchasingMetrics } from '../purchasing-workspace';
+import styles from '../purchasing-workspace.module.css';
 import {
   purchasingRead,
   purchasingText,
@@ -31,7 +34,12 @@ function PolicyWorkspace() {
   const path = `/api/v1/master/skus/${sku.sku_id}/receipt-policies`;
   const policies = useQuery({
     queryKey: ['receipt-policies', context.cacheScope, sku.sku_id],
-    enabled: Boolean(accessToken && sku.sku_id),
+    enabled: Boolean(
+      accessToken &&
+      context.companyId &&
+      sku.sku_id &&
+      profile?.permissions.includes('master.sku_receipt_policy.read'),
+    ),
     queryFn: () => purchasingRead<{ items: PurchasingRow[] }>(context, path),
   });
   const command = useMutation({
@@ -64,6 +72,25 @@ function PolicyWorkspace() {
       setTo('');
       void policies.refetch();
     },
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        [
+          'VERSION_CONFLICT',
+          'STATE_CONFLICT',
+          'FORBIDDEN',
+          'SCOPE_FORBIDDEN',
+          'SCOPE_VIOLATION',
+        ].includes(error.code)
+      ) {
+        setEditing(undefined);
+        setBatch('');
+        setExpiry('');
+        setFrom('');
+        setTo('');
+        void policies.refetch();
+      }
+    },
   });
   const can = (action: string) =>
     profile?.permissions.includes(`master.sku_receipt_policy.${action}`);
@@ -71,126 +98,177 @@ function PolicyWorkspace() {
     <Protected permission="master.sku_receipt_policy.read">
       <AppHeader />
       <PageShell eyebrow="Master" title="Policy batch / kedaluwarsa SKU">
-        <Notice>
-          Konfigurasi wajib eksplisit. Tidak ada policy bawaan. Masa berlaku memakai waktu posting;
-          histori GR tidak diubah.
-        </Notice>
-        <SkuUnitSelector
-          context={context}
-          skuOnly
-          value={sku}
-          onChange={(field, value) => {
-            setSku((previous) => ({ ...previous, [field]: value }));
-            setEditing(undefined);
-            setBatch('');
-            setExpiry('');
-            setFrom('');
-            setTo('');
-          }}
-        />
-        {policies.isLoading ? <p role="status">Memuat policy…</p> : null}
-        {policies.isError ? <Notice kind="error">{purchasingError(policies.error)}</Notice> : null}
-        {command.isError ? <Notice kind="error">{purchasingError(command.error)}</Notice> : null}
-        {policies.isSuccess && !policies.data.items.length ? (
-          <Notice>Belum ada policy. Posting GR akan diblokir.</Notice>
-        ) : null}
-        <ul>
-          {policies.data?.items.map((policy) => (
-            <li key={policy.id}>
-              v{policy.version_no} · batch {purchasingText(policy.batch_required)} · expiry{' '}
-              {purchasingText(policy.expiry_required)} · {purchasingText(policy.effective_from)} —{' '}
-              {purchasingText(policy.effective_to ?? 'tanpa akhir')} ·{' '}
-              {policy.currently_effective
-                ? 'efektif'
-                : policy.active
-                  ? 'belum/tidak efektif'
-                  : 'nonaktif'}
-              {policy.active && can('update') ? (
-                <button
-                  type="button"
-                  disabled={command.isPending}
-                  onClick={() => {
-                    setEditing(policy);
-                    setBatch(purchasingText(policy.batch_required));
-                    setExpiry(purchasingText(policy.expiry_required));
-                    setFrom(purchasingText(policy.effective_from));
-                    setTo(purchasingText(policy.effective_to ?? ''));
-                  }}
-                >
-                  Edit policy
-                </button>
-              ) : null}
-              {policy.active && can('deactivate') ? (
-                <button
-                  type="button"
-                  disabled={command.isPending}
-                  onClick={() =>
-                    command.mutate({
-                      url: `${path}/${policy.id}/deactivate`,
-                      body: { expected_version: policy.version_no },
-                    })
-                  }
-                >
-                  Nonaktifkan
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        {sku.sku_id && can(editing ? 'update' : 'create') ? (
-          <form
-            aria-label="Policy SKU"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (![batch, expiry].every((value) => value === 'true' || value === 'false')) return;
-              command.mutate({
-                url: editing ? `${path}/${editing.id}` : path,
-                method: editing ? 'PATCH' : 'POST',
-                body: {
-                  batch_required: batch === 'true',
-                  expiry_required: expiry === 'true',
-                  effective_from: from,
-                  effective_to: to || null,
-                  ...(editing ? { expected_version: editing.version_no } : {}),
-                },
-              });
+        <div className={styles.workspace}>
+          <PurchasingNavigation />
+          <Notice>
+            Konfigurasi wajib eksplisit. Tidak ada policy bawaan. Masa berlaku memakai waktu
+            posting; histori GR tidak diubah.
+          </Notice>
+          <p>
+            Scope perusahaan mengikuti sesi aktif. Interval berlaku mulai inklusif, sampai
+            eksklusif. Kedua pilihan boleh Tidak; policy tetap harus eksplisit dan tidak tumpang
+            tindih.
+          </p>
+          <SkuUnitSelector
+            context={context}
+            skuOnly
+            value={sku}
+            onChange={(field, value) => {
+              setSku((previous) => ({ ...previous, [field]: value }));
+              setEditing(undefined);
+              setBatch('');
+              setExpiry('');
+              setFrom('');
+              setTo('');
             }}
+          />
+          <button
+            className="secondary"
+            disabled={!sku.sku_id || policies.isFetching || command.isPending}
+            onClick={() => void policies.refetch()}
           >
-            <fieldset disabled={command.isPending}>
-              <legend>{editing ? 'Ubah' : 'Buat'} policy eksplisit</legend>
-              <label className="field">
-                Batch wajib
-                <select required value={batch} onChange={(event) => setBatch(event.target.value)}>
-                  <option value="">Pilih keputusan</option>
-                  <option value="true">Ya</option>
-                  <option value="false">Tidak</option>
-                </select>
-              </label>
-              <label className="field">
-                Kedaluwarsa wajib
-                <select required value={expiry} onChange={(event) => setExpiry(event.target.value)}>
-                  <option value="">Pilih keputusan</option>
-                  <option value="true">Ya</option>
-                  <option value="false">Tidak</option>
-                </select>
-              </label>
-              <label className="field">
-                Berlaku mulai (ISO 8601 dengan zona waktu)
-                <input
-                  required
-                  value={from}
-                  placeholder="YYYY-MM-DDTHH:mm:ss+07:00"
-                  onChange={(event) => setFrom(event.target.value)}
-                />
-              </label>
-              <label className="field">
-                Berlaku sampai (kosong tanpa akhir)
-                <input value={to} onChange={(event) => setTo(event.target.value)} />
-              </label>
-              <button type="submit">Simpan policy</button>
-            </fieldset>
-          </form>
-        ) : null}
+            Muat ulang policy
+          </button>
+          {policies.isSuccess ? (
+            <PurchasingMetrics
+              items={[
+                { label: 'Policy SKU terpilih', value: policies.data.items.length },
+                {
+                  label: 'Efektif menurut server',
+                  value: policies.data.items.filter((policy) => policy.currently_effective).length,
+                },
+              ]}
+            />
+          ) : null}
+          {policies.isLoading ? <p role="status">Memuat policy…</p> : null}
+          {policies.isError ? (
+            <Notice kind="error">{purchasingError(policies.error)}</Notice>
+          ) : null}
+          {command.isError ? <Notice kind="error">{purchasingError(command.error)}</Notice> : null}
+          {policies.isSuccess && !policies.data.items.length ? (
+            <Notice>Belum ada policy. Posting GR akan diblokir.</Notice>
+          ) : null}
+          <ul className={styles.records}>
+            {policies.isSuccess
+              ? policies.data.items.map((policy) => (
+                  <li className="card" key={policy.id}>
+                    v{policy.version_no} · batch {purchasingText(policy.batch_required)} · expiry{' '}
+                    {purchasingText(policy.expiry_required)} ·{' '}
+                    {purchasingText(policy.effective_from)} —{' '}
+                    {purchasingText(policy.effective_to ?? 'tanpa akhir')} ·{' '}
+                    {policy.currently_effective
+                      ? 'efektif'
+                      : policy.active
+                        ? 'belum/tidak efektif'
+                        : 'nonaktif'}
+                    {policy.active && can('update') ? (
+                      <button
+                        type="button"
+                        disabled={command.isPending}
+                        onClick={() => {
+                          setEditing(policy);
+                          setBatch(purchasingText(policy.batch_required));
+                          setExpiry(purchasingText(policy.expiry_required));
+                          setFrom(purchasingText(policy.effective_from));
+                          setTo(purchasingText(policy.effective_to ?? ''));
+                        }}
+                      >
+                        Edit policy
+                      </button>
+                    ) : null}
+                    {policy.active && can('deactivate') ? (
+                      <button
+                        type="button"
+                        disabled={command.isPending}
+                        onClick={() =>
+                          command.mutate({
+                            url: `${path}/${policy.id}/deactivate`,
+                            body: { expected_version: policy.version_no },
+                          })
+                        }
+                      >
+                        Nonaktifkan
+                      </button>
+                    ) : null}
+                  </li>
+                ))
+              : null}
+          </ul>
+          {sku.sku_id && policies.isSuccess && can(editing ? 'update' : 'create') ? (
+            <form
+              aria-label="Policy SKU"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (![batch, expiry].every((value) => value === 'true' || value === 'false'))
+                  return;
+                command.mutate({
+                  url: editing ? `${path}/${editing.id}` : path,
+                  method: editing ? 'PATCH' : 'POST',
+                  body: {
+                    batch_required: batch === 'true',
+                    expiry_required: expiry === 'true',
+                    effective_from: from,
+                    effective_to: to || null,
+                    ...(editing ? { expected_version: editing.version_no } : {}),
+                  },
+                });
+              }}
+            >
+              <fieldset disabled={command.isPending}>
+                <legend>{editing ? 'Ubah' : 'Buat'} policy eksplisit</legend>
+                <label className="field">
+                  Batch wajib
+                  <select required value={batch} onChange={(event) => setBatch(event.target.value)}>
+                    <option value="">Pilih keputusan</option>
+                    <option value="true">Ya</option>
+                    <option value="false">Tidak</option>
+                  </select>
+                </label>
+                <label className="field">
+                  Kedaluwarsa wajib
+                  <select
+                    required
+                    value={expiry}
+                    onChange={(event) => setExpiry(event.target.value)}
+                  >
+                    <option value="">Pilih keputusan</option>
+                    <option value="true">Ya</option>
+                    <option value="false">Tidak</option>
+                  </select>
+                </label>
+                <label className="field">
+                  Berlaku mulai (ISO 8601 dengan zona waktu)
+                  <input
+                    required
+                    value={from}
+                    placeholder="YYYY-MM-DDTHH:mm:ss+07:00"
+                    onChange={(event) => setFrom(event.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Berlaku sampai (kosong tanpa akhir)
+                  <input value={to} onChange={(event) => setTo(event.target.value)} />
+                </label>
+                <button type="submit">Simpan policy</button>
+                {editing ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setEditing(undefined);
+                      setBatch('');
+                      setExpiry('');
+                      setFrom('');
+                      setTo('');
+                    }}
+                  >
+                    Batal edit policy
+                  </button>
+                ) : null}
+              </fieldset>
+            </form>
+          ) : null}
+        </div>
       </PageShell>
     </Protected>
   );

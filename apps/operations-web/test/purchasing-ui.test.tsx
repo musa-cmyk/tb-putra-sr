@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PurchasingDetail, PurchasingList } from '../app/purchasing/purchasing-workspaces';
+import {
+  PurchasingDetail,
+  PurchasingList,
+  PurchasingOverview,
+} from '../app/purchasing/purchasing-workspaces';
 import { PurchasingEditor } from '../app/purchasing/purchasing-editor';
 import ReceiptPolicyPage from '../app/purchasing/receipt-policies/page';
 import { LocaleProvider } from '../app/lib/i18n';
@@ -24,6 +28,10 @@ const state = vi.hoisted(() => ({
       'purchase.receipt.read',
       'purchase.receipt.reverse',
       'purchase.receipt.post',
+      'master.product.read',
+      'master.sku.read',
+      'master.sku_unit.read',
+      'master.supplier.read',
     ],
     session: {
       id: '77000000-0000-4000-8000-000000000001',
@@ -38,7 +46,10 @@ const state = vi.hoisted(() => ({
   logout: async () => {},
 }));
 vi.mock('../app/providers', () => ({ useSession: () => state }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/purchasing/orders',
+}));
 const id = '77000000-0000-4000-8000-000000000003',
   line = '77000000-0000-4000-8000-000000000004';
 const json = (data: unknown, status = 200) =>
@@ -106,6 +117,160 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('F4 UI bound authenticated sessions and workflow controls', () => {
+  it('P07 policy-only authority can discover Purchasing without PO authority', () => {
+    state.profile.permissions = ['master.sku_receipt_policy.read'];
+    render(<PurchasingOverview />, { wrapper: Wrapper });
+    expect(screen.getByRole('link', { name: 'Purchasing' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /Policy batch/ })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /Purchase Order/ })).not.toBeInTheDocument();
+  });
+  it.each(['suppliers', 'orders', 'receipts', 'invoices'] as const)(
+    'P07 %s read denial issues no resource query or command',
+    (kind) => {
+      state.profile.permissions = [];
+      render(<PurchasingList kind={kind} />, { wrapper: Wrapper });
+      expect(screen.queryByRole('button', { name: 'Buat draft' })).not.toBeInTheDocument();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+  it.each([
+    [
+      'orders',
+      [
+        'DRAFT',
+        'REQUESTED',
+        'RETURNED',
+        'APPROVED',
+        'PARTIAL_RECEIVED',
+        'RECEIVED',
+        'CLOSED',
+        'CANCELLED',
+      ],
+    ],
+    ['receipts', ['DRAFT', 'PENDING_APPROVAL', 'POSTED', 'CANCELLED']],
+    ['invoices', ['DRAFT']],
+  ] as const)('P07 %s filters use only canonical persisted states', async (kind, statuses) => {
+    state.profile.permissions.push('payable.invoice.read');
+    document = { items: [], next_cursor: null };
+    render(<PurchasingList kind={kind} />, { wrapper: Wrapper });
+    await screen.findByText('Belum ada dokumen yang sesuai.');
+    expect(
+      Array.from(screen.getByLabelText<HTMLSelectElement>('Status').options).map(
+        (option) => option.value,
+      ),
+    ).toEqual(['', ...statuses]);
+  });
+  it('P07 queue uses canonical filter and cursor navigation without treating page count as total', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      expect(url).toContain('receiving_queue=true');
+      return url.includes('cursor=')
+        ? json({ items: [], next_cursor: null })
+        : json({ items: [{ id, document_no: 'QUEUE-PO', status: 'APPROVED' }], next_cursor: line });
+    });
+    render(<PurchasingList kind="orders" queue />, { wrapper: Wrapper });
+    await screen.findByRole('link', { name: 'QUEUE-PO' });
+    expect(screen.getByText('Bukan total seluruh perusahaan')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Halaman berikutnya' }));
+    await screen.findByText('Belum ada dokumen yang sesuai.');
+    await user.click(screen.getByRole('button', { name: 'Halaman sebelumnya' }));
+    await screen.findByRole('link', { name: 'QUEUE-PO' });
+    expect(screen.queryByRole('button', { name: 'Buat draft' })).not.toBeInTheDocument();
+  });
+  it.each(['VERSION_CONFLICT', 'STATE_CONFLICT'])(
+    'P07 %s refreshes state and removes stale command capability',
+    async (code) => {
+      const user = userEvent.setup();
+      vi.mocked(fetch).mockImplementation(async (_input, init) => {
+        if (init?.method === 'POST') {
+          document = {
+            id,
+            document_no: 'LATEST-PO',
+            status: 'CANCELLED',
+            version_no: 4,
+            lines: [],
+          };
+          return json({ error: { code, message: 'Concurrent change' } }, 409);
+        }
+        return json(document);
+      });
+      render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+      await user.click(await screen.findByRole('button', { name: 'Catat dikirim ke pemasok' }));
+      await screen.findByRole('heading', { name: 'LATEST-PO' });
+      expect(
+        screen.queryByRole('button', { name: 'Catat dikirim ke pemasok' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Tindakan tersimpan.')).not.toBeInTheDocument();
+    },
+  );
+  it('P07 forbidden reload removes cached document and commands', async () => {
+    const user = userEvent.setup();
+    render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'TEST-PO-1' });
+    vi.mocked(fetch).mockImplementation(async () =>
+      json({ error: { code: 'SCOPE_FORBIDDEN', message: 'Denied warehouse' } }, 403),
+    );
+    await user.click(screen.getByRole('button', { name: 'Muat ulang versi terbaru' }));
+    await screen.findByText(/Konteks perusahaan atau gudang di luar kewenangan/);
+    expect(screen.queryByRole('heading', { name: 'TEST-PO-1' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Catat dikirim ke pemasok' }),
+    ).not.toBeInTheDocument();
+  });
+  it.each(['PENDING', 'RETURNED', 'REJECTED', 'EXPIRED'])(
+    'P07 receipt %s approval cannot expose posting',
+    async (approval_status) => {
+      document = {
+        id,
+        document_no: 'WAIT-GR',
+        status: 'PENDING_APPROVAL',
+        approval_status,
+        version_no: 2,
+        lines: [],
+      };
+      render(<PurchasingDetail kind="receipts" id={id} />, { wrapper: Wrapper });
+      await screen.findByRole('heading', { name: 'WAIT-GR' });
+      expect(screen.queryByRole('button', { name: /Posting penerimaan/ })).not.toBeInTheDocument();
+    },
+  );
+  it('P07 approved receipt exception exposes a separate posting command', async () => {
+    document = {
+      id,
+      document_no: 'APPROVED-GR',
+      status: 'PENDING_APPROVAL',
+      approval_status: 'APPROVED',
+      version_no: 2,
+      lines: [],
+    };
+    render(<PurchasingDetail kind="receipts" id={id} />, { wrapper: Wrapper });
+    expect(await screen.findByRole('button', { name: /Posting penerimaan/ })).toBeVisible();
+    expect(commands).toHaveLength(0);
+  });
+  it('P07 supplier contacts require their own read permission and expose canonical contact fields', async () => {
+    document = {
+      id,
+      name: 'SUPPLIER-P07',
+      version_no: 1,
+      contacts: [
+        {
+          id: line,
+          name: 'Contact P07',
+          phone: '021-0000',
+          email: 'fixture@example.invalid',
+          role_title: 'Purchasing',
+        },
+      ],
+    };
+    const view = render(<PurchasingDetail kind="suppliers" id={id} />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'SUPPLIER-P07' });
+    expect(screen.queryByText('Contact P07')).not.toBeInTheDocument();
+    state.profile.permissions.push('master.supplier_contact.read');
+    view.rerender(<PurchasingDetail kind="suppliers" id={id} />);
+    expect(await screen.findByText('Contact P07')).toBeVisible();
+    expect(screen.getByText(/fixture@example.invalid/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Tambah kontak' })).not.toBeInTheDocument();
+  });
   it('renders empty list and loading-complete state', async () => {
     document = { items: [], next_cursor: null };
     render(<PurchasingList kind="orders" />, { wrapper: Wrapper });
