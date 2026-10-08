@@ -1,0 +1,145 @@
+# Publikasikan hanya setelah review dan izin commit/push.
+# Tidak melakukan checkout, cache, unduh artifact, install dependency, atau eksekusi kode PR.
+name: AI Factory Telegram notifications
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, ready_for_review, review_requested, labeled]
+  issues:
+    types: [opened, labeled]
+  workflow_run:
+    workflows: ['F0-A contract verification']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Pilih tes koneksi atau ringkasan metadata
+        required: true
+        default: test
+        type: choice
+        options: [test, status]
+permissions: {}
+concurrency:
+  group: telegram-${{ github.repository }}-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: vars.TELEGRAM_NOTIFICATIONS_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: read
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Susun pesan dari metadata
+        id: payload
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8, verified 2026-10-09
+        with:
+          github-token: ${{ github.token }}
+          retries: 0
+          script: |
+            const { owner, repo } = context.repo;
+            const repoName = owner + "/" + repo;
+            if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repoName)) throw new Error("Repository tidak valid.");
+            const base = "https://github.com/" + repoName;
+            const header = "[AI Factory | " + repoName + "]";
+            const event = context.payload;
+            const validNumber = n => Number.isSafeInteger(Number(n)) && Number(n) > 0;
+            const issueUrl = (n, pr) => base + (pr ? "/pull/" : "/issues/") + Number(n);
+            const labelNames = x => (x.labels || []).map(l => typeof l === "string" ? l : l.name);
+            const cleanSha = x => /^[a-f0-9]{40}$/i.test(x || "") ? x.slice(0, 12) : "tidak tersedia";
+            let lines = [];
+            if (context.eventName === "pull_request_target") {
+              const pr = event.pull_request;
+              if (!pr || !validNumber(pr.number) || pr.base?.ref !== "main") return;
+              if (event.action === "opened") lines = ["PR #" + pr.number + " dibuat.", pr.draft ? "Masih draft; belum siap diperiksa." : "Siap ditinjau manusia; belum disetujui."];
+              else if (event.action === "ready_for_review") lines = ["PR #" + pr.number + " siap diperiksa.", "Merge tetap memerlukan keputusan pengguna."];
+              else if (event.action === "review_requested") lines = ["Review diminta untuk PR #" + pr.number + ".", "Permintaan review bukan persetujuan merge."];
+              else if (event.action === "labeled" && event.label?.name === "status:needs-approval") lines = ["PR #" + pr.number + " membutuhkan persetujuan pengguna."];
+              else return;
+              lines.push("Commit: " + cleanSha(pr.head?.sha), issueUrl(pr.number, true));
+            } else if (context.eventName === "issues") {
+              const issue = event.issue;
+              if (!issue || issue.pull_request || !validNumber(issue.number)) return;
+              if (event.action === "labeled" && event.label?.name !== "status:needs-approval") return;
+              if (!["opened", "labeled"].includes(event.action) || !labelNames(issue).includes("status:needs-approval")) return;
+              lines = ["Tugas #" + issue.number + " membutuhkan persetujuan pengguna.", "Label memberi tahu kebutuhan review; tidak menjalankan agent.", issueUrl(issue.number, false)];
+            } else if (context.eventName === "workflow_run") {
+              const run = event.workflow_run;
+              if (!run || event.action !== "completed" || run.name !== "F0-A contract verification" || run.path !== ".github/workflows/ci.yml" || !validNumber(run.id)) return;
+              const statuses = {success:"BERHASIL",failure:"GAGAL",cancelled:"DIBATALKAN",timed_out:"BATAS WAKTU",action_required:"PERLU TINDAKAN",neutral:"NETRAL",skipped:"DILEWATI",stale:"KEDALUWARSA",startup_failure:"GAGAL MEMULAI"};
+              lines = ["CI: " + (statuses[run.conclusion] || "HASIL TIDAK TERSEDIA"), "Commit: " + cleanSha(run.head_sha), "Hasil berlaku untuk commit ini; bukan WIP lokal.", base + "/actions/runs/" + Number(run.id)];
+            } else if (context.eventName === "workflow_dispatch") {
+              const mode = event.inputs?.mode;
+              if (mode === "test") {
+                lines = ["Tes koneksi notifikasi Telegram.", "Pesan ini tidak menjalankan agent, tes aplikasi, merge atau deployment."];
+              } else if (mode === "status") {
+                const issues = await github.rest.issues.listForRepo({owner, repo, state:"open", per_page:100});
+                const prs = await github.rest.pulls.list({owner, repo, state:"open", per_page:100});
+                const runs = await github.rest.actions.listWorkflowRuns({owner, repo, workflow_id:"ci.yml", branch:"main", per_page:1});
+                const tasks = issues.data.filter(x => !x.pull_request);
+                const waiting = tasks.filter(x => labelNames(x).includes("status:needs-approval"));
+                const active = tasks.filter(x => labelNames(x).includes("status:in-progress"));
+                lines = ["Ringkasan metadata GitHub saat permintaan diproses.",
+                  "Tugas terbuka, halaman pertama maks. 100 entri: " + tasks.length,
+                  "Berlabel butuh persetujuan pada halaman ini: " + waiting.length,
+                  "Berlabel sedang dikerjakan pada halaman ini: " + active.length,
+                  "PR terbuka, halaman pertama maks. 100: " + prs.data.length,
+                  "Label bukan bukti agent sedang berjalan."];
+                const latest = runs.data.workflow_runs?.[0];
+                const statuses = {success:"berhasil",failure:"gagal",cancelled:"dibatalkan",timed_out:"batas waktu",action_required:"perlu tindakan",neutral:"netral",skipped:"dilewati",stale:"kedaluwarsa",startup_failure:"gagal memulai"};
+                if (latest) lines.push("CI main terbaru: " + (latest.status === "completed" ? (statuses[latest.conclusion] || "hasil tidak tersedia") : "belum selesai"), "Commit CI: " + cleanSha(latest.head_sha));
+                else lines.push("CI main terbaru: belum tersedia.");
+                lines.push("WIP laptop dan runtime agent: tidak diperiksa.", base + "/issues");
+              } else return;
+            } else return;
+            if (!lines.length) return;
+            const message = [header, ...lines].join("\n");
+            if (message.length > 3500) throw new Error("Pesan melebihi batas internal.");
+            core.setOutput("message", message);
+      - name: Kirim ke Telegram
+        if: steps.payload.outputs.message != ''
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_MESSAGE: ${{ steps.payload.outputs.message }}
+        with:
+          github-token: ${{ github.token }}
+          retries: 0
+          script: |
+            const token = process.env.TELEGRAM_BOT_TOKEN || "";
+            const chat = process.env.TELEGRAM_CHAT_ID || "";
+            if (token) core.setSecret(token);
+            if (chat) core.setSecret(chat);
+            if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token) || !/^-?\d{1,20}$/.test(chat)) {
+              core.setFailed("TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID belum valid. Periksa GitHub Secrets.");
+              return;
+            }
+            const message = process.env.TELEGRAM_MESSAGE || "";
+            if (!message || message.length > 3500) {
+              core.setFailed("Payload notifikasi kosong atau terlalu panjang.");
+              return;
+            }
+            try {
+              const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+                method:"POST",
+                redirect:"error",
+                signal:AbortSignal.timeout(15000),
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({chat_id:chat,text:message,link_preview_options:{is_disabled:true}})
+              });
+              if (!response.ok) {
+                core.setFailed("Telegram menolak pengiriman; periksa secret, chat dan apakah bot sudah di-Start. Respons mentah tidak dicetak.");
+                return;
+              }
+              const result = await response.json();
+              if (result.ok !== true) {
+                core.setFailed("Telegram tidak mengonfirmasi pengiriman. Respons mentah tidak dicetak.");
+                return;
+              }
+              core.info("Notifikasi Telegram terkirim.");
+            } catch {
+              core.setFailed("Pengiriman Telegram gagal atau melewati batas waktu. Detail koneksi disembunyikan untuk melindungi token.");
+            }
