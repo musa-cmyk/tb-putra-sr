@@ -47,6 +47,7 @@ tags:
   - { name: Inventory }
   - { name: Audit }
   - { name: Health }
+  - { name: Purchasing }
 paths:
   /api/v1/auth/login:
     post:
@@ -2569,6 +2570,1677 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/TransferDiscrepancySuccess' }
         '409': { $ref: '#/components/responses/Error' }
+  /api/v1/master/suppliers:
+    get:
+      operationId: F4-01
+      x-required-permission: master.supplier.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: warehouse_id
+          in: query
+          schema:
+            type: string
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: F4-02
+      x-required-permission: master.supplier.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierWrite'
+      x-idempotency-required: true
+  /api/v1/master/suppliers/{id}:
+    get:
+      operationId: F4-03
+      x-required-permission: master.supplier.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: F4-04
+      x-required-permission: master.supplier.update
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierUpdate'
+      x-idempotency-required: true
+  /api/v1/purchase-orders:
+    get:
+      operationId: F4-05
+      x-required-permission: purchase.order.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: warehouse_id
+          in: query
+          schema:
+            type: string
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: receiving_queue
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+          description: Only APPROVED/PARTIAL_RECEIVED, scoped before pagination.
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: F4-06
+      x-required-permission: purchase.order.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderWrite'
+      x-idempotency-required: true
+  /api/v1/purchase-orders/{id}:
+    get:
+      operationId: F4-07
+      x-required-permission: purchase.order.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: F4-08
+      x-required-permission: purchase.order.update
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderUpdate'
+      x-idempotency-required: true
+  /api/v1/goods-receipts:
+    get:
+      operationId: F4-09
+      x-required-permission: purchase.receipt.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: warehouse_id
+          in: query
+          schema:
+            type: string
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: F4-10
+      x-required-permission: purchase.receipt.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceiptSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoodsReceiptWrite'
+      x-idempotency-required: true
+  /api/v1/goods-receipts/{id}:
+    get:
+      operationId: F4-11
+      x-required-permission: purchase.receipt.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceiptSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/supplier-invoices:
+    get:
+      operationId: F4-12
+      x-required-permission: payable.invoice.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: warehouse_id
+          in: query
+          schema:
+            type: string
+        - name: branch_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: F4-13
+      x-required-permission: payable.invoice.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoiceSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierInvoiceWrite'
+      x-idempotency-required: true
+  /api/v1/supplier-invoices/{id}:
+    get:
+      operationId: F4-14
+      x-required-permission: payable.invoice.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoiceSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/master/suppliers/{id}/deactivate:
+    post:
+      operationId: F4-15
+      x-required-permission: master.supplier.deactivate
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
+      x-idempotency-required: true
+  /api/v1/master/suppliers/{id}/contacts:
+    post:
+      operationId: F4-16
+      x-required-permission: master.supplier_contact.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContactWrite'
+      x-idempotency-required: true
+    get:
+      operationId: F4-40
+      tags:
+        - Purchasing
+      summary: master.supplier_contact.read
+      x-required-permission: master.supplier_contact.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema: &a1
+            type: string
+            format: uuid
+        - &a2
+          name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - &a3
+          name: cursor
+          in: query
+          schema: *a1
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/master/suppliers/{id}/contacts/{contactId}:
+    patch:
+      operationId: F4-17
+      x-required-permission: master.supplier_contact.update
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: contactId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContactUpdate'
+      x-idempotency-required: true
+  /api/v1/master/suppliers/{id}/contacts/{contactId}/deactivate:
+    post:
+      operationId: F4-18
+      x-required-permission: master.supplier_contact.deactivate
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: contactId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
+      x-idempotency-required: true
+  /api/v1/purchase-orders/{id}/submit:
+    post:
+      operationId: F4-19
+      x-required-permission: purchase.order.submit
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
+      x-idempotency-required: true
+  /api/v1/purchase-orders/{id}/mark-sent:
+    post:
+      operationId: F4-20
+      x-required-permission: purchase.order.send
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingSent'
+      x-idempotency-required: true
+  /api/v1/purchase-orders/{id}/cancel:
+    post:
+      operationId: F4-21
+      x-required-permission: purchase.order.cancel
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingReason'
+      x-idempotency-required: true
+  /api/v1/purchase-orders/{id}/close:
+    post:
+      operationId: F4-22
+      x-required-permission: purchase.order.close
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingReason'
+      x-idempotency-required: true
+  /api/v1/goods-receipts/{id}/post:
+    post:
+      operationId: F4-23
+      x-required-permission: purchase.receipt.post
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
+      x-idempotency-required: true
+      description:
+        'CMD-08 canonical posting: exactly one effective explicit company/SKU receipt policy
+        required; batch/expiry required metadata validated atomically. Emits
+        purchase.goods_receipt.posted exactly once.'
+  /api/v1/goods-receipts/{id}/reverse:
+    post:
+      operationId: F4-24
+      x-required-permission: purchase.receipt.reverse
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical Purchasing result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceiptReversalSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoodsReceiptReversalWrite'
+      x-idempotency-required: true
+  /api/v1/supplier-invoices/{id}/post:
+    post:
+      operationId: F4-25
+      x-required-permission: payable.invoice.post
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags:
+        - Purchasing
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description:
+            'Future contract only: requires the real Finance payable ledger; currently returns
+            DEPENDENCY_UNAVAILABLE.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierInvoiceSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+      x-idempotency-required: true
+      description:
+        Finance dependency boundary. F4 never posts a successful financial obligation; the
+        success contract is retained for the future canonical Finance implementation.
+  /api/v1/master/supplier-contacts:
+    get:
+      operationId: F4-41
+      tags:
+        - Purchasing
+      summary: master.supplier_contact.read
+      x-required-permission: master.supplier_contact.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - *a2
+        - *a3
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: F4-42
+      tags:
+        - Purchasing
+      summary: master.supplier_contact.create
+      x-required-permission: master.supplier_contact.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContactCreate'
+      x-idempotency-required: true
+  /api/v1/master/supplier-contacts/{id}:
+    get:
+      operationId: F4-43
+      tags:
+        - Purchasing
+      summary: master.supplier_contact.read
+      x-required-permission: master.supplier_contact.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: F4-44
+      tags:
+        - Purchasing
+      summary: master.supplier_contact.update
+      x-required-permission: master.supplier_contact.update
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierContactUpdate'
+      x-idempotency-required: true
+  /api/v1/master/supplier-contacts/{id}/deactivate:
+    post:
+      operationId: F4-45
+      tags:
+        - Purchasing
+      summary: master.supplier_contact.deactivate
+      x-required-permission: master.supplier_contact.deactivate
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierContactSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
+      x-idempotency-required: true
+  /api/v1/master/skus/{skuId}/receipt-policies:
+    get:
+      operationId: F4-46
+      tags:
+        - Purchasing
+      summary: master.sku_receipt_policy.read
+      x-required-permission: master.sku_receipt_policy.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: skuId
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkuReceiptPolicyListSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: F4-47
+      tags:
+        - Purchasing
+      summary: master.sku_receipt_policy.create
+      x-required-permission: master.sku_receipt_policy.create
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: skuId
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkuReceiptPolicySuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkuReceiptPolicyWrite'
+      x-idempotency-required: true
+  /api/v1/master/skus/{skuId}/receipt-policies/{id}:
+    patch:
+      operationId: F4-48
+      tags:
+        - Purchasing
+      summary: master.sku_receipt_policy.update
+      x-required-permission: master.sku_receipt_policy.update
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: skuId
+          in: path
+          required: true
+          schema: *a1
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkuReceiptPolicySuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkuReceiptPolicyUpdate'
+      x-idempotency-required: true
+  /api/v1/master/skus/{skuId}/receipt-policies/{id}/deactivate:
+    post:
+      operationId: F4-49
+      tags:
+        - Purchasing
+      summary: master.sku_receipt_policy.deactivate
+      x-required-permission: master.sku_receipt_policy.deactivate
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: skuId
+          in: path
+          required: true
+          schema: *a1
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkuReceiptPolicySuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
+      x-idempotency-required: true
+  /api/v1/purchase-orders/{id}/approve:
+    post:
+      operationId: F4-50
+      tags:
+        - Purchasing
+      summary: purchase.order.approve
+      x-required-permission: purchase.order.approve
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApprovalActionSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderApprove'
+      x-idempotency-required: true
+      description: Historical PUR-07 adapter to canonical F0-B actions. Also requires
+        approval.action.create, current step role and independent checker. expected_version/If-Match
+        guards PO; approval_expected_version guards the approval request. No separate activation
+        engine.
+  /api/v1/goods-receipts/options:
+    get:
+      operationId: F4-51
+      tags:
+        - Purchasing
+      summary: purchase.receipt.read
+      x-required-permission: purchase.receipt.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/RequestId'
+        - name: warehouse_id
+          in: query
+          required: true
+          schema: *a1
+      responses:
+        '200':
+          description: Canonical result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasingSuccess'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Current authorized warehouse locations and active Purchasing reason flags; no defaults.
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -5063,6 +6735,1230 @@ components:
               },
           }
         meta: { $ref: '#/components/schemas/Meta' }
+    SupplierWrite:
+      type: object
+      properties:
+        supplier_no:
+          type: string
+          minLength: 1
+          maxLength: 48
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          anyOf:
+            - type: string
+              maxLength: 32
+            - type: 'null'
+        email:
+          anyOf:
+            - type: string
+              maxLength: 160
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            - type: 'null'
+        tax_number:
+          anyOf:
+            - type: string
+              maxLength: 64
+            - type: 'null'
+        address_json:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+        default_payment_term_days:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - supplier_no
+        - name
+        - phone
+        - email
+        - tax_number
+        - address_json
+        - default_payment_term_days
+      additionalProperties: false
+    SupplierUpdate:
+      type: object
+      properties:
+        supplier_no:
+          type: string
+          minLength: 1
+          maxLength: 48
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          anyOf:
+            - type: string
+              maxLength: 32
+            - type: 'null'
+        email:
+          anyOf:
+            - type: string
+              maxLength: 160
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            - type: 'null'
+        tax_number:
+          anyOf:
+            - type: string
+              maxLength: 64
+            - type: 'null'
+        address_json:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+        default_payment_term_days:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - supplier_no
+        - name
+        - phone
+        - email
+        - address_json
+        - default_payment_term_days
+      additionalProperties: false
+    SupplierContactWrite:
+      type: object
+      properties:
+        name: &a8
+          type: string
+          minLength: 1
+          maxLength: 160
+        role_title: &a9
+          anyOf:
+            - type: string
+              maxLength: 96
+            - type: 'null'
+        phone: &a10
+          anyOf:
+            - type: string
+              maxLength: 32
+            - type: 'null'
+        email: &a11
+          anyOf:
+            - type: string
+              maxLength: 160
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            - type: 'null'
+        is_primary: &a12
+          type: boolean
+      required:
+        - name
+        - role_title
+        - phone
+        - email
+        - is_primary
+      additionalProperties: false
+    SupplierContactUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        role_title:
+          anyOf:
+            - type: string
+              maxLength: 96
+            - type: 'null'
+        phone:
+          anyOf:
+            - type: string
+              maxLength: 32
+            - type: 'null'
+        email:
+          anyOf:
+            - type: string
+              maxLength: 160
+              format: email
+              pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+            - type: 'null'
+        is_primary:
+          type: boolean
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - name
+        - role_title
+        - phone
+        - email
+        - is_primary
+      additionalProperties: false
+    PurchaseOrderWrite:
+      type: object
+      properties:
+        warehouse_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        supplier_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        order_date:
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        expected_date:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: 'null'
+        currency_code:
+          type: string
+          pattern: ^[A-Z]{3}$
+        payment_term_days:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        notes:
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: 'null'
+        lines:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: object
+            properties:
+              sku_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              sku_unit_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              qty:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+              unit_price:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+              discount_amount:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+              tax_amount:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+            required:
+              - sku_id
+              - sku_unit_id
+              - qty
+              - unit_price
+              - discount_amount
+              - tax_amount
+            additionalProperties: false
+      required:
+        - warehouse_id
+        - supplier_id
+        - order_date
+        - expected_date
+        - currency_code
+        - payment_term_days
+        - notes
+        - lines
+      additionalProperties: false
+    PurchaseOrderUpdate:
+      type: object
+      properties:
+        warehouse_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        supplier_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        order_date:
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        expected_date:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+            - type: 'null'
+        currency_code:
+          type: string
+          pattern: ^[A-Z]{3}$
+        payment_term_days:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        notes:
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: 'null'
+        lines:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: object
+            properties:
+              sku_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              sku_unit_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              qty:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+              unit_price:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+              discount_amount:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+              tax_amount:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+            required:
+              - sku_id
+              - sku_unit_id
+              - qty
+              - unit_price
+              - discount_amount
+              - tax_amount
+            additionalProperties: false
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - warehouse_id
+        - supplier_id
+        - order_date
+        - expected_date
+        - currency_code
+        - payment_term_days
+        - notes
+        - lines
+      additionalProperties: false
+    GoodsReceiptWrite:
+      type: object
+      properties:
+        warehouse_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        supplier_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        purchase_order_id:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: 'null'
+        received_at:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        supplier_document_no:
+          type: string
+          minLength: 1
+          maxLength: 96
+        reason_code_id:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: 'null'
+        reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 240
+            - type: 'null'
+        notes:
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: 'null'
+        lines:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: object
+            properties:
+              purchase_order_item_id:
+                anyOf:
+                  - type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  - type: 'null'
+              sku_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              sku_unit_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              received_qty:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+              accepted_qty_base:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+              rejected_qty_base:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+              stock_location_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              condition:
+                type: string
+                enum:
+                  - GOOD
+                  - DAMAGED
+              unit_cost:
+                type: string
+                pattern: ^\d{1,13}(?:\.\d{1,6})?$
+              batch_no:
+                anyOf:
+                  - type: string
+                    maxLength: 64
+                  - type: 'null'
+              expiry_date:
+                anyOf:
+                  - type: string
+                    format: date
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                  - type: 'null'
+              reason_code_id:
+                anyOf:
+                  - type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  - type: 'null'
+              evidence_reference:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 240
+                  - type: 'null'
+            required:
+              - purchase_order_item_id
+              - sku_id
+              - sku_unit_id
+              - received_qty
+              - accepted_qty_base
+              - rejected_qty_base
+              - stock_location_id
+              - condition
+              - unit_cost
+              - batch_no
+              - expiry_date
+              - reason_code_id
+              - evidence_reference
+            additionalProperties: false
+      required:
+        - warehouse_id
+        - supplier_id
+        - purchase_order_id
+        - received_at
+        - supplier_document_no
+        - reason_code_id
+        - reference
+        - notes
+        - lines
+      additionalProperties: false
+    GoodsReceiptReversalWrite:
+      type: object
+      properties:
+        reason_code_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 240
+        lines:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: object
+            properties:
+              goods_receipt_item_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              quantity_base:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+            required:
+              - goods_receipt_item_id
+              - quantity_base
+            additionalProperties: false
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - reason_code_id
+        - reason
+        - lines
+      additionalProperties: false
+    PurchasingVersion:
+      type: object
+      properties:
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+    PurchasingReason:
+      type: object
+      properties:
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 240
+      required:
+        - reason
+      additionalProperties: false
+    PurchasingSent:
+      type: object
+      properties:
+        expected_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 240
+            - type: 'null'
+        note:
+          anyOf:
+            - type: string
+              maxLength: 4000
+            - type: 'null'
+      required:
+        - reference
+        - note
+      additionalProperties: false
+    SupplierInvoiceWrite:
+      type: object
+      properties:
+        supplier_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        purchase_order_id:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: 'null'
+        branch_id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        supplier_invoice_no:
+          type: string
+          minLength: 1
+          maxLength: 96
+        invoice_date:
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        due_date:
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        lines:
+          minItems: 1
+          maxItems: 200
+          type: array
+          items:
+            type: object
+            properties:
+              goods_receipt_item_id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              qty_base:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+              unit_price:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+              tax_amount:
+                type: string
+                pattern: ^\d{1,17}(?:\.\d{1,2})?$
+              description:
+                type: string
+                minLength: 1
+                maxLength: 240
+            required:
+              - goods_receipt_item_id
+              - qty_base
+              - unit_price
+              - tax_amount
+              - description
+            additionalProperties: false
+      required:
+        - supplier_id
+        - purchase_order_id
+        - branch_id
+        - supplier_invoice_no
+        - invoice_date
+        - due_date
+        - lines
+      additionalProperties: false
+    PurchaseOrderStatus:
+      type: string
+      enum:
+        - DRAFT
+        - REQUESTED
+        - RETURNED
+        - APPROVED
+        - PARTIAL_RECEIVED
+        - RECEIVED
+        - CLOSED
+        - CANCELLED
+    GoodsReceiptStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PENDING_APPROVAL
+        - POSTED
+        - CANCELLED
+    GoodsReceiptReversalCondition:
+      type: string
+      enum:
+        - NONE
+        - PARTIALLY_REVERSED
+        - FULLY_REVERSED
+    PurchasingRecord:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        version_no:
+          type: integer
+          minimum: 1
+        document_no:
+          type: string
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        inventory_posting_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        reversal_condition:
+          type: string
+          enum:
+            - NONE
+            - PARTIALLY_REVERSED
+            - FULLY_REVERSED
+    SupplierRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        supplier_no:
+          type: string
+        name:
+          type: string
+        active:
+          type: boolean
+        tax_number:
+          type:
+            - string
+            - 'null'
+          enum:
+            - MASKED
+            - null
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierContactRecord'
+    SupplierContactRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        active:
+          type: boolean
+        is_primary:
+          type: boolean
+    PurchaseOrderItem:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - sku_id
+        - qty_base
+        - received_qty_base_cache
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku_id:
+          type: string
+          format: uuid
+        sku_unit_id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        qty_base:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        conversion_to_base:
+          type: string
+        unit_price:
+          type: string
+        received_qty_base_cache:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        remaining_qty_base:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+    PurchaseOrderRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        document_no:
+          type: string
+        status:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+        supplier_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        warehouse_id:
+          type: string
+          format: uuid
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        approval_status:
+          type:
+            - string
+            - 'null'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderItem'
+        sent_evidence:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        receipt_history:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        invoice_history:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    GoodsReceiptItem:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - sku_id
+        - stock_location_id
+        - accepted_qty_base
+        - rejected_qty_base
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku_id:
+          type: string
+          format: uuid
+        sku_unit_id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        purchase_order_item_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        stock_location_id:
+          type: string
+          format: uuid
+        received_qty:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        received_qty_base:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        accepted_qty_base:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        rejected_qty_base:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        remaining_reversible_qty:
+          type: string
+          pattern: ^\d{1,15}(?:\.\d{1,4})?$
+        condition:
+          type: string
+          enum:
+            - GOOD
+            - DAMAGED
+        batch_no:
+          type:
+            - string
+            - 'null'
+        expiry_date:
+          type:
+            - string
+            - 'null'
+          format: date
+    GoodsReceiptRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        document_no:
+          type: string
+        status:
+          $ref: '#/components/schemas/GoodsReceiptStatus'
+        purchase_order_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        warehouse_id:
+          type: string
+          format: uuid
+        supplier_id:
+          type: string
+          format: uuid
+        inventory_posting_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        approval_status:
+          type:
+            - string
+            - 'null'
+        reversal_condition:
+          $ref: '#/components/schemas/GoodsReceiptReversalCondition'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptItem'
+        discrepancies:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        reversal_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptReversalRecord'
+        receipt_policy_evidence:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    GoodsReceiptReversalRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        goods_receipt_id:
+          type: string
+          format: uuid
+        document_no:
+          type: string
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - REQUESTED
+            - POSTED
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        inventory_posting_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        reason:
+          type: string
+        reason_code_id:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - goods_receipt_item_id
+              - quantity_base
+            properties:
+              goods_receipt_item_id:
+                type: string
+                format: uuid
+              quantity_base:
+                type: string
+                pattern: ^\d{1,15}(?:\.\d{1,4})?$
+    SupplierInvoiceRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+      properties:
+        id:
+          type: string
+          format: uuid
+        version_no:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+            - DRAFT
+        match_status:
+          type: string
+          enum:
+            - MATCHED
+            - MISMATCH
+        supplier_id:
+          type: string
+          format: uuid
+        purchase_order_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        original_amount:
+          type: string
+        match_facts_json:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    PurchasingSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/PurchasingRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    SupplierSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SupplierRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    SupplierContactSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SupplierContactRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PurchaseOrderSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/PurchaseOrderRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    GoodsReceiptSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/GoodsReceiptRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    GoodsReceiptReversalSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/GoodsReceiptReversalRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    SupplierInvoiceSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SupplierInvoiceRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PurchasingListSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: object
+          required:
+            - items
+            - next_cursor
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/PurchasingRecord'
+            next_cursor:
+              type:
+                - string
+                - 'null'
+              format: uuid
+        meta:
+          $ref: '#/components/schemas/Meta'
+    SkuReceiptPolicyWrite:
+      type: object
+      additionalProperties: false
+      required: &a1
+        - batch_required
+        - expiry_required
+        - effective_from
+        - effective_to
+      properties:
+        batch_required: &a2
+          type: boolean
+        expiry_required: &a3
+          type: boolean
+        effective_from: &a4
+          type: string
+          format: date-time
+        effective_to: &a5
+          type:
+            - string
+            - 'null'
+          format: date-time
+    SkuReceiptPolicyUpdate:
+      type: object
+      additionalProperties: false
+      required: *a1
+      properties:
+        batch_required: *a2
+        expiry_required: *a3
+        effective_from: *a4
+        effective_to: *a5
+        expected_version: &a6
+          type: integer
+          minimum: 1
+    SkuReceiptPolicyRecord:
+      type: object
+      additionalProperties: true
+      required:
+        - id
+        - version_no
+        - sku_id
+        - batch_required
+        - expiry_required
+        - effective_from
+        - effective_to
+        - active
+      properties:
+        id: &a7
+          type: string
+          format: uuid
+        version_no: *a6
+        sku_id: *a7
+        batch_required: *a2
+        expiry_required: *a3
+        effective_from: *a4
+        effective_to: *a5
+        active:
+          type: boolean
+        currently_effective:
+          type: boolean
+    SkuReceiptPolicySuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SkuReceiptPolicyRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    SkuReceiptPolicyListSuccess:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/SkuReceiptPolicyRecord'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PurchaseOrderApprove:
+      type: object
+      additionalProperties: false
+      required:
+        - approval_expected_version
+      properties:
+        expected_version: *a6
+        approval_expected_version: *a6
+    SupplierContactCreate:
+      type: object
+      properties:
+        name: *a8
+        role_title: *a9
+        phone: *a10
+        email: *a11
+        is_primary: *a12
+        supplier_id: *a7
+      required:
+        - name
+        - role_title
+        - phone
+        - email
+        - is_primary
+        - supplier_id
+      additionalProperties: false
+
   responses:
     StockBalanceListSuccess:
       description: Strong-consistency stock balance projection in effective scope.

@@ -1524,6 +1524,458 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/master/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-01"];
+        put?: never;
+        post: operations["F4-02"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-03"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["F4-04"];
+        trace?: never;
+    };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-05"];
+        put?: never;
+        post: operations["F4-06"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-07"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["F4-08"];
+        trace?: never;
+    };
+    "/api/v1/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-09"];
+        put?: never;
+        post: operations["F4-10"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-11"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-12"];
+        put?: never;
+        post: operations["F4-13"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["F4-14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/suppliers/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-15"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/suppliers/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** master.supplier_contact.read */
+        get: operations["F4-40"];
+        put?: never;
+        post: operations["F4-16"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/suppliers/{id}/contacts/{contactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["F4-17"];
+        trace?: never;
+    };
+    "/api/v1/master/suppliers/{id}/contacts/{contactId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-18"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-19"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/mark-sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-20"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-21"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-22"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CMD-08 canonical posting: exactly one effective explicit company/SKU receipt policy required; batch/expiry required metadata validated atomically. Emits purchase.goods_receipt.posted exactly once. */
+        post: operations["F4-23"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["F4-24"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Finance dependency boundary. F4 never posts a successful financial obligation; the success contract is retained for the future canonical Finance implementation. */
+        post: operations["F4-25"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/supplier-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** master.supplier_contact.read */
+        get: operations["F4-41"];
+        put?: never;
+        /** master.supplier_contact.create */
+        post: operations["F4-42"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/supplier-contacts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** master.supplier_contact.read */
+        get: operations["F4-43"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** master.supplier_contact.update */
+        patch: operations["F4-44"];
+        trace?: never;
+    };
+    "/api/v1/master/supplier-contacts/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** master.supplier_contact.deactivate */
+        post: operations["F4-45"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/skus/{skuId}/receipt-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** master.sku_receipt_policy.read */
+        get: operations["F4-46"];
+        put?: never;
+        /** master.sku_receipt_policy.create */
+        post: operations["F4-47"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/master/skus/{skuId}/receipt-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** master.sku_receipt_policy.update */
+        patch: operations["F4-48"];
+        trace?: never;
+    };
+    "/api/v1/master/skus/{skuId}/receipt-policies/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** master.sku_receipt_policy.deactivate */
+        post: operations["F4-49"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * purchase.order.approve
+         * @description Historical PUR-07 adapter to canonical F0-B actions. Also requires approval.action.create, current step role and independent checker. expected_version/If-Match guards PO; approval_expected_version guards the approval request. No separate activation engine.
+         */
+        post: operations["F4-50"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * purchase.receipt.read
+         * @description Current authorized warehouse locations and active Purchasing reason flags; no defaults.
+         */
+        get: operations["F4-51"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2974,6 +3426,448 @@ export interface components {
                 }[];
             };
             meta: components["schemas"]["Meta"];
+        };
+        SupplierWrite: {
+            supplier_no: string;
+            name: string;
+            phone: string | null;
+            email: string | null;
+            tax_number: string | null;
+            address_json: {
+                [key: string]: unknown;
+            };
+            default_payment_term_days: number;
+        };
+        SupplierUpdate: {
+            supplier_no: string;
+            name: string;
+            phone: string | null;
+            email: string | null;
+            tax_number?: string | null;
+            address_json: {
+                [key: string]: unknown;
+            };
+            default_payment_term_days: number;
+            expected_version?: number;
+        };
+        SupplierContactWrite: {
+            name: string;
+            role_title: string | null;
+            phone: string | null;
+            email: string | null;
+            is_primary: boolean;
+        };
+        SupplierContactUpdate: {
+            name: string;
+            role_title: string | null;
+            phone: string | null;
+            email: string | null;
+            is_primary: boolean;
+            expected_version?: number;
+        };
+        PurchaseOrderWrite: {
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            /** Format: date */
+            order_date: string;
+            expected_date: string | null;
+            currency_code: string;
+            payment_term_days: number;
+            notes: string | null;
+            lines: {
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                sku_unit_id: string;
+                qty: string;
+                unit_price: string;
+                discount_amount: string;
+                tax_amount: string;
+            }[];
+        };
+        PurchaseOrderUpdate: {
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            /** Format: date */
+            order_date: string;
+            expected_date: string | null;
+            currency_code: string;
+            payment_term_days: number;
+            notes: string | null;
+            lines: {
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                sku_unit_id: string;
+                qty: string;
+                unit_price: string;
+                discount_amount: string;
+                tax_amount: string;
+            }[];
+            expected_version?: number;
+        };
+        GoodsReceiptWrite: {
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            purchase_order_id: string | null;
+            /** Format: date-time */
+            received_at: string;
+            supplier_document_no: string;
+            reason_code_id: string | null;
+            reference: string | null;
+            notes: string | null;
+            lines: {
+                purchase_order_item_id: string | null;
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                sku_unit_id: string;
+                received_qty: string;
+                accepted_qty_base: string;
+                rejected_qty_base: string;
+                /** Format: uuid */
+                stock_location_id: string;
+                /** @enum {string} */
+                condition: "GOOD" | "DAMAGED";
+                unit_cost: string;
+                batch_no: string | null;
+                expiry_date: string | null;
+                reason_code_id: string | null;
+                evidence_reference: string | null;
+            }[];
+        };
+        GoodsReceiptReversalWrite: {
+            /** Format: uuid */
+            reason_code_id: string;
+            reason: string;
+            lines: {
+                /** Format: uuid */
+                goods_receipt_item_id: string;
+                quantity_base: string;
+            }[];
+            expected_version?: number;
+        };
+        PurchasingVersion: {
+            expected_version?: number;
+        };
+        PurchasingReason: {
+            expected_version?: number;
+            reason: string;
+        };
+        PurchasingSent: {
+            expected_version?: number;
+            reference: string | null;
+            note: string | null;
+        };
+        SupplierInvoiceWrite: {
+            /** Format: uuid */
+            supplier_id: string;
+            purchase_order_id: string | null;
+            /** Format: uuid */
+            branch_id: string;
+            supplier_invoice_no: string;
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date: string;
+            lines: {
+                /** Format: uuid */
+                goods_receipt_item_id: string;
+                qty_base: string;
+                unit_price: string;
+                tax_amount: string;
+                description: string;
+            }[];
+        };
+        /** @enum {string} */
+        PurchaseOrderStatus: "DRAFT" | "REQUESTED" | "RETURNED" | "APPROVED" | "PARTIAL_RECEIVED" | "RECEIVED" | "CLOSED" | "CANCELLED";
+        /** @enum {string} */
+        GoodsReceiptStatus: "DRAFT" | "PENDING_APPROVAL" | "POSTED" | "CANCELLED";
+        /** @enum {string} */
+        GoodsReceiptReversalCondition: "NONE" | "PARTIALLY_REVERSED" | "FULLY_REVERSED";
+        PurchasingRecord: {
+            /** Format: uuid */
+            id?: string;
+            status?: string;
+            version_no?: number;
+            document_no?: string;
+            /** Format: uuid */
+            approval_request_id?: string | null;
+            /** Format: uuid */
+            inventory_posting_id?: string | null;
+            lines?: {
+                [key: string]: unknown;
+            }[];
+            /** @enum {string} */
+            reversal_condition?: "NONE" | "PARTIALLY_REVERSED" | "FULLY_REVERSED";
+        } & {
+            [key: string]: unknown;
+        };
+        SupplierRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            supplier_no?: string;
+            name?: string;
+            active?: boolean;
+            /** @enum {string|null} */
+            tax_number?: "MASKED" | null;
+            contacts?: components["schemas"]["SupplierContactRecord"][];
+        } & {
+            [key: string]: unknown;
+        };
+        SupplierContactRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            name?: string;
+            active?: boolean;
+            is_primary?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        PurchaseOrderItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            sku_unit_id?: string;
+            /** Format: uuid */
+            unit_id?: string;
+            qty?: string;
+            qty_base: string;
+            conversion_to_base?: string;
+            unit_price?: string;
+            received_qty_base_cache: string;
+            remaining_qty_base?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        PurchaseOrderRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            document_no?: string;
+            status?: components["schemas"]["PurchaseOrderStatus"];
+            /** Format: uuid */
+            supplier_id?: string;
+            /** Format: uuid */
+            branch_id?: string;
+            /** Format: uuid */
+            warehouse_id?: string;
+            /** Format: uuid */
+            approval_request_id?: string | null;
+            approval_status?: string | null;
+            lines?: components["schemas"]["PurchaseOrderItem"][];
+            sent_evidence?: {
+                [key: string]: unknown;
+            }[];
+            receipt_history?: {
+                [key: string]: unknown;
+            }[];
+            invoice_history?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        GoodsReceiptItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            sku_unit_id?: string;
+            /** Format: uuid */
+            unit_id?: string;
+            /** Format: uuid */
+            purchase_order_item_id?: string | null;
+            /** Format: uuid */
+            stock_location_id: string;
+            received_qty?: string;
+            received_qty_base?: string;
+            accepted_qty_base: string;
+            rejected_qty_base: string;
+            remaining_reversible_qty?: string;
+            /** @enum {string} */
+            condition?: "GOOD" | "DAMAGED";
+            batch_no?: string | null;
+            /** Format: date */
+            expiry_date?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        GoodsReceiptRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            document_no?: string;
+            status?: components["schemas"]["GoodsReceiptStatus"];
+            /** Format: uuid */
+            purchase_order_id?: string | null;
+            /** Format: uuid */
+            warehouse_id?: string;
+            /** Format: uuid */
+            supplier_id?: string;
+            /** Format: uuid */
+            inventory_posting_id?: string | null;
+            /** Format: uuid */
+            approval_request_id?: string | null;
+            approval_status?: string | null;
+            reversal_condition?: components["schemas"]["GoodsReceiptReversalCondition"];
+            lines?: components["schemas"]["GoodsReceiptItem"][];
+            discrepancies?: {
+                [key: string]: unknown;
+            }[];
+            reversal_history?: components["schemas"]["GoodsReceiptReversalRecord"][];
+            receipt_policy_evidence?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        GoodsReceiptReversalRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            /** Format: uuid */
+            goods_receipt_id?: string;
+            document_no?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "REQUESTED" | "POSTED";
+            /** Format: uuid */
+            approval_request_id?: string | null;
+            /** Format: uuid */
+            inventory_posting_id?: string | null;
+            reason?: string;
+            /** Format: uuid */
+            reason_code_id?: string;
+            lines?: {
+                /** Format: uuid */
+                goods_receipt_item_id: string;
+                quantity_base: string;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        SupplierInvoiceRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            /** @enum {string} */
+            status?: "DRAFT";
+            /** @enum {string} */
+            match_status?: "MATCHED" | "MISMATCH";
+            /** Format: uuid */
+            supplier_id?: string;
+            /** Format: uuid */
+            purchase_order_id?: string | null;
+            original_amount?: string;
+            match_facts_json?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        PurchasingSuccess: {
+            data: components["schemas"]["PurchasingRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        SupplierSuccess: {
+            data: components["schemas"]["SupplierRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        SupplierContactSuccess: {
+            data: components["schemas"]["SupplierContactRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        PurchaseOrderSuccess: {
+            data: components["schemas"]["PurchaseOrderRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        GoodsReceiptSuccess: {
+            data: components["schemas"]["GoodsReceiptRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        GoodsReceiptReversalSuccess: {
+            data: components["schemas"]["GoodsReceiptReversalRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        SupplierInvoiceSuccess: {
+            data: components["schemas"]["SupplierInvoiceRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        PurchasingListSuccess: {
+            data: {
+                items: components["schemas"]["PurchasingRecord"][];
+                /** Format: uuid */
+                next_cursor: string | null;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        SkuReceiptPolicyWrite: {
+            batch_required: boolean;
+            expiry_required: boolean;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+        };
+        SkuReceiptPolicyUpdate: {
+            batch_required: boolean;
+            expiry_required: boolean;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            expected_version?: number;
+        };
+        SkuReceiptPolicyRecord: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            /** Format: uuid */
+            sku_id: string;
+            batch_required: boolean;
+            expiry_required: boolean;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            active: boolean;
+            currently_effective?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        SkuReceiptPolicySuccess: {
+            data: components["schemas"]["SkuReceiptPolicyRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        SkuReceiptPolicyListSuccess: {
+            data: {
+                items: components["schemas"]["SkuReceiptPolicyRecord"][];
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        PurchaseOrderApprove: {
+            expected_version?: number;
+            approval_expected_version: number;
+        };
+        SupplierContactCreate: {
+            name: string;
+            role_title: string | null;
+            phone: string | null;
+            email: string | null;
+            is_primary: boolean;
+            /** Format: uuid */
+            supplier_id: string;
         };
     };
     responses: {
@@ -6033,6 +6927,1317 @@ export interface operations {
         responses: {
             200: components["responses"]["TransferDiscrepancySuccess"];
             409: components["responses"]["Error"];
+        };
+    };
+    "F4-01": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                warehouse_id?: string;
+                branch_id?: string;
+                status?: string;
+                search?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-02": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-03": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-04": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierUpdate"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-05": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                warehouse_id?: string;
+                branch_id?: string;
+                status?: string;
+                search?: string;
+                /** @description Only APPROVED/PARTIAL_RECEIVED, scoped before pagination. */
+                receiving_queue?: "true";
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-06": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-07": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-08": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-09": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                warehouse_id?: string;
+                branch_id?: string;
+                status?: string;
+                search?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-10": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-11": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-12": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                warehouse_id?: string;
+                branch_id?: string;
+                status?: string;
+                search?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-13": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierInvoiceWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-14": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-15": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-40": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-16": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierContactWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-17": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-18": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-19": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-20": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingSent"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-21": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingReason"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-22": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingReason"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-23": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-24": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptReversalWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical Purchasing result */
+            201: {
+                headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptReversalSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-25": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Future contract only: requires the real Finance payable ledger; currently returns DEPENDENCY_UNAVAILABLE. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    "F4-41": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-42": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierContactCreate"];
+            };
+        };
+        responses: {
+            /** @description Canonical result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-43": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-44": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-45": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Canonical result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierContactSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-46": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuReceiptPolicyListSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-47": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkuReceiptPolicyWrite"];
+            };
+        };
+        responses: {
+            /** @description Canonical result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuReceiptPolicySuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-48": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkuReceiptPolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuReceiptPolicySuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-49": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Canonical result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuReceiptPolicySuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-50": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderApprove"];
+            };
+        };
+        responses: {
+            201: components["responses"]["ApprovalActionSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "F4-51": {
+        parameters: {
+            query: {
+                warehouse_id: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasingSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

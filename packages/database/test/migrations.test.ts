@@ -49,8 +49,11 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000019_f2a_inventory_read_foundation.sql',
       '000020_f2a_transfer_discrepancy_immutability.sql',
       '000021_f2a_reservation_read.sql',
+      '000022_f4_purchasing_core.sql',
+      '000023_f4_purchasing_integrity.sql',
     ]);
-    for (const file of files) {
+    // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
+    for (const file of files.filter((name) => name < '000022')) {
       await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
     }
   }, 60_000);
@@ -381,4 +384,73 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       db.exec(`UPDATE audit_logs SET action='tampered' WHERE id='${ids.audit}'`),
     ).rejects.toThrow('append-only');
   });
+});
+
+describe('F4 forward-only additive migration boundary', () => {
+  it('adds only approved Purchasing tables and catalog without business defaults or grants', async () => {
+    const db = new PGlite({ extensions: { btree_gist } });
+    try {
+      const files = (await readdir(migrationsDirectory))
+        .filter((file) => file.endsWith('.sql'))
+        .sort();
+      for (const file of files.filter((name) => name < '000022')) {
+        await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
+      }
+      const before = (
+        await db.query<{ tablename: string }>(
+          "SELECT tablename FROM pg_tables WHERE schemaname='public'",
+        )
+      ).rows.map((row) => row.tablename);
+      for (const file of files.filter((name) => name >= '000022')) {
+        await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
+      }
+      const after = (
+        await db.query<{ tablename: string }>(
+          "SELECT tablename FROM pg_tables WHERE schemaname='public'",
+        )
+      ).rows.map((row) => row.tablename);
+      expect(after.filter((table) => !before.includes(table)).sort()).toEqual([
+        'document_number_allocations',
+        'document_sequence_periods',
+        'document_sequences',
+        'goods_receipt_discrepancies',
+        'goods_receipt_items',
+        'goods_receipt_policy_evidence',
+        'goods_receipt_reversal_items',
+        'goods_receipt_reversals',
+        'goods_receipts',
+        'purchase_order_communications',
+        'purchase_order_items',
+        'purchase_orders',
+        'purchase_return_physical_evidence',
+        'purchasing_configurations',
+        'sku_receipt_policies',
+        'supplier_contacts',
+        'supplier_invoice_items',
+        'supplier_invoices',
+        'suppliers',
+      ]);
+      expect(before.every((table) => after.includes(table))).toBe(true);
+      expect(
+        (await db.query<{ count: number }>('SELECT count(*)::int AS count FROM permissions'))
+          .rows[0]?.count,
+      ).toBe(98);
+      for (const table of [
+        'companies',
+        'roles',
+        'role_permissions',
+        'approval_policies',
+        'purchasing_configurations',
+        'document_sequences',
+        'sku_receipt_policies',
+      ]) {
+        expect(
+          (await db.query<{ count: number }>('SELECT count(*)::int AS count FROM ' + table)).rows[0]
+            ?.count,
+        ).toBe(0);
+      }
+    } finally {
+      await db.close();
+    }
+  }, 60000);
 });

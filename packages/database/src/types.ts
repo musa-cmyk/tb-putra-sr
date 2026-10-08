@@ -1,4 +1,6 @@
 import type { ColumnType, Generated } from 'kysely';
+import type { PurchasingDatabaseSchema } from './purchasing-types.js';
+export type * from './purchasing-types.js';
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type JsonValue =
@@ -699,7 +701,7 @@ export interface TransferDiscrepancyResolutionsTable {
   created_at: Generated<Timestamp>;
 }
 
-export interface DatabaseSchema {
+export interface DatabaseSchema extends PurchasingDatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
   user_sessions: UserSessionsTable;

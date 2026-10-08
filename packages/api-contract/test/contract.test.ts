@@ -15,7 +15,7 @@ const generatedHeader = `/**
 
 `;
 
-describe('F0-A through F2-A.6 OpenAPI 3.1 contract', () => {
+describe('F0-A through F4 OpenAPI 3.1 contract', () => {
   it('contains exactly the authorized path families and unique operation IDs', async () => {
     const document = YAML.parse(await readFile(contractPath, 'utf8')) as {
       openapi: string;
@@ -23,9 +23,16 @@ describe('F0-A through F2-A.6 OpenAPI 3.1 contract', () => {
     };
     expect(document.openapi).toBe('3.1.0');
     const paths = Object.keys(document.paths);
-    expect(paths.some((path) => /sales|purchas|delivery|returns|cash|reports/.test(path))).toBe(
-      false,
-    );
+    expect(paths.some((path) => /sales|delivery|returns|cash|reports/.test(path))).toBe(false);
+    expect(paths.filter((path) => /purchas/.test(path)).sort()).toEqual([
+      '/api/v1/purchase-orders',
+      '/api/v1/purchase-orders/{id}',
+      '/api/v1/purchase-orders/{id}/approve',
+      '/api/v1/purchase-orders/{id}/cancel',
+      '/api/v1/purchase-orders/{id}/close',
+      '/api/v1/purchase-orders/{id}/mark-sent',
+      '/api/v1/purchase-orders/{id}/submit',
+    ]);
     const operations = Object.values(document.paths).flatMap((path) =>
       Object.values(path)
         .map((operation) => operation.operationId)
@@ -495,8 +502,14 @@ describe('F0-A through F2-A.6 OpenAPI 3.1 contract', () => {
         reason_code_id: { type: 'string', format: 'uuid' },
         notes: { type: ['string', 'null'] },
         approval_request_id: { type: ['string', 'null'], format: 'uuid' },
-        resolved_at: expect.objectContaining({ type: ['string', 'null'], format: 'date-time' }),
-        resolved_by: expect.objectContaining({ type: ['string', 'null'], format: 'uuid' }),
+        resolved_at: expect.objectContaining({
+          type: ['string', 'null'],
+          format: 'date-time',
+        }) as unknown,
+        resolved_by: expect.objectContaining({
+          type: ['string', 'null'],
+          format: 'uuid',
+        }) as unknown,
       }),
     );
     for (const unexposed of [
