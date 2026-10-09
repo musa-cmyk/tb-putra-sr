@@ -411,8 +411,10 @@ for (const viewportWidth of [1280, 820, 390]) {
         await expect(page.getByLabel('Gudang sumber')).toBeVisible();
         await check('trf-01', width);
         await page.getByRole('link', { name: 'Lihat detail' }).click();
+        // The list also contains this document number as an h2; wait for the detail route.
+        await expect(page).toHaveURL(new RegExp('/inventory/transfers/' + ids.transfer + '$'));
         await expect(
-          page.getByRole('heading', { name: current.document_no, exact: true }),
+          page.getByRole('heading', { name: current.document_no, exact: true, level: 1 }),
         ).toBeVisible();
         await check('trf-03', width);
         const nav = page.getByRole('navigation', { name: 'Workspace transfer' });

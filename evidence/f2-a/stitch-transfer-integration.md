@@ -173,3 +173,36 @@ Enam file baru:
 - Verifikasi browser memakai fixture API terkontrol. Regresi backend memakai
   database pengujian terisolasi. Tidak diklaim sebagai live transactional smoke
   baru pada database aktif TBPSR.
+
+## Checkpoint follow-up: readiness detail sebelum accessibility scan
+
+Pada checkpoint P06/P07 tanggal 9 Oktober 2026, putaran browser menghasilkan
+23 PASS dan 1 FAIL pada Transfer desktop 390 px (`document-title`). Log dan
+trace asli dipertahankan di `.local/p06-p07-20261009/`, khususnya
+`logs/checkpoint-integrated-browser.log` dan folder `playwright-checkpoint/`.
+
+Trace membuktikan assertion heading dan title masih berjalan pada URL daftar
+`/inventory/transfers`. Nomor dokumen juga merupakan `h2` pada daftar sehingga
+assertion heading tanpa level lolos sebelum navigasi selesai. Axe runPartial
+dimulai pada daftar dan selesai setelah URL berubah ke detail. Snapshot sesudah
+navigasi memiliki title kanonis `TB Putra SR Operations`, sesuai metadata root
+layout; tidak ditemukan konfigurasi title detail yang hilang secara permanen.
+
+Tiga percobaan ulang sumber asli PASS, sesuai sifat race yang intermittent.
+Perbaikan terbatas pada tes: tunggu URL detail kanonis dan heading dokumen
+level 1 sebelum pemeriksaan title, overflow dan Axe. Tidak ada title sintetis,
+aturan Axe yang dinonaktifkan, retry otomatis, atau perubahan aplikasi/domain.
+
+Verifikasi baru setelah perbaikan, dengan API fixture dan database terisolasi:
+
+| Pemeriksaan | Hasil | Log di `.local/p06-p07-20261009/` |
+| --- | --- | --- |
+| Transfer desktop 390 px, lima eksekusi terpisah | 5 PASS, 0 FAIL; lima trace memastikan URL detail aktif sebelum Axe | `logs/title-fix-repeat.log`, `title-fixed-trace-summary.json` |
+| Seluruh Playwright P06/P07, retries=0 | 24 PASS, 0 FAIL; 120 screenshot responsive | `logs/title-fixed-full-browser.log`, `playwright-title-final/` |
+| Ops UI dan regresi Purchasing/Inventory terkait | 318 PASS, 0 FAIL; 26 suite | `logs/title-fixed-regression.log` |
+| Operations UI dan API typecheck | PASS | `logs/title-fixed-ui-type.log`, `logs/title-fixed-api-type.log` |
+| Changed-file ESLint dan Prettier | PASS | `logs/title-fixed-lint.log`, `logs/title-fixed-format.log` |
+
+Hasil ini tidak menghapus kegagalan sebelumnya atau mengklaim active database
+smoke baru. Publikasi tetap melalui branch checkpoint dan Draft PR; hasil CI
+commit yang dipublikasikan dilaporkan melalui status GitHub Actions.
