@@ -46,4 +46,17 @@ jobs:
       - run: pnpm audit --prod
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --workers=1 --retries=0
+      - name: Preserve safe transfer layout diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transfer-layout-${{ github.run_attempt }}
+          path: |
+            test-results/f0-a/**/transfer-layout.json
+            test-results/f0-a/**/transfer-layout.png
+            test-results/f0-a/**/attachments/transfer-layout-*.json
+            test-results/f0-a/**/attachments/transfer-layout-*.png
+            test-results/f0-a/**/transfer-timing.json
+          if-no-files-found: ignore
+          retention-days: 7

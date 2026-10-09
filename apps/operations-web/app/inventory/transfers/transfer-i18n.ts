@@ -3,6 +3,60 @@
 import { useLocale } from '../../lib/i18n';
 
 const id = {
+  refresh: 'Muat ulang data',
+  workspaceNavigation: 'Workspace transfer',
+  workspaceDetail: 'Detail & timeline',
+  workspaceDispatch: 'Picking & dispatch',
+  workspaceReceive: 'Receiving',
+  workspaceDiscrepancy: 'Resolusi discrepancy',
+  workspaceComplete: 'Completion & audit',
+  workflowStages: 'Tahap transfer: posisi berdasarkan status server',
+  stageRequest: 'Permintaan',
+  stageApproval: 'Approval & reservasi',
+  stageDispatch: 'Dispatch & transit',
+  stageReceipt: 'Receiving & resolusi',
+  stageComplete: 'Completion',
+  pageMetrics: 'Ringkasan halaman ini, mengikuti filter dan scope. Bukan total seluruh perusahaan.',
+  pageDocuments: 'Dokumen di halaman',
+  pagePending: 'Menunggu approval',
+  pageTransit: 'Dalam perjalanan',
+  pageCompleted: 'Selesai',
+  draftGuide:
+    'Simpan draft terlebih dahulu. Ajukan persetujuan dari detail transfer; reservasi baru dibuat saat approval final.',
+  canonicalIds:
+    'Masukkan ID gudang, lokasi, SKU, unit, dan alasan yang berlaku pada perusahaan ini. Kepemilikan dan konversi unit akan divalidasi saat disimpan.',
+  dispatchGuide:
+    'Catat hanya kuantitas fisik yang dikirim dalam unit dasar per baris. Dispatch bersifat permanen; receiving tersedia setelah kewajiban kirim selesai.',
+  receiptGuide:
+    'Catat penerimaan fisik per baris. Rusak/ditolak mengikuti quarantine server; kekurangan tetap dalam transit sampai resolusi sah. Penerimaan tidak otomatis menyelesaikan transfer.',
+  discrepancyGuide:
+    'Ajukan resolusi kanonis lalu buka modul Persetujuan. Checker independen dan policy efektif ditentukan server; pengajuan belum mengubah stok.',
+  completeGuide:
+    'Periksa rekonsiliasi dan evidence sebelum completion. Command ini tidak memindahkan stok; server memeriksa seluruh invariant dan scope kedua gudang.',
+  dispatchUnavailable: 'Dispatch tidak tersedia pada status atau authority saat ini.',
+  discrepancyUnavailable:
+    'Pencatatan discrepancy tidak tersedia pada status atau authority saat ini.',
+  completionChecks: 'Kesiapan completion dari data server',
+  checkReceived: 'Seluruh kuantitas dipertanggungjawabkan',
+  checkDispatched: 'Tidak ada sisa kewajiban kirim',
+  checkTransit: 'Tidak ada sisa dalam transit',
+  checkDiscrepancies: 'Semua discrepancy terselesaikan',
+  checkUnknown: 'Belum diverifikasi',
+  checkReady: 'Terpenuhi',
+  checkWaiting: 'Belum terpenuhi',
+  completionAuthority:
+    'Checklist ini adalah pemeriksaan awal. Server tetap memvalidasi rekonsiliasi ledger, reservasi, approval, versi, dan scope kedua gudang saat completion.',
+  auditTimeline: 'Timeline audit transfer',
+  auditScope:
+    'Entri audit kanonis dokumen ini, terbaru dahulu. Approval dan resolusi mempunyai evidence terpisah pada tautan persetujuan/discrepancy.',
+  auditPermission: 'Timeline audit memerlukan izin audit.read.',
+  auditEmpty: 'Belum ada entri audit dokumen yang tersedia.',
+  auditPagination: 'Paginasi audit transfer',
+  actor: 'Pelaku',
+  requestIdentity: 'Request ID',
+  quantitySemantics:
+    'Kuantitas rekonsiliasi ditampilkan per SKU dalam unit dasar. Tidak dijumlahkan lintas SKU.',
+  serverState: 'Status dari server',
   eyebrow: 'F2-A.7c3 / TRF-01–10',
   title: 'Transfer gudang',
   resolutionCode: 'Kode resolusi',
@@ -124,7 +178,8 @@ const id = {
   completedImmutable: 'Transfer selesai dan tidak dapat diubah.',
   cancelledImmutable: 'Transfer dibatalkan dan tidak dapat diubah.',
   cancellationBlocked: 'Pembatalan dilarang setelah dispatch fisik terjadi.',
-  completionBlocked: 'Transfer belum dapat diselesaikan karena discrepancy belum terselesaikan.',
+  completionBlocked:
+    'Transfer belum dapat diselesaikan. Periksa authority, sisa kuantitas, dan discrepancy atau muat ulang evidence.',
   confirmRequest: 'Ajukan transfer ini untuk persetujuan?',
   confirmCancel: 'Batalkan transfer ini?',
   confirmComplete: 'Selesaikan transfer setelah seluruh rekonsiliasi terpenuhi?',
@@ -138,6 +193,59 @@ const id = {
 type Key = keyof typeof id;
 
 const en: Record<Key, string> = {
+  refresh: 'Refresh data',
+  workspaceNavigation: 'Transfer workspaces',
+  workspaceDetail: 'Detail & timeline',
+  workspaceDispatch: 'Picking & dispatch',
+  workspaceReceive: 'Receiving',
+  workspaceDiscrepancy: 'Discrepancy resolution',
+  workspaceComplete: 'Completion & audit',
+  workflowStages: 'Transfer stages: current position from server state',
+  stageRequest: 'Request',
+  stageApproval: 'Approval & reservation',
+  stageDispatch: 'Dispatch & transit',
+  stageReceipt: 'Receiving & resolution',
+  stageComplete: 'Completion',
+  pageMetrics: 'Current-page summary, following filters and scope. Not a company-wide total.',
+  pageDocuments: 'Documents on page',
+  pagePending: 'Awaiting approval',
+  pageTransit: 'In transit',
+  pageCompleted: 'Completed',
+  draftGuide:
+    'Save a draft first. Request approval from transfer detail; reservation is created only on final approval.',
+  canonicalIds:
+    'Enter valid warehouse, location, SKU, unit and reason IDs for this company. Ownership and unit conversion are validated when saving.',
+  dispatchGuide:
+    'Record only physically dispatched base quantities per line. Dispatch is immutable; receiving becomes available when the dispatch obligation is complete.',
+  receiptGuide:
+    'Record physical receipts per line. Damaged/rejected goods follow server quarantine; shortage remains in transit until canonical resolution. Receiving does not complete the transfer.',
+  discrepancyGuide:
+    'Propose a canonical resolution then open Approvals. The server determines independent checkers and effective policies; a proposal does not change stock.',
+  completeGuide:
+    'Review reconciliation and evidence before completion. This command does not move stock; the server validates all invariants and both warehouse scopes.',
+  dispatchUnavailable: 'Dispatch is unavailable for the current state or authority.',
+  discrepancyUnavailable: 'Discrepancy creation is unavailable for the current state or authority.',
+  completionChecks: 'Completion readiness from server data',
+  checkReceived: 'Every quantity is accounted for',
+  checkDispatched: 'No remaining dispatch obligation',
+  checkTransit: 'No quantity remains in transit',
+  checkDiscrepancies: 'All discrepancies resolved',
+  checkUnknown: 'Not verified',
+  checkReady: 'Satisfied',
+  checkWaiting: 'Not satisfied',
+  completionAuthority:
+    'This checklist is a preflight. The server still validates ledger reconciliation, reservations, approval, version and both warehouse scopes at completion.',
+  auditTimeline: 'Transfer audit timeline',
+  auditScope:
+    'Canonical audit entries for this document, newest first. Approval and resolution evidence remains separate at the approval/discrepancy links.',
+  auditPermission: 'The audit timeline requires audit.read permission.',
+  auditEmpty: 'No document audit entries are available.',
+  auditPagination: 'Transfer audit pagination',
+  actor: 'Actor',
+  requestIdentity: 'Request ID',
+  quantitySemantics:
+    'Reconciliation quantities are shown per SKU in base units, never summed across SKUs.',
+  serverState: 'Server state',
   eyebrow: 'F2-A.7c3 / TRF-01–10',
   title: 'Warehouse transfers',
   resolutionCode: 'Resolution code',
@@ -259,7 +367,8 @@ const en: Record<Key, string> = {
   completedImmutable: 'The transfer is completed and immutable.',
   cancelledImmutable: 'The transfer is cancelled and immutable.',
   cancellationBlocked: 'Cancellation is prohibited after physical dispatch.',
-  completionBlocked: 'The transfer cannot complete while discrepancies remain unresolved.',
+  completionBlocked:
+    'The transfer cannot complete. Review authority, remaining quantities and discrepancies, or refresh evidence.',
   confirmRequest: 'Submit this transfer for approval?',
   confirmCancel: 'Cancel this transfer?',
   confirmComplete: 'Complete this transfer after all reconciliation requirements pass?',

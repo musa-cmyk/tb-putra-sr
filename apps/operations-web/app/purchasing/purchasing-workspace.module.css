@@ -1,0 +1,191 @@
+.workspace {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.workspace :global(.card),
+.workspace fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1.25rem;
+  background: var(--paper);
+}
+
+.workspace :global(.card) + :global(.card) {
+  margin-top: 0;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.navigation a[aria-current='page'] {
+  color: white;
+  background: var(--brand-dark);
+}
+
+.metrics,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.metrics > div {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1rem;
+  background: var(--paper);
+}
+
+.metrics dt,
+.metrics small,
+.workspace dt {
+  color: var(--muted);
+}
+
+.metrics dd {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+
+.metrics dd small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  margin-top: 0.5rem;
+}
+
+.cards > a {
+  display: grid;
+  gap: 0.75rem;
+  text-decoration: none;
+}
+
+.cards > a:hover {
+  border-color: var(--brand);
+}
+
+.cards p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.toolbar :global(.field) {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.records {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.records li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.records li > a {
+  flex: 1 1 200px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.workspace dd,
+.workspace p,
+.workspace li {
+  overflow-wrap: anywhere;
+}
+
+.workspace dd {
+  margin: 0.25rem 0 1rem;
+}
+
+.workspace input,
+.workspace select,
+.workspace textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace button {
+  margin: 0.25rem;
+}
+
+.table {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 1rem;
+}
+
+.table th,
+.table td {
+  padding: 0.8rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  min-width: 130px;
+}
+
+.table th {
+  background: var(--wash);
+}
+
+@media (max-width: 600px) {
+  .workspace :global(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace :global(.card),
+  .workspace fieldset {
+    padding: 1rem;
+  }
+
+  .navigation a {
+    flex: 1 1 140px;
+  }
+}

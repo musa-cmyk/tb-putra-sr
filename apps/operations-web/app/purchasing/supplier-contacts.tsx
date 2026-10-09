@@ -37,10 +37,15 @@ export function SupplierContacts({
   return (
     <section className="card">
       <h2>Kontak pemasok</h2>
+      {!rows.length ? <p>Belum ada kontak pemasok.</p> : null}
       <ul>
         {rows.map((row) => (
           <li key={row.id}>
             {row.name} {row.is_primary ? '· Utama' : ''} {row.active === false ? '· Nonaktif' : ''}
+            <p>
+              {purchasingText(row.role_title ?? '—')} · {purchasingText(row.phone ?? '—')} ·{' '}
+              {purchasingText(row.email ?? '—')}
+            </p>
             {canUpdate ? (
               <button disabled={pending} onClick={() => edit(row)}>
                 Edit kontak
@@ -59,7 +64,7 @@ export function SupplierContacts({
           Tambah kontak
         </button>
       ) : null}
-      {editing ? (
+      {editing && (selected ? canUpdate : canCreate) ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();

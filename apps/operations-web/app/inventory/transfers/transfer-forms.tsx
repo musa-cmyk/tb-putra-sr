@@ -250,6 +250,10 @@ export function TransferDispatchForm({
           <label className="field card" key={line.id}>
             {t('line')} {line.line_no} — {t('dispatchQuantity')}
             <span className="field-hint">
+              {t('skuId')}: <span className="mono">{line.sku_id}</span>
+              <br />
+              {t('sourceLocation')}: <span className="mono">{line.source_stock_location_id}</span>
+              <br />
               {t('remainingShip')}: <span className="mono">{line.remaining_to_ship_qty_base}</span>
             </span>
             <input
@@ -389,6 +393,12 @@ export function TransferReceiptForm({
                 {t('line')} {line.line_no} — {t('remainingTransit')}:{' '}
                 <span className="mono">{line.remaining_in_transit_qty_base}</span>
               </legend>
+              <p className="field-hint">
+                {t('skuId')}: <span className="mono">{line.sku_id}</span>
+                <br />
+                {t('destinationLocation')}:{' '}
+                <span className="mono">{line.destination_stock_location_id}</span>
+              </p>
               <div className="adjustment-line-grid">
                 {(
                   [
