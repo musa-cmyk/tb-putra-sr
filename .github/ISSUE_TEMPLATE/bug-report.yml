@@ -1,0 +1,41 @@
+name: AI Factory - bug report
+description: Describe a reproducible defect without granting permission to change production.
+title: '[BUG] '
+labels:
+  - type:bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Include non-sensitive reproduction steps. Do not paste secret values, private customer data, or production credentials.
+        Filing this Issue does not authorize an agent to edit, publish, merge, deploy, or spend money.
+  - type: input
+    id: affected-scope
+    attributes:
+      label: Affected module and requirement ID
+      placeholder: Operations Web / AC-... / N/A
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Use a test environment or sanitized fixture.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Safe evidence and environment
+      description: CI run/SHA/browser, redacted error, known security or data boundaries.
+  - type: textarea
+    id: non-scope
+    attributes:
+      label: Explicit non-scope and regression checks
+      description: List contracts to preserve and tests that should continue to pass.
