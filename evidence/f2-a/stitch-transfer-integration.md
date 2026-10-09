@@ -206,3 +206,179 @@ Verifikasi baru setelah perbaikan, dengan API fixture dan database terisolasi:
 Hasil ini tidak menghapus kegagalan sebelumnya atau mengklaim active database
 smoke baru. Publikasi tetap melalui branch checkpoint dan Draft PR; hasil CI
 commit yang dipublikasikan dilaporkan melalui status GitHub Actions.
+
+## Checkpoint follow-up: overflow checklist pada Chromium Linux 360 px
+
+GitHub Actions run `37872085899` pada commit `e1f94b5` tetap dipertahankan:
+61 Playwright PASS, 1 FAIL, document width 371 pada viewport 360. Kasus title
+390 px lulus; kegagalan ini merupakan layout checklist, bukan navigasi/title.
+
+Reproduksi pada Windows dan image Playwright Linux tanpa DejaVu tidak overflow.
+Setelah memasang `fonts-dejavu-core` hanya di container diagnosis terisolasi,
+Chromium 153.0.8010.12 mereproduksi tepat 371 px. CDP mengonfirmasi font label
+DejaVu Sans. Ini membuktikan sensitivitas ukuran font; bukan alasan retry.
+
+Elemen penyebab: `[aria-labelledby="transfer-checks-heading"] li:first-child > strong`
+("Belum terpenuhi"), di `.checklist` dalam `.panel`. Ukuran sebelum perbaikan:
+
+- Baris flex: x=33, width=294, right=327; overflow-x=visible.
+- Label span: min-width=auto, width=194.375.
+- Gap: 16 px. Status strong: min-width=auto, white-space=nowrap,
+  computed width=127.891, x=243.375, right=371.266.
+- Jumlah kebutuhan intrinsik 338.266 px melebihi baris 294 px. Flex tanpa wrap
+  membuat status melampaui panel dan viewport. PageShell, metadata dan tabel
+  internal bukan penyebab. Pada 390/820/1280 dokumen tetap selebar viewport.
+
+Perbaikan aplikasi hanya `flex-wrap: wrap` pada `.checklist li` di CSS Module
+Transfer. Status turun ke baris berikut jika perlu; teks tidak dipotong.
+Sesudah perbaikan, dokumen 360 px dan status x=33/right=160.891. Tidak ada
+penambahan body/html overflow hiding atau perubahan tabel internal.
+
+Tes mempertahankan assertion document width dan Axe serta menambahkan batas
+setiap child checklist terhadap baris. JSON diagnostik hanya geometri/style,
+tanpa text/input/storage/header/network. Screenshot berasal dari fixture API
+tes. CI mengunggah hanya diagnostik Transfer ini ketika gagal, retensi 7 hari.
+
+Bukti lokal di `.local/p06-p07-20261009/`:
+
+- Kegagalan CI lama: `logs/title-fixed-ci-failure.log`.
+- Reproduksi 371: `logs/overflow-linux-dejavu-before.log`,
+  `overflow/dejavu-before-dom.json`, `overflow/linux-dejavu-before-trace/`.
+- Screenshot sebelum/sesudah: `overflow/dejavu-before-native-{width}.png`
+  dan `overflow/dejavu-after-native-{width}.png`, width 360/390/820/1280.
+- Pengukuran sesudah: `overflow/dejavu-after-dom.json`, seluruh empat viewport
+  tepat selebar dokumen tanpa overflow; tabel desktop/tablet scroll internal.
+- Lima pengulangan tes mobile-360 Linux: 5 PASS, 0 FAIL, retries=0;
+  `logs/overflow-linux-fixed-repeat.log`.
+
+Tidak ada perubahan backend/API/database/business rules atau mutasi DB aktif.
+
+Verifikasi lanjutan 9 Oktober 2026: regresi Ops UI/Purchasing/Inventory 318 PASS,
+0 FAIL (26 suite; `logs/overflow-regression.log`). Operations UI typecheck,
+changed-file ESLint/Prettier dan diff check PASS. Seluruh P06/P07 Windows selesai
+23 PASS / 1 FAIL (`logs/overflow-windows-full.log`): tes Transfer 390 px pada
+project mobile-360 mencapai timeout 60 detik. Target overflow 360 px PASS.
+
+Kampanye Linux tambahan juga menemukan timeout pada workflow Transfer 820/390 px;
+publikasi dihentikan, bukan menambah retry/timeout atau mengubah assertion.
+Trace 820 menunjukkan evaluasi width selesai lalu axe dimulai sekitar batas
+60 detik di workspace completion; timeout terjadi saat scan berlangsung.
+Ini tidak membuktikan defect state/stock atau overflow baru. Kampanye Windows
+dan Linux berjalan bersamaan pada server dev lokal; pengaruh kondisi ini belum
+diisolasi, sehingga hasil tidak disebut flaky atau PASS.
+
+Log Linux tambahan: `logs/overflow-linux-full.log`; trace/error context di
+`overflow/linux-full/`. Ringkasan trace timeout: `overflow/timeout-trace-summary.json`
+dan `overflow/timeout-last-calls.json`. Eksekusi Linux tambahan dihentikan setelah
+blocker ditemukan; sisa kasus tidak diklaim lulus. Tidak ada commit/push/CI baru;
+Draft PR #10 tetap pada commit `e1f94b5` dengan CI lama gagal. Status publikasi
+checkpoint BLOCKED sampai kegagalan timeout diverifikasi secara terpisah.
+
+## Diagnosis terukur dan pemisahan workflow P06
+
+Owner mengotorisasi diagnosis lanjutan setelah timeout. Kampanye browser baru
+dijalankan bergantian, workers=1, retries=0. Sumber awal tes memiliki SHA-256
+`0aff678d07d8a266843d5b4c7b85b66c272866625b222683e5f1ff647f87092b`; checksum harness instrumentasi dan CSS berada di
+`.local/p06-p07-20261009/timing/baseline-checksum.json`. Trace kegagalan lama
+tetap dipertahankan.
+
+Skenario lama memuat delapan axe scan, delapan screenshot full-page, navigasi,
+readiness dan transisi fixture dalam satu batas 60 detik. Windows 390 terisolasi
+PASS dengan durasi Playwright 27.5 detik (tahap terukur 23.88); Linux DejaVu 820
+terisolasi PASS 55.1 detik (tahap terukur 35.94). Axe menyumbang sekitar 60-67%
+waktu terukur. Trace gagal sebelumnya berhenti pada axe completion ketika
+anggaran total hampir habis, bukan bukti satu navigasi macet atau defect stok.
+Pengaruh pasti scheduling/host terhadap variasi waktu tidak diasumsikan.
+
+Durasi tahap terukur sebelum pemisahan, detik; auth dan refresh antar-workspace
+tersimpan terpisah dalam JSON lengkap `timing/baseline-duration-summary.json`.
+
+| Workspace | Windows total tahap | Windows axe | Linux total tahap | Linux axe |
+| --- | ---: | ---: | ---: | ---: |
+| trf-01 | 2.81 | 1.82 | 3.46 | 2.34 |
+| trf-03 | 1.92 | 1.32 | 3.33 | 2.03 |
+| trf-02 | 2.07 | 1.49 | 3.88 | 2.52 |
+| trf-04-blocked | 1.96 | 1.35 | 4.25 | 3.13 |
+| trf-04 | 3.06 | 2.18 | 4.54 | 3.01 |
+| trf-05 | 2.48 | 1.92 | 3.92 | 2.86 |
+| trf-06-blocked | 2.83 | 2.13 | 4.40 | 2.71 |
+| trf-06 | 4.46 | 3.67 | 4.42 | 2.93 |
+
+Perbaikan membagi workflow menjadi tiga tes independen per viewport:
+
+- TRF-01/03/02: list/draft, detail, dispatch SHIPPED (tiga scan).
+- TRF-04/05: entry dispatch, receiving blocked SHIPPED, perubahan fixture
+  IN_TRANSIT, refresh melalui detail, receiving aktif, discrepancy (tiga scan).
+- TRF-06: entry discrepancy, completion blocked IN_TRANSIT, perubahan fixture
+  COMPLETED, refresh melalui detail, terminal immutable (dua scan).
+
+Seluruh assertion, delapan scan, delapan screenshot, serta nav/state edges lama
+dipertahankan. Fixture/state/session/page independen per tes; tidak bergantung
+pada urutan atau hasil tes lain. Batas per tes tetap 60 detik. Viewport 360
+ditambah ke 390/820/1280. Test command dispatch/receipt/discrepancy yang sudah
+ada tidak dihapus. Perbaikan aplikasi tetap hanya flex-wrap checklist sebelumnya.
+
+Probe mencatat navigation, readiness, title, overflow, axe dan screenshot melalui
+test.step dan transfer-timing.json. File berisi checksum sumber aktual, platform,
+viewport dan durasi; tidak berisi DOM text, input, storage, header atau network.
+CI failure artifact memasukkan JSON timing ini bersama diagnostik geometri
+dan screenshot Transfer dari fixture API. Tidak ada upload env/trace/network.
+
+### Hasil verifikasi serial pada sumber perbaikan
+
+Sumber final tes yang diuji memiliki SHA-256
+`8044b2e0797dcb6ef59afc3c0b514534abe74400852ef7ffb63c757a75ceeed8`;
+CSS `5d130600d184706f6888a5ededf4bf4e4764af007f65033f80364e3e563f9b81`.
+Windows repeat awal memakai sumber sebelum perubahan whitespace Prettier
+(`7d1deccf457f8b353899fcd9d7f92aa87b0d6a39cc34f2ff3f8661a01be6bfdf`).
+
+- Windows 390/820, tiga pengulangan setiap kelompok: 18 PASS / 0 FAIL.
+- Linux kasus receiving 360, tiga pengulangan: 3 PASS / 0 FAIL,
+  durasi 28.2 / 26.4 / 34.3 detik.
+- Seluruh P06/P07 Windows: 42 PASS / 0 FAIL, 6.4 menit.
+- Seluruh P06/P07 Chromium Linux DejaVu: 42 PASS / 0 FAIL, 16.4 menit.
+- Semua kampanye browser workers=1, retries=0, berjalan bergantian.
+  Durasi maksimum tes workflow Transfer pada kampanye lengkap adalah
+  Windows 14.0 detik dan Linux 39.4 detik; batas tetap 60 detik.
+
+Log baru berada di `.local/p06-p07-20261009/logs/timing-*.log`;
+timing per tahap dan screenshot berada di `timing/windows-full-final/`
+serta `timing/linux-full-final/`. Ringkasan seluruh tahap berada di
+`timing/final-duration-summary.json`. Delapan workspace/state scan per
+viewport tetap lengkap, kini pada 360/390/820/1280 di kedua project.
+Linux lokal memakai browser Docker menuju server Next Windows melalui proxy;
+verifikasi Ubuntu penuh dilakukan oleh CI pada SHA yang dipublikasikan.
+
+Kegagalan diagnosis tambahan tetap dipertahankan: kampanye Linux terarah awal
+9 PASS / 1 FAIL (`logs/timing-linux-targeted.log`). Trace menunjukkan
+`page.goto('/login')` belum selesai selama 60.6 detik; halaman HTML mendapat
+200, tetapi satu chunk JavaScript Next belum menerima respons. Axe belum
+berjalan pada kasus itu. Tiga pengulangan dengan observasi koneksi dan kampanye
+Linux lengkap kemudian PASS tanpa perubahan login, timeout atau retry.
+Observasi tiga pengulangan mencatat 23 koneksi, connect maksimum 23 ms dan
+tanpa error; itu tidak membuktikan penyebab request yang sebelumnya tertahan.
+Tidak ada perbaikan spekulatif pada aplikasi/proxy untuk kejadian terpisah ini.
+Trace asli, `timing/login-timeout-summary.json` dan `timing/proxy-observed.json`
+tetap tersedia.
+
+Trace Linux timeout lama memulai axe completion sekitar 59.8 detik setelah
+navigasi login, sehingga scan terakhir hampir tidak memiliki sisa anggaran.
+CI kini menjalankan `pnpm test:e2e --workers=1 --retries=0` secara eksplisit.
+
+Regresi baru pertama dengan parallelism default mencatat 309 PASS, 2 FAIL dan
+1 worker error (26 worker spawned). Worker Windows inventory-posting keluar
+dengan kode 2147483651; tes opname duplicate-line timeout pada batas 5 detik,
+diikuti mismatch hitungan pada tes berikutnya. Log ini dipertahankan di
+`logs/timing-regression-final.log`; penyebab exit worker tidak diasumsikan.
+Tidak ada perubahan kode/timeout/assertion opname atau inventory-posting.
+Kedua suite terisolasi kemudian 20 PASS / 0 FAIL, dan seluruh pilihan regresi
+UI/Purchasing/Inventory dengan maxWorkers=1, retry=0 selesai 320 PASS / 0 FAIL
+(26 suite, 120.01 detik; `logs/timing-regression-serial.log`). Hasil baru ini
+dipisahkan dari laporan 318 PASS historis.
+
+Operations UI typecheck, API typecheck dan changed-file ESLint baru PASS.
+Pemeriksaan format hanya mencakup empat file berubah; tidak menjalankan formatter
+repository-wide. Source inspection hanya menemukan empat file dalam scope dan
+0 kecocokan secret lokal. Seluruh 524 entri backup awal cocok checksum; stash
+dan semua tag tetap sama. Backend, API, database, migration serta business rules
+tidak berubah, dan database TBPSR aktif tidak dimutasi.

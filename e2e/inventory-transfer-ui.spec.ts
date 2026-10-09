@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test';
 
 const ids = {
   company: '82000000-0000-4000-8000-000000000001',
@@ -206,11 +208,65 @@ test('F2-A.7c3 warehouse transfer list/detail is accessible and responsive', asy
   await expect(visibleLines.getByText('10.1250').first()).toBeVisible();
   await expect(visibleLines.getByText('4.1250').first()).toBeVisible();
   await expect(visibleLines.getByText('6.0000').first()).toBeVisible();
-  const widths = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    document: document.documentElement.scrollWidth,
-  }));
-  expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+  const layout = await page.evaluate(() => {
+    const measure = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName,
+        id: element.id,
+        className: element.className,
+        x: rect.x,
+        right: rect.right,
+        width: rect.width,
+        computedWidth: style.width,
+        minWidth: style.minWidth,
+        overflowX: style.overflowX,
+        whiteSpace: style.whiteSpace,
+        flexWrap: style.flexWrap,
+        fontFamily: style.fontFamily,
+      };
+    };
+    const checklist = [
+      ...document.querySelectorAll('[aria-labelledby="transfer-checks-heading"] li'),
+    ].map((row) => ({ row: measure(row), children: [...row.children].map(measure) }));
+    const viewport = document.documentElement.clientWidth;
+    return {
+      viewport,
+      document: document.documentElement.scrollWidth,
+      checklist,
+      outside: [...document.querySelectorAll('main *')]
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.width > 0 && (rect.right > viewport + 0.5 || rect.left < -0.5);
+        })
+        .map((element) => ({
+          element: measure(element),
+          ancestors: [element.parentElement, element.parentElement?.parentElement]
+            .filter((ancestor): ancestor is HTMLElement => Boolean(ancestor))
+            .map(measure),
+        })),
+    };
+  });
+  // Geometry only: no DOM text, inputs, storage, headers or network credentials.
+  const layoutPath = test.info().outputPath('transfer-layout.json');
+  await writeFile(layoutPath, JSON.stringify(layout, null, 2));
+  await test.info().attach('transfer-layout.json', {
+    path: layoutPath,
+    contentType: 'application/json',
+  });
+  await page.screenshot({ path: test.info().outputPath('transfer-layout.png'), fullPage: true });
+  await test.info().attach('transfer-layout.png', {
+    path: test.info().outputPath('transfer-layout.png'),
+    contentType: 'image/png',
+  });
+  expect(layout.document).toBeLessThanOrEqual(layout.viewport);
+  for (const { row, children } of layout.checklist) {
+    for (const child of children) {
+      expect(child.x).toBeGreaterThanOrEqual(row.x);
+      expect(child.right).toBeLessThanOrEqual(row.right);
+    }
+  }
   const violations = await new AxeBuilder({ page }).analyze();
   expect(violations.violations).toEqual([]);
 });
@@ -361,104 +417,224 @@ test('F2-A closure dispatch, receiving workspace and discrepancy proposal preser
   ]);
 });
 
-for (const viewportWidth of [1280, 820, 390]) {
-  test(
-    'Stitch TRF-01-06 workspaces preserve server gates at width ' + viewportWidth,
-    async ({ page }, testInfo) => {
-      test.setTimeout(60_000);
-      let current = transfer();
-      await page.route('**/api/v1/**', async (route) => {
-        const path = new URL(route.request().url()).pathname;
-        if (path === '/api/v1/auth/login')
-          return json(
-            route,
-            envelope({
-              access_token: 'transfer-browser-fixture',
-              expires_at: '2099-01-01T00:00:00Z',
-            }),
-          );
-        if (path === '/api/v1/me') return json(route, envelope(profile()));
-        if (path === '/api/v1/me/contexts')
-          return json(
-            route,
-            envelope({
-              companies: [],
-              branches: [],
-              warehouses: [],
-              counters: [],
-              combinations: [],
-            }),
-          );
-        if (path === '/api/v1/stock-transfers') return json(route, envelope([current]));
-        if (path.endsWith('/discrepancies') || path === '/api/v1/inventory-reconciliation')
-          return json(route, envelope([]));
-        if (path === '/api/v1/stock-transfers/' + ids.transfer)
-          return json(route, envelope(current));
-        return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
-      });
-      await signIn(page);
-      await page.getByRole('link', { name: 'Transfer gudang', exact: true }).click();
-      await expect(page).toHaveURL(/\/inventory\/transfers$/);
-      const width = viewportWidth;
+async function mockTransferWorkspaces(page: Page, current: () => ReturnType<typeof transfer>) {
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/v1/auth/login')
+      return json(
+        route,
+        envelope({ access_token: 'transfer-browser-fixture', expires_at: '2099-01-01T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me') return json(route, envelope(profile()));
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === '/api/v1/stock-transfers') return json(route, envelope([current()]));
+    if (path.endsWith('/discrepancies') || path === '/api/v1/inventory-reconciliation')
+      return json(route, envelope([]));
+    if (path === '/api/v1/stock-transfers/' + ids.transfer) return json(route, envelope(current()));
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+}
+
+function inTransitTransfer() {
+  const current = transfer();
+  return {
+    ...current,
+    status: 'IN_TRANSIT',
+    effective_workflow_status: 'IN_TRANSIT',
+    lines: [
       {
-        await page.setViewportSize({ width, height: 900 });
-        if (!page.url().endsWith('/inventory/transfers'))
-          await page.getByRole('link', { name: 'Kembali ke transfer gudang' }).click();
-        await expect(
-          page.getByRole('heading', { name: 'Transfer gudang', exact: true }),
-        ).toBeVisible();
-        await page.getByRole('button', { name: 'Buat draft transfer' }).click();
-        await expect(page.getByLabel('Gudang sumber')).toBeVisible();
-        await check('trf-01', width);
-        await page.getByRole('link', { name: 'Lihat detail' }).click();
-        // The list also contains this document number as an h2; wait for the detail route.
-        await expect(page).toHaveURL(new RegExp('/inventory/transfers/' + ids.transfer + '$'));
-        await expect(
-          page.getByRole('heading', { name: current.document_no, exact: true, level: 1 }),
-        ).toBeVisible();
-        await check('trf-03', width);
-        const nav = page.getByRole('navigation', { name: 'Workspace transfer' });
-        await nav.getByRole('link', { name: 'Picking & dispatch' }).click();
-        await expect(page).toHaveURL(/\/dispatch$/);
-        await expect(page.getByLabel('Kuantitas dispatch')).toBeVisible();
-        await check('trf-02', width);
-        await nav.getByRole('link', { name: 'Receiving', exact: true }).click();
-        await expect(page).toHaveURL(/\/receive$/);
-        // SHIPPED is not final dispatch: direct receiving navigation must remain read-only.
-        await expect(page.getByText(/Transfer belum dapat diterima/)).toBeVisible();
-        await expect(page.getByLabel('Diterima baik')).toHaveCount(0);
-        await check('trf-04-blocked', width);
-        current = {
-          ...current,
-          status: 'IN_TRANSIT',
-          effective_workflow_status: 'IN_TRANSIT',
-          lines: [
-            {
-              ...current.lines[0]!,
-              shipped_qty_base: '10.1250',
-              remaining_to_ship_qty_base: '0.0000',
-              remaining_in_transit_qty_base: '10.1250',
-            },
-          ],
-        };
-        await nav.getByRole('link', { name: 'Detail & timeline' }).click();
-        await expect(page).toHaveURL(new RegExp('/' + ids.transfer + '$'));
-        await nav.getByRole('link', { name: 'Receiving', exact: true }).click();
-        await expect(page).toHaveURL(/\/receive$/);
-        await expect(page.getByLabel('Diterima baik')).toBeVisible();
-        await check('trf-04', width);
-        await nav.getByRole('link', { name: 'Resolusi discrepancy' }).click();
-        await expect(page).toHaveURL(/\/discrepancy$/);
-        await page.getByRole('button', { name: 'Catat discrepancy' }).click();
-        await expect(page.getByLabel('Kuantitas discrepancy')).toBeVisible();
-        await check('trf-05', width);
-        await nav.getByRole('link', { name: 'Completion & audit' }).click();
-        await expect(page).toHaveURL(/\/complete$/);
-        await expect(
-          page.getByRole('heading', { name: 'Kesiapan completion dari data server' }),
-        ).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Selesaikan transfer' })).toHaveCount(0);
-        await check('trf-06-blocked', width);
+        ...current.lines[0]!,
+        shipped_qty_base: '10.1250',
+        remaining_to_ship_qty_base: '0.0000',
+        remaining_in_transit_qty_base: '10.1250',
+      },
+    ],
+  };
+}
+
+function transferProbe(page: Page, info: TestInfo) {
+  const timings: { workspace: string; phase: string; ms: number }[] = [];
+  async function measure<T>(workspace: string, phase: string, run: () => Promise<T>): Promise<T> {
+    const start = performance.now();
+    try {
+      return await test.step(workspace + ': ' + phase, run);
+    } finally {
+      timings.push({ workspace, phase, ms: performance.now() - start });
+    }
+  }
+  async function navigate(workspace: string, label: string, url: RegExp) {
+    await measure(workspace, 'navigation', () =>
+      page
+        .getByRole('navigation', { name: 'Workspace transfer' })
+        .getByRole('link', { name: label, exact: true })
+        .click(),
+    );
+    await measure(workspace, 'readiness', () => expect(page).toHaveURL(url));
+  }
+  async function check(workspace: string, width: number) {
+    await measure(workspace, 'title', () => expect(page).toHaveTitle(/TB Putra SR/));
+    await measure(workspace, 'overflow', async () => {
+      const widths = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      expect(widths.document).toBeLessThanOrEqual(widths.viewport);
+    });
+    await measure(workspace, 'axe', async () => {
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+    await measure(workspace, 'screenshot', () =>
+      page.screenshot({ path: info.outputPath(workspace + '-' + width + '.png'), fullPage: true }),
+    );
+  }
+  async function save() {
+    // Timings and source identity only; no DOM, input, storage or network data.
+    const sourceSha256 = createHash('sha256')
+      .update(await readFile(info.file))
+      .digest('hex');
+    const path = info.outputPath('transfer-timing.json');
+    await writeFile(
+      path,
+      JSON.stringify(
+        { sourceSha256, platform: process.platform, viewport: page.viewportSize(), timings },
+        null,
+        2,
+      ),
+    );
+    await info.attach('transfer-timing.json', { path, contentType: 'application/json' });
+  }
+  return { measure, navigate, check, save };
+}
+
+async function openTransferFixture(
+  page: Page,
+  probe: ReturnType<typeof transferProbe>,
+  width: number,
+) {
+  await page.setViewportSize({ width, height: 900 });
+  await probe.measure('authentication', 'readiness', () => signIn(page));
+  await probe.measure('trf-01', 'navigation', () =>
+    page.getByRole('link', { name: 'Transfer gudang', exact: true }).click(),
+  );
+  await probe.measure('trf-01', 'readiness', async () => {
+    await expect(page).toHaveURL(/\/inventory\/transfers$/);
+    await expect(page.getByRole('heading', { name: 'Transfer gudang', exact: true })).toBeVisible();
+  });
+}
+
+async function openTransferDetail(page: Page, probe: ReturnType<typeof transferProbe>) {
+  await probe.measure('trf-03', 'navigation', () =>
+    page.getByRole('link', { name: 'Lihat detail' }).click(),
+  );
+  await probe.measure('trf-03', 'readiness', async () => {
+    // The list also has the document number as an h2; require the canonical detail.
+    await expect(page).toHaveURL(new RegExp('/inventory/transfers/' + ids.transfer + '$'));
+    await expect(
+      page.getByRole('heading', { name: 'TRF-2026-0099', exact: true, level: 1 }),
+    ).toBeVisible();
+  });
+}
+
+for (const width of [360, 390, 820, 1280]) {
+  test(
+    'Stitch TRF-01/03/02 request, detail and dispatch at width ' + width,
+    async ({ page }, info) => {
+      test.setTimeout(60_000);
+      const current = transfer();
+      const probe = transferProbe(page, info);
+      try {
+        await mockTransferWorkspaces(page, () => current);
+        await openTransferFixture(page, probe, width);
+        await probe.measure('trf-01', 'readiness', async () => {
+          await page.getByRole('button', { name: 'Buat draft transfer' }).click();
+          await expect(page.getByLabel('Gudang sumber')).toBeVisible();
+        });
+        await probe.check('trf-01', width);
+        await openTransferDetail(page, probe);
+        await probe.check('trf-03', width);
+        await probe.navigate('trf-02', 'Picking & dispatch', /\/dispatch$/);
+        await probe.measure('trf-02', 'readiness', () =>
+          expect(page.getByLabel('Kuantitas dispatch')).toBeVisible(),
+        );
+        await probe.check('trf-02', width);
+      } finally {
+        await probe.save();
+      }
+    },
+  );
+
+  test(
+    'Stitch TRF-04/05 receiving gates and discrepancy at width ' + width,
+    async ({ page }, info) => {
+      test.setTimeout(60_000);
+      // Fresh session/page and local state per test; no dependency on dispatch test order.
+      let current = transfer();
+      const probe = transferProbe(page, info);
+      try {
+        await mockTransferWorkspaces(page, () => current);
+        await openTransferFixture(page, probe, width);
+        await openTransferDetail(page, probe);
+        await probe.navigate('trf-02-entry', 'Picking & dispatch', /\/dispatch$/);
+        await probe.measure('trf-02-entry', 'readiness', () =>
+          expect(page.getByLabel('Kuantitas dispatch')).toBeVisible(),
+        );
+        await probe.navigate('trf-04-blocked', 'Receiving', /\/receive$/);
+        await probe.measure('trf-04-blocked', 'readiness', async () => {
+          // SHIPPED is not final dispatch: direct receiving stays read-only.
+          await expect(page.getByText(/Transfer belum dapat diterima/)).toBeVisible();
+          await expect(page.getByLabel('Diterima baik')).toHaveCount(0);
+        });
+        await probe.check('trf-04-blocked', width);
+        current = inTransitTransfer();
+        await probe.navigate(
+          'trf-04-refresh',
+          'Detail & timeline',
+          new RegExp('/' + ids.transfer + '$'),
+        );
+        await probe.navigate('trf-04', 'Receiving', /\/receive$/);
+        await probe.measure('trf-04', 'readiness', () =>
+          expect(page.getByLabel('Diterima baik')).toBeVisible(),
+        );
+        await probe.check('trf-04', width);
+        await probe.navigate('trf-05', 'Resolusi discrepancy', /\/discrepancy$/);
+        await probe.measure('trf-05', 'readiness', async () => {
+          await page.getByRole('button', { name: 'Catat discrepancy' }).click();
+          await expect(page.getByLabel('Kuantitas discrepancy')).toBeVisible();
+        });
+        await probe.check('trf-05', width);
+      } finally {
+        await probe.save();
+      }
+    },
+  );
+
+  test(
+    'Stitch TRF-06 completion blocked and immutable terminal at width ' + width,
+    async ({ page }, info) => {
+      test.setTimeout(60_000);
+      let current = inTransitTransfer();
+      const probe = transferProbe(page, info);
+      try {
+        await mockTransferWorkspaces(page, () => current);
+        await openTransferFixture(page, probe, width);
+        await openTransferDetail(page, probe);
+        await probe.navigate('trf-05-entry', 'Resolusi discrepancy', /\/discrepancy$/);
+        await probe.measure('trf-05-entry', 'readiness', async () => {
+          await page.getByRole('button', { name: 'Catat discrepancy' }).click();
+          await expect(page.getByLabel('Kuantitas discrepancy')).toBeVisible();
+        });
+        await probe.navigate('trf-06-blocked', 'Completion & audit', /\/complete$/);
+        await probe.measure('trf-06-blocked', 'readiness', async () => {
+          await expect(
+            page.getByRole('heading', { name: 'Kesiapan completion dari data server' }),
+          ).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Selesaikan transfer' })).toHaveCount(0);
+        });
+        await probe.check('trf-06-blocked', width);
         current = {
           ...current,
           status: 'COMPLETED',
@@ -472,32 +648,23 @@ for (const viewportWidth of [1280, 820, 390]) {
             },
           ],
         };
-        await nav.getByRole('link', { name: 'Detail & timeline' }).click();
-        await expect(page).toHaveURL(new RegExp('/' + ids.transfer + '$'));
-        await nav.getByRole('link', { name: 'Completion & audit' }).click();
-        await expect(page).toHaveURL(/\/complete$/);
-        await expect(page.getByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
-        await expect(
-          page.getByRole('button', {
-            name: /Dispatch|Terima barang|Selesaikan transfer|Catat discrepancy/,
-          }),
-        ).toHaveCount(0);
-        await check('trf-06', width);
-        current = transfer();
-      }
-      async function check(screen: string, width: number) {
-        // Next streams route metadata separately from the visible workspace.
-        await expect(page).toHaveTitle(/TB Putra SR/);
-        const widths = await page.evaluate(() => ({
-          viewport: document.documentElement.clientWidth,
-          document: document.documentElement.scrollWidth,
-        }));
-        expect(widths.document).toBeLessThanOrEqual(widths.viewport);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-        await page.screenshot({
-          path: testInfo.outputPath(screen + '-' + width + '.png'),
-          fullPage: true,
+        await probe.navigate(
+          'trf-06-refresh',
+          'Detail & timeline',
+          new RegExp('/' + ids.transfer + '$'),
+        );
+        await probe.navigate('trf-06', 'Completion & audit', /\/complete$/);
+        await probe.measure('trf-06', 'readiness', async () => {
+          await expect(page.getByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
+          await expect(
+            page.getByRole('button', {
+              name: /Dispatch|Terima barang|Selesaikan transfer|Catat discrepancy/,
+            }),
+          ).toHaveCount(0);
         });
+        await probe.check('trf-06', width);
+      } finally {
+        await probe.save();
       }
     },
   );

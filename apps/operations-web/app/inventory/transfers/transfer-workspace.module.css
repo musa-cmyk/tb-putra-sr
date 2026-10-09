@@ -137,6 +137,7 @@
 }
 .checklist li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
   gap: 1rem;
