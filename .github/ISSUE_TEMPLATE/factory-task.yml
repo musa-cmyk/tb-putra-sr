@@ -1,0 +1,56 @@
+name: AI Factory - scoped task
+description: Request an auditable change; opening an Issue does not authorize execution.
+title: '[FACTORY] '
+labels:
+  - area:factory
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This Issue is a request, not permission to start an agent, commit, publish a PR, merge, deploy, or spend money.
+        Follow AGENTS.md and authoritative LOCKED contracts; the owner authorizes each action separately.
+  - type: input
+    id: requirement-ids
+    attributes:
+      label: Requirement / acceptance IDs
+      description: Cite locked IDs, or explicitly say N/A for tooling-only work.
+      placeholder: F0-A AC-... / N/A
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and expected result
+      description: Describe exactly what may be changed and the observable result.
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: Out of scope and preserved contracts
+      description: Explicitly identify modules, API, DB, business rules, data, and deployments that must not change.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Acceptance and verification
+      description: Expected tests, access-control cases, evidence, and what to report as NOT RUN.
+    validations:
+      required: true
+  - type: dropdown
+    id: requested-phase
+    attributes:
+      label: Requested phase
+      description: A selection is informative and never substitutes for owner authorization.
+      options:
+        - Read-only audit / plan
+        - Propose implementation for owner approval
+        - Propose publication of a Draft PR for owner approval
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and known blockers
+      placeholder: Related Issues, required decisions, or N/A
