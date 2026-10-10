@@ -2048,6 +2048,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customer-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * read company-scoped CustomerContact
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        get: operations["CustomerContactList"];
+        put?: never;
+        /**
+         * create company-scoped CustomerContact
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        post: operations["CustomerContactCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-contacts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * read company-scoped CustomerContact
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        get: operations["CustomerContactDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * update company-scoped CustomerContact
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        patch: operations["CustomerContactUpdate"];
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * read company-scoped CustomerContact
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        get: operations["CustomerContactListNested"];
+        put?: never;
+        /**
+         * create company-scoped CustomerContact
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        post: operations["CustomerContactCreateNested"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * read company-scoped CustomerAddress
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        get: operations["CustomerAddressList"];
+        put?: never;
+        /**
+         * create company-scoped CustomerAddress
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        post: operations["CustomerAddressCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * read company-scoped CustomerAddress
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        get: operations["CustomerAddressDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * update company-scoped CustomerAddress
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        patch: operations["CustomerAddressUpdate"];
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * read company-scoped CustomerAddress
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        get: operations["CustomerAddressListNested"];
+        put?: never;
+        /**
+         * create company-scoped CustomerAddress
+         * @description Requires effective child permission AND master.customer.read; current session/company/DENY checks precede read and idempotent replay. Immutable parent Customer.
+         */
+        post: operations["CustomerAddressCreateNested"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Customer deactivation (fail closed)
+         * @description BLOCKED: canonical Customer reason applicability and downstream reference protection are not configured. Valid requests return 409 DEPENDENCY_UNAVAILABLE without mutation. Active references return STATE_CONFLICT; reason note/attachment requirements apply. Missing dependencies never imply no references.
+         */
+        post: operations["CustomerDeactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-types/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request CustomerType deactivation (fail closed)
+         * @description BLOCKED: canonical Customer reason applicability and downstream reference protection are not configured. Valid requests return 409 DEPENDENCY_UNAVAILABLE without mutation. Active references return STATE_CONFLICT; reason note/attachment requirements apply. Missing dependencies never imply no references.
+         */
+        post: operations["CustomerTypeDeactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-contacts/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request CustomerContact deactivation (fail closed)
+         * @description BLOCKED: canonical Customer reason applicability and downstream reference protection are not configured. Valid requests return 409 DEPENDENCY_UNAVAILABLE without mutation. Active references return STATE_CONFLICT; reason note/attachment requirements apply. Missing dependencies never imply no references.
+         */
+        post: operations["CustomerContactDeactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-addresses/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request CustomerAddress deactivation (fail closed)
+         * @description BLOCKED: canonical Customer reason applicability and downstream reference protection are not configured. Valid requests return 409 DEPENDENCY_UNAVAILABLE without mutation. Active references return STATE_CONFLICT; reason note/attachment requirements apply. Missing dependencies never imply no references.
+         */
+        post: operations["CustomerAddressDeactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4034,6 +4258,131 @@ export interface components {
             is_primary: boolean;
             /** Format: uuid */
             supplier_id: string;
+        };
+        CustomerContactCreate: {
+            /** Format: uuid */
+            customer_id: string;
+            name: string;
+            role_title?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            is_primary?: boolean;
+        };
+        CustomerContactNestedCreate: {
+            name: string;
+            role_title?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            is_primary?: boolean;
+        };
+        CustomerContactUpdate: {
+            name?: string;
+            role_title?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            is_primary?: boolean;
+            expected_version?: number;
+        } | unknown | unknown | unknown | unknown | unknown;
+        CustomerContact: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            active: boolean;
+            version_no: number;
+            name: string;
+            role_title: string | null;
+            phone: string | null;
+            /** Format: email */
+            email: string | null;
+            is_primary: boolean;
+        };
+        CustomerContactEnvelope: {
+            data: components["schemas"]["CustomerContact"];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerContactListEnvelope: {
+            data: components["schemas"]["CustomerContact"][];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerAddressCreate: {
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            address_type: "BILLING" | "DELIVERY";
+            label: string;
+            address_line: string;
+            province?: string | null;
+            city?: string | null;
+            postal_code?: string | null;
+            latitude?: string | null;
+            longitude?: string | null;
+            is_default?: boolean;
+        };
+        CustomerAddressNestedCreate: {
+            /** @enum {string} */
+            address_type: "BILLING" | "DELIVERY";
+            label: string;
+            address_line: string;
+            province?: string | null;
+            city?: string | null;
+            postal_code?: string | null;
+            latitude?: string | null;
+            longitude?: string | null;
+            is_default?: boolean;
+        };
+        CustomerAddressUpdate: {
+            /** @enum {string} */
+            address_type?: "BILLING" | "DELIVERY";
+            label?: string;
+            address_line?: string;
+            province?: string | null;
+            city?: string | null;
+            postal_code?: string | null;
+            latitude?: string | null;
+            longitude?: string | null;
+            is_default?: boolean;
+            expected_version?: number;
+        } | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown;
+        CustomerAddress: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            active: boolean;
+            version_no: number;
+            /** @enum {string} */
+            address_type: "BILLING" | "DELIVERY";
+            label: string;
+            address_line: string;
+            province: string | null;
+            city: string | null;
+            postal_code: string | null;
+            latitude: string | null;
+            longitude: string | null;
+            is_default: boolean;
+        };
+        CustomerAddressEnvelope: {
+            data: components["schemas"]["CustomerAddress"];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerAddressListEnvelope: {
+            data: components["schemas"]["CustomerAddress"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Canonical reason required. Fail closed pending reason applicability and downstream reference protection. */
+        CustomerDeactivate: {
+            /** Format: uuid */
+            reason_code_id: string;
+            notes?: string | null;
+            expected_version?: number;
         };
     };
     responses: {
@@ -8664,6 +9013,562 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PurchasingSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactList: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque company/filter-bound UUID cursor. */
+                cursor?: string;
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+                customer_id?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContactCreate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactDetail: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactListNested: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque company/filter-bound UUID cursor. */
+                cursor?: string;
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactCreateNested: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerContactNestedCreate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressList: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque company/filter-bound UUID cursor. */
+                cursor?: string;
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+                customer_id?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAddressCreate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressDetail: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAddressUpdate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressListNested: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque company/filter-bound UUID cursor. */
+                cursor?: string;
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressCreateNested: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAddressNestedCreate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerDeactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDeactivate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerTypeDeactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDeactivate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTypeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerContactDeactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDeactivate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerContactEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerAddressDeactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDeactivate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAddressEnvelope"];
                 };
             };
             401: components["responses"]["Error"];

@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -26,9 +27,10 @@ import {
   customerTypeCreate,
   customerTypeUpdate,
   customerPage,
+  customerDeactivate,
 } from './customer.schemas.js';
 const uuid = z.string().uuid();
-function expected(req: AuthenticatedRequest, value?: number) {
+export function expected(req: AuthenticatedRequest, value?: number) {
   if (!req.headers['if-match'])
     throw AppError.validation('If-Match', 'REQUIRED', 'Current ETag is required');
   const version = parseExpectedVersion(req, value);
@@ -40,7 +42,11 @@ function expected(req: AuthenticatedRequest, value?: number) {
     );
   return version;
 }
-function response(req: AuthenticatedRequest, reply: FastifyReply, row: { version_no: number }) {
+export function response(
+  req: AuthenticatedRequest,
+  reply: FastifyReply,
+  row: { version_no: number },
+) {
   reply.header('ETag', `"v${row.version_no}"`);
   return success(req, row);
 }
@@ -48,6 +54,30 @@ function response(req: AuthenticatedRequest, reply: FastifyReply, row: { version
 @RequireCompanyContext()
 export class CustomerTypeController {
   constructor(private readonly service: CustomerMasterService) {}
+  @Post(':id/deactivate')
+  @HttpCode(200)
+  @RequirePermission('master.customer_type.deactivate')
+  async deactivate(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    const input = customerDeactivate.parse(body);
+    return response(
+      req,
+      reply,
+      await this.service.deactivate(
+        req.actor,
+        'customer_type',
+        key,
+        uuid.parse(id),
+        expected(req, input.expected_version),
+        input,
+      ),
+    );
+  }
   @Get() @RequirePermission('master.customer_type.read') async list(
     @Req() req: AuthenticatedRequest,
     @Query() query: unknown,
@@ -104,6 +134,30 @@ export class CustomerTypeController {
 @RequireCompanyContext()
 export class CustomerController {
   constructor(private readonly service: CustomerMasterService) {}
+  @Post(':id/deactivate')
+  @HttpCode(200)
+  @RequirePermission('master.customer.deactivate')
+  async deactivate(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    const input = customerDeactivate.parse(body);
+    return response(
+      req,
+      reply,
+      await this.service.deactivate(
+        req.actor,
+        'customer',
+        key,
+        uuid.parse(id),
+        expected(req, input.expected_version),
+        input,
+      ),
+    );
+  }
   @Get() @RequirePermission('master.customer.read') async list(
     @Req() req: AuthenticatedRequest,
     @Query() query: unknown,

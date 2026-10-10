@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { CustomerWorkspace } from '../app/master/customers/customer-workspace';
@@ -41,6 +41,8 @@ const permissions = [...state.profile.permissions];
 let dispose: () => void,
   rows: Array<Record<string, unknown>>,
   types: Array<Record<string, unknown>>,
+  contacts: Array<Record<string, unknown>>,
+  addresses: Array<Record<string, unknown>>,
   commands: Array<{
     path: string;
     body: Record<string, unknown>;
@@ -76,6 +78,8 @@ beforeEach(() => {
   state.profile.permissions = [...permissions];
   failure = null;
   commands = [];
+  contacts = [];
+  addresses = [];
   rows = [
     {
       id,
@@ -143,6 +147,21 @@ beforeEach(() => {
             },
             409,
           );
+        if (path.includes('customer-contacts') || path.includes('customer-addresses')) {
+          const isContact = path.includes('customer-contacts'),
+            existing = isContact ? contacts : addresses;
+          const row = {
+            ...(init.method === 'PATCH' ? existing[0] : {}),
+            ...body,
+            id: '91000000-0000-4000-8000-000000000006',
+            customer_id: id,
+            active: true,
+            version_no: init.method === 'PATCH' ? 2 : 1,
+          };
+          if (isContact) contacts = init.method === 'PATCH' ? [row] : [...contacts, row];
+          else addresses = init.method === 'PATCH' ? [row] : [...addresses, row];
+          return json(row, init.method === 'POST' ? 201 : 200);
+        }
         if (path.includes('customer-types')) {
           types = [
             ...types,
@@ -156,6 +175,8 @@ beforeEach(() => {
         return json(rows[0], init.method === 'POST' ? 201 : 200);
       }
       if (path.includes('/customer-types')) return json(types);
+      if (path.includes('/contacts?')) return json(contacts);
+      if (path.includes('/addresses?')) return json(addresses);
       if (path === `/api/v1/customers/${id}`) return json(rows[0]);
       if (path.includes('/customers?')) return json(rows);
       return json({});
@@ -170,6 +191,99 @@ afterEach(() => {
 });
 const show = (customerId?: string) =>
   render(<CustomerWorkspace {...(customerId ? { id: customerId } : {})} />, { wrapper: Wrapper });
+function childPermissions() {
+  for (const kind of ['contact', 'address'])
+    for (const action of ['read', 'create', 'update'])
+      state.profile.permissions.push(`master.customer_${kind}.${action}`);
+}
+it('Batch 1A.2 reviewer has no child read/mutation and no child network request', async () => {
+  show(id);
+  await screen.findByRole('heading', { name: 'Profil pelanggan' });
+  expect(screen.queryByRole('button', { name: 'Tambah kontak' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Tambah alamat' })).not.toBeInTheDocument();
+  expect(
+    vi.mocked(fetch).mock.calls.some(([input]) => {
+      const path =
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      return path.includes('/contacts?') || path.includes('/addresses?');
+    }),
+  ).toBe(false);
+});
+it('Batch 1A.2 contact create/edit uses child permission, current ETag and idempotency', async () => {
+  childPermissions();
+  show(id);
+  const panel = await screen.findByRole('region', { name: 'Kontak' });
+  fireEvent.click(await within(panel).findByRole('button', { name: 'Tambah kontak' }));
+  fireEvent.change(within(panel).getByLabelText('Nama'), { target: { value: 'Contact test' } });
+  fireEvent.change(within(panel).getByLabelText('Jabatan'), { target: { value: 'Purchasing' } });
+  fireEvent.click(within(panel).getByLabelText('Kontak utama'));
+  fireEvent.click(within(panel).getByRole('button', { name: 'Simpan' }));
+  await within(panel).findByRole('heading', { name: 'Contact test' });
+  expect(commands[0]).toMatchObject({
+    path: '/api/v1/customer-contacts',
+    body: { customer_id: id, is_primary: true },
+  });
+  expect(commands[0]?.key).toBeTruthy();
+  fireEvent.click(within(panel).getByRole('button', { name: 'Ubah kontak' }));
+  fireEvent.change(within(panel).getByLabelText('Jabatan'), { target: { value: 'Sales' } });
+  fireEvent.click(within(panel).getByRole('button', { name: 'Simpan' }));
+  await within(panel).findByText('Sales');
+  expect(commands[1]?.version).toBe('"v1"');
+  expect(commands[1]?.body).not.toHaveProperty('customer_id');
+});
+it('Batch 1A.2 address form supports BILLING/DELIVERY and exact optional coordinates', async () => {
+  childPermissions();
+  show(id);
+  const panel = await screen.findByRole('region', { name: 'Alamat' });
+  fireEvent.click(await within(panel).findByRole('button', { name: 'Tambah alamat' }));
+  fireEvent.change(within(panel).getByLabelText('Jenis alamat'), { target: { value: 'DELIVERY' } });
+  fireEvent.change(within(panel).getByLabelText('Label alamat'), {
+    target: { value: 'Delivery test' },
+  });
+  fireEvent.change(within(panel).getByLabelText('Alamat lengkap'), {
+    target: { value: 'Synthetic street' },
+  });
+  fireEvent.change(within(panel).getByLabelText('Lintang'), { target: { value: '-6.1234567' } });
+  fireEvent.click(within(panel).getByLabelText('Alamat default'));
+  fireEvent.click(within(panel).getByRole('button', { name: 'Simpan' }));
+  await within(panel).findByRole('heading', { name: 'Delivery test' });
+  expect(commands[0]?.body).toMatchObject({
+    customer_id: id,
+    address_type: 'DELIVERY',
+    latitude: '-6.1234567',
+    is_default: true,
+  });
+});
+it.each(['VERSION_CONFLICT', 'STATE_CONFLICT'])(
+  'Batch 1A.2 %s never overwrites or retries automatically',
+  async (code) => {
+    childPermissions();
+    contacts = [
+      {
+        id,
+        customer_id: id,
+        name: 'Existing child',
+        active: true,
+        version_no: 1,
+        is_primary: false,
+      },
+    ];
+    show(id);
+    const panel = await screen.findByRole('region', { name: 'Kontak' });
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Ubah kontak' }));
+    failure = code;
+    fireEvent.change(within(panel).getByLabelText('Nama'), { target: { value: 'Changed' } });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Simpan' }));
+    const reload = await within(panel).findByRole('button', { name: 'Muat ulang' });
+    expect(within(panel).getByRole('button', { name: 'Simpan' })).toBeDisabled();
+    expect(commands).toHaveLength(1);
+    fireEvent.click(reload);
+    await waitFor(() =>
+      expect(within(panel).queryByRole('button', { name: 'Simpan' })).not.toBeInTheDocument(),
+    );
+    expect(commands).toHaveLength(1);
+  },
+);
 async function createForm() {
   show();
   await screen.findByText('TEST-CUS — Test Customer');

@@ -6,41 +6,16 @@ import { Button, Field, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import type { components } from '@tbpsr/api-client';
 import { Protected } from '../../components/protected';
 import { AppHeader } from '../../components/app-header';
-import { useSession } from '../../providers';
 import { ApiError, apiRequest, type ApiEnvelope } from '../../lib/api';
 import { useCustomerMessages } from './customer-i18n';
 import styles from './customer-workspace.module.css';
+import { CustomerChildrenPanel } from './customer-children-panel';
+import { useCustomerContext, CommandError, errorMessage } from './customer-context';
 type Customer = components['schemas']['Customer'];
 type CustomerType = components['schemas']['CustomerType'];
-type Messages = ReturnType<typeof useCustomerMessages>;
 function formText(data: FormData, key: string) {
   const value = data.get(key);
   return typeof value === 'string' ? value.trim() : '';
-}
-function errorMessage(error: unknown, t: Messages) {
-  if (!(error instanceof ApiError)) return t.unavailable;
-  if (error.fieldErrors.some((e) => e.code === 'CUSTOMER_DUPLICATE_REVIEW_REQUIRED'))
-    return t.duplicate;
-  if (error.code === 'VERSION_CONFLICT') return t.conflict;
-  if (['FORBIDDEN', 'SCOPE_FORBIDDEN', 'RESOURCE_NOT_FOUND'].includes(error.code))
-    return t.forbidden;
-  if (error.status === 401 || error.code === 'AUTH_SESSION_CHANGED') return t.expired;
-  if (['VALIDATION_FAILED', 'DUPLICATE_BUSINESS_KEY'].includes(error.code)) return t.validation;
-  return t.unavailable;
-}
-function useCustomerContext() {
-  const { accessToken, profile } = useSession();
-  return {
-    ...(accessToken ? { accessToken } : {}),
-    ...(profile ? { companyId: profile.session.context.company_id } : {}),
-    scope: JSON.stringify([
-      profile?.session.id,
-      profile?.session.version_no,
-      profile?.session.context,
-      profile?.permissions,
-    ]),
-    can: (permission: string) => Boolean(profile?.permissions.includes(permission)),
-  };
 }
 function useTypes() {
   const context = useCustomerContext();
@@ -61,24 +36,6 @@ function useTypes() {
       return rows;
     },
   });
-}
-function CommandError({ error }: { error: unknown }) {
-  const t = useCustomerMessages();
-  if (!error) return null;
-  return (
-    <Notice kind="error">
-      {errorMessage(error, t)}
-      {error instanceof ApiError && error.fieldErrors.length ? (
-        <ul>
-          {error.fieldErrors.map((e, i) => (
-            <li key={i}>
-              {e.field}: {e.code ?? 'VALIDATION_FAILED'}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </Notice>
-  );
 }
 function CustomerForm({
   row,
@@ -490,6 +447,12 @@ function CustomerContent({ id }: { id?: string | undefined }) {
                   </dd>
                 </div>
               </dl>
+            ) : null}
+            {row ? (
+              <>
+                <CustomerChildrenPanel customer={row} kind="contact" />
+                <CustomerChildrenPanel customer={row} kind="address" />
+              </>
             ) : null}
           </>
         ) : (

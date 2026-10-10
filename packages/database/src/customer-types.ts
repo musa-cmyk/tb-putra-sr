@@ -38,4 +38,26 @@ export interface CustomersTable extends CustomerMasterColumns {
 export interface CustomerDatabaseSchema {
   customer_types: CustomerTypesTable;
   customers: CustomersTable;
+  customer_contacts: CustomerContactsTable;
+  customer_addresses: CustomerAddressesTable;
+}
+export interface CustomerContactsTable extends CustomerMasterColumns {
+  customer_id: string;
+  name: string;
+  role_title: string | null;
+  phone: string | null;
+  email: string | null;
+  is_primary: Generated<boolean>;
+}
+export interface CustomerAddressesTable extends CustomerMasterColumns {
+  customer_id: string;
+  address_type: 'BILLING' | 'DELIVERY';
+  label: string;
+  address_line: string;
+  province: string | null;
+  city: string | null;
+  postal_code: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  is_default: Generated<boolean>;
 }

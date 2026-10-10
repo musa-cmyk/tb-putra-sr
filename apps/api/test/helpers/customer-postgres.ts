@@ -11,7 +11,7 @@ export async function customerPostgres() {
   const url = new URL(address);
   const permitted =
     (process.env.CUSTOMER_TEST_DISPOSABLE === 'true' &&
-      /^\/customer_1a1_[a-z0-9_]+$/.test(url.pathname)) ||
+      /^\/customer_1a[12]_[a-z0-9_]+$/.test(url.pathname)) ||
     (ciDisposable && url.pathname === '/tbpsr_test');
   if (!permitted || !['127.0.0.1', 'localhost'].includes(url.hostname)) {
     throw new Error('Customer tests require an explicitly disposable local customer_1a1 database');
