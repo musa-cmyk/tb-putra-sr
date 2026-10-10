@@ -48,7 +48,278 @@ tags:
   - { name: Audit }
   - { name: Health }
   - { name: Purchasing }
+  - { name: Customer Master }
 paths:
+  /api/v1/customers:
+    get:
+      tags: &a1
+        - Customer Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/ReferencePageSize'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque company/filter-bound UUID cursor.
+        - $ref: '#/components/parameters/ReferenceSearch'
+        - $ref: '#/components/parameters/ReferenceActive'
+      operationId: CustomerList
+      x-required-permission: master.customer.read
+      summary: List scoped Customer resources
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerListEnvelope'
+        '401': &a2
+          $ref: '#/components/responses/Error'
+        '403': &a3
+          $ref: '#/components/responses/Error'
+        '404': &a4
+          $ref: '#/components/responses/Error'
+        '409': &a5
+          $ref: '#/components/responses/Error'
+        '422': &a6
+          $ref: '#/components/responses/Error'
+    post:
+      tags: *a1
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerCreate
+      x-required-permission: master.customer.create
+      x-idempotency-required: true
+      summary: Create Customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerCreate'
+      responses:
+        '201':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerEnvelope'
+        '401': *a2
+        '403': *a3
+        '404': *a4
+        '409': *a5
+        '422': *a6
+  /api/v1/customers/{id}:
+    get:
+      tags: *a1
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+      operationId: CustomerDetail
+      x-required-permission: master.customer.read
+      summary: Read masked Customer
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerEnvelope'
+        '401': *a2
+        '403': *a3
+        '404': *a4
+        '409': *a5
+        '422': *a6
+    patch:
+      tags: *a1
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerUpdate
+      x-required-permission: master.customer.update
+      x-idempotency-required: true
+      summary: Update basic Customer fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerUpdate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerEnvelope'
+        '401': *a2
+        '403': *a3
+        '404': *a4
+        '409': *a5
+        '422': *a6
+  /api/v1/customer-types:
+    get:
+      tags: &a7
+        - Customer Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/ReferencePageSize'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque company/filter-bound UUID cursor.
+        - $ref: '#/components/parameters/ReferenceSearch'
+        - $ref: '#/components/parameters/ReferenceActive'
+      operationId: CustomerTypeList
+      x-required-permission: master.customer_type.read
+      summary: List scoped CustomerType resources
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTypeListEnvelope'
+        '401': &a8
+          $ref: '#/components/responses/Error'
+        '403': &a9
+          $ref: '#/components/responses/Error'
+        '404': &a10
+          $ref: '#/components/responses/Error'
+        '409': &a11
+          $ref: '#/components/responses/Error'
+        '422': &a12
+          $ref: '#/components/responses/Error'
+    post:
+      tags: *a7
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerTypeCreate
+      x-required-permission: master.customer_type.create
+      x-idempotency-required: true
+      summary: Create CustomerType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerTypeCreate'
+      responses:
+        '201':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTypeEnvelope'
+        '401': *a8
+        '403': *a9
+        '404': *a10
+        '409': *a11
+        '422': *a12
+  /api/v1/customer-types/{id}:
+    get:
+      tags: *a7
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+      operationId: CustomerTypeDetail
+      x-required-permission: master.customer_type.read
+      summary: Read masked CustomerType
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTypeEnvelope'
+        '401': *a8
+        '403': *a9
+        '404': *a10
+        '409': *a11
+        '422': *a12
+    patch:
+      tags: *a7
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerTypeUpdate
+      x-required-permission: master.customer_type.update
+      x-idempotency-required: true
+      summary: Update basic CustomerType fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerTypeUpdate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTypeEnvelope'
+        '401': *a8
+        '403': *a9
+        '404': *a10
+        '409': *a11
+        '422': *a12
   /api/v1/auth/login:
     post:
       operationId: AUTH-01
@@ -4246,6 +4517,7 @@ components:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
     refreshCookie: { type: apiKey, in: cookie, name: __Host-tbpsr_refresh }
   parameters:
+    CustomerId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     RequestId:
       { name: X-Request-Id, in: header, required: false, schema: { type: string, format: uuid } }
     IdempotencyKey:
@@ -4346,6 +4618,241 @@ components:
       content:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    CustomerCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - customer_no
+        - customer_type_id
+        - name
+      properties:
+        customer_no: &a1
+          type: string
+          maxLength: 48
+          minLength: 1
+        customer_type_id: &a2
+          type: string
+          format: uuid
+        name: &a3
+          type: string
+          maxLength: 200
+          minLength: 1
+        alias: &a4
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+        phone: &a5
+          type:
+            - string
+            - 'null'
+          maxLength: 32
+        email: &a6
+          type:
+            - string
+            - 'null'
+          maxLength: 160
+          format: email
+        tax_number: &a7
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+        identity_number: &a8
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+    CustomerUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      anyOf:
+        - required: [customer_no]
+        - required: [customer_type_id]
+        - required: [name]
+        - required: [alias]
+        - required: [phone]
+        - required: [email]
+        - required: [tax_number]
+        - required: [identity_number]
+      properties:
+        customer_no: *a1
+        customer_type_id: *a2
+        name: *a3
+        alias: *a4
+        phone: *a5
+        email: *a6
+        tax_number: *a7
+        identity_number: *a8
+        expected_version:
+          type: integer
+          minimum: 1
+      description: Partial basic-field update. If-Match required; active, company,
+        credit and server-managed fields are rejected.
+    Customer:
+      type: object
+      additionalProperties: false
+      required:
+        - customer_no
+        - customer_type_id
+        - name
+        - alias
+        - phone
+        - email
+        - tax_number
+        - identity_number
+        - id
+        - company_id
+        - active
+        - version_no
+        - default_payment_term_days
+      properties:
+        customer_no: *a1
+        customer_type_id: *a2
+        name: *a3
+        alias: *a4
+        phone: *a5
+        email: *a6
+        tax_number:
+          type:
+            - string
+            - 'null'
+          enum:
+            - MASKED
+            - null
+          description: Masked-only. Ciphertext and raw identities are never returned.
+        identity_number:
+          type:
+            - string
+            - 'null'
+          enum:
+            - MASKED
+            - null
+          description: Masked-only. Ciphertext and raw identities are never returned.
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+        default_payment_term_days:
+          type: integer
+          minimum: 0
+          description: Not a credit grant. Basic mutations cannot change this field.
+    CustomerEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/Customer'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerTypeCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+      properties:
+        code: &a9
+          type: string
+          maxLength: 32
+          minLength: 1
+        name: &a10
+          type: string
+          maxLength: 96
+          minLength: 1
+    CustomerTypeUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      anyOf:
+        - required: [code]
+        - required: [name]
+      properties:
+        code: *a9
+        name: *a10
+        expected_version:
+          type: integer
+          minimum: 1
+      description: Partial basic-field update. If-Match required; active, company,
+        credit and server-managed fields are rejected.
+    CustomerType:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+        - id
+        - company_id
+        - active
+        - version_no
+        - default_payment_term_days
+        - credit_allowed
+      properties:
+        code: *a9
+        name: *a10
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+        default_payment_term_days:
+          type: integer
+          minimum: 0
+          description: Not a credit grant. Basic mutations cannot change this field.
+        credit_allowed:
+          type: boolean
+          description: Type configuration is not a customer credit grant. Basic mutations
+            cannot change this field.
+    CustomerTypeEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/CustomerType'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerTypeListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerType'
+        meta:
+          $ref: '#/components/schemas/Meta'
     StockTransferStatus:
       type: string
       enum:

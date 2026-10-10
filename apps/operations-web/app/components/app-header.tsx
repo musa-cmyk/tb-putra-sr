@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { useCustomerMessages } from '../master/customers/customer-i18n';
 
 export function AppHeader() {
   const { profile, logout } = useSession();
   const { t } = useLocale();
+  const customerMessages = useCustomerMessages();
   const context = profile?.session.context;
   return (
     <header className="topbar">
@@ -25,6 +27,9 @@ export function AppHeader() {
             <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
           ) : null}
           <Link href="/">{t('home')}</Link>
+          {profile?.permissions.includes('master.customer.read') ? (
+            <Link href={{ pathname: '/master/customers' }}>{customerMessages.title}</Link>
+          ) : null}
           <Link href="/select-context">{t('context')}</Link>
           <Link href="/security">{t('security')}</Link>
           {profile?.permissions.includes('approval.request.read') ? (

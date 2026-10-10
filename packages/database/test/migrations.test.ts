@@ -51,6 +51,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000021_f2a_reservation_read.sql',
       '000022_f4_purchasing_core.sql',
       '000023_f4_purchasing_integrity.sql',
+      '000024_customer_master_basic.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {
@@ -401,7 +402,7 @@ describe('F4 forward-only additive migration boundary', () => {
           "SELECT tablename FROM pg_tables WHERE schemaname='public'",
         )
       ).rows.map((row) => row.tablename);
-      for (const file of files.filter((name) => name >= '000022')) {
+      for (const file of files.filter((name) => name >= '000022' && name < '000024')) {
         await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
       }
       const after = (
@@ -453,4 +454,68 @@ describe('F4 forward-only additive migration boundary', () => {
       await db.close();
     }
   }, 60000);
+});
+
+describe('Batch 1A.1 forward-only Customer Master boundary', () => {
+  it('adds only two canonical master tables and six permissions without grants, customer/type seeds or ledger effects', async () => {
+    const db = new PGlite({ extensions: { btree_gist } });
+    try {
+      const files = (await readdir(migrationsDirectory))
+        .filter((file) => file.endsWith('.sql'))
+        .sort();
+      for (const file of files.filter((name) => name < '000024'))
+        await db.exec(await readFile(resolve(migrationsDirectory, file), 'utf8'));
+      const before = (
+        await db.query<{ tablename: string }>(
+          "SELECT tablename FROM pg_tables WHERE schemaname='public'",
+        )
+      ).rows.map((row) => row.tablename);
+      await db.exec(
+        await readFile(resolve(migrationsDirectory, '000024_customer_master_basic.sql'), 'utf8'),
+      );
+      const after = (
+        await db.query<{ tablename: string }>(
+          "SELECT tablename FROM pg_tables WHERE schemaname='public'",
+        )
+      ).rows.map((row) => row.tablename);
+      expect(after.filter((table) => !before.includes(table)).sort()).toEqual([
+        'customer_types',
+        'customers',
+      ]);
+      expect(before.every((table) => after.includes(table))).toBe(true);
+      expect(
+        (
+          await db.query<{ code: string }>(
+            "SELECT code FROM permissions WHERE code LIKE 'master.customer%' ORDER BY code",
+          )
+        ).rows.map((row) => row.code),
+      ).toEqual([
+        'master.customer.create',
+        'master.customer.read',
+        'master.customer.update',
+        'master.customer_type.create',
+        'master.customer_type.read',
+        'master.customer_type.update',
+      ]);
+      for (const table of [
+        'companies',
+        'users',
+        'roles',
+        'role_permissions',
+        'user_scopes',
+        'customer_types',
+        'customers',
+        'approval_policies',
+        'inventory_ledger',
+        'stock_balances',
+        'goods_receipts',
+        'supplier_invoices',
+      ])
+        expect(
+          (await db.query<{ n: number }>('SELECT count(*)::int n FROM ' + table)).rows[0]?.n,
+        ).toBe(0);
+    } finally {
+      await db.close();
+    }
+  }, 60_000);
 });
