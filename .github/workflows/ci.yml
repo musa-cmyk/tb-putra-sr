@@ -38,6 +38,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node --test tools/ai-factory/factory-contract.test.mjs
       - run: pnpm --filter @tbpsr/database build
+      - run: pnpm --filter @tbpsr/config build
+      - run: pnpm --filter @tbpsr/security build
       - run: pnpm db:release
       - run: pnpm test:postgres
         env:
