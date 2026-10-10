@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database, JsonValue } from '@tbpsr/database';
-import { appendAuditLog, appendOutboxEvent, revokeAffectedUserSessions } from '@tbpsr/database';
+import {
+  appendAuditLog,
+  appendOutboxEvent,
+  loadMigrationManifest,
+  revokeAffectedUserSessions,
+} from '@tbpsr/database';
 import { sql } from 'kysely';
 import { z } from 'zod';
 
@@ -87,6 +92,10 @@ export const F4_RECEIPT_POLICY_UAT_PERMISSIONS = [
   'master.sku_receipt_policy.read',
   'master.sku_receipt_policy.create',
 ] as const;
+export const CUSTOMER_REVIEWER_UAT_PERMISSIONS = [
+  'master.customer.read',
+  'master.customer_type.read',
+] as const;
 const resultSchema = z.object({
   company_id: z.uuid(),
   administrator_user_id: z.uuid(),
@@ -105,7 +114,7 @@ export async function bootstrapUatAuthority(
   db: Database,
   config: { appEnv: string; databaseUrl?: string; nodeEnv?: string },
   input: UatAuthorityInput,
-  slice: 'F1A' | 'F2A' | 'F4' | 'F4_RECEIPT_POLICY' = 'F1A',
+  slice: 'F1A' | 'F2A' | 'F4' | 'F4_RECEIPT_POLICY' | 'CUSTOMER_REVIEWER' = 'F1A',
 ): Promise<z.infer<typeof resultSchema> & { replayed: boolean }> {
   if (config.appEnv !== 'development') {
     throw new Error('Local pre-UAT authority bootstrap requires APP_ENV=development');
@@ -118,51 +127,67 @@ export async function bootstrapUatAuthority(
       !['postgres', 'localhost', '127.0.0.1', '[::1]'].includes(target.hostname)
     )
       throw new Error('Explicit local development PostgreSQL is required');
+    if (slice === 'CUSTOMER_REVIEWER' && target.pathname !== '/tbpsr')
+      throw new Error('Customer reviewer authority requires the local tbpsr database');
   }
   // Closed profiles only: never accept arbitrary role/permission input from the CLI.
   const receiptPolicy = slice === 'F4_RECEIPT_POLICY';
-  const ROLE_CODE = receiptPolicy
-    ? 'LOCAL_UAT_F4_RECEIPT_POLICY'
-    : slice === 'F4'
-      ? 'PURCHASING_OPERATOR'
-      : slice === 'F1A'
-        ? 'MASTER_DATA_ADMIN'
-        : 'INVENTORY_OPERATOR';
-  const ROLE_NAME = receiptPolicy
-    ? 'Local UAT F4 receipt policy configuration'
-    : slice === 'F4'
-      ? 'Purchasing Operator'
-      : slice === 'F1A'
-        ? 'Master Data Administrator'
-        : 'Inventory Operator';
-  const SCOPE = receiptPolicy
-    ? 'BOOTSTRAP_UAT_RECEIPT_POLICY_AUTHORITY'
-    : slice === 'F4'
-      ? 'BOOTSTRAP_UAT_PURCHASING_AUTHORITY'
-      : slice === 'F1A'
-        ? 'BOOTSTRAP_UAT_AUTHORITY'
-        : 'BOOTSTRAP_UAT_INVENTORY_AUTHORITY';
-  const KEY = receiptPolicy
-    ? 'f4-receipt-policy-authority-v1'
-    : slice === 'F4'
-      ? 'f4-purchasing-operator-v1'
-      : slice === 'F1A'
-        ? 'f1a-master-data-admin-v1'
-        : 'f2a-inventory-operator-v1';
-  const ACTION = receiptPolicy
-    ? 'bootstrap.uat_receipt_policy_authority.reconciled'
-    : slice === 'F4'
-      ? 'bootstrap.uat_purchasing_authority.reconciled'
-      : slice === 'F1A'
-        ? 'bootstrap.uat_authority.reconciled'
-        : 'bootstrap.uat_inventory_authority.reconciled';
-  const catalog: readonly string[] = receiptPolicy
-    ? F4_RECEIPT_POLICY_UAT_PERMISSIONS
-    : slice === 'F4'
-      ? F4_UAT_PERMISSIONS
-      : slice === 'F1A'
-        ? F1A_UAT_PERMISSIONS
-        : F2A_UAT_PERMISSIONS;
+  const customerReviewer = slice === 'CUSTOMER_REVIEWER';
+  const restrictedRecipient = slice === 'F4' || receiptPolicy || customerReviewer;
+  const ROLE_CODE = customerReviewer
+    ? 'LOCAL_UAT_CUSTOMER_REVIEWER'
+    : receiptPolicy
+      ? 'LOCAL_UAT_F4_RECEIPT_POLICY'
+      : slice === 'F4'
+        ? 'PURCHASING_OPERATOR'
+        : slice === 'F1A'
+          ? 'MASTER_DATA_ADMIN'
+          : 'INVENTORY_OPERATOR';
+  const ROLE_NAME = customerReviewer
+    ? 'Local UAT Customer Reviewer'
+    : receiptPolicy
+      ? 'Local UAT F4 receipt policy configuration'
+      : slice === 'F4'
+        ? 'Purchasing Operator'
+        : slice === 'F1A'
+          ? 'Master Data Administrator'
+          : 'Inventory Operator';
+  const SCOPE = customerReviewer
+    ? 'BOOTSTRAP_UAT_CUSTOMER_REVIEWER'
+    : receiptPolicy
+      ? 'BOOTSTRAP_UAT_RECEIPT_POLICY_AUTHORITY'
+      : slice === 'F4'
+        ? 'BOOTSTRAP_UAT_PURCHASING_AUTHORITY'
+        : slice === 'F1A'
+          ? 'BOOTSTRAP_UAT_AUTHORITY'
+          : 'BOOTSTRAP_UAT_INVENTORY_AUTHORITY';
+  const KEY = customerReviewer
+    ? 'customer-reviewer-authority-v1'
+    : receiptPolicy
+      ? 'f4-receipt-policy-authority-v1'
+      : slice === 'F4'
+        ? 'f4-purchasing-operator-v1'
+        : slice === 'F1A'
+          ? 'f1a-master-data-admin-v1'
+          : 'f2a-inventory-operator-v1';
+  const ACTION = customerReviewer
+    ? 'bootstrap.uat_customer_reviewer.reconciled'
+    : receiptPolicy
+      ? 'bootstrap.uat_receipt_policy_authority.reconciled'
+      : slice === 'F4'
+        ? 'bootstrap.uat_purchasing_authority.reconciled'
+        : slice === 'F1A'
+          ? 'bootstrap.uat_authority.reconciled'
+          : 'bootstrap.uat_inventory_authority.reconciled';
+  const catalog: readonly string[] = customerReviewer
+    ? CUSTOMER_REVIEWER_UAT_PERMISSIONS
+    : receiptPolicy
+      ? F4_RECEIPT_POLICY_UAT_PERMISSIONS
+      : slice === 'F4'
+        ? F4_UAT_PERMISSIONS
+        : slice === 'F1A'
+          ? F1A_UAT_PERMISSIONS
+          : F2A_UAT_PERMISSIONS;
   const permissionSet = new Set(catalog);
   const requestHash = createHash('sha256')
     .update(
@@ -176,8 +201,40 @@ export async function bootstrapUatAuthority(
       }),
     )
     .digest('hex');
+  const manifest = customerReviewer ? await loadMigrationManifest() : [];
+  if (customerReviewer && !manifest.some((migration) => migration.version === '000024'))
+    throw new Error('Customer reviewer requires the canonical migration 000024 manifest');
 
   return db.transaction().execute(async (trx) => {
+    if (customerReviewer) {
+      const target = await sql<{ name: string }>`SELECT current_database() AS name`.execute(trx);
+      if (target.rows[0]?.name !== 'tbpsr')
+        throw new Error('Customer reviewer authority requires the local tbpsr database');
+      const migrations = await sql<{ version: string; name: string; checksum: string }>`
+        SELECT version,name,checksum FROM schema_migrations
+        WHERE version=ANY(${manifest.map((migration) => migration.version)}::text[]) FOR SHARE
+      `.execute(trx);
+      if (
+        manifest.some(
+          (migration) =>
+            !migrations.rows.some(
+              (row) =>
+                row.version === migration.version &&
+                row.name === migration.name &&
+                row.checksum === migration.checksum,
+            ),
+        )
+      )
+        throw new Error('Customer reviewer migration verification failed');
+      const requiredCatalog = ['master.customer', 'master.customer_type'].flatMap((resource) =>
+        ['read', 'create', 'update'].map((action) => `${resource}.${action}`),
+      );
+      const customerPermissions = await sql<{ id: string }>`
+        SELECT id FROM permissions WHERE code=ANY(${requiredCatalog}::text[]) FOR SHARE
+      `.execute(trx);
+      if (customerPermissions.rows.length !== requiredCatalog.length)
+        throw new Error('The six canonical Customer permissions are required');
+    }
     const company = await sql<{ id: string }>`
       SELECT id FROM companies WHERE code=${input.companyCode} AND active=true
     `.execute(trx);
@@ -262,13 +319,17 @@ export async function bootstrapUatAuthority(
       throw new Error(`Conflicting ${ROLE_CODE} role identity or state`);
     }
     const roleId = existingRole?.id ?? randomUUID();
-    if (slice === 'F4' || receiptPolicy) {
+    if (restrictedRecipient) {
       const others =
         await sql`SELECT user_id FROM user_roles WHERE company_id=${companyId} AND role_id=${roleId} AND user_id<>${userId} AND (effective_to IS NULL OR effective_to>statement_timestamp())`.execute(
           trx,
         );
       if (others.rows.length)
-        throw new Error('Purchasing local fixture role is assigned to another identity');
+        throw new Error(
+          customerReviewer
+            ? 'Customer reviewer local fixture role is assigned to another identity'
+            : 'Purchasing local fixture role is assigned to another identity',
+        );
     }
     const roleScopes = await sql<{
       role_id: string;
@@ -281,13 +342,19 @@ export async function bootstrapUatAuthority(
       WHERE rp.company_id=${companyId} AND rp.role_id=${roleId} ORDER BY p.code
     `.execute(trx);
     if (
-      (slice === 'F4' || receiptPolicy) &&
+      restrictedRecipient &&
       beforePermissions.rows.some((row) => row.effect !== 'ALLOW' || !permissionSet.has(row.code))
     )
-      throw new Error('Conflicting Purchasing Operator permissions');
+      throw new Error(
+        customerReviewer
+          ? 'Conflicting Customer reviewer permissions'
+          : 'Conflicting Purchasing Operator permissions',
+      );
     const exactPermissions =
       beforePermissions.rows.length === catalog.length &&
       beforePermissions.rows.every((row) => permissionSet.has(row.code) && row.effect === 'ALLOW');
+    if (customerReviewer && existingRole && !exactPermissions)
+      throw new Error('Conflicting Customer reviewer permission drift');
     const assignments = await sql<{
       effective_from: Date;
       effective_to: Date | null;
@@ -381,11 +448,13 @@ export async function bootstrapUatAuthority(
         AND (${!exactPermissions} OR user_id=${userId}) ORDER BY user_id
     `.execute(trx);
     const revoked: string[] = [];
-    const requestId = receiptPolicy
-      ? `bootstrap:uat-receipt-policy:${companyId}`
-      : slice === 'F1A'
-        ? `bootstrap:uat-authority:${companyId}`
-        : `bootstrap:uat-inventory-authority:${companyId}`;
+    const requestId = customerReviewer
+      ? `bootstrap:uat-customer-reviewer:${companyId}`
+      : receiptPolicy
+        ? `bootstrap:uat-receipt-policy:${companyId}`
+        : slice === 'F1A'
+          ? `bootstrap:uat-authority:${companyId}`
+          : `bootstrap:uat-inventory-authority:${companyId}`;
     if (changed) {
       // A newly assigned recipient is known to have changed authority in this
       // transaction. Revocation must not depend on a second effective-time lookup.

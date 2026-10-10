@@ -32,6 +32,7 @@
     "bootstrap:uat-inventory": "tsx tools/bootstrap-uat-authority/src/inventory.ts",
     "bootstrap:uat-purchasing": "tsx tools/bootstrap-uat-authority/src/purchasing.ts",
     "bootstrap:uat-receipt-policy": "tsx tools/bootstrap-uat-authority/src/receipt-policy.ts",
+    "bootstrap:uat-customer-reviewer": "tsx tools/bootstrap-uat-authority/src/customer-reviewer.ts",
     "uat:purchasing:approval:setup": "turbo run build --filter=@tbpsr/api && node apps/api/dist/local-uat/approval-setup.cli.js --purchasing",
     "bootstrap:uat-purchasing-config": "turbo run build --filter=@tbpsr/api && node apps/api/dist/local-uat/approval-setup.cli.js --purchasing-config",
     "bootstrap:uat-inventory-config": "tsx tools/bootstrap-operations/src/inventory-uat-config.cli.ts",
