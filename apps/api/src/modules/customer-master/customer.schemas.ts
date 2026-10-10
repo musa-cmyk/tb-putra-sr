@@ -63,3 +63,70 @@ export const customerPage = z
   .strict();
 export type CustomerInput = z.infer<typeof customerCreate>;
 export type CustomerPatch = z.infer<typeof customerUpdate>;
+
+export const customerContactCreate = z
+  .object({
+    customer_id: z.string().uuid(),
+    name: text(160),
+    role_title: optionalText(96),
+    phone: customerCreate.shape.phone,
+    email: customerCreate.shape.email,
+    is_primary: z.boolean().optional(),
+  })
+  .strict();
+export const customerContactUpdate = customerContactCreate
+  .omit({ customer_id: true })
+  .partial()
+  .extend(version)
+  .strict()
+  .refine(
+    (v) => Object.keys(v).some((k) => k !== 'expected_version'),
+    'A mutable field is required',
+  );
+// Coordinates cross the API as exact decimal strings, never binary floats.
+const coordinate = (max: string) =>
+  z
+    .string()
+    .regex(/^-?\d{1,3}(\.\d{1,7})?$/)
+    .refine((v) => {
+      const negative = v.startsWith('-');
+      const [whole, fraction = ''] = (negative ? v.slice(1) : v).split('.');
+      return (
+        BigInt(whole!) * 10000000n + BigInt(fraction.padEnd(7, '0')) <= BigInt(max) * 10000000n
+      );
+    }, 'Coordinate outside valid range')
+    .nullable()
+    .optional();
+export const customerAddressCreate = z
+  .object({
+    customer_id: z.string().uuid(),
+    address_type: z.enum(['BILLING', 'DELIVERY']),
+    label: text(96),
+    address_line: text(10000),
+    province: optionalText(96),
+    city: optionalText(96),
+    postal_code: optionalText(16),
+    latitude: coordinate('90'),
+    longitude: coordinate('180'),
+    is_default: z.boolean().optional(),
+  })
+  .strict();
+export const customerAddressUpdate = customerAddressCreate
+  .omit({ customer_id: true })
+  .partial()
+  .extend(version)
+  .strict()
+  .refine(
+    (v) => Object.keys(v).some((k) => k !== 'expected_version'),
+    'A mutable field is required',
+  );
+export const customerChildPage = customerPage
+  .extend({ customer_id: z.string().uuid().optional() })
+  .strict();
+export const customerDeactivate = z
+  .object({
+    reason_code_id: z.string().uuid(),
+    notes: optionalText(2000),
+    expected_version: version.expected_version,
+  })
+  .strict();

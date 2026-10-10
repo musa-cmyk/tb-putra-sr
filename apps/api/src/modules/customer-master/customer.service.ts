@@ -16,23 +16,56 @@ import {
   customerUpdate,
   customerTypeCreate,
   customerTypeUpdate,
-  customerPage,
   matchPhone,
   matchTax,
   matchText,
   type CustomerInput,
   type CustomerPatch,
+  customerContactCreate,
+  customerContactUpdate,
+  customerAddressCreate,
+  customerAddressUpdate,
+  customerChildPage,
+  customerDeactivate,
 } from './customer.schemas.js';
 
 type Trx = Transaction<DatabaseSchema>;
 export type CustomerRow = Record<string, JsonValue> & { id: string; version_no: number };
-type Kind = 'customer' | 'customer_type';
-const table = (kind: Kind) => (kind === 'customer' ? 'customers' : 'customer_types');
+const customerParent = (row: CustomerRow) => {
+  if (typeof row.customer_id !== 'string')
+    throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Customer resource not found');
+  return row.customer_id;
+};
+export type CustomerKind = 'customer' | 'customer_type' | 'customer_contact' | 'customer_address';
+type Kind = CustomerKind;
+// K-CUS-06: owner-approved applicability; never reuse another domain's reason.
+const reasonModule: Record<Kind, string> = {
+  customer: 'CUSTOMER',
+  customer_type: 'CUSTOMER_TYPE',
+  customer_contact: 'CUSTOMER_CONTACT',
+  customer_address: 'CUSTOMER_ADDRESS',
+};
+const table = (kind: Kind) =>
+  ({
+    customer: 'customers',
+    customer_type: 'customer_types',
+    customer_contact: 'customer_contacts',
+    customer_address: 'customer_addresses',
+  })[kind];
+const isChild = (kind: Kind) => kind === 'customer_contact' || kind === 'customer_address';
 const safeColumns = sql`id,company_id,customer_no,customer_type_id,name,alias,phone,email,
   CASE WHEN tax_number_ciphertext IS NULL THEN NULL ELSE 'MASKED' END AS tax_number,
   CASE WHEN identity_number_encrypted IS NULL THEN NULL ELSE 'MASKED' END AS identity_number,
   default_payment_term_days,active,version_no`;
 const typeColumns = sql`id,company_id,code,name,default_payment_term_days,credit_allowed,active,version_no`;
+const columns = (kind: Kind) =>
+  kind === 'customer'
+    ? safeColumns
+    : kind === 'customer_type'
+      ? typeColumns
+      : kind === 'customer_contact'
+        ? sql`id,company_id,customer_id,name,role_title,phone,email,is_primary,active,version_no`
+        : sql`id,company_id,customer_id,address_type,label,address_line,province,city,postal_code,latitude::text,longitude::text,is_default,active,version_no`;
 export const customerEvidence = (row: CustomerRow, fields: string[]) => ({
   id: row.id,
   version_no: row.version_no,
@@ -99,7 +132,7 @@ export class CustomerMasterService {
     lock = false,
   ): Promise<CustomerRow> {
     const row = (
-      await sql<CustomerRow>`SELECT ${kind === 'customer' ? safeColumns : typeColumns}
+      await sql<CustomerRow>`SELECT ${columns(kind)}
       FROM ${sql.table(table(kind))} WHERE company_id=${actor.companyId} AND id=${id} AND deleted_at IS NULL
       ${lock ? sql`FOR UPDATE` : sql``}`.execute(trx)
     ).rows[0];
@@ -107,14 +140,19 @@ export class CustomerMasterService {
     return row;
   }
 
-  async list(actor: ActorContext, kind: Kind, input: z.infer<typeof customerPage>) {
+  async list(actor: ActorContext, kind: Kind, input: z.infer<typeof customerChildPage>) {
     return this.db.transaction().execute(async (trx) => {
       await this.authorize(trx, actor, `master.${kind}.read`);
+      if (isChild(kind)) {
+        await this.authorize(trx, actor, 'master.customer.read');
+        if (input.customer_id) await this.row(trx, actor, 'customer', input.customer_id);
+      }
       const identity = JSON.stringify([
         actor.companyId,
         kind,
         input.search ?? null,
         input.active ?? null,
+        ...(isChild(kind) ? [input.customer_id ?? null] : []),
       ]);
       let after: string | undefined;
       if (input.cursor) {
@@ -136,20 +174,21 @@ export class CustomerMasterService {
       }
       const search = input.search ? `%${input.search.replace(/[\\%_]/g, '\\$&')}%` : null;
       const rows = (
-        await sql<CustomerRow>`SELECT ${kind === 'customer' ? safeColumns : typeColumns} FROM ${sql.table(table(kind))}
+        await sql<CustomerRow>`SELECT ${columns(kind)} FROM ${sql.table(table(kind))}
         WHERE company_id=${actor.companyId} AND deleted_at IS NULL
         ${input.active === undefined ? sql`` : sql`AND active=${input.active}`}
+        ${isChild(kind) && input.customer_id ? sql`AND customer_id=${input.customer_id}` : sql``}
         ${after ? sql`AND id>${after}::uuid` : sql``}
-        ${search ? (kind === 'customer' ? sql`AND (customer_no ILIKE ${search} OR name ILIKE ${search} OR alias ILIKE ${search} OR phone ILIKE ${search} OR email ILIKE ${search})` : sql`AND (code ILIKE ${search} OR name ILIKE ${search})`) : sql``}
+        ${search ? (kind === 'customer' ? sql`AND (customer_no ILIKE ${search} OR name ILIKE ${search} OR alias ILIKE ${search} OR phone ILIKE ${search} OR email ILIKE ${search})` : kind === 'customer_type' ? sql`AND (code ILIKE ${search} OR name ILIKE ${search})` : kind === 'customer_contact' ? sql`AND (name ILIKE ${search} OR phone ILIKE ${search} OR email ILIKE ${search})` : sql`AND (label ILIKE ${search} OR city ILIKE ${search})`) : sql``}
         ORDER BY id LIMIT ${input.page_size + 1}`.execute(trx)
       ).rows;
-      if (kind === 'customer')
+      if (kind !== 'customer_type')
         await this.audit.append(trx, {
           companyId: actor.companyId,
           actorUserId: actor.userId,
           actorType: 'USER',
-          action: 'master.customer.read',
-          entityType: 'customer_list',
+          action: `master.${kind}.read`,
+          entityType: `${kind}_list`,
           entityId: actor.companyId,
           requestId: actor.requestId,
           after: { result_count: Math.min(rows.length, input.page_size) },
@@ -169,13 +208,17 @@ export class CustomerMasterService {
     return this.db.transaction().execute(async (trx) => {
       await this.authorize(trx, actor, `master.${kind}.read`);
       const row = await this.row(trx, actor, kind, id);
+      if (isChild(kind)) {
+        await this.authorize(trx, actor, 'master.customer.read');
+        await this.row(trx, actor, 'customer', customerParent(row));
+      }
       // Audit only safe metadata. Never persist a decrypted identity or profile PII.
-      if (kind === 'customer')
+      if (kind !== 'customer_type')
         await this.audit.append(trx, {
           companyId: actor.companyId,
           actorUserId: actor.userId,
           actorType: 'USER',
-          action: 'master.customer.read',
+          action: `master.${kind}.read`,
           entityType: kind,
           entityId: id,
           requestId: actor.requestId,
@@ -194,10 +237,27 @@ export class CustomerMasterService {
     expected: number | undefined,
     fields: string[],
     execute: (trx: Trx, id: string, before?: CustomerRow) => Promise<void>,
+    parentId?: string,
+    action = id ? 'update' : 'create',
+    reasonCodeId?: string,
   ) {
-    const action = id ? 'update' : 'create';
     return this.db.transaction().execute(async (trx) => {
       await this.authorize(trx, actor, `master.${kind}.${action}`);
+      if (isChild(kind)) {
+        await this.authorize(trx, actor, 'master.customer.read');
+        const child = id ? await this.row(trx, actor, kind, id) : undefined;
+        const parent = await this.row(
+          trx,
+          actor,
+          'customer',
+          child ? customerParent(child) : parentId!,
+          true,
+        );
+        if (parentId && parent.id !== parentId)
+          throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Customer resource not found');
+        if (!parent.active)
+          throw new AppError(409, 'STATE_CONFLICT', 'Active parent Customer is required');
+      }
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
         actorId: actor.userId,
@@ -208,6 +268,7 @@ export class CustomerMasterService {
             actor: actor.userId,
             id: id ?? null,
             expected: expected ?? null,
+            ...(parentId ? { parentId } : {}),
             input,
           }),
           this.config.encryption.key,
@@ -220,15 +281,19 @@ export class CustomerMasterService {
       const resourceId = id ?? randomUUID();
       await execute(trx, resourceId, before);
       const result = await this.row(trx, actor, kind, resourceId);
-      const evidence = customerEvidence(result, fields);
+      const evidence = {
+        ...customerEvidence(result, fields),
+        ...(reasonCodeId ? { reason_code_id: reasonCodeId } : {}),
+      };
       await this.audit.append(trx, {
         companyId: actor.companyId,
         actorUserId: actor.userId,
         actorType: 'USER',
-        action: `master.${kind}.${id ? 'updated' : 'created'}`,
+        action: `master.${kind}.${action === 'deactivate' ? 'deactivated' : id ? 'updated' : 'created'}`,
         entityType: kind,
         entityId: resourceId,
         requestId: actor.requestId,
+        ...(reasonCodeId ? { reasonCodeId } : {}),
         ...(before ? { before: customerEvidence(before, fields) } : {}),
         after: evidence,
       });
@@ -268,7 +333,9 @@ export class CustomerMasterService {
       id,
       expected,
       Object.keys(input),
-      async (trx, resourceId) => {
+      async (trx, resourceId, before) => {
+        if (before && !before.active)
+          throw new AppError(409, 'STATE_CONFLICT', 'Inactive Customer Type cannot be edited');
         if (id)
           await sql`UPDATE customer_types SET code=COALESCE(${input.code ?? null},code),name=COALESCE(${input.name ?? null},name),
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${resourceId}`.execute(
@@ -280,6 +347,170 @@ export class CustomerMasterService {
             trx,
           );
       },
+    );
+  }
+
+  saveChild(
+    actor: ActorContext,
+    kind: 'customer_contact' | 'customer_address',
+    key: string,
+    value: unknown,
+    id?: string,
+    expected?: number,
+    parentId?: string,
+  ) {
+    const schema =
+      kind === 'customer_contact'
+        ? id
+          ? customerContactUpdate
+          : customerContactCreate
+        : id
+          ? customerAddressUpdate
+          : customerAddressCreate;
+    const parsed = schema.parse(value);
+    const input: Record<string, unknown> = { ...parsed };
+    delete input.expected_version;
+    const parent =
+      parentId ?? (typeof input.customer_id === 'string' ? input.customer_id : undefined);
+    if (parentId && input.customer_id && input.customer_id !== parentId)
+      throw AppError.validation(
+        'customer_id',
+        'PARENT_MISMATCH',
+        'Customer parent must match the route',
+      );
+    return this.command(
+      actor,
+      kind,
+      key,
+      input,
+      id,
+      expected,
+      Object.keys(input),
+      async (trx, resourceId, before) => {
+        if (before && !before.active)
+          throw new AppError(409, 'STATE_CONFLICT', 'Inactive Customer record cannot be edited');
+        const next = { ...before, ...input };
+        const flag = kind === 'customer_contact' ? 'is_primary' : 'is_default';
+        if (next[flag]) {
+          const used = (
+            await sql`SELECT id FROM ${sql.table(table(kind))}
+          WHERE company_id=${actor.companyId} AND customer_id=${String(next.customer_id)} AND id<>${resourceId}
+          AND active AND deleted_at IS NULL AND ${sql.ref(flag)}
+          ${kind === 'customer_address' ? sql`AND address_type=${String(next.address_type)}` : sql``} LIMIT 1`.execute(
+              trx,
+            )
+          ).rows;
+          if (used.length)
+            throw new AppError(
+              409,
+              'STATE_CONFLICT',
+              'An active primary/default already exists. Update that record with its current version first.',
+            );
+        }
+        const entries = Object.entries(input);
+        if (id)
+          await sql`UPDATE ${sql.table(table(kind))} SET ${sql.join(entries.map(([field, value]) => sql`${sql.ref(field)}=${value ?? null}`))},
+        version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${resourceId}`.execute(
+            trx,
+          );
+        else
+          await sql`INSERT INTO ${sql.table(table(kind))}(id,company_id,created_by,${sql.join(entries.map(([field]) => sql.ref(field)))})
+        VALUES(${resourceId},${actor.companyId},${actor.userId},${sql.join(entries.map(([, value]) => sql`${value ?? null}`))})`.execute(
+            trx,
+          );
+      },
+      parent,
+    );
+  }
+
+  deactivate(
+    actor: ActorContext,
+    kind: Kind,
+    key: string,
+    id: string,
+    expected: number,
+    value: unknown,
+  ) {
+    const input = customerDeactivate.parse(value);
+    return this.command(
+      actor,
+      kind,
+      key,
+      input,
+      id,
+      expected,
+      ['active'],
+      async (trx, _id, before) => {
+        if (!before?.active)
+          throw new AppError(409, 'STATE_CONFLICT', 'Customer record is already inactive');
+        const reason = (
+          await sql<{
+            requires_note: boolean;
+            requires_attachment: boolean;
+          }>`SELECT requires_note,requires_attachment FROM reason_codes
+        WHERE company_id=${actor.companyId} AND id=${input.reason_code_id}
+          AND module=${reasonModule[kind]} AND active AND deleted_at IS NULL FOR SHARE`.execute(trx)
+        ).rows[0];
+        if (!reason)
+          throw AppError.validation(
+            'reason_code_id',
+            'INVALID_REFERENCE',
+            'An active canonical reason for this Customer resource and company is required',
+          );
+        if (reason.requires_note && !input.notes?.trim())
+          throw AppError.validation('notes', 'REASON_NOTE_REQUIRED', 'This reason requires a note');
+        if (reason.requires_attachment)
+          throw new AppError(
+            409,
+            'DEPENDENCY_UNAVAILABLE',
+            'Canonical attachment verification is unavailable',
+          );
+        if (kind === 'customer_type') {
+          const used = (
+            await sql`SELECT id FROM customers WHERE company_id=${actor.companyId} AND customer_type_id=${id}
+          AND active AND deleted_at IS NULL LIMIT 1`.execute(trx)
+          ).rows;
+          if (used.length)
+            throw new AppError(
+              409,
+              'STATE_CONFLICT',
+              'Customer Type is required by an active Customer',
+            );
+        }
+        if (kind !== 'customer_contact') {
+          // K-CUS-06: active profile children are not transactions. Customer
+          // Sales/Finance, Type pricing, and Address Delivery checks remain
+          // unavailable; absence of their tables is not a successful check.
+          throw new AppError(
+            409,
+            'DEPENDENCY_UNAVAILABLE',
+            `${kind === 'customer' ? 'Customer Sales/Finance' : kind === 'customer_type' ? 'Customer Type pricing' : 'Customer Address Delivery'} reference verification is unavailable`,
+          );
+        }
+        // The locked schema has no transaction consumer of customer_contacts.
+        // Freeze FK DDL during the check/update and fail closed if a later module
+        // adds a consumer whose live/history semantics have not been implemented.
+        // This does not treat ordinary audit/outbox history as an active consumer.
+        await sql`LOCK TABLE customer_contacts IN ROW EXCLUSIVE MODE`.execute(trx);
+        const dependencies = (
+          await sql<{ present: boolean }>`SELECT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE contype='f'
+              AND confrelid='public.customer_contacts'::regclass
+          ) AS present`.execute(trx)
+        ).rows[0];
+        if (!dependencies || dependencies.present)
+          throw new AppError(
+            409,
+            'DEPENDENCY_UNAVAILABLE',
+            'Customer Contact consumer reference verification is unavailable',
+          );
+        await sql`UPDATE customer_contacts SET active=false,version_no=version_no+1,
+          updated_at=now(),updated_by=${actor.userId}
+          WHERE company_id=${actor.companyId} AND id=${id}`.execute(trx);
+      },
+      undefined,
+      'deactivate',
+      input.reason_code_id,
     );
   }
 

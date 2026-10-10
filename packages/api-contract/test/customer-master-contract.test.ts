@@ -45,9 +45,40 @@ it('Batch 1A.1 short canonical routes declare precise permission/company/OCC/ide
       }
     }
     expect(doc.paths[`/api/v1/${resource}`]?.get?.responses?.['200']?.headers).toBeUndefined();
-    expect(doc.paths).not.toHaveProperty(`/api/v1/${resource}/{id}/deactivate`);
+    expect(doc.paths[`/api/v1/${resource}/{id}/deactivate`]?.post?.['x-required-permission']).toBe(
+      `${prefix}.deactivate`,
+    );
     expect(doc.paths).not.toHaveProperty(`/api/v1/master/${resource}`);
   }
+});
+it('Batch 1A.2 canonical child routes preserve separate permissions, OCC, parent lineage and blocked lifecycle', async () => {
+  const doc = await contract();
+  for (const [route, kind, name] of [
+    ['customer-contacts', 'customer_contact', 'CustomerContact'],
+    ['customer-addresses', 'customer_address', 'CustomerAddress'],
+  ]) {
+    for (const [suffix, method, action] of [
+      ['', 'get', 'read'],
+      ['', 'post', 'create'],
+      ['/{id}', 'get', 'read'],
+      ['/{id}', 'patch', 'update'],
+      ['/{id}/deactivate', 'post', 'deactivate'],
+    ]) {
+      const op = doc.paths[`/api/v1/${route}${suffix}`]?.[method!];
+      expect(op?.['x-required-permission']).toBe(`master.${kind}.${action}`);
+      expect(op?.parameters?.map((p) => p.$ref)).toContain('#/components/parameters/CompanyId');
+      if (method !== 'get') expect(op?.['x-idempotency-required']).toBe(true);
+      if (action === 'update' || action === 'deactivate')
+        expect(op?.parameters?.map((p) => p.$ref)).toContain('#/components/parameters/IfMatch');
+    }
+    expect(doc.components.schemas[name + 'Update']?.properties).not.toHaveProperty('customer_id');
+    expect(doc.components.schemas[name + 'Update']?.properties).not.toHaveProperty('active');
+    expect(doc.components.schemas[name + 'Create']?.additionalProperties).toBe(false);
+  }
+  expect(doc.components.schemas.CustomerAddressCreate?.properties?.address_type?.enum).toEqual([
+    'BILLING',
+    'DELIVERY',
+  ]);
 });
 it('Batch 1A.1 basic mutations are closed and require a mutable field; sensitive reads are masked-only', async () => {
   const {

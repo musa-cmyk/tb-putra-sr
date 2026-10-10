@@ -4512,6 +4512,728 @@ paths:
         '422':
           $ref: '#/components/responses/Error'
       description: Current authorized warehouse locations and active Purchasing reason flags; no defaults.
+  /api/v1/customer-contacts:
+    get:
+      tags:
+        - CustomerContact Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/ReferencePageSize'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque company/filter-bound UUID cursor.
+        - $ref: '#/components/parameters/ReferenceSearch'
+        - $ref: '#/components/parameters/ReferenceActive'
+        - in: query
+          name: customer_id
+          schema:
+            type: string
+            format: uuid
+      operationId: CustomerContactList
+      x-required-permission: master.customer_contact.read
+      summary: read company-scoped CustomerContact
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+    post:
+      tags:
+        - CustomerContact Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerContactCreate
+      x-required-permission: master.customer_contact.create
+      x-idempotency-required: true
+      summary: create company-scoped CustomerContact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContactCreate'
+      responses:
+        '201':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+  /api/v1/customer-contacts/{id}:
+    get:
+      tags:
+        - CustomerContact Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+      operationId: CustomerContactDetail
+      x-required-permission: master.customer_contact.read
+      summary: read company-scoped CustomerContact
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+    patch:
+      tags:
+        - CustomerContact Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerContactUpdate
+      x-required-permission: master.customer_contact.update
+      x-idempotency-required: true
+      summary: update company-scoped CustomerContact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContactUpdate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+  /api/v1/customers/{customerId}/contacts:
+    get:
+      tags:
+        - CustomerContact Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/ReferencePageSize'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque company/filter-bound UUID cursor.
+        - $ref: '#/components/parameters/ReferenceSearch'
+        - $ref: '#/components/parameters/ReferenceActive'
+        - in: path
+          name: customerId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      operationId: CustomerContactListNested
+      x-required-permission: master.customer_contact.read
+      summary: read company-scoped CustomerContact
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+    post:
+      tags:
+        - CustomerContact Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: customerId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      operationId: CustomerContactCreateNested
+      x-required-permission: master.customer_contact.create
+      x-idempotency-required: true
+      summary: create company-scoped CustomerContact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerContactNestedCreate'
+      responses:
+        '201':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+  /api/v1/customer-addresses:
+    get:
+      tags:
+        - CustomerAddress Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/ReferencePageSize'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque company/filter-bound UUID cursor.
+        - $ref: '#/components/parameters/ReferenceSearch'
+        - $ref: '#/components/parameters/ReferenceActive'
+        - in: query
+          name: customer_id
+          schema:
+            type: string
+            format: uuid
+      operationId: CustomerAddressList
+      x-required-permission: master.customer_address.read
+      summary: read company-scoped CustomerAddress
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+    post:
+      tags:
+        - CustomerAddress Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerAddressCreate
+      x-required-permission: master.customer_address.create
+      x-idempotency-required: true
+      summary: create company-scoped CustomerAddress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressCreate'
+      responses:
+        '201':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+  /api/v1/customer-addresses/{id}:
+    get:
+      tags:
+        - CustomerAddress Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+      operationId: CustomerAddressDetail
+      x-required-permission: master.customer_address.read
+      summary: read company-scoped CustomerAddress
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+    patch:
+      tags:
+        - CustomerAddress Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerAddressUpdate
+      x-required-permission: master.customer_address.update
+      x-idempotency-required: true
+      summary: update company-scoped CustomerAddress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressUpdate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+  /api/v1/customers/{customerId}/addresses:
+    get:
+      tags:
+        - CustomerAddress Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/ReferencePageSize'
+        - name: cursor
+          in: query
+          schema:
+            type: string
+          description: Opaque company/filter-bound UUID cursor.
+        - $ref: '#/components/parameters/ReferenceSearch'
+        - $ref: '#/components/parameters/ReferenceActive'
+        - in: path
+          name: customerId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      operationId: CustomerAddressListNested
+      x-required-permission: master.customer_address.read
+      summary: read company-scoped CustomerAddress
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+    post:
+      tags:
+        - CustomerAddress Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: customerId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      operationId: CustomerAddressCreateNested
+      x-required-permission: master.customer_address.create
+      x-idempotency-required: true
+      summary: create company-scoped CustomerAddress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressNestedCreate'
+      responses:
+        '201':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: Requires effective child permission AND master.customer.read;
+        current session/company/DENY checks precede read and idempotent replay.
+        Immutable parent Customer.
+  /api/v1/customers/{id}/deactivate:
+    post:
+      tags:
+        - Customer Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerDeactivate
+      x-required-permission: master.customer.deactivate
+      x-idempotency-required: true
+      summary: Request Customer deactivation (fail closed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDeactivate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: 'BLOCKED: canonical Customer reason applicability and downstream
+        reference protection are not configured. Valid requests return 409
+        DEPENDENCY_UNAVAILABLE without mutation. Active references return
+        STATE_CONFLICT; reason note/attachment requirements apply. Missing
+        dependencies never imply no references.'
+  /api/v1/customer-types/{id}/deactivate:
+    post:
+      tags:
+        - Customer Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerTypeDeactivate
+      x-required-permission: master.customer_type.deactivate
+      x-idempotency-required: true
+      summary: Request CustomerType deactivation (fail closed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDeactivate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTypeEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: 'BLOCKED: canonical Customer reason applicability and downstream
+        reference protection are not configured. Valid requests return 409
+        DEPENDENCY_UNAVAILABLE without mutation. Active references return
+        STATE_CONFLICT; reason note/attachment requirements apply. Missing
+        dependencies never imply no references.'
+  /api/v1/customer-contacts/{id}/deactivate:
+    post:
+      tags:
+        - Customer Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerContactDeactivate
+      x-required-permission: master.customer_contact.deactivate
+      x-idempotency-required: true
+      summary: Request CustomerContact deactivation (fail closed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDeactivate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerContactEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: 'BLOCKED: canonical Customer reason applicability and downstream
+        reference protection are not configured. Valid requests return 409
+        DEPENDENCY_UNAVAILABLE without mutation. Active references return
+        STATE_CONFLICT; reason note/attachment requirements apply. Missing
+        dependencies never imply no references.'
+  /api/v1/customer-addresses/{id}/deactivate:
+    post:
+      tags:
+        - Customer Master
+      security:
+        - bearerAuth: []
+      x-authorization: current-session-effective-company-scope-deny-wins
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/CustomerId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      operationId: CustomerAddressDeactivate
+      x-required-permission: master.customer_address.deactivate
+      x-idempotency-required: true
+      summary: Request CustomerAddress deactivation (fail closed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerDeactivate'
+      responses:
+        '200':
+          description: Authorized masked customer resource
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddressEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+      description: 'BLOCKED: canonical Customer reason applicability and downstream
+        reference protection are not configured. Valid requests return 409
+        DEPENDENCY_UNAVAILABLE without mutation. Active references return
+        STATE_CONFLICT; reason note/attachment requirements apply. Missing
+        dependencies never imply no references.'
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -8466,6 +9188,488 @@ components:
         - supplier_id
       additionalProperties: false
 
+    CustomerContactCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - customer_id
+        - name
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        role_title:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        phone:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 32
+          pattern: ^[+0-9().\s-]+$
+        email:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 160
+          format: email
+        is_primary:
+          type: boolean
+    CustomerContactNestedCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        role_title:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        phone:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 32
+          pattern: ^[+0-9().\s-]+$
+        email:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 160
+          format: email
+        is_primary:
+          type: boolean
+    CustomerContactUpdate:
+      type: object
+      additionalProperties: false
+      anyOf:
+        - required:
+            - name
+        - required:
+            - role_title
+        - required:
+            - phone
+        - required:
+            - email
+        - required:
+            - is_primary
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        role_title:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        phone:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 32
+          pattern: ^[+0-9().\s-]+$
+        email:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 160
+          format: email
+        is_primary:
+          type: boolean
+        expected_version:
+          type: integer
+          minimum: 1
+    CustomerContact:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - company_id
+        - customer_id
+        - active
+        - version_no
+        - name
+        - role_title
+        - phone
+        - email
+        - is_primary
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        role_title:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        phone:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 32
+          pattern: ^[+0-9().\s-]+$
+        email:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 160
+          format: email
+        is_primary:
+          type: boolean
+    CustomerContactEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/CustomerContact'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerContactListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerContact'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerAddressCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - customer_id
+        - address_type
+        - label
+        - address_line
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        address_type:
+          type: string
+          enum:
+            - BILLING
+            - DELIVERY
+        label:
+          type: string
+          minLength: 1
+          maxLength: 96
+        address_line:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        province:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        city:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        postal_code:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 16
+        latitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        longitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        is_default:
+          type: boolean
+    CustomerAddressNestedCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - address_type
+        - label
+        - address_line
+      properties:
+        address_type:
+          type: string
+          enum:
+            - BILLING
+            - DELIVERY
+        label:
+          type: string
+          minLength: 1
+          maxLength: 96
+        address_line:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        province:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        city:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        postal_code:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 16
+        latitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        longitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        is_default:
+          type: boolean
+    CustomerAddressUpdate:
+      type: object
+      additionalProperties: false
+      anyOf:
+        - required:
+            - address_type
+        - required:
+            - label
+        - required:
+            - address_line
+        - required:
+            - province
+        - required:
+            - city
+        - required:
+            - postal_code
+        - required:
+            - latitude
+        - required:
+            - longitude
+        - required:
+            - is_default
+      properties:
+        address_type:
+          type: string
+          enum:
+            - BILLING
+            - DELIVERY
+        label:
+          type: string
+          minLength: 1
+          maxLength: 96
+        address_line:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        province:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        city:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        postal_code:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 16
+        latitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        longitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        is_default:
+          type: boolean
+        expected_version:
+          type: integer
+          minimum: 1
+    CustomerAddress:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - company_id
+        - customer_id
+        - active
+        - version_no
+        - address_type
+        - label
+        - address_line
+        - province
+        - city
+        - postal_code
+        - latitude
+        - longitude
+        - is_default
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+        address_type:
+          type: string
+          enum:
+            - BILLING
+            - DELIVERY
+        label:
+          type: string
+          minLength: 1
+          maxLength: 96
+        address_line:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        province:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        city:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+        postal_code:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 16
+        latitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        longitude:
+          type:
+            - string
+            - 'null'
+          pattern: ^-?\d{1,3}(\.\d{1,7})?$
+        is_default:
+          type: boolean
+    CustomerAddressEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/CustomerAddress'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerAddressListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerAddress'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CustomerDeactivate:
+      type: object
+      additionalProperties: false
+      required:
+        - reason_code_id
+      properties:
+        reason_code_id:
+          type: string
+          format: uuid
+        notes:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 2000
+        expected_version:
+          type: integer
+          minimum: 1
+      description: Canonical reason required. Fail closed pending reason applicability
+        and downstream reference protection.
   responses:
     StockBalanceListSuccess:
       description: Strong-consistency stock balance projection in effective scope.
