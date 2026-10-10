@@ -12,6 +12,7 @@ import { IdentityAccessModule } from './modules/identity-access/identity-access.
 import { OrganizationContextModule } from './modules/organization-context/organization-context.module.js';
 import { ReferenceMasterModule } from './modules/reference-master/reference-master.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
+import { CustomerMasterModule } from './modules/customer-master/customer.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
     ReferenceMasterModule,
     InventoryModule,
     PurchasingModule,
+    CustomerMasterModule,
     AuditModule,
     HealthModule,
   ],

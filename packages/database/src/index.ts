@@ -18,6 +18,8 @@ export type {
   BarcodeTargetType,
   BrandsTable,
   CategoriesTable,
+  CustomerTypesTable,
+  CustomersTable,
   DatabaseSchema,
   JsonValue,
   InventoryLedgerTable,

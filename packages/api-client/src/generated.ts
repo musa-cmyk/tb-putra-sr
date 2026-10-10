@@ -4,6 +4,78 @@
  */
 
 export interface paths {
+    "/api/v1/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scoped Customer resources */
+        get: operations["CustomerList"];
+        put?: never;
+        /** Create Customer */
+        post: operations["CustomerCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read masked Customer */
+        get: operations["CustomerDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update basic Customer fields */
+        patch: operations["CustomerUpdate"];
+        trace?: never;
+    };
+    "/api/v1/customer-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scoped CustomerType resources */
+        get: operations["CustomerTypeList"];
+        put?: never;
+        /** Create CustomerType */
+        post: operations["CustomerTypeCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read masked CustomerType */
+        get: operations["CustomerTypeDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update basic CustomerType fields */
+        patch: operations["CustomerTypeUpdate"];
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -1980,6 +2052,100 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CustomerCreate: {
+            customer_no: string;
+            /** Format: uuid */
+            customer_type_id: string;
+            name: string;
+            alias?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            tax_number?: string | null;
+            identity_number?: string | null;
+        };
+        /** @description Partial basic-field update. If-Match required; active, company, credit and server-managed fields are rejected. */
+        CustomerUpdate: {
+            customer_no?: string;
+            /** Format: uuid */
+            customer_type_id?: string;
+            name?: string;
+            alias?: string | null;
+            phone?: string | null;
+            /** Format: email */
+            email?: string | null;
+            tax_number?: string | null;
+            identity_number?: string | null;
+            expected_version?: number;
+        } | unknown | unknown | unknown | unknown | unknown | unknown | unknown | unknown;
+        Customer: {
+            customer_no: string;
+            /** Format: uuid */
+            customer_type_id: string;
+            name: string;
+            alias: string | null;
+            phone: string | null;
+            /** Format: email */
+            email: string | null;
+            /**
+             * @description Masked-only. Ciphertext and raw identities are never returned.
+             * @enum {string|null}
+             */
+            tax_number: "MASKED" | null;
+            /**
+             * @description Masked-only. Ciphertext and raw identities are never returned.
+             * @enum {string|null}
+             */
+            identity_number: "MASKED" | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** @description Not a credit grant. Basic mutations cannot change this field. */
+            default_payment_term_days: number;
+        };
+        CustomerEnvelope: {
+            data: components["schemas"]["Customer"];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerListEnvelope: {
+            data: components["schemas"]["Customer"][];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerTypeCreate: {
+            code: string;
+            name: string;
+        };
+        /** @description Partial basic-field update. If-Match required; active, company, credit and server-managed fields are rejected. */
+        CustomerTypeUpdate: {
+            code?: string;
+            name?: string;
+            expected_version?: number;
+        } | unknown | unknown;
+        CustomerType: {
+            code: string;
+            name: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** @description Not a credit grant. Basic mutations cannot change this field. */
+            default_payment_term_days: number;
+            /** @description Type configuration is not a customer credit grant. Basic mutations cannot change this field. */
+            credit_allowed: boolean;
+        };
+        CustomerTypeEnvelope: {
+            data: components["schemas"]["CustomerType"];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerTypeListEnvelope: {
+            data: components["schemas"]["CustomerType"][];
+            meta: components["schemas"]["Meta"];
+        };
         /** @enum {string} */
         StockTransferStatus: "DRAFT" | "REQUESTED" | "APPROVED" | "PICKING" | "SHIPPED" | "IN_TRANSIT" | "PARTIAL_RECEIVED" | "RECEIVED" | "COMPLETED" | "CANCELLED";
         /**
@@ -4191,6 +4357,7 @@ export interface components {
         };
     };
     parameters: {
+        CustomerId: string;
         RequestId: string;
         IdempotencyKey: string;
         CsrfToken: string;
@@ -4241,6 +4408,272 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    CustomerList: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque company/filter-bound UUID cursor. */
+                cursor?: string;
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCreate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerDetail: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerTypeList: {
+        parameters: {
+            query?: {
+                page_size?: components["parameters"]["ReferencePageSize"];
+                /** @description Opaque company/filter-bound UUID cursor. */
+                cursor?: string;
+                search?: components["parameters"]["ReferenceSearch"];
+                active?: components["parameters"]["ReferenceActive"];
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTypeListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerTypeCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerTypeCreate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTypeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerTypeDetail: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTypeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    CustomerTypeUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerTypeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Authorized masked customer resource */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTypeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     "AUTH-01": {
         parameters: {
             query?: never;
