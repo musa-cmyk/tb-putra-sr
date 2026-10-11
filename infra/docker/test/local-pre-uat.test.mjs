@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import childProcess from 'node:child_process';
+import https from 'node:https';
+import { EventEmitter } from 'node:events';
+import { syncBuiltinESMExports } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import {
   localStart,
@@ -190,6 +196,20 @@ test('status checks service presence, database/emulator health, readiness, and H
   assert.equal((await localStatus(values, runtime))['api-ready'], false);
 });
 
+test('status reports not-ready instead of crashing when no local stack is running', async () => {
+  const runtime = {
+    compose: () => '',
+    containerState: () => '',
+    serviceReady: () => false,
+    operationsHttpsReady: async () => false,
+  };
+  const values = localValues();
+  await assert.doesNotReject(() => localStatus(values, runtime));
+  const status = await localStatus(values, runtime);
+  assert.equal(status.postgres, false);
+  assert.equal(status['operations-https'], false);
+});
+
 test('stop leaves PostgreSQL and Caddy volumes intact', () => {
   const runtime = fakeRuntime();
   localStop(localValues(), runtime);
@@ -290,4 +310,271 @@ test('failed UAT authority bootstrap prevents topic and runtime rollout', async 
     runtime.calls.some((step) => step.includes('gateway')),
     false,
   );
+});
+
+// Mock the native boundary so these regressions exercise the real Docker/Compose
+// wrappers. No test may invoke a real Docker command or make an HTTPS request.
+function mockDocker(t, options = {}) {
+  const calls = [];
+  const services = [
+    'postgres',
+    'pubsub-emulator',
+    'api',
+    'worker',
+    'outbox-dispatcher',
+    'operations',
+    'public',
+    'gateway',
+  ];
+  const result = (stdout = '') => ({ status: 0, stdout, stderr: '', signal: null });
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  t.mock.method(childProcess, 'spawnSync', (executable, args, settings) => {
+    assert.equal(executable, 'docker');
+    assert.equal(settings.cwd, resolve(fileURLToPath(root)));
+    assert.equal(settings.encoding, 'utf8');
+    assert.ok(settings.timeout > 0);
+    let command;
+    if (args[0] === 'compose') {
+      assert.deepEqual(args.slice(0, 5), [
+        'compose',
+        '--env-file',
+        resolve(fileURLToPath(root), '.env'),
+        '-f',
+        resolve(fileURLToPath(root), 'infra/docker/compose.yaml'),
+      ]);
+      command = args.slice(5).join(' ');
+    } else {
+      assert.equal(args[0], 'inspect');
+      command = `inspect ${args.at(-1)}`;
+    }
+    calls.push(command);
+    const failure = options.failure?.(command);
+    if (failure instanceof Error) throw failure;
+    if (failure) return failure;
+    if (command === 'ps --status running --services') {
+      return result(options.empty ? '' : services.join('\n'));
+    }
+    if (command.startsWith('ps -a -q ')) {
+      return result(options.empty ? '' : `id-${command.slice('ps -a -q '.length)}`);
+    }
+    if (command.startsWith('inspect id-')) {
+      const service = command.slice('inspect id-'.length);
+      return result(
+        options.states?.[service] ??
+          (service === 'pubsub-topic-init' ? 'exited  0' : 'running healthy 0'),
+      );
+    }
+    if (command.startsWith('exec -T gateway cat ')) return result('PUBLIC TEST CA');
+    if (command.startsWith('exec -T ')) return result(options.probe ?? 'ready');
+    assert.match(command, /^(?:config --quiet|up |build |run |stop )/);
+    return result();
+  });
+  t.mock.method(https, 'request', (_settings, callback) => {
+    assert.notEqual(_settings.rejectUnauthorized, false);
+    const request = new EventEmitter();
+    request.end = () =>
+      options.tlsFailure
+        ? request.emit('error', new Error('TEST_TLS_FAILURE'))
+        : callback({ statusCode: options.httpsStatus ?? 200, resume() {} });
+    request.destroy = () => request.emit('error', new Error('TEST_TLS_FAILURE'));
+    return request;
+  });
+  syncBuiltinESMExports();
+  return calls;
+}
+
+const readinessNames = [
+  'postgres',
+  'pubsub-emulator',
+  'api',
+  'worker',
+  'outbox-dispatcher',
+  'operations',
+  'public',
+  'gateway',
+  'pubsub-topic-init',
+  'api-ready',
+  'worker-ready',
+  'dispatcher-ready',
+  'public-ready',
+  'operations-https',
+];
+
+test('native wrapper preserves root paths and all fourteen read-only status checks', async (t) => {
+  const calls = mockDocker(t);
+  const checks = await localStatus(localValues());
+  assert.deepEqual(Object.keys(checks), readinessNames);
+  assert.equal(Object.values(checks).every(Boolean), true);
+  assert.equal(
+    calls.some((command) => /^(?:up|build|run|stop)\b/.test(command)),
+    false,
+  );
+});
+
+test('successful Docker discovery with no containers returns fourteen NOT READY checks', async (t) => {
+  const calls = mockDocker(t, { empty: true });
+  const checks = await localStatus(localValues());
+  assert.deepEqual(Object.keys(checks), readinessNames);
+  assert.equal(Object.values(checks).some(Boolean), false);
+  assert.equal(
+    calls.some((command) => command.startsWith('exec ')),
+    false,
+  );
+});
+
+for (const state of [
+  'running healthy 0',
+  'running unhealthy 0',
+  'running starting 0',
+  'exited healthy 0',
+  'running  0',
+  '',
+  'running not-healthy 0',
+]) {
+  for (const service of ['postgres', 'pubsub-emulator']) {
+    test(`native wrapper status and startup agree on ${service} health: ${state || 'missing'}`, async (t) => {
+      const calls = mockDocker(t, { states: { [service]: state } });
+      const expected = state === 'running healthy 0';
+      const checks = await localStatus(localValues());
+      assert.equal(checks[service], expected);
+      assert.equal(checks[service === 'postgres' ? 'pubsub-emulator' : 'postgres'], true);
+      const startup = localStart(localValues(), {
+        log() {},
+        async waitFor(check, label) {
+          if (!(await check())) throw new Error(`${label}: TEST_NOT_READY`);
+        },
+      });
+      if (expected) await startup;
+      else {
+        await assert.rejects(
+          startup,
+          new RegExp(
+            `${service === 'postgres' ? 'PostgreSQL' : 'Pub/Sub emulator'}: TEST_NOT_READY`,
+          ),
+        );
+        assert.equal(
+          calls.some((command) => /^(?:build|run)\b/.test(command)),
+          false,
+        );
+      }
+    });
+  }
+}
+
+test('container disappearing between discovery and inspect is NOT READY, not a daemon error', async (t) => {
+  mockDocker(t, {
+    failure: (command) =>
+      command === 'inspect id-postgres'
+        ? { status: 1, stdout: '', stderr: 'Error: No such object: id-postgres', signal: null }
+        : null,
+  });
+  const checks = await localStatus(localValues());
+  assert.equal(checks.postgres, false);
+  assert.equal(checks['pubsub-emulator'], true);
+});
+
+const diagnostic = 'SYNTHETIC_PRIVATE_DIAGNOSTIC_DO_NOT_PRINT';
+const wrapperFailures = [
+  [
+    'missing executable',
+    {
+      error: Object.assign(new Error(diagnostic), { code: 'ENOENT' }),
+      status: null,
+      stderr: diagnostic,
+    },
+    /Docker executable is unavailable/,
+  ],
+  [
+    'timeout',
+    {
+      error: Object.assign(new Error(diagnostic), { code: 'ETIMEDOUT' }),
+      status: null,
+      stderr: diagnostic,
+    },
+    /Docker command timed out/,
+  ],
+  [
+    'interrupted process',
+    { status: null, signal: 'SIGTERM', stderr: diagnostic },
+    /Docker command timed out/,
+  ],
+  [
+    'daemon failure',
+    { status: 1, stdout: '', stderr: `Cannot connect to the Docker daemon. ${diagnostic}` },
+    /Docker Engine is unavailable/,
+  ],
+  [
+    'configuration failure',
+    { status: 1, stdout: '', stderr: `required variable TEST_INPUT is not set: ${diagnostic}` },
+    /Compose configuration failed/,
+  ],
+  ['unknown failure', { status: 1, stdout: '', stderr: diagnostic }, /Local Docker command failed/],
+];
+
+for (const [name, failure, message] of wrapperFailures) {
+  test(`native wrapper reports safe ${name} rather than missing containers`, async (t) => {
+    mockDocker(t, {
+      failure: (command) => (command === 'ps --status running --services' ? failure : null),
+    });
+    await assert.rejects(localStatus(localValues()), (error) => {
+      assert.match(error.message, message);
+      assert.equal(error.message.includes(diagnostic), false);
+      return true;
+    });
+  });
+}
+
+test('native wrapper sanitizes synchronous spawn exceptions', async (t) => {
+  mockDocker(t, { failure: () => Object.assign(new Error(diagnostic), { code: 'ENOENT' }) });
+  await assert.rejects(localStatus(localValues()), (error) => {
+    assert.match(error.message, /Docker executable is unavailable/);
+    assert.equal(error.message.includes(diagnostic), false);
+    return true;
+  });
+});
+
+for (const command of ['inspect id-postgres', 'exec -T api node -e', 'exec -T gateway cat ']) {
+  test(`native wrapper propagates Engine failure during ${command}`, async (t) => {
+    mockDocker(t, {
+      failure: (candidate) =>
+        candidate.startsWith(command)
+          ? { status: 1, stdout: '', stderr: `Cannot connect to the Docker daemon. ${diagnostic}` }
+          : null,
+    });
+    await assert.rejects(localStatus(localValues()), /Docker Engine is unavailable/);
+  });
+}
+
+test('native readiness probes distinguish HTTP NOT READY from Docker failure', async (t) => {
+  mockDocker(t, { probe: 'not-ready' });
+  const checks = await localStatus(localValues());
+  for (const key of ['api-ready', 'worker-ready', 'dispatcher-ready', 'public-ready'])
+    assert.equal(checks[key], false);
+  assert.equal(checks['operations-https'], true);
+});
+
+for (const options of [{ httpsStatus: 503 }, { tlsFailure: true }]) {
+  test(`native HTTPS readiness rejects ${options.tlsFailure ? 'TLS failure' : 'HTTP 503'}`, async (t) => {
+    mockDocker(t, options);
+    const checks = await localStatus(localValues());
+    assert.equal(checks['operations-https'], false);
+    assert.equal(
+      Object.entries(checks)
+        .filter(([key]) => key !== 'operations-https')
+        .every(([, value]) => value),
+      true,
+    );
+  });
+}
+
+test('native startup configuration failure stops before rollout with a safe error', async (t) => {
+  const calls = mockDocker(t, {
+    failure: (command) =>
+      command === 'config --quiet' ? { status: 1, stdout: '', stderr: diagnostic } : null,
+  });
+  await assert.rejects(localStart(localValues(), { log() {} }), /Compose configuration failed/);
+  assert.deepEqual(calls, ['config --quiet']);
 });

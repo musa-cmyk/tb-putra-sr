@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const composeArguments = ['compose', '--env-file', '.env', '-f', 'infra/docker/compose.yaml'];
+const envFile = resolve(root, '.env');
+const composeFile = resolve(root, 'infra/docker/compose.yaml');
+const composeArguments = ['compose', '--env-file', envFile, '-f', composeFile];
 const runtimeServices = [
   'postgres',
   'pubsub-emulator',
@@ -107,20 +109,62 @@ export function validateLocalEnv(values) {
   }
 }
 
-function docker(args, values, timeoutMs = 1_200_000) {
-  const result = spawnSync('docker', args, {
-    cwd: root,
-    encoding: 'utf8',
-    timeout: timeoutMs,
-    maxBuffer: 50 * 1024 * 1024,
-    env: { ...process.env, ...Object.fromEntries(values) },
-  });
-  if (result.status !== 0 || result.error) {
-    throw new Error(
-      'Local Docker command failed; inspect local container logs without sharing secrets',
-    );
+function dockerFailure(args, result) {
+  if (result.error?.code === 'ENOENT') return new Error('Docker executable is unavailable');
+  if (result.error?.code === 'ETIMEDOUT' || result.signal) {
+    return new Error('Local Docker command timed out or was interrupted');
   }
-  return result.stdout.trim();
+  // Classify diagnostics in memory only. Never include raw stderr, command
+  // arguments, environment values, or the original exception in the error.
+  const diagnostic = String(result.stderr ?? '');
+  if (
+    /cannot connect to the docker daemon|is the docker daemon running|error during connect|failed to connect to (?:the )?docker|open \/\/\.\/pipe\//i.test(
+      diagnostic,
+    )
+  ) {
+    return new Error('Docker Engine is unavailable');
+  }
+  if (
+    (args[0] === 'compose' && args[5] === 'config') ||
+    /required variable|variable .* is required|no configuration file|(?:env|environment) file .* (?:not found|does not exist)|validating .*compose|(?:invalid|failed to parse).*compose/i.test(
+      diagnostic,
+    )
+  ) {
+    return new Error('Local Docker Compose configuration failed');
+  }
+  return new Error(
+    'Local Docker command failed; inspect local container logs without sharing secrets',
+  );
+}
+
+function docker(args, values, timeoutMs = 1_200_000, allowMissingContainer = false) {
+  let result;
+  try {
+    result = spawnSync('docker', args, {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      maxBuffer: 50 * 1024 * 1024,
+      env: { ...process.env, ...Object.fromEntries(values) },
+    });
+  } catch (error) {
+    throw dockerFailure(args, { error });
+  }
+  if (result.status !== 0 || result.error || result.signal) {
+    if (
+      allowMissingContainer &&
+      args[0] === 'inspect' &&
+      result.status === 1 &&
+      !result.error &&
+      !result.signal &&
+      /^(?:Error:|Error response from daemon:)\s+No such (?:object|container): [^\r\n]+$/i.test(
+        String(result.stderr ?? '').trim(),
+      )
+    )
+      return '';
+    throw dockerFailure(args, result);
+  }
+  return String(result.stdout ?? '').trim();
 }
 
 function compose(args, values, timeoutMs) {
@@ -150,30 +194,21 @@ function containerState(service, values) {
     ],
     values,
     10_000,
+    true,
   );
 }
 
 function serviceReady(service, port, values) {
-  const probe = `fetch('http://127.0.0.1:${port}/health/ready',{signal:AbortSignal.timeout(3000)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})`;
-  try {
-    compose(['exec', '-T', service, 'node', '-e', probe], values, 10_000);
-    return true;
-  } catch {
-    return false;
-  }
+  const probe = `fetch('http://127.0.0.1:${port}/health/ready',{signal:AbortSignal.timeout(3000)}).then(r=>console.log(r.ok?'ready':'not-ready')).catch(()=>console.log('not-ready'))`;
+  return compose(['exec', '-T', service, 'node', '-e', probe], values, 10_000) === 'ready';
 }
 
 function operationsHttpsReady(values) {
-  let ca;
-  try {
-    ca = compose(
-      ['exec', '-T', 'gateway', 'cat', '/data/caddy/pki/authorities/local/root.crt'],
-      values,
-      10_000,
-    );
-  } catch {
-    return Promise.resolve(false);
-  }
+  const ca = compose(
+    ['exec', '-T', 'gateway', 'cat', '/data/caddy/pki/authorities/local/root.crt'],
+    values,
+    10_000,
+  );
   return new Promise((done) => {
     const request = httpsRequest(
       {
@@ -200,6 +235,10 @@ function operationsHttpsReady(values) {
   });
 }
 
+function healthy(state) {
+  return /^running\s+healthy\s+0$/.test(state);
+}
+
 export async function localStatus(values, dependencies = {}) {
   const run = dependencies.compose ?? ((args) => compose(args, values, 10_000));
   const state = dependencies.containerState ?? ((service) => containerState(service, values));
@@ -210,9 +249,8 @@ export async function localStatus(values, dependencies = {}) {
   const checks = Object.fromEntries(
     runtimeServices.map((service) => [service, running.has(service)]),
   );
-  checks.postgres = checks.postgres && state('postgres').includes('healthy');
-  checks['pubsub-emulator'] =
-    checks['pubsub-emulator'] && state('pubsub-emulator').includes('healthy');
+  checks.postgres = checks.postgres && healthy(state('postgres'));
+  checks['pubsub-emulator'] = checks['pubsub-emulator'] && healthy(state('pubsub-emulator'));
   checks['pubsub-topic-init'] = /^exited\s+0$/.test(state('pubsub-topic-init'));
   checks['api-ready'] = checks.api && ready('api', Number(values.get('API_PORT') ?? 4000));
   checks['worker-ready'] =
@@ -234,8 +272,8 @@ export async function localStart(values, dependencies = {}) {
   validateLocalEnv(values);
   run(['config', '--quiet']);
   run(['up', '-d', 'postgres', 'pubsub-emulator']);
-  await wait(() => state('postgres').includes('healthy'), 'PostgreSQL');
-  await wait(() => state('pubsub-emulator').includes('healthy'), 'Pub/Sub emulator');
+  await wait(() => healthy(state('postgres')), 'PostgreSQL');
+  await wait(() => healthy(state('pubsub-emulator')), 'Pub/Sub emulator');
   run([
     'build',
     'db-release',
