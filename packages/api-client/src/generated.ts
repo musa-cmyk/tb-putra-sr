@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/v1/publication/site/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tarik situs dari seluruh pembacaan anonim
+         * @description Versi root dan setiap key harus sesuai. 0 berarti key belum ada. Riwayat tidak ditimpa; retry satu efek. Perubahan kebijakan harga memerlukan public.price_policy.manage dan jalur persetujuan/config yang sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak dibypass.
+         */
+        post: operations["PUB-ADM-004"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terbitkan konfigurasi situs secara atomik
+         * @description Versi root dan setiap key harus sesuai. 0 berarti key belum ada. Riwayat tidak ditimpa; retry satu efek. Perubahan kebijakan harga memerlukan public.price_policy.manage dan jalur persetujuan/config yang sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak dibypass.
+         */
+        post: operations["PUB-ADM-003"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site": {
         parameters: {
             query?: never;
@@ -4891,6 +4931,101 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        SitePublicationUnpublish: {
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+        };
+        SitePublicationCommandResult: {
+            version_no: number;
+            enabled: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+        };
+        SitePublicationCommandEnvelope: {
+            data: components["schemas"]["SitePublicationCommandResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        SitePublicationPublish: {
+            profile: {
+                name: string;
+                tagline?: string | null;
+                about?: string | null;
+                /** Format: uuid */
+                logo_attachment_id?: string | null;
+                seo_title?: string | null;
+                seo_description?: string | null;
+            };
+            hero: {
+                title?: string | null;
+                body?: string | null;
+                /** Format: uuid */
+                image_attachment_id?: string | null;
+                cta_label?: string | null;
+                /** @enum {string} */
+                cta_target?: "/produk" | "/kontak" | "/lokasi";
+            };
+            contact: {
+                phone?: string | null;
+                /** Format: email */
+                email?: string | null;
+                /** @description Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan */
+                whatsapp?: string | null;
+            };
+            price_policy: {
+                /** @enum {string} */
+                mode?: "SHOW_PRICE" | "CONTACT_FOR_PRICE" | "HIDDEN";
+                /** Format: uuid */
+                price_list_id?: string | null;
+                branch_ids?: string[];
+            };
+            availability_policy?: {
+                /** @constant */
+                mode: "CONTACT_STORE";
+            };
+            featured_policy?: {
+                /** @constant */
+                mode: "MANUAL";
+                product_ids: string[];
+            };
+            promotion?: null;
+            analytics?: {
+                /** @constant */
+                enabled: false;
+            };
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+        };
         SitePublicationRead: {
             settings: {
                 /** @enum {string} */
@@ -5772,6 +5907,140 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "PUB-ADM-004": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description ETag root, wajib bila expected_version tidak dikirim; kedua nilai harus sama bila keduanya dikirim. v0 hanya untuk absence, bukan row tersimpan. */
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationUnpublish"];
+            };
+        };
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationCommandEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-003": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description ETag root, wajib bila expected_version tidak dikirim; kedua nilai harus sama bila keduanya dikirim. v0 hanya untuk absence, bukan row tersimpan. */
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationPublish"];
+            };
+        };
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationCommandEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "PUB-ADM-001": {
         parameters: {
             query?: never;
@@ -5787,6 +6056,7 @@ export interface operations {
             200: {
                 headers: {
                     "Cache-Control"?: "no-store";
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {

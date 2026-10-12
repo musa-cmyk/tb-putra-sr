@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '@tbpsr/api-client';
 import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
 import { AppHeader } from '../../../components/app-header';
@@ -12,6 +12,8 @@ import { useSession } from '../../../providers';
 type Candidate = components['schemas']['SitePublicationCandidate'];
 type State = components['schemas']['SitePublicationRead'];
 type Preview = components['schemas']['SitePublicationPreview'];
+type CommandResult = components['schemas']['SitePublicationCommandResult'];
+type CommandMetadata = components['schemas']['SitePublicationUnpublish'];
 
 function useContext() {
   const { profile, accessToken } = useSession();
@@ -25,17 +27,19 @@ function useContext() {
       profile?.permissions,
     ]),
     canPreview: Boolean(profile?.permissions.includes('public.site.preview')),
+    canPublish: Boolean(profile?.permissions.includes('public.site.publish')),
   };
 }
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
+    if (error.code === 'VERSION_CONFLICT')
+      return 'Pengaturan berubah. Muat ulang dan buat pratinjau kembali.';
     if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code))
       return 'Izin atau cakupan perusahaan tidak mengizinkan tindakan ini.';
     if (error.status === 422)
       return 'Isian belum sah. Periksa nama, teks, email, dan nomor WhatsApp.';
-    if (error.status === 409)
-      return 'Pratinjau belum tersedia. Periksa konfigurasi situs; gambar dan harga angka belum dapat digunakan.';
+    if (error.status === 409) return error.message;
   }
   return 'Informasi belum berhasil dimuat. Coba muat ulang.';
 }
@@ -92,6 +96,7 @@ function initialCandidate(state: State): Candidate {
 
 function Editor({ state, onReload }: { state: State; onReload: () => Promise<unknown> }) {
   const context = useContext();
+  const cache = useQueryClient();
   const [draft, setDraft] = useState<Candidate>(() => initialCandidate(state));
   const [preview, setPreview] = useState<Preview | null>(null);
   const draftRef = useRef(draft);
@@ -105,8 +110,36 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     if (!execute.isPending) execute.reset();
   };
   const execute = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (kind: 'preview' | 'publish' | 'unpublish') => {
       const requestedRevision = revision.current;
+      if (kind !== 'preview') {
+        const version = (key: State['settings'][number]['key']) =>
+          state.settings.find((row) => row.key === key)?.version_no ?? 0;
+        const metadata: CommandMetadata = {
+          expected_version: state.publication.version_no,
+          expected_setting_versions: {
+            'public_site.publication': version('public_site.publication'),
+            'public_site.profile': version('public_site.profile'),
+            'public_site.hero': version('public_site.hero'),
+            'public_site.contact': version('public_site.contact'),
+            'public_site.price_policy': version('public_site.price_policy'),
+            'public_site.availability_policy': version('public_site.availability_policy'),
+            'public_site.featured_policy': version('public_site.featured_policy'),
+            'public_site.promotion': version('public_site.promotion'),
+            'public_site.analytics': version('public_site.analytics'),
+          },
+        };
+        await apiRequest<CommandResult>(`/api/v1/publication/site/${kind}`, {
+          ...context,
+          method: 'POST',
+          idempotent: true,
+          expectedVersion: state.publication.version_no,
+          body: kind === 'publish' ? { ...draftRef.current, ...metadata } : metadata,
+        });
+        setPreview(null);
+        await cache.invalidateQueries({ queryKey: ['publication-site', context.identity] });
+        return;
+      }
       const response = await apiRequest<Preview>('/api/v1/publication/site/preview', {
         ...context,
         method: 'POST',
@@ -229,9 +262,26 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
       </p>
       <div className="page-actions">
         {context.canPreview && (
-          <Button disabled={execute.isPending} onClick={() => execute.mutate()}>
+          <Button disabled={execute.isPending} onClick={() => execute.mutate('preview')}>
             Pratinjau situs
           </Button>
+        )}
+        {context.canPublish && (
+          <>
+            <Button
+              disabled={execute.isPending || !preview}
+              onClick={() => execute.mutate('publish')}
+            >
+              Terbitkan situs
+            </Button>
+            <Button
+              className="secondary"
+              disabled={execute.isPending || !state.publication.enabled}
+              onClick={() => execute.mutate('unpublish')}
+            >
+              Tarik situs
+            </Button>
+          </>
         )}
         <Button
           className="secondary"
@@ -281,6 +331,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
 function Content() {
   const context = useContext();
   const [reloadRevision, setReloadRevision] = useState(0);
+  const [reloading, setReloading] = useState(false);
   const state = useQuery({
     queryKey: ['publication-site', context.identity],
     queryFn: () => apiRequest<State>('/api/v1/publication/site', context),
@@ -290,11 +341,13 @@ function Content() {
       <AppHeader />
       <PageShell eyebrow="Katalog toko" title="Pengaturan situs">
         <Notice>
-          Pratinjau tidak menyimpan perubahan. Penerbitan situs tersedia pada tahap berikutnya.
+          Pratinjau tidak menyimpan perubahan. Penerbitan berlaku setelah seluruh validasi dan hak
+          akses terpenuhi.
         </Notice>
         {state.isPending && <p role="status">Memuat pengaturan situs.</p>}
         {state.isError && <Notice kind="error">{errorMessage(state.error)}</Notice>}
-        {state.data && !state.isError && (
+        {reloading && <p role="status">Mengambil pengaturan terbaru.</p>}
+        {state.data && !state.isError && !reloading && (
           <>
             <p>
               {state.data.data.publication.enabled
@@ -305,9 +358,14 @@ function Content() {
               key={reloadRevision + ':' + JSON.stringify(state.data.data.settings)}
               state={state.data.data}
               onReload={async () => {
-                const result = await state.refetch();
-                if (!result.isError) setReloadRevision((current) => current + 1);
-                return result;
+                setReloading(true);
+                try {
+                  const result = await state.refetch();
+                  if (!result.isError) setReloadRevision((current) => current + 1);
+                  return result;
+                } finally {
+                  setReloading(false);
+                }
               }}
             />
           </>

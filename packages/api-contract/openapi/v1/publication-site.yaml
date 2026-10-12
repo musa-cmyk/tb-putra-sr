@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Baca/pratinjau situs TB Putra SR
-  version: 0.1.0-site-preview
-  description: PUB-ADM-001..002. Company scope/DENY, whitelist dan preview
-    nonpersistent. Gambar/SHOW_PRICE yang belum aman ditolak; publish/unpublish
-    belum dalam potongan ini.
+  version: 0.1.0-site-commands
+  description: 'PUB-ADM-001..004: baca/preview dan command canonical dengan OCC
+    per setting, history, idempotency, audit/outbox. Gambar/SHOW_PRICE,
+    perubahan harga dan approval yang belum sah tetap ditolak.'
 servers:
   - url: /
 tags:
@@ -31,6 +31,10 @@ paths:
               schema:
                 type: string
                 const: no-store
+            ETag:
+              schema:
+                type: string
+                pattern: ^"v(?:0|[1-9]\d*)"$
           content:
             application/json:
               schema:
@@ -113,6 +117,152 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SitePublicationCandidate'
+  /api/v1/publication/site/publish:
+    post:
+      operationId: PUB-ADM-003
+      tags:
+        - Publication Administration
+      summary: Terbitkan konfigurasi situs secara atomik
+      security:
+        - bearerAuth: []
+      x-required-permission: public.site.publish
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - name: If-Match
+          in: header
+          required: false
+          description: ETag root, wajib bila expected_version tidak dikirim; kedua nilai
+            harus sama bila keduanya dikirim. v0 hanya untuk absence, bukan row
+            tersimpan.
+          schema:
+            type: string
+            pattern: ^"v(?:0|[1-9]\d*)"$
+      responses:
+        '200':
+          description: Representasi terlindungi; tidak disimpan/cache/index
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+                pattern: ^"v[1-9]\d*"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SitePublicationCommandEnvelope'
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SitePublicationPublish'
+      description: Versi root dan setiap key harus sesuai. 0 berarti key belum ada.
+        Riwayat tidak ditimpa; retry satu efek. Perubahan kebijakan harga
+        memerlukan public.price_policy.manage dan jalur persetujuan/config yang
+        sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak
+        dibypass.
+  /api/v1/publication/site/unpublish:
+    post:
+      operationId: PUB-ADM-004
+      tags:
+        - Publication Administration
+      summary: Tarik situs dari seluruh pembacaan anonim
+      security:
+        - bearerAuth: []
+      x-required-permission: public.site.publish
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - name: If-Match
+          in: header
+          required: false
+          description: ETag root, wajib bila expected_version tidak dikirim; kedua nilai
+            harus sama bila keduanya dikirim. v0 hanya untuk absence, bukan row
+            tersimpan.
+          schema:
+            type: string
+            pattern: ^"v(?:0|[1-9]\d*)"$
+      responses:
+        '200':
+          description: Representasi terlindungi; tidak disimpan/cache/index
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+                pattern: ^"v[1-9]\d*"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SitePublicationCommandEnvelope'
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SitePublicationUnpublish'
+      description: Versi root dan setiap key harus sesuai. 0 berarti key belum ada.
+        Riwayat tidak ditimpa; retry satu efek. Perubahan kebijakan harga
+        memerlukan public.price_policy.manage dan jalur persetujuan/config yang
+        sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak
+        dibypass.
 components:
   securitySchemes:
     bearerAuth:
@@ -284,7 +434,7 @@ components:
             properties:
               key:
                 type: string
-                enum:
+                enum: &a5
                   - public_site.publication
                   - public_site.profile
                   - public_site.hero
@@ -482,5 +632,204 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/SitePublicationPreview'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    SitePublicationPublish:
+      type: object
+      additionalProperties: false
+      required:
+        - profile
+        - hero
+        - contact
+        - price_policy
+        - expected_setting_versions
+      properties:
+        profile:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 160
+            tagline:
+              type:
+                - string
+                - 'null'
+              maxLength: 200
+            about:
+              type:
+                - string
+                - 'null'
+              maxLength: 4000
+            logo_attachment_id: &a3
+              type:
+                - string
+                - 'null'
+              format: uuid
+            seo_title:
+              type:
+                - string
+                - 'null'
+              maxLength: 160
+            seo_description:
+              type:
+                - string
+                - 'null'
+              maxLength: 320
+        hero:
+          type: object
+          additionalProperties: false
+          required: []
+          properties:
+            title:
+              type:
+                - string
+                - 'null'
+              maxLength: 160
+            body:
+              type:
+                - string
+                - 'null'
+              maxLength: 500
+            image_attachment_id: *a3
+            cta_label:
+              type:
+                - string
+                - 'null'
+              maxLength: 80
+            cta_target:
+              type: string
+              enum:
+                - /produk
+                - /kontak
+                - /lokasi
+        contact:
+          type: object
+          additionalProperties: false
+          required: []
+          properties:
+            phone:
+              type:
+                - string
+                - 'null'
+              maxLength: 32
+            email:
+              type:
+                - string
+                - 'null'
+              format: email
+            whatsapp:
+              type:
+                - string
+                - 'null'
+              description: Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan
+        price_policy:
+          type: object
+          additionalProperties: false
+          required: []
+          properties:
+            mode:
+              type: string
+              enum:
+                - SHOW_PRICE
+                - CONTACT_FOR_PRICE
+                - HIDDEN
+            price_list_id: *a3
+            branch_ids: &a4
+              type: array
+              maxItems: 100
+              items:
+                type: string
+                format: uuid
+        availability_policy:
+          type: object
+          additionalProperties: false
+          required:
+            - mode
+          properties:
+            mode:
+              type: string
+              const: CONTACT_STORE
+        featured_policy:
+          type: object
+          additionalProperties: false
+          required:
+            - mode
+            - product_ids
+          properties:
+            mode:
+              type: string
+              const: MANUAL
+            product_ids: *a4
+        promotion:
+          type: 'null'
+        analytics:
+          type: object
+          additionalProperties: false
+          required:
+            - enabled
+          properties:
+            enabled:
+              type: boolean
+              const: false
+        expected_version: &a6
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        expected_setting_versions: &a7
+          type: object
+          additionalProperties: false
+          required: *a5
+          properties:
+            public_site.publication: *a6
+            public_site.profile: *a6
+            public_site.hero: *a6
+            public_site.contact: *a6
+            public_site.price_policy: *a6
+            public_site.availability_policy: *a6
+            public_site.featured_policy: *a6
+            public_site.promotion: *a6
+            public_site.analytics: *a6
+    SitePublicationUnpublish:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_setting_versions
+      properties:
+        expected_version: *a6
+        expected_setting_versions: *a7
+    SitePublicationCommandResult:
+      type: object
+      additionalProperties: false
+      required:
+        - version_no
+        - enabled
+        - published_at
+        - setting_versions
+      properties:
+        version_no:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        enabled:
+          type: boolean
+        published_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        setting_versions: *a7
+    SitePublicationCommandEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SitePublicationCommandResult'
         meta:
           $ref: ./openapi.yaml#/components/schemas/Meta

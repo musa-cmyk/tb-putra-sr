@@ -30,14 +30,21 @@ describe('PUB-ADM-001..002 / TECH-AC-PUB-005: kontrak situs', () => {
     expect(operations.map((operation) => operation.operationId)).toEqual([
       'PUB-ADM-001',
       'PUB-ADM-002',
+      'PUB-ADM-003',
+      'PUB-ADM-004',
     ]);
     for (const operation of operations) {
       expect(operation.security).toEqual([{ bearerAuth: [] }]);
-      expect(operation['x-required-permission']).toMatch(/^public\.site\.(read|preview)$/);
+      expect(operation['x-required-permission']).toMatch(/^public\.site\.(read|preview|publish)$/);
       expect(operation.parameters.some((parameter) => parameter.$ref?.endsWith('/CompanyId'))).toBe(
         true,
       );
-      expect(operation['x-idempotency-required']).toBe(false);
+      const command = ['PUB-ADM-003', 'PUB-ADM-004'].includes(operation.operationId);
+      expect(operation['x-idempotency-required']).toBe(command);
+      if (command)
+        expect(
+          operation.parameters.some((parameter) => parameter.$ref?.endsWith('/IdempotencyKey')),
+        ).toBe(true);
       expect(operation.responses['200']?.headers?.['Cache-Control']?.schema.const).toBe('no-store');
     }
   });

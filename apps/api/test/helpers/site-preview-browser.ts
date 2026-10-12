@@ -232,6 +232,63 @@ export async function sitePreviewBrowser(f: Awaited<ReturnType<typeof publicFixt
       ).rows,
     ).toEqual(before.settings);
     expect(await f.counts()).toEqual(before.counts);
+    const publish = page.getByRole('button', { name: 'Terbitkan situs', exact: true });
+    await expect(publish).toBeDisabled();
+    await page.locator('#site-name').fill('Situs terbit Data contoh');
+    await preview.click();
+    await expect(publish).toBeEnabled();
+    // Another permitted fixture edit must invalidate the full setting-version vector.
+    await sql`UPDATE company_settings SET version_no=version_no+1 WHERE company_id=${f.company} AND setting_key='public_site.hero' AND active AND effective_to IS NULL`.execute(
+      f.db,
+    );
+    await publish.click();
+    await expect(page.locator('.notice-error[role="alert"]')).toContainText('Pengaturan berubah');
+    await expect(publish).toBeDisabled();
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    await expect(page.locator('#site-name')).toHaveValue(
+      'TB Putra SR - Demo Sintetis (Data contoh)',
+    );
+    await page.locator('#site-name').fill('Situs terbit Data contoh');
+    await preview.click();
+    await expect(publish).toBeEnabled();
+    const publishedResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/publication/site/publish') &&
+        response.request().method() === 'POST',
+    );
+    await publish.click();
+    const published = await publishedResponse;
+    expect(published.status(), await published.text()).toBe(200);
+    await expect(result).toHaveCount(0);
+    await expect
+      .poll(
+        async () =>
+          (
+            await sql<{
+              name: string;
+            }>`SELECT value_json->>'name' name FROM company_settings WHERE company_id=${f.company} AND setting_key='public_site.profile' AND active AND effective_to IS NULL`.execute(
+              f.db,
+            )
+          ).rows[0]?.name,
+      )
+      .toBe('Situs terbit Data contoh');
+    const publicSite = () =>
+      fetch(`http://127.0.0.1:${apiPort}/api/v1/public/site`, {
+        headers: { 'x-tbpsr-routed-host': f.host },
+      });
+    expect((await publicSite()).status).toBe(200);
+    await page.screenshot({
+      path: resolve(output, 'screenshots', 'admin-site-published-1280.png'),
+      fullPage: true,
+    });
+    await page.getByRole('button', { name: 'Tarik situs', exact: true }).click();
+    await expect(page.getByText('Situs belum diterbitkan', { exact: true })).toBeVisible();
+    expect((await publicSite()).status).toBe(404);
+    await preview.click();
+    await expect(publish).toBeEnabled();
+    await publish.click();
+    await expect(page.getByText('Situs sedang diterbitkan', { exact: true })).toBeVisible();
+    expect((await publicSite()).status).toBe(200);
     // Only the disposable fixture loses its preview permission for this negative UI path.
     await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.role} AND permission_id IN (SELECT id FROM permissions WHERE code='public.site.preview')`.execute(
       f.db,

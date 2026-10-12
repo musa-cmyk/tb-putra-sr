@@ -90,6 +90,26 @@ export const sitePublication = z
       .default({ enabled: false }),
   })
   .strict();
+const siteRevision = z.number().int().min(0).max(2147483647);
+export const siteCommandMetadata = z
+  .object({
+    expected_version: siteRevision.optional(),
+    expected_setting_versions: z
+      .object({
+        'public_site.publication': siteRevision,
+        'public_site.profile': siteRevision,
+        'public_site.hero': siteRevision,
+        'public_site.contact': siteRevision,
+        'public_site.price_policy': siteRevision,
+        'public_site.availability_policy': siteRevision,
+        'public_site.featured_policy': siteRevision,
+        'public_site.promotion': siteRevision,
+        'public_site.analytics': siteRevision,
+      })
+      .strict(),
+  })
+  .strict();
+export const sitePublishCommand = sitePublication.extend(siteCommandMetadata.shape);
 // Only supported map pages are allowed; no generic redirect URLs or arbitrary domains.
 export const publicMapUrl = z
   .string()
