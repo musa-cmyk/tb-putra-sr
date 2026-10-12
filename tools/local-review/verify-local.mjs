@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -85,25 +85,34 @@ function hash(value) {
 export async function main(args = process.argv.slice(2)) {
   if (
     args.length !== 1 ||
-    !['--native', '--purchasing', '--public', '--publication'].includes(args[0])
+    !['--native', '--purchasing', '--runtime', '--public', '--publication'].includes(args[0])
   )
     throw new Error(
-      'Gunakan: node tools/local-review/verify-local.mjs --native, --purchasing, --public atau --publication. Tidak menerima URL database atau target existing.',
+      'Gunakan: node tools/local-review/verify-local.mjs --native, --purchasing, --runtime, --public atau --publication. Tidak menerima URL database atau target existing.',
     );
   const run = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomBytes(5).toString('hex')}`;
   const output = join(root, '.local', 'local-review', run);
   const files =
-    args[0] === '--purchasing'
-      ? ['apps/api/test/security/purchasing.postgres.integration.test.ts']
-      : args[0] !== '--native'
-        ? [
-            'apps/api/test/security/public-policy.test.ts',
-            'apps/api/test/security/public-catalog.postgres.integration.test.ts',
-            ...(args[0] === '--publication'
-              ? ['apps/api/test/security/product-publication.postgres.integration.test.ts']
-              : []),
-          ]
-        : nativeFiles;
+    args[0] === '--runtime'
+      ? [
+          'apps/api/test/security/customer-reviewer-authority.postgres.integration.test.ts',
+          'tools/bootstrap-operations/test/inventory-uat-config.test.ts',
+          'tools/bootstrap-uat-authority/test/receipt-policy.test.ts',
+          'apps/api/test/contract/uat-ceremony.cli.integration.test.ts',
+          'apps/api/test/contract/uat-inventory.http.integration.test.ts',
+          'apps/api/test/contract/uat-maker-checker.http.integration.test.ts',
+        ]
+      : args[0] === '--purchasing'
+        ? ['apps/api/test/security/purchasing.postgres.integration.test.ts']
+        : args[0] !== '--native'
+          ? [
+              'apps/api/test/security/public-policy.test.ts',
+              'apps/api/test/security/public-catalog.postgres.integration.test.ts',
+              ...(args[0] === '--publication'
+                ? ['apps/api/test/security/product-publication.postgres.integration.test.ts']
+                : []),
+            ]
+          : nativeFiles;
   mkdirSync(output, { recursive: true });
   const env = cleanEnvironment();
   const docker =
@@ -170,6 +179,18 @@ export async function main(args = process.argv.slice(2)) {
     image: null,
   };
   let createdVolume = false;
+  let runtimeWeb;
+  const stopRuntimeWeb = async () => {
+    if (!runtimeWeb || runtimeWeb.exitCode !== null) return;
+    const ended = new Promise((done) => runtimeWeb.once('exit', done));
+    runtimeWeb.kill();
+    await Promise.race([
+      ended,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Server browser runtime gagal berhenti')), 5000),
+      ),
+    ]);
+  };
   try {
     // Do not pull images or use Compose, .env, retained UAT volumes, or business accounts.
     const image = JSON.parse(d(['image', 'inspect', 'postgres:17.9-bookworm']))[0];
@@ -282,6 +303,7 @@ export async function main(args = process.argv.slice(2)) {
       ]);
     const suffix = randomBytes(5).toString('hex');
     const databases = ['tbpsr_test', `customer_1a2_${suffix}`, `pricing_test_${suffix}`];
+    if (args[0] === '--runtime') databases.push('tbpsr');
     for (const database of databases.slice(1))
       d(['exec', expected.id, 'createdb', '-U', 'review_test', database]);
     evidence.databases = databases;
@@ -303,6 +325,51 @@ export async function main(args = process.argv.slice(2)) {
         throw new Error('Database bersih berisi data usaha sebelum fixture.');
     }
     evidence.checks.push({ name: 'Migration bersih tanpa data usaha', result: 'PASS' });
+    if (args[0] === '--runtime') {
+      // These ports belong only to this synthetic harness; existing listeners abort startup.
+      for (const directory of [root, join(root, 'apps/operations-web')])
+        if (
+          (await import('node:fs'))
+            .readdirSync(directory)
+            .some((name) => /^\.env(?:$|\.)/.test(name) && name !== '.env.example')
+        )
+          throw new Error('Konfigurasi noncontoh terdeteksi; runtime sintetis diblokir.');
+      const { createServer } = await import('node:net');
+      for (const runtimePort of [13000, 14000]) {
+        const probe = createServer();
+        await new Promise((done, reject) => {
+          probe.once('error', reject);
+          probe.listen(runtimePort, '127.0.0.1', done);
+        });
+        await new Promise((done) => probe.close(done));
+      }
+      runtimeWeb = spawn(
+        process.execPath,
+        [
+          'apps/operations-web/node_modules/next/dist/bin/next',
+          'start',
+          'apps/operations-web',
+          '--hostname',
+          '127.0.0.1',
+          '--port',
+          '13000',
+        ],
+        {
+          cwd: root,
+          env: { ...env, NODE_ENV: 'production', INTERNAL_API_BASE: 'http://127.0.0.1:14000' },
+          windowsHide: true,
+          stdio: ['ignore', 'ignore', 'ignore'],
+        },
+      );
+      const deadline = Date.now() + 45000;
+      while (true) {
+        if (runtimeWeb.exitCode !== null) throw new Error('Server runtime sintetis gagal dimulai.');
+        const ready = await fetch('http://127.0.0.1:13000/login').catch(() => null);
+        if (ready?.ok) break;
+        if (Date.now() > deadline) throw new Error('Server runtime sintetis belum siap.');
+        await new Promise((done) => setTimeout(done, 250));
+      }
+    }
     const testOutput = join(output, 'native-tests.json');
     const response = spawnSync(
       process.execPath,
@@ -328,6 +395,14 @@ export async function main(args = process.argv.slice(2)) {
           PRICING_TEST_DISPOSABLE: 'true',
           LOCAL_REVIEW_PUBLIC_OUTPUT: output,
           ...browserEnvironment(env),
+          ...(args[0] === '--runtime'
+            ? {
+                UAT_POSTGRES_URL: databaseUrl('tbpsr'),
+                CUSTOMER_REVIEWER_TEST_DISPOSABLE: 'true',
+                RUN_UAT_CLI: 'true',
+                RUN_UAT_BROWSER: 'true',
+              }
+            : {}),
         },
         windowsHide: true,
         encoding: 'utf8',
@@ -463,6 +538,13 @@ export async function main(args = process.argv.slice(2)) {
     evidence.error = redact(error.message);
     console.error(evidence.error);
   } finally {
+    try {
+      await stopRuntimeWeb();
+      if (runtimeWeb) evidence.cleanup.runtime_web_stopped = true;
+    } catch (error) {
+      evidence.cleanup.runtime_web_error = redact(error.message);
+      evidence.result = 'FAIL';
+    }
     // Never remove by broad name/prefix: require exact identity, labels, image, volume and loopback binding.
     try {
       if (expected.id) {

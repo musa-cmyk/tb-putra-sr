@@ -39,6 +39,7 @@ jobs:
       - run: pnpm --filter @tbpsr/database build
       - run: pnpm --filter @tbpsr/config build
       - run: pnpm --filter @tbpsr/security build
+      - run: pnpm --filter @tbpsr/observability build
       - run: pnpm db:release
       - run: pnpm test:postgres
         env:
@@ -49,14 +50,15 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:coverage
+      - run: pnpm test:coverage --no-file-parallelism --maxWorkers=1
       - run: pnpm audit --prod
-      - run: pnpm build
+      - run: pnpm build --concurrency=1
       - run: pnpm exec playwright install --with-deps chromium
       - name: Verifikasi isolasi dan publikasi dengan data sintetis
         run: |
           node --test tools/local-review/test/isolation.test.mjs
           node tools/local-review/verify-local.mjs --publication
+          node tools/local-review/verify-local.mjs --runtime
       - run: pnpm test:e2e --workers=1 --retries=0
       - name: Preserve safe transfer layout diagnostics on failure
         if: failure()
