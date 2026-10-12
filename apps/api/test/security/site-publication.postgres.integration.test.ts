@@ -180,14 +180,16 @@ describe.skipIf(
       f.db,
     );
     try {
-      expect(
-        (
-          await post({
-            ...candidate(),
-            price_policy: { mode: 'CONTACT_FOR_PRICE', branch_ids: [f.branch] },
-          })
-        ).statusCode,
-      ).toBe(403);
+      for (const branchId of [f.branch, f.branch.toUpperCase()])
+        expect(
+          (
+            await post({
+              ...candidate(),
+              price_policy: { mode: 'CONTACT_FOR_PRICE', branch_ids: [branchId] },
+            })
+          ).statusCode,
+          `DENY harus berlaku untuk UUID ${branchId}`,
+        ).toBe(403);
     } finally {
       await sql`DELETE FROM user_scopes WHERE company_id=${f.company} AND user_id=${f.actor.userId} AND scope_type='BRANCH' AND scope_id=${f.branch} AND effect='DENY'`.execute(
         f.db,

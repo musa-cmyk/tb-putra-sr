@@ -14,6 +14,13 @@ export interface EffectiveScope {
 
 type DatabaseExecutor = Database | Transaction<DatabaseSchema>;
 
+// PostgreSQL UUID identity is case-insensitive; aliases must not evade an explicit DENY.
+const scopeIdentity = (value: string) => {
+  const unwrapped = value.startsWith('{') && value.endsWith('}') ? value.slice(1, -1) : value;
+  const hexadecimal = unwrapped.replaceAll('-', '');
+  return /^[0-9a-f]{32}$/i.test(hexadecimal) ? hexadecimal.toLowerCase() : value;
+};
+
 @Injectable()
 export class AccessPolicyService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
@@ -103,7 +110,11 @@ export class AccessPolicyService {
       ...(counterId ? [{ type: 'COUNTER', id: counterId }] : []),
     ];
     const matching = scopes.filter((scope) =>
-      path.some((entry) => entry.type === scope.scope_type && entry.id === scope.scope_id),
+      path.some(
+        (entry) =>
+          entry.type === scope.scope_type &&
+          scopeIdentity(entry.id) === scopeIdentity(scope.scope_id),
+      ),
     );
     if (matching.some((scope) => scope.effect === 'DENY')) return false;
     return matching.some((scope) => scope.effect === 'ALLOW');

@@ -29,7 +29,7 @@ Bobot/daftar tetap untuk laporan selanjutnya; perubahan denominator hanya dengan
 
 | ID | Paket | Poin | Status/faktor | Referensi | Bukti/batas |
 |---|---|---:|---|---|---|
-| LOCAL-001 | Keamanan dan persetujuan — Identitas, auth dan scope | 4 | Selesai diuji / 1 | AC-CTX/AC-ADM; TECH-AC-AUTH/HOST | F0-A accepted; native/HTTP/browser, CI c8dabdd |
+| LOCAL-001 | Keamanan dan persetujuan — Identitas, auth dan scope | 4 | Selesai diuji / 1 | AC-CTX/AC-ADM; TECH-AC-AUTH/HOST | Scope UUID diperbaiki: 62/62 targeted native/browser, empat jenis scope; bukti scoped UUID 12 Oktober |
 | LOCAL-002 | Keamanan dan persetujuan — Persetujuan independen dan state | 3 | Selesai diuji / 1 | AC-APR; F0B-ADAPTER; TECH-AC-PUB | F0-B/F1/F2/F4/pricing dan runtime 130 lulus |
 | LOCAL-003 | Keamanan dan persetujuan — Audit/outbox/keamanan lintas seluruh modul | 2 | Sedang dikerjakan / 0.5 | PRD-SYS-003/008/012/013 | Foundation+emulator lulus; modul uang/delivery belum tersedia |
 | LOCAL-004 | Produk dan satuan — Produk/SKU/kategori/brand/UOM/barcode | 5 | Selesai diuji / 1 | AC-MST-01; F1A addendum | F1-A accepted, native dan E2E |
@@ -82,4 +82,4 @@ Nominal limit/discount, pajak/rounding, akun/metode pembayaran/rekening, saldo a
 
 Bukti milestone: commit c8dabdd6ff67ef927180cbc605de8b74a66d14a5 dan CI 38201603994 sukses; coverage 952 lulus/449 opt-in yang semuanya kemudian terpetakan ke native; runtime 130/130 menutup 42 judul tambahan; emulator 1/1; E2E 118/118. Angka tes mendukung status tetapi bukan denominator atau persentase. API native menggunakan PG nyata/sintetis; E2E UI umum memakai interception dan publikasi/browser native terpisah memakai API nyata.
 
-Langkah berikut: admin situs publish/unpublish, asset canonical, demo penyiapan/keuangan dan transaksi sesuai dependency PRD. Persentase tetap sekitar49% sampai bukti paket berikutnya mengubah faktor.
+Langkah berikut: admin situs publish/unpublish, asset canonical, demo penyiapan/keuangan dan transaksi sesuai dependency PRD. Persentase sekitar 49% sampai bukti paket berikutnya mengubah faktor.

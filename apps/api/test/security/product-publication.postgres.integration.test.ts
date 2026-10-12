@@ -204,9 +204,22 @@ describe.skipIf(
       f.db,
     );
     try {
-      await expect(branches.read(f.actor, f.branch)).rejects.toMatchObject({
-        code: 'SCOPE_FORBIDDEN',
-      });
+      for (const id of [
+        f.branch,
+        f.branch.toUpperCase(),
+        `{${f.branch.toUpperCase()}}`,
+        f.branch.replaceAll('-', ''),
+      ])
+        await expect(branches.read(f.actor, id)).rejects.toMatchObject({ code: 'SCOPE_FORBIDDEN' });
+      expect(
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/api/v1/branches/${f.branch.toUpperCase()}/publication`,
+            headers: headers(),
+          })
+        ).statusCode,
+      ).toBe(403);
     } finally {
       await sql`DELETE FROM user_scopes WHERE company_id=${f.company} AND user_id=${f.actor.userId} AND scope_type='BRANCH' AND scope_id=${f.branch} AND effect='DENY'`.execute(
         f.db,
