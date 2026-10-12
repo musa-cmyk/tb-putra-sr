@@ -14,6 +14,10 @@ Galeri terbaru berisi 22 gambar: 18 halaman publik, 3 admin baca/pratinjau dan 1
 
 ## Menjalankan ulang bukti lokal
 
+Tambahan tahap Sales: buka `.local\review-sales-mandiri.html` untuk tiga gambar detail draf pada ukuran 360/820/1280 dari run `2026-10-12T14-02-05-814Z-b2e465dee9`, **13/13 native/browser PASS** dan tiga pemulihan 80 tabel/31 migrasi. Ini fondasi baca SAL-01/03. Dokumen dibuat langsung pada fixture berlabel Data contoh; membuat, mengonfirmasi, membayar dan memposting penjualan belum tersedia. Gambar tidak menjalankan transaksi dan tidak memberi akun klien. Bukti katalog 22 gambar di atas tetap berasal dari run publikasi tersendiri.
+
+Untuk verifikasi Sales ulang setelah build database/client/API/admin selesai, jalankan `node tools/local-review/verify-local.mjs --sales`. Seperti mode publikasi, target selalu disposable dan proses hanya mendengarkan loopback; endpoint belum terbuka bagi akun usaha tanpa katalog/grant izin yang disahkan. Tidak menjalankan migrasi pada UAT. Lihat [laporan fondasi Sales](../evidence/local-completion/SALES_BACA_LOKAL_2026-10-12.md).
+
 Jalankan PowerShell dari folder `pricing-foundation`. Gunakan Node dan dependensi proyek yang sudah tersedia. Docker Desktop harus sudah berjalan dengan image lokal `postgres:17.9-bookworm`, dan Chromium Playwright harus sudah tersedia. Pemeriksa menolak jika prasyarat tidak tersedia; tidak memasang perangkat lunak atau mengunduh image otomatis.
 
 ```powershell

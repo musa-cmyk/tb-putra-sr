@@ -93,43 +93,46 @@ export async function main(args = process.argv.slice(2)) {
       '--publication',
       '--site-preview',
       '--scope-uuid',
+      '--sales',
     ].includes(args[0])
   )
     throw new Error(
-      'Gunakan: node tools/local-review/verify-local.mjs --native, --purchasing, --runtime, --public, --publication, --site-preview atau --scope-uuid. Tidak menerima URL database atau target existing.',
+      'Gunakan: node tools/local-review/verify-local.mjs --native, --purchasing, --runtime, --public, --publication, --site-preview, --scope-uuid atau --sales. Tidak menerima URL database atau target existing.',
     );
   const run = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomBytes(5).toString('hex')}`;
   const output = join(root, '.local', 'local-review', run);
   const files =
-    args[0] === '--scope-uuid'
-      ? [
-          'apps/api/test/security/scope-uuid-case.test.ts',
-          'apps/api/test/security/site-publication.postgres.integration.test.ts',
-          'apps/api/test/security/product-publication.postgres.integration.test.ts',
-        ]
-      : args[0] === '--runtime'
+    args[0] === '--sales'
+      ? ['apps/api/test/security/sales-read.postgres.integration.test.ts']
+      : args[0] === '--scope-uuid'
         ? [
-            'apps/api/test/security/customer-reviewer-authority.postgres.integration.test.ts',
-            'tools/bootstrap-operations/test/inventory-uat-config.test.ts',
-            'tools/bootstrap-uat-authority/test/receipt-policy.test.ts',
-            'apps/api/test/contract/uat-ceremony.cli.integration.test.ts',
-            'apps/api/test/contract/uat-inventory.http.integration.test.ts',
-            'apps/api/test/contract/uat-maker-checker.http.integration.test.ts',
+            'apps/api/test/security/scope-uuid-case.test.ts',
+            'apps/api/test/security/site-publication.postgres.integration.test.ts',
+            'apps/api/test/security/product-publication.postgres.integration.test.ts',
           ]
-        : args[0] === '--purchasing'
-          ? ['apps/api/test/security/purchasing.postgres.integration.test.ts']
-          : args[0] !== '--native'
-            ? [
-                'apps/api/test/security/public-policy.test.ts',
-                'apps/api/test/security/public-catalog.postgres.integration.test.ts',
-                ...(['--site-preview', '--publication'].includes(args[0])
-                  ? ['apps/api/test/security/site-publication.postgres.integration.test.ts']
-                  : []),
-                ...(args[0] === '--publication'
-                  ? ['apps/api/test/security/product-publication.postgres.integration.test.ts']
-                  : []),
-              ]
-            : nativeFiles;
+        : args[0] === '--runtime'
+          ? [
+              'apps/api/test/security/customer-reviewer-authority.postgres.integration.test.ts',
+              'tools/bootstrap-operations/test/inventory-uat-config.test.ts',
+              'tools/bootstrap-uat-authority/test/receipt-policy.test.ts',
+              'apps/api/test/contract/uat-ceremony.cli.integration.test.ts',
+              'apps/api/test/contract/uat-inventory.http.integration.test.ts',
+              'apps/api/test/contract/uat-maker-checker.http.integration.test.ts',
+            ]
+          : args[0] === '--purchasing'
+            ? ['apps/api/test/security/purchasing.postgres.integration.test.ts']
+            : args[0] !== '--native'
+              ? [
+                  'apps/api/test/security/public-policy.test.ts',
+                  'apps/api/test/security/public-catalog.postgres.integration.test.ts',
+                  ...(['--site-preview', '--publication'].includes(args[0])
+                    ? ['apps/api/test/security/site-publication.postgres.integration.test.ts']
+                    : []),
+                  ...(args[0] === '--publication'
+                    ? ['apps/api/test/security/product-publication.postgres.integration.test.ts']
+                    : []),
+                ]
+              : nativeFiles;
   mkdirSync(output, { recursive: true });
   const env = cleanEnvironment();
   const docker =
@@ -151,15 +154,17 @@ export async function main(args = process.argv.slice(2)) {
     started_at: new Date().toISOString(),
     classification: 'LOCAL-SYNTHETIC',
     scope:
-      args[0] === '--scope-uuid'
-        ? 'Regresi targeted UUID scope: empat jenis scope dan endpoint publikasi situs/cabang dengan PostgreSQL/browser sintetis; tanpa mengulang seluruh coverage/E2E/native lama.'
-        : args[0] === '--site-preview'
-          ? 'PUB-ADM-001..004 native/browser untuk baca, preview dan command situs non-price, regresi anonim/pemulihan sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima.'
-          : args[0] === '--publication'
-            ? 'PUB-ADM-001..014/PUB-AC-016 native HTTP/transaksi/browser, command situs non-price, metadata/sitemap canonical, katalog baca dan pemulihan logis sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima, bukan penerimaan seluruh v0.1.'
-            : args[0] === '--public'
-              ? 'Katalog baca: browser, API, PostgreSQL sintetis dan pemulihan; publikasi admin serta SHOW_PRICE belum diterima.'
-              : 'Regresi native modul existing dan pemulihan logis; bukan penerimaan seluruh v0.1.',
+      args[0] === '--sales'
+        ? 'SAL-01/03 fondasi baca Sales, fixture berlabel Data contoh, scope/privasi/browser dan pemulihan; create/confirm/post serta konfigurasi bisnis belum tersedia.'
+        : args[0] === '--scope-uuid'
+          ? 'Regresi targeted UUID scope: empat jenis scope dan endpoint publikasi situs/cabang dengan PostgreSQL/browser sintetis; tanpa mengulang seluruh coverage/E2E/native lama.'
+          : args[0] === '--site-preview'
+            ? 'PUB-ADM-001..004 native/browser untuk baca, preview dan command situs non-price, regresi anonim/pemulihan sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima.'
+            : args[0] === '--publication'
+              ? 'PUB-ADM-001..014/PUB-AC-016 native HTTP/transaksi/browser, command situs non-price, metadata/sitemap canonical, katalog baca dan pemulihan logis sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima, bukan penerimaan seluruh v0.1.'
+              : args[0] === '--public'
+                ? 'Katalog baca: browser, API, PostgreSQL sintetis dan pemulihan; publikasi admin serta SHOW_PRICE belum diterima.'
+                : 'Regresi native modul existing dan pemulihan logis; bukan penerimaan seluruh v0.1.',
     source: {},
     source_exclusions: ['apps/operations-web/next-env.d.ts', 'apps/public-web/next-env.d.ts'],
     checks: [],

@@ -52,6 +52,10 @@ tags:
   - { name: Purchasing }
   - { name: Customer Master }
 paths:
+  /api/v1/sales-orders:
+    $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders'
+  /api/v1/sales-orders/{orderId}:
+    $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}'
   /api/v1/publication/site/unpublish:
     $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1unpublish'
   /api/v1/publication/site/publish:
@@ -5737,6 +5741,18 @@ components:
       content:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    SalesReadSummary:
+      $ref: './sales-read.yaml#/components/schemas/SalesReadSummary'
+    SalesReadLine:
+      $ref: './sales-read.yaml#/components/schemas/SalesReadLine'
+    SalesReadDetail:
+      $ref: './sales-read.yaml#/components/schemas/SalesReadDetail'
+    SalesReadList:
+      $ref: './sales-read.yaml#/components/schemas/SalesReadList'
+    SalesReadListEnvelope:
+      $ref: './sales-read.yaml#/components/schemas/SalesReadListEnvelope'
+    SalesReadDetailEnvelope:
+      $ref: './sales-read.yaml#/components/schemas/SalesReadDetailEnvelope'
     PriceListCreate:
       type: object
       additionalProperties: false

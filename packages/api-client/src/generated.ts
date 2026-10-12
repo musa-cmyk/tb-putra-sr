@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/sales-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar penjualan dalam scope efektif */
+        get: operations["SAL-01"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail penjualan dalam scope efektif */
+        get: operations["SAL-03"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site/unpublish": {
         parameters: {
             query?: never;
@@ -2693,6 +2727,126 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SalesReadSummary: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED" | "PENDING_APPROVAL" | "CONFIRMED" | "APPROVED" | "POSTED" | "LOCKED" | "CANCELLED" | "VOID";
+            /** Format: uuid */
+            branch_id: string;
+            branch_name: string;
+            /** Format: uuid */
+            counter_id: string | null;
+            /** Format: uuid */
+            customer_id: string | null;
+            customer_name: string | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
+            /** Format: date-time */
+            order_at: string;
+            currency_code: string;
+            subtotal: string;
+            discount_total: string;
+            tax_total: string;
+            fee_total: string;
+            grand_total: string;
+            version_no: number;
+            /** Format: uuid */
+            created_by: string;
+            /** @enum {string} */
+            financial_integration: "UNAVAILABLE";
+            /** @constant */
+            creation_available: false;
+        };
+        SalesReadLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            product_name: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_name: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_code: string;
+            qty: string;
+            conversion_to_base: string;
+            qty_base: string;
+            list_price: string;
+            selling_price: string;
+            discount_amount: string;
+            tax_amount: string;
+            line_total: string;
+        };
+        SalesReadDetail: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED" | "PENDING_APPROVAL" | "CONFIRMED" | "APPROVED" | "POSTED" | "LOCKED" | "CANCELLED" | "VOID";
+            /** Format: uuid */
+            branch_id: string;
+            branch_name: string;
+            /** Format: uuid */
+            counter_id: string | null;
+            /** Format: uuid */
+            customer_id: string | null;
+            customer_name: string | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
+            /** Format: date-time */
+            order_at: string;
+            currency_code: string;
+            subtotal: string;
+            discount_total: string;
+            tax_total: string;
+            fee_total: string;
+            grand_total: string;
+            version_no: number;
+            /** Format: uuid */
+            created_by: string;
+            /** @enum {string} */
+            financial_integration: "UNAVAILABLE";
+            /** @constant */
+            creation_available: false;
+            items: components["schemas"]["SalesReadLine"][];
+            adjustments: {
+                /** Format: uuid */
+                id: string;
+                line_no: number;
+                adjustment_type: string;
+                code: string;
+                amount: string;
+            }[];
+            /** @enum {string} */
+            approval_integration: "UNAVAILABLE";
+            allowed_commands: string[];
+        };
+        SalesReadList: {
+            items: components["schemas"]["SalesReadSummary"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+        };
+        SalesReadListEnvelope: {
+            data: components["schemas"]["SalesReadList"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        SalesReadDetailEnvelope: {
+            data: components["schemas"]["SalesReadDetail"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
         PriceListCreate: {
             code: string;
             name: string;
@@ -5916,6 +6070,135 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "SAL-01": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                branch_id?: string;
+                customer_id?: string;
+                status?: "DRAFT" | "RETURNED" | "PENDING_APPROVAL" | "CONFIRMED" | "APPROVED" | "POSTED" | "LOCKED" | "CANCELLED" | "VOID";
+                search?: string;
+                from?: string;
+                to?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Baca canonical; tanpa efek stok/uang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReadListEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-03": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Baca canonical; tanpa efek stok/uang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReadDetailEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "PUB-ADM-004": {
         parameters: {
             query?: never;

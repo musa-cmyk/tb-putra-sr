@@ -1,0 +1,402 @@
+openapi: 3.1.0
+info:
+  title: Fondasi baca Sales lokal
+  version: 0.1.0-sales-read
+  description: SAL-01/03 saja. Tidak membuka create/confirm/post, tidak memilih
+    pajak/rounding/limit atau mengubah izin bisnis.
+paths:
+  /api/v1/sales-orders:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-01
+      summary: Daftar penjualan dalam scope efektif
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.read
+      parameters:
+        - &a2
+          name: X-Company-Id
+          in: header
+          required: true
+          schema: &a1
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema: *a1
+        - name: branch_id
+          in: query
+          schema: *a1
+        - name: customer_id
+          in: query
+          schema: *a1
+        - name: status
+          in: query
+          schema: &a3
+            type: string
+            enum:
+              - DRAFT
+              - RETURNED
+              - PENDING_APPROVAL
+              - CONFIRMED
+              - APPROVED
+              - POSTED
+              - LOCKED
+              - CANCELLED
+              - VOID
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 160
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Baca canonical; tanpa efek stok/uang
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesReadListEnvelope'
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/sales-orders/{orderId}:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-03
+      summary: Detail penjualan dalam scope efektif
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.read
+      parameters:
+        - *a2
+        - name: orderId
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        '200':
+          description: Baca canonical; tanpa efek stok/uang
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesReadDetailEnvelope'
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SalesReadSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - document_no
+        - status
+        - branch_id
+        - branch_name
+        - counter_id
+        - customer_id
+        - customer_name
+        - fulfillment_type
+        - order_at
+        - currency_code
+        - subtotal
+        - discount_total
+        - tax_total
+        - fee_total
+        - grand_total
+        - version_no
+        - created_by
+        - financial_integration
+        - creation_available
+      properties:
+        id: *a1
+        document_no: &a4
+          type: string
+        status: *a3
+        branch_id: *a1
+        branch_name: *a4
+        counter_id: &a7
+          type: &a5
+            - string
+            - 'null'
+          format: uuid
+        customer_id: &a8
+          type: *a5
+          format: uuid
+        customer_name: &a9
+          type: *a5
+        fulfillment_type: &a10
+          type: string
+          enum:
+            - PICKUP
+            - DELIVERY
+        order_at: &a11
+          type: string
+          format: date-time
+        currency_code: *a4
+        subtotal: &a6
+          type: string
+          pattern: ^\d+\.\d{2}$
+        discount_total: *a6
+        tax_total: *a6
+        fee_total: *a6
+        grand_total: *a6
+        version_no: &a12
+          type: integer
+          minimum: 1
+        created_by: *a1
+        financial_integration: &a13
+          type: string
+          enum:
+            - UNAVAILABLE
+        creation_available: &a14
+          type: boolean
+          const: false
+    SalesReadLine:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - line_no
+        - sku_id
+        - sku
+        - product_name
+        - stock_location_id
+        - location_name
+        - unit_id
+        - unit_code
+        - qty
+        - conversion_to_base
+        - qty_base
+        - list_price
+        - selling_price
+        - discount_amount
+        - tax_amount
+        - line_total
+      properties:
+        id: *a1
+        line_no:
+          type: integer
+          minimum: 1
+        sku_id: *a1
+        sku: *a4
+        product_name: *a4
+        stock_location_id: *a1
+        location_name: *a4
+        unit_id: *a1
+        unit_code: *a4
+        qty: *a4
+        conversion_to_base: *a4
+        qty_base: *a4
+        list_price: *a6
+        selling_price: *a6
+        discount_amount: *a6
+        tax_amount: *a6
+        line_total: *a6
+    SalesReadDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - document_no
+        - status
+        - branch_id
+        - branch_name
+        - counter_id
+        - customer_id
+        - customer_name
+        - fulfillment_type
+        - order_at
+        - currency_code
+        - subtotal
+        - discount_total
+        - tax_total
+        - fee_total
+        - grand_total
+        - version_no
+        - created_by
+        - financial_integration
+        - creation_available
+        - items
+        - adjustments
+        - approval_integration
+        - allowed_commands
+      properties:
+        id: *a1
+        document_no: *a4
+        status: *a3
+        branch_id: *a1
+        branch_name: *a4
+        counter_id: *a7
+        customer_id: *a8
+        customer_name: *a9
+        fulfillment_type: *a10
+        order_at: *a11
+        currency_code: *a4
+        subtotal: *a6
+        discount_total: *a6
+        tax_total: *a6
+        fee_total: *a6
+        grand_total: *a6
+        version_no: *a12
+        created_by: *a1
+        financial_integration: *a13
+        creation_available: *a14
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesReadLine'
+        adjustments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - line_no
+              - adjustment_type
+              - code
+              - amount
+            properties:
+              id: *a1
+              line_no:
+                type: integer
+              adjustment_type: *a4
+              code: *a4
+              amount:
+                type: string
+                pattern: ^-?\d+\.\d{2}$
+        approval_integration:
+          type: string
+          enum:
+            - UNAVAILABLE
+        allowed_commands:
+          type: array
+          maxItems: 0
+          items:
+            type: string
+    SalesReadList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesReadSummary'
+        next_cursor:
+          type: *a5
+          format: uuid
+    SalesReadListEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SalesReadList'
+        meta: &a15
+          type: object
+          required:
+            - request_id
+            - server_time
+          properties:
+            request_id: *a4
+            server_time:
+              type: string
+              format: date-time
+    SalesReadDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SalesReadDetail'
+        meta: *a15
+servers:
+  - url: /
+tags:
+  - name: Sales
+    description: Baca penjualan dalam scope efektif

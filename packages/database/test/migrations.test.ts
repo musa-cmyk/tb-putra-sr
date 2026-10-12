@@ -58,6 +58,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000028_pricing_customer_contract.sql',
       '000029_public_catalog_visibility.sql',
       '000030_publication_permissions.sql',
+      '000031_sales_read_foundation.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {

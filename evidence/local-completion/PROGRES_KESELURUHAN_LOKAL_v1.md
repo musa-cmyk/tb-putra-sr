@@ -52,7 +52,7 @@ Bobot/daftar tetap untuk laporan selanjutnya; perubahan denominator hanya dengan
 | LOCAL-021 | Harga — Kontrak pelanggan | 1.5 | Selesai diuji / 1 | BR-03.01; K-PRC-01 | Native kontrak dan E2E |
 | LOCAL-022 | Harga — Resolver terikat Sales dan snapshot final | 1.5 | Sedang dikerjakan / 0.5 | CMD-01/02; BR-03 | Resolver internal diuji; usable_for_sale=false |
 | LOCAL-023 | Harga — Manual override/discount/below-floor dalam transaksi nyata | 1 | Sedang dikerjakan / 0.25 | K-PRC-02; BR-02.04/05; BR-03 | Evaluasi readonly diuji; lifecycle Sales belum |
-| LOCAL-024 | Penjualan/kasir — Cart/scan/draft/hold | 3 | Belum dimulai/tertahan keputusan / 0 | PRD-SAL-001/002/003/008 | Belum alur penuh |
+| LOCAL-024 | Penjualan/kasir - Cart/scan/draft/hold | 3 | Sedang dikerjakan / 0 | PRD-SAL-001/002/003/008; SAL-01/03 | Fondasi schema/baca daftar dan detail lokal diuji terpisah; create/cart/scan/hold serta integrasi uang belum, kredit paket tetap nol |
 | LOCAL-025 | Penjualan/kasir — Konfirmasi/otorisasi harga/stock/credit | 5 | Belum dimulai/tertahan keputusan / 0 | CMD-01/02; PRD-SAL-004/005 | Belum aggregate Sales |
 | LOCAL-026 | Penjualan/kasir — Posting/snapshot/invoice/fulfillment | 5 | Belum dimulai/tertahan keputusan / 0 | CMD-03; PRD-SAL-006/007 | Belum posting nyata |
 | LOCAL-027 | Penjualan/kasir — Void/reversal/print dan koreksi | 2 | Belum dimulai/tertahan keputusan / 0 | PRD-SYS-002; AC-POS | Belum |
@@ -73,6 +73,8 @@ Bobot/daftar tetap untuk laporan selanjutnya; perubahan denominator hanya dengan
 | LOCAL-042 | Backup, pemulihan dan migrasi lokal — Legacy staging/validation/approval/import/cutover | 1 | Belum dimulai/tertahan keputusan / 0 | MIG-FR; migration criteria | Belum importer/cutover lengkap |
 
 ## Verifikasi acuan 10 Oktober
+
+Tahap Sales baca lokal 12 Oktober: 13/13 native/browser dan tiga pemulihan 80 tabel/31 migrasi cocok. SAL-01/03 mencakup daftar/detail, scope dan privasi; ringkasan pembayaran/delivery belum terintegrasi. LOCAL-024 mulai dikerjakan, faktor tetap nol karena paket cart/scan/create/hold belum diterima. Progres keseluruhan tetap 49%, poin selesai diuji tetap 43,5. [Bukti fondasi baca Sales](SALES_BACA_LOKAL_2026-10-12.md).
 
 Workbook `D:\Webite\Web TB. Putra Sumber Rejeki\Rangkuman_Proyek_TB_Putra_SR_10_Oktober_2026.xlsx`, sheet Ringkasan, baris 8/11/13/14: **33 fitur selesai dari 138 = 23,913%**, bukan 33%. 23 masih proses dan 82 direncanakan. Angka 33% yang diingat owner tetap acuan percakapan sementara; belum ditemukan dokumen yang membuktikan angka persentase itu. Workbook lama memberi bobot sama per fitur, sehingga tidak dibandingkan langsung dengan indikator berbobot baru. Tidak menganggap kenaikan dari 33% sebagai selisih terverifikasi. File dibaca read-only melalui Office XML; tidak diubah dan tidak menginstall plugin/dependensi.
 
