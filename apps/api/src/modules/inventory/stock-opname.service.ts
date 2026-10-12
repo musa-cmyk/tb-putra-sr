@@ -428,6 +428,7 @@ export class StockOpnameService {
       const nonZero = lines.filter((line) => line.variance_qty_base !== '0.0000');
       let postingId: string | null = null;
       if (nonZero.length > 0) {
+        const occurredAt = new Date().toISOString();
         const commands: InventoryPostingCommand[] = nonZero.map((line) => ({
           posting_type: 'STOCK_OPNAME',
           movement_type: 'OPNAME_VARIANCE',
@@ -435,7 +436,7 @@ export class StockOpnameService {
           sku_id: line.sku_id,
           sku_unit_id: line.sku_unit_id,
           quantity: line.variance_qty_base!,
-          occurred_at: new Date().toISOString(),
+          occurred_at: occurredAt,
           reference_type: 'STOCK_OPNAME',
           reference_id: id,
           reference_line_id: line.id,
