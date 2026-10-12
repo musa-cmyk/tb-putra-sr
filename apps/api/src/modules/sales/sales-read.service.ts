@@ -75,6 +75,10 @@ export interface SalesLine {
   tax_amount: string;
   line_total: string;
 }
+export interface SalesFilterOption {
+  id: string;
+  name: string;
+}
 type Trx = Transaction<DatabaseSchema>;
 type SQL<T = unknown> = RawBuilder<T>;
 const columns = sql`o.id,o.document_no,o.status,o.branch_id,b.name branch_name,o.counter_id,o.customer_id,c.name customer_name,
@@ -139,22 +143,48 @@ export class SalesReadService {
         await sql`SET TRANSACTION READ ONLY`.execute(trx);
         const scopes = await this.authorize(trx, actor);
         const literal = query.search?.replace(/[\\%_]/g, '\\$&');
+        const search = literal
+          ? sql`AND (o.document_no ILIKE ${'%' + literal + '%'} ESCAPE '\' OR c.name ILIKE ${'%' + literal + '%'} ESCAPE '\' OR b.name ILIKE ${'%' + literal + '%'} ESCAPE '\')`
+          : sql``;
+        const visible = this.visible(scopes, actor.companyId);
         const result = await sql<SalesSummary>`SELECT ${columns} FROM sales_orders o
         JOIN branches b ON b.company_id=o.company_id AND b.id=o.branch_id
         LEFT JOIN customers c ON c.company_id=o.company_id AND c.id=o.customer_id
-        WHERE o.company_id=${actor.companyId} AND ${this.visible(scopes, actor.companyId)}
+        WHERE o.company_id=${actor.companyId} AND ${visible}
         ${query.cursor ? sql`AND o.id>${query.cursor}::uuid` : sql``}
         ${query.branch_id ? sql`AND o.branch_id=${query.branch_id}::uuid` : sql``}
         ${query.customer_id ? sql`AND o.customer_id=${query.customer_id}::uuid` : sql``}
         ${query.status ? sql`AND o.status=${query.status}` : sql``}
         ${query.from ? sql`AND o.order_at>=${query.from}::timestamptz` : sql``}
         ${query.to ? sql`AND o.order_at<=${query.to}::timestamptz` : sql``}
-        ${literal ? sql`AND (o.document_no ILIKE ${'%' + literal + '%'} ESCAPE '\' OR c.name ILIKE ${'%' + literal + '%'} ESCAPE '\')` : sql``}
+        ${search}
         ORDER BY o.id LIMIT ${query.page_size + 1}`.execute(trx);
+        // Pilihan berasal dari dokumen terlihat; search membatasi pilihan,
+        // sementara filter/pagination lain tidak menghapus pilihan aktif.
+        const branches = (
+          await sql<SalesFilterOption>`SELECT DISTINCT b.id,b.name FROM sales_orders o
+          JOIN branches b ON b.company_id=o.company_id AND b.id=o.branch_id
+          LEFT JOIN customers c ON c.company_id=o.company_id AND c.id=o.customer_id
+          WHERE o.company_id=${actor.companyId} AND ${visible} ${search}
+          ORDER BY b.name,b.id LIMIT 101`.execute(trx)
+        ).rows;
+        const customers = (
+          await sql<SalesFilterOption>`SELECT DISTINCT c.id,c.name FROM sales_orders o
+          JOIN branches b ON b.company_id=o.company_id AND b.id=o.branch_id
+          JOIN customers c ON c.company_id=o.company_id AND c.id=o.customer_id
+          WHERE o.company_id=${actor.companyId} AND ${visible} ${search}
+          ORDER BY c.name,c.id LIMIT 101`.execute(trx)
+        ).rows;
         const rows = result.rows.slice(0, query.page_size);
         return {
           items: rows.map((row) => this.view(row)),
           next_cursor: result.rows.length > query.page_size ? rows.at(-1)!.id : null,
+          filter_options: {
+            branches: branches.slice(0, 100),
+            customers: customers.slice(0, 100),
+            branches_truncated: branches.length > 100,
+            customers_truncated: customers.length > 100,
+          },
         };
       });
   }

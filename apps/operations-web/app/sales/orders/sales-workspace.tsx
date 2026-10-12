@@ -12,6 +12,12 @@ import { apiRequest, ApiError } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSalesMessages } from './sales-i18n';
 import { formatSalesDecimal } from './sales-decimal';
+import {
+  emptySalesFilters,
+  salesFilterParams,
+  SalesDateError,
+  type SalesFilters,
+} from './sales-filters';
 type Detail = components['schemas']['SalesReadDetail'];
 type Listing = components['schemas']['SalesReadList'];
 function useContext() {
@@ -20,9 +26,12 @@ function useContext() {
     accessToken,
     companyId: profile?.session.context.company_id,
     key: JSON.stringify([profile?.session, profile?.permissions]),
+    canRead: profile?.permissions.includes('sales.order.read') ?? false,
   };
 }
 function error(value: unknown, m: ReturnType<typeof useSalesMessages>) {
+  if ((typeof navigator !== 'undefined' && !navigator.onLine) || value instanceof TypeError)
+    return m.offline;
   return value instanceof ApiError && value.code === 'RESOURCE_NOT_FOUND'
     ? m.scopedUnavailable
     : m.unavailable;
@@ -40,22 +49,23 @@ function Boundary({ children }: { children: ReactNode }) {
   );
 }
 export function SalesList() {
+  const context = useContext();
+  return <SalesListContent key={context.key} context={context} />;
+}
+function SalesListContent({ context }: { context: ReturnType<typeof useContext> }) {
   const m = useSalesMessages();
   const { locale, formatDateTime } = useLocale();
   const timeZone = new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
-  const context = useContext(),
-    [draftSearch, setDraftSearch] = useState(''),
-    [search, setSearch] = useState(''),
-    [status, setStatus] = useState(''),
-    [cursor, setCursor] = useState<string | null>(null);
+  const [draft, setDraft] = useState<SalesFilters>(emptySalesFilters);
+  const [applied, setApplied] = useState<SalesFilters>(emptySalesFilters);
+  const [validation, setValidation] = useState<'INVALID_DATE' | 'INVALID_RANGE' | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
   const query = useQuery({
-    queryKey: ['sales-read-list', context.key, search, status, cursor],
-    enabled: Boolean(context.accessToken && context.companyId),
+    queryKey: ['sales-read-list', context.key, applied, cursor],
+    enabled: Boolean(context.accessToken && context.companyId && context.canRead),
+    retry: false,
     queryFn: async () => {
-      const params = new URLSearchParams({ page_size: '25' });
-      if (search) params.set('search', search);
-      if (status) params.set('status', status);
-      if (cursor) params.set('cursor', cursor);
+      const params = salesFilterParams(applied, cursor);
       return (
         await apiRequest<Listing>('/api/v1/sales-orders?' + params.toString(), {
           ...(context.accessToken ? { accessToken: context.accessToken } : {}),
@@ -64,6 +74,8 @@ export function SalesList() {
       ).data;
     },
   });
+  const data = query.isSuccess && !query.isFetching ? query.data : undefined;
+  const options = data?.filter_options;
   return (
     <Boundary>
       <section className="card">
@@ -71,24 +83,29 @@ export function SalesList() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            setSearch(draftSearch.trim());
-            setCursor(null);
+            try {
+              salesFilterParams(draft, null);
+              setValidation(null);
+              setApplied({ ...draft, search: draft.search.trim() });
+              setCursor(null);
+            } catch (value) {
+              setValidation(value instanceof SalesDateError ? value.code : 'INVALID_DATE');
+            }
           }}
         >
           <Field
             id="sales-search"
             label={m.search}
             maxLength={160}
-            value={draftSearch}
-            onChange={(event) => setDraftSearch(event.target.value)}
+            value={draft.search}
+            onChange={(event) => setDraft({ ...draft, search: event.target.value })}
           />
           <label htmlFor="sales-status">{m.status}</label>
           <select
             id="sales-status"
-            value={status}
+            value={draft.status}
             onChange={(event) => {
-              setStatus(event.target.value);
-              setCursor(null);
+              setDraft({ ...draft, status: event.target.value });
             }}
           >
             <option value="">{m.all}</option>
@@ -98,7 +115,76 @@ export function SalesList() {
               </option>
             ))}
           </select>
+          <label htmlFor="sales-branch">{m.branchFilter}</label>
+          <select
+            id="sales-branch"
+            value={draft.branch_id}
+            disabled={query.isFetching}
+            onChange={(event) => setDraft({ ...draft, branch_id: event.target.value })}
+          >
+            <option value="">{m.allBranches}</option>
+            {draft.branch_id &&
+              !options?.branches.some((option) => option.id === draft.branch_id) && (
+                <option value={draft.branch_id}>{m.selectionPreserved}</option>
+              )}
+            {options?.branches.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="sales-customer">{m.customerFilter}</label>
+          <select
+            id="sales-customer"
+            value={draft.customer_id}
+            disabled={query.isFetching}
+            onChange={(event) => setDraft({ ...draft, customer_id: event.target.value })}
+          >
+            <option value="">{m.allCustomers}</option>
+            {draft.customer_id &&
+              !options?.customers.some((option) => option.id === draft.customer_id) && (
+                <option value={draft.customer_id}>{m.selectionPreserved}</option>
+              )}
+            {options?.customers.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+          <Field
+            id="sales-from"
+            type="datetime-local"
+            label={m.from}
+            value={draft.from}
+            onChange={(event) => setDraft({ ...draft, from: event.target.value })}
+          />
+          <Field
+            id="sales-to"
+            type="datetime-local"
+            label={m.to}
+            value={draft.to}
+            onChange={(event) => setDraft({ ...draft, to: event.target.value })}
+          />
+          <p className="muted">{m.filterHelp}</p>
+          {(options?.branches_truncated || options?.customers_truncated) && (
+            <Notice>{m.optionsLimited}</Notice>
+          )}
+          {validation && (
+            <p role="alert">{validation === 'INVALID_RANGE' ? m.invalidRange : m.invalidDate}</p>
+          )}
           <Button type="submit">{m.apply}</Button>
+          <Button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setDraft(emptySalesFilters);
+              setApplied(emptySalesFilters);
+              setCursor(null);
+              setValidation(null);
+            }}
+          >
+            {m.clearFilters}
+          </Button>
         </form>
         <Button
           className="secondary"
@@ -109,10 +195,10 @@ export function SalesList() {
         >
           {m.reload}
         </Button>
-        {query.isPending && <p role="status">{m.loading}</p>}
+        {query.isFetching && <p role="status">{m.loading}</p>}
         {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
-        {query.data && !query.data.items.length && <p role="status">{m.empty}</p>}
-        {query.data?.items.length ? (
+        {data && !data.items.length && <p role="status">{m.empty}</p>}
+        {data?.items.length ? (
           <div role="region" aria-label={m.listRegion} tabIndex={0} style={{ overflowX: 'auto' }}>
             <table aria-label={m.listTable}>
               <thead>
@@ -128,7 +214,7 @@ export function SalesList() {
                 </tr>
               </thead>
               <tbody>
-                {query.data.items.map((row) => (
+                {data.items.map((row) => (
                   <tr key={row.id}>
                     <td>
                       <Link href={('/sales/orders/' + row.id) as Route}>{row.document_no}</Link>
@@ -152,8 +238,8 @@ export function SalesList() {
         ) : null}
         <div className="page-actions">
           {cursor && <Button onClick={() => setCursor(null)}>{m.start}</Button>}
-          {query.data?.next_cursor && (
-            <Button onClick={() => setCursor(query.data.next_cursor)}>{m.next}</Button>
+          {data?.next_cursor && (
+            <Button onClick={() => setCursor(data.next_cursor)}>{m.next}</Button>
           )}
         </div>
       </section>
@@ -167,7 +253,8 @@ export function SalesDetail({ id }: { id: string }) {
   const context = useContext();
   const query = useQuery({
     queryKey: ['sales-read-detail', context.key, id],
-    enabled: Boolean(context.accessToken && context.companyId),
+    enabled: Boolean(context.accessToken && context.companyId && context.canRead),
+    retry: false,
     queryFn: async () =>
       (
         await apiRequest<Detail>('/api/v1/sales-orders/' + encodeURIComponent(id), {
@@ -176,7 +263,7 @@ export function SalesDetail({ id }: { id: string }) {
         })
       ).data,
   });
-  const data = query.data;
+  const data = query.isSuccess && !query.isFetching ? query.data : undefined;
   return (
     <Boundary>
       <p>
@@ -191,7 +278,7 @@ export function SalesDetail({ id }: { id: string }) {
       >
         {m.reload}
       </Button>
-      {query.isPending && <p role="status">{m.loading}</p>}
+      {query.isFetching && <p role="status">{m.loading}</p>}
       {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
       {data && (
         <section className="card">

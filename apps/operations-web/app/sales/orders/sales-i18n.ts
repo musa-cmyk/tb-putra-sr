@@ -6,7 +6,23 @@ const id = {
   boundary:
     'Fondasi baca lokal. Membuat, mengonfirmasi, membayar dan memposting penjualan belum tersedia. Nilai berasal dari dokumen tersimpan; integrasi uang dan persetujuan belum diterima.',
   documents: 'Dokumen penjualan',
-  search: 'Cari nomor atau pelanggan',
+  search: 'Cari nomor, pelanggan atau cabang',
+  branchFilter: 'Filter cabang',
+  customerFilter: 'Filter pelanggan',
+  allBranches: 'Semua cabang terlihat',
+  allCustomers: 'Semua pelanggan termasuk umum',
+  selectionPreserved: 'Pilihan sebelumnya (tersimpan)',
+  from: 'Mulai tanggal/waktu (UTC)',
+  to: 'Sampai tanggal/waktu (UTC)',
+  clearFilters: 'Hapus filter',
+  filterHelp:
+    'Tanggal memakai UTC. Pilihan cabang/pelanggan berasal dari dokumen yang boleh Anda baca dan mengikuti pencarian.',
+  optionsLimited:
+    'Pilihan dibatasi 100. Persempit pencarian memakai nama pelanggan atau cabang untuk menemukan pilihan lain.',
+  invalidRange: 'Tanggal akhir harus sama atau sesudah tanggal awal. Isian belum diterapkan.',
+  invalidDate: 'Tanggal/waktu tidak valid. Isian belum diterapkan.',
+  offline:
+    'Koneksi terputus. Data lama disembunyikan; sambungkan kembali lalu muat ulang. Isian filter tetap tersimpan.',
   status: 'Status',
   all: 'Semua status',
   apply: 'Cari',
@@ -57,7 +73,23 @@ const en = {
   boundary:
     'Local read foundation. Creating, confirming, paying and posting sales are not available yet. Values come from stored documents; financial and approval integration is pending acceptance.',
   documents: 'Sales documents',
-  search: 'Find document or customer',
+  search: 'Find document, customer or branch',
+  branchFilter: 'Branch filter',
+  customerFilter: 'Customer filter',
+  allBranches: 'All visible branches',
+  allCustomers: 'All customers including walk-in',
+  selectionPreserved: 'Previous selection (preserved)',
+  from: 'From date/time (UTC)',
+  to: 'To date/time (UTC)',
+  clearFilters: 'Clear filters',
+  filterHelp:
+    'Dates use UTC. Branch/customer choices come from documents you may read and follow the search.',
+  optionsLimited:
+    'Choices are limited to 100. Narrow the search by customer or branch name to find other choices.',
+  invalidRange: 'The end must be at or after the start. These inputs have not been applied.',
+  invalidDate: 'Invalid date/time. These inputs have not been applied.',
+  offline:
+    'Connection lost. Previous data is hidden; reconnect and reload. Filter inputs are preserved.',
   status: 'Status',
   all: 'All statuses',
   apply: 'Search',

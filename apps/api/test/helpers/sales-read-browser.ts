@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { mkdirSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { chromium, expect } from '@playwright/test';
+import { chromium, expect, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { hashPassword } from '@tbpsr/security';
 import { sql } from 'kysely';
@@ -170,10 +170,11 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     };
     const canonicalListTime = initialList.data.items.find((row) => row.id === f.first)!.order_at;
     await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
-    await page.getByLabel('Cari nomor atau pelanggan').fill('DEMO-SO-001');
+    await page.getByLabel('Cari nomor, pelanggan atau cabang').fill('DEMO-SO-001');
     await page.getByRole('button', { name: 'Cari', exact: true }).click();
     await expect(page.getByRole('link', { name: 'DEMO-SO-002', exact: true })).toHaveCount(0);
     await page.getByLabel('Status', { exact: true }).selectOption('DRAFT');
+    await page.getByRole('button', { name: 'Cari', exact: true }).click();
     await expect(page.getByLabel('Status', { exact: true })).toHaveValue('DRAFT');
     await expect(
       page
@@ -184,7 +185,7 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     await page.locator('#language-select').selectOption('en-US');
     await expect(page.getByRole('heading', { name: 'Sales drafts', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sales', exact: true })).toBeVisible();
-    await expect(page.getByLabel('Find document or customer')).toHaveValue('DEMO-SO-001');
+    await expect(page.getByLabel('Find document, customer or branch')).toHaveValue('DEMO-SO-001');
     await expect(page.getByLabel('Status', { exact: true })).toHaveValue('DRAFT');
     await expect(page.getByRole('option', { name: 'Draft', exact: true })).toHaveAttribute(
       'value',
@@ -206,17 +207,115 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
       .locator('time');
     await expect(listTime).toHaveAttribute('datetime', canonicalListTime);
     await expect(listTime).toHaveText(expectedListTime);
-    await page.getByLabel('Find document or customer').fill('TIDAK_ADA_DATA_CONTOH');
+    await page.getByLabel('Find document, customer or branch').fill('TIDAK_ADA_DATA_CONTOH');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(
       page.getByText('No matching documents in your scope.', { exact: true }),
     ).toBeVisible();
-    await page.getByLabel('Find document or customer').fill('DEMO-SO-001');
+    await page.getByLabel('Find document, customer or branch').fill('DEMO-SO-001');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.locator('#language-select').selectOption('id-ID');
     await expect(page.getByRole('table', { name: 'Daftar penjualan', exact: true })).toContainText(
       'IDR 10,00',
     );
+    await page.getByLabel('Filter cabang', { exact: true }).selectOption(f.branch);
+    await page.getByLabel('Filter pelanggan', { exact: true }).selectOption(f.customer.id);
+    await page.getByLabel('Mulai tanggal/waktu (UTC)', { exact: true }).fill('2026-10-12T03:04');
+    await page.getByLabel('Sampai tanggal/waktu (UTC)', { exact: true }).fill('2026-10-12T03:04');
+    const filteredRequest = page.waitForRequest((request) =>
+      new URL(request.url()).pathname.endsWith('/sales-orders'),
+    );
+    await page.getByRole('button', { name: 'Cari', exact: true }).click();
+    const params = new URL((await filteredRequest).url()).searchParams;
+    expect(Object.fromEntries(params)).toEqual({
+      page_size: '25',
+      search: 'DEMO-SO-001',
+      status: 'DRAFT',
+      branch_id: f.branch,
+      customer_id: f.customer.id,
+      from: '2026-10-12T03:04:00.000Z',
+      to: '2026-10-12T03:04:00.000Z',
+    });
+    await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
+    let listRequests = 0;
+    const countRequest = (request: Request) => {
+      if (new URL(request.url()).pathname.endsWith('/sales-orders')) listRequests++;
+    };
+    page.on('request', countRequest);
+    await page.getByLabel('Sampai tanggal/waktu (UTC)', { exact: true }).fill('2026-10-11T00:00');
+    await page.getByRole('button', { name: 'Cari', exact: true }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'Tanggal akhir harus sama atau sesudah tanggal awal',
+    );
+    await expect(page.getByLabel('Sampai tanggal/waktu (UTC)', { exact: true })).toHaveValue(
+      '2026-10-11T00:00',
+    );
+    expect(listRequests).toBe(0);
+    page.off('request', countRequest);
+    await page.getByLabel('Sampai tanggal/waktu (UTC)', { exact: true }).fill('2026-10-12T03:04');
+    await page.getByRole('button', { name: 'Cari', exact: true }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+    const listRoute = '**/api/v1/sales-orders?*';
+    let release: () => void = () => {};
+    const pause = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route(listRoute, async (route) => {
+      await pause;
+      await route.fulfill({
+        status: 503,
+        json: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Data contoh' } },
+      });
+    });
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    await expect(page.getByText('Memuat dokumen...', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toHaveCount(0);
+    release();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'Data belum berhasil dimuat',
+    );
+    await expect(page.getByLabel('Filter cabang', { exact: true })).toHaveValue(f.branch);
+    await expect(page.getByLabel('Filter pelanggan', { exact: true })).toHaveValue(f.customer.id);
+    await page.unroute(listRoute);
+    await page.route(listRoute, (route) => route.abort('internetdisconnected'));
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Koneksi terputus');
+    await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toHaveCount(0);
+    await page.unroute(listRoute);
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
+    for (const width of [360, 820, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      mkdirSync(resolve(output, 'screenshots'), { recursive: true });
+      await page.screenshot({
+        path: resolve(output, 'screenshots', 'sales-filters-' + width + '.png'),
+        fullPage: true,
+      });
+    }
+    await page.getByRole('button', { name: 'Hapus filter', exact: true }).click();
+    for (const label of [
+      'Cari nomor, pelanggan atau cabang',
+      'Status',
+      'Filter cabang',
+      'Filter pelanggan',
+      'Mulai tanggal/waktu (UTC)',
+      'Sampai tanggal/waktu (UTC)',
+    ])
+      await expect(page.getByLabel(label, { exact: true })).toHaveValue('');
+    await expect(page.getByRole('link', { name: 'DEMO-SO-002', exact: true })).toBeVisible();
+    // Cache dapat memenuhi reset; reload eksplisit membuktikan query API kosong.
+    const resetRequest = page.waitForRequest((request) =>
+      new URL(request.url()).pathname.endsWith('/sales-orders'),
+    );
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    expect(Object.fromEntries(new URL((await resetRequest).url()).searchParams)).toEqual({
+      page_size: '25',
+    });
+    await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
     const detailResponse = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname.endsWith('/sales-orders/' + f.first) &&
@@ -236,6 +335,22 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     expect(canonical.data.items[0]).toMatchObject({ qty: '1.0000', selling_price: '10.00' });
     await expect(page.getByRole('heading', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
     await expect(page.getByText('Total tersimpan: IDR 10,00', { exact: true })).toBeVisible();
+    const detailRoute = '**/api/v1/sales-orders/' + f.first;
+    await page.route(detailRoute, (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Data contoh' } },
+      }),
+    );
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'Data belum berhasil dimuat',
+    );
+    await expect(page.getByRole('heading', { name: 'DEMO-SO-001', exact: true })).toHaveCount(0);
+    await expect(page.getByText('Total tersimpan: IDR 10,00', { exact: true })).toHaveCount(0);
+    await page.unroute(detailRoute);
+    await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
     const route = new URL(page.url()).pathname;
     for (const translation of [
       {

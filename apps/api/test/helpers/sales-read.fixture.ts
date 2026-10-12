@@ -48,8 +48,17 @@ export async function salesReadFixture(db: Database) {
       );
     return id;
   };
+  const customer = await f.customerService.saveCustomer(
+    f.actor,
+    randomUUID(),
+    f.input({ name: 'Pelanggan Sales Data contoh' }),
+  );
   const first = await order('DEMO-SO-001'),
     second = await order('DEMO-SO-002');
+  await sql`UPDATE sales_orders SET customer_id=${customer.id},order_at='2026-10-12T03:04:00Z' WHERE id=${first}`.execute(
+    db,
+  );
+  await sql`UPDATE sales_orders SET order_at='2026-10-12T04:05:00Z' WHERE id=${second}`.execute(db);
   const counts = async () => {
     const tables = [
       'sales_orders',
@@ -72,5 +81,5 @@ export async function salesReadFixture(db: Database) {
       });
     return rows;
   };
-  return { ...f, branch, warehouse, counter, location, first, second, order, counts };
+  return { ...f, branch, warehouse, counter, location, customer, first, second, order, counts };
 }

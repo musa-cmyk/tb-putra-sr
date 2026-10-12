@@ -2830,6 +2830,20 @@ export interface components {
             items: components["schemas"]["SalesReadSummary"][];
             /** Format: uuid */
             next_cursor: string | null;
+            filter_options: {
+                branches: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                }[];
+                customers: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                }[];
+                branches_truncated: boolean;
+                customers_truncated: boolean;
+            };
         };
         SalesReadListEnvelope: {
             data: components["schemas"]["SalesReadList"];

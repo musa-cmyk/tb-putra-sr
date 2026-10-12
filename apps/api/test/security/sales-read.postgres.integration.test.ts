@@ -66,6 +66,16 @@ describe.skipIf(
   });
   const get = (path = '', actor = f.actor) =>
     app.inject({ method: 'GET', url: '/api/v1/sales-orders' + path, headers: headers(actor) });
+  const emptyList = {
+    items: [],
+    next_cursor: null,
+    filter_options: {
+      branches: [],
+      customers: [],
+      branches_truncated: false,
+      customers_truncated: false,
+    },
+  };
   it('SAL-01/03 baca no-store, ETag, snapshot tanpa minimum/cost serta tanpa write', async () => {
     const before = await f.counts();
     const list = await get();
@@ -105,6 +115,42 @@ describe.skipIf(
     ])
       expect((await get('?' + query)).statusCode).toBe(422);
   });
+  it('AC-SAL-01-03 pilihan sebelum pagination dan gabungan filter UTC/customer/cabang tanpa write', async () => {
+    const before = await f.counts();
+    const first = await service.list(f.actor, { page_size: 1 });
+    expect(first.filter_options).toEqual({
+      branches: [{ id: f.branch, name: 'Cabang Sales Data contoh' }],
+      customers: [{ id: f.customer.id, name: 'Pelanggan Sales Data contoh' }],
+      branches_truncated: false,
+      customers_truncated: false,
+    });
+    const last = await service.list(f.actor, { cursor: [f.first, f.second].sort().at(-1)! });
+    expect(last.items).toEqual([]);
+    expect(last.filter_options).toEqual(first.filter_options);
+    const params = new URLSearchParams({
+      branch_id: f.branch,
+      customer_id: f.customer.id,
+      status: 'DRAFT',
+      from: '2026-10-12T03:04:00.000Z',
+      to: '2026-10-12T03:04:00.000Z',
+    });
+    const response = await get('?' + params.toString());
+    expect(response.statusCode).toBe(200);
+    expect(
+      response.json<{ data: { items: Array<{ id: string }> } }>().data.items.map((row) => row.id),
+    ).toEqual([f.first]);
+    expect(
+      (await service.list(f.actor, { from: '2026-10-12T03:04:00.001Z' })).items.map(
+        (row) => row.id,
+      ),
+    ).toEqual([f.second]);
+    expect(
+      (await service.list(f.actor, { search: 'Cabang Sales Data contoh' })).items,
+    ).toHaveLength(2);
+    expect(await service.list(f.actor, { search: '%' })).toEqual(emptyList);
+    expect((await service.list(f.actor, { customer_id: randomUUID() })).items).toEqual([]);
+    expect(await f.counts()).toEqual(before);
+  });
   it('SAL-01/03 tanpa login, kurang izin, perusahaan palsu dan direct service ditolak', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/sales-orders' })).statusCode).toBe(401);
     expect((await get('', f.noPermission)).statusCode).toBe(403);
@@ -127,7 +173,7 @@ describe.skipIf(
     try {
       expect(
         (await get('?page_size=1')).json<{ data: { items: unknown[]; next_cursor: null } }>().data,
-      ).toEqual({ items: [], next_cursor: null });
+      ).toEqual(emptyList);
       expect((await get('/' + f.first)).statusCode).toBe(404);
     } finally {
       await sql`DELETE FROM user_scopes WHERE company_id=${f.company} AND user_id=${f.actor.userId} AND scope_type='WAREHOUSE' AND scope_id=${f.warehouse} AND effect='DENY'`.execute(
@@ -167,7 +213,10 @@ describe.skipIf(
         await sql`INSERT INTO user_scopes(company_id,user_id,scope_type,scope_id,effect,created_by) VALUES(${f.company},${f.actor.userId},${type},${id},'ALLOW',${f.actor.userId})`.execute(
           f.db,
         );
-        expect((await get()).json<{ data: { items: unknown[] } }>().data.items).toHaveLength(count);
+        const scoped = await service.list(f.actor, {});
+        expect(scoped.items).toHaveLength(count);
+        expect(scoped.filter_options.branches).toHaveLength(count ? 1 : 0);
+        expect(scoped.filter_options.customers).toHaveLength(count ? 1 : 0);
         expect((await get('/' + f.first)).statusCode).toBe(count ? 200 : 404);
         await sql`DELETE FROM user_scopes WHERE company_id=${f.company} AND user_id=${f.actor.userId}`.execute(
           f.db,
@@ -194,7 +243,7 @@ describe.skipIf(
         expect(
           (await get('?page_size=1')).json<{ data: { items: unknown[]; next_cursor: null } }>()
             .data,
-        ).toEqual({ items: [], next_cursor: null });
+        ).toEqual(emptyList);
         expect((await get('/' + f.first)).statusCode).toBe(404);
       } finally {
         await sql`DELETE FROM user_scopes WHERE company_id=${f.company} AND user_id=${f.actor.userId} AND scope_type=${type} AND scope_id=${id} AND effect='DENY'`.execute(
@@ -244,6 +293,15 @@ describe.skipIf(
     const response = await get('/' + other.first);
     expect(response.statusCode).toBe(404);
     expect(response.body).not.toContain(other.company);
+    const list = await get();
+    for (const hidden of [
+      other.company,
+      other.branch,
+      other.customer.id,
+      other.first,
+      other.second,
+    ])
+      expect(list.body).not.toContain(hidden);
     expect(await f.counts()).toEqual(before);
   });
   it('SAL-03 DENY role menang atas ALLOW', async () => {
@@ -296,7 +354,39 @@ describe.skipIf(
       );
     }
   });
-  it('SAL-01/03 browser nyata: daftar/detail bilingual, decimal/ISO canonical, tiga ukuran dan pencabutan izin', async () => {
+  it('SAL-01 pilihan cabang/pelanggan dibatasi 100 dan dapat dipersempit tanpa bocor perusahaan lain', async () => {
+    const cap = await salesReadFixture(f.db);
+    for (let i = 0; i < 101; i++) {
+      const customer = await cap.customerService.saveCustomer(
+        cap.actor,
+        randomUUID(),
+        cap.input({ name: 'ZZ Pilihan ' + String(i).padStart(3, '0') + ' Data contoh' }),
+      );
+      const branch = randomUUID();
+      await sql`INSERT INTO branches(id,company_id,code,name,address_json,created_by) VALUES(${branch},${cap.company},${'LIMIT-' + i},${'ZZ Cabang ' + String(i).padStart(3, '0') + ' Data contoh'},'{}',${cap.actor.userId})`.execute(
+        f.db,
+      );
+      const order = await cap.order('DEMO-LIMIT-' + i, { branch, counter: null, item: false });
+      await sql`UPDATE sales_orders SET customer_id=${customer.id} WHERE id=${order}`.execute(f.db);
+    }
+    const before = await f.counts();
+    const all = await service.list(cap.actor, {});
+    expect(all.filter_options.customers).toHaveLength(100);
+    expect(all.filter_options.customers_truncated).toBe(true);
+    expect(all.filter_options.branches).toHaveLength(100);
+    expect(all.filter_options.branches_truncated).toBe(true);
+    const narrowed = await service.list(cap.actor, { search: 'ZZ Pilihan 100 Data contoh' });
+    expect(narrowed.items).toHaveLength(1);
+    expect(narrowed.filter_options.customers).toHaveLength(1);
+    expect(narrowed.filter_options.customers[0]!.name).toBe('ZZ Pilihan 100 Data contoh');
+    expect(narrowed.filter_options.customers_truncated).toBe(false);
+    expect(narrowed.filter_options.branches_truncated).toBe(false);
+    expect(narrowed.filter_options.branches[0]!.name).toBe('ZZ Cabang 100 Data contoh');
+    const own = await service.list(f.actor, {});
+    expect(JSON.stringify(own)).not.toContain('ZZ Pilihan');
+    expect(await f.counts()).toEqual(before);
+  }, 30000);
+  it('AC-SAL-01-03/04 browser nyata: filter, invalid tanpa request, gagal/offline/pulih, bilingual dan scope', async () => {
     await salesReadBrowser(f);
   }, 120000);
 });

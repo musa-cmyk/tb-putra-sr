@@ -358,6 +358,7 @@ components:
       required:
         - items
         - next_cursor
+        - filter_options
       properties:
         items:
           type: array
@@ -366,6 +367,29 @@ components:
         next_cursor:
           type: *a5
           format: uuid
+        filter_options:
+          type: object
+          additionalProperties: false
+          required: [branches, customers, branches_truncated, customers_truncated]
+          properties:
+            branches:
+              type: array
+              maxItems: 100
+              items: &salesFilterOption
+                type: object
+                additionalProperties: false
+                required: [id, name]
+                properties:
+                  id: *a1
+                  name: *a4
+            customers:
+              type: array
+              maxItems: 100
+              items: *salesFilterOption
+            branches_truncated:
+              type: boolean
+            customers_truncated:
+              type: boolean
     SalesReadListEnvelope:
       type: object
       additionalProperties: false
