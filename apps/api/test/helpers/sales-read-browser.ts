@@ -8,6 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { hashPassword } from '@tbpsr/security';
 import { sql } from 'kysely';
 import type { salesReadFixture } from './sales-read.fixture.js';
+import { verifyAdminTheme } from './admin-theme-browser.js';
 
 export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFixture>>) {
   const output = process.env.LOCAL_REVIEW_PUBLIC_OUTPUT;
@@ -146,9 +147,17 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
         throw new Error('Operations browser uji tidak siap');
       await new Promise((done) => setTimeout(done, 150));
     }
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      storageState: {
+        cookies: [],
+        origins: [{ origin, localStorage: [{ name: 'tbpsr-theme-v1', value: 'dark' }] }],
+      },
+    });
     const page = await context.newPage();
     await page.goto(origin + '/login');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.locator('#username').fill(f.actor.userId);
     await page.locator('#password').fill(password);
     await page.locator('button[type="submit"]').click();
@@ -156,6 +165,7 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     await page.getByRole('button', { name: 'Lanjutkan', exact: true }).click();
     await expect(page).toHaveURL(origin + '/');
     await expect(page.getByRole('link', { name: 'Penjualan', exact: true })).toBeVisible();
+    await page.locator('#theme-select').selectOption('light');
     // Selesaikan login dan pemilihan konteks sebelum patokan baca. Navigasi SPA
     // tidak memulai pemulihan sesi baru yang menulis audit/idempotency keamanan.
     const before = await f.counts();
@@ -484,12 +494,31 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     await page.locator('#language-select').selectOption('id-ID');
     await expect(page.getByRole('link', { name: 'Penjualan', exact: true })).toBeVisible();
     expect(await f.counts()).toEqual(before);
+    const customerReadAudits = async () =>
+      (
+        await sql<{
+          n: string;
+        }>`SELECT count(*)::text n FROM audit_logs WHERE company_id=${f.company} AND actor_user_id=${f.actor.userId} AND action='master.customer.read' AND entity_type='customer_list' AND entity_id=${f.company}`.execute(
+          f.db,
+        )
+      ).rows[0]!.n;
+    const readAuditsBefore = await customerReadAudits();
+    await verifyAdminTheme(page, output, 'DEMO-SO-001', canonical.data.order_at, f.counts);
+    // GET pelanggan memang mencatat satu audit baca metadata aman. Pilihan tema
+    // diuji tanpa write pada setiap halaman; invariant Sales di atas tetap ketat.
+    expect(await customerReadAudits()).toBe((BigInt(readAuditsBefore) + 1n).toString());
+    expect(await f.counts()).toEqual(
+      before.map((row) =>
+        row.table === 'audit_logs' ? { ...row, count: (BigInt(row.count) + 1n).toString() } : row,
+      ),
+    );
     await page.setViewportSize({ width: 360, height: 900 });
     await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.role} AND permission_id IN(SELECT id FROM permissions WHERE code='sales.order.read')`.execute(
       f.db,
     );
     try {
       await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.getByRole('heading', { name: 'DEMO-SO-001', exact: true })).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Penjualan', exact: true })).toHaveCount(0);
     } finally {

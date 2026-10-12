@@ -386,7 +386,7 @@ describe.skipIf(
     expect(JSON.stringify(own)).not.toContain('ZZ Pilihan');
     expect(await f.counts()).toEqual(before);
   }, 30000);
-  it('AC-SAL-01-03/04 browser nyata: filter, invalid tanpa request, gagal/offline/pulih, bilingual dan scope', async () => {
+  it('AC-SAL-01-03/04 & PRD-ADM-008 browser nyata: filter, gagal/offline/pulih, bilingual, tema, print dan scope', async () => {
     await salesReadBrowser(f);
-  }, 120000);
+  }, 240000);
 });

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
+import { ThemeSwitch } from '../lib/theme';
 import { useSession } from '../providers';
 import { useCustomerMessages } from '../master/customers/customer-i18n';
 
@@ -82,6 +83,7 @@ export function AppHeader() {
           {context?.branch_id ? t('selectedBranch') : t('company')}
         </span>
         <LanguageSwitch />
+        <ThemeSwitch />
         <button
           className="secondary"
           type="button"

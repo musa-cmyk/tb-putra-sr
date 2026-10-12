@@ -15,6 +15,9 @@ export type Locale = 'id-ID' | 'en-US';
 const messages = {
   'id-ID': {
     language: 'Bahasa',
+    theme: 'Tema',
+    lightTheme: 'Terang',
+    darkTheme: 'Gelap',
     indonesian: 'Indonesia',
     english: 'English',
     home: 'Beranda',
@@ -230,6 +233,9 @@ const messages = {
   },
   'en-US': {
     language: 'Language',
+    theme: 'Theme',
+    lightTheme: 'Light',
+    darkTheme: 'Dark',
     indonesian: 'Indonesia',
     english: 'English',
     home: 'Home',
@@ -464,13 +470,21 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('id-ID');
 
   useEffect(() => {
-    const saved = window.localStorage.getItem('tbpsr-locale');
-    if (saved === 'id-ID' || saved === 'en-US') setLocaleState(saved);
+    try {
+      const saved = window.localStorage.getItem('tbpsr-locale');
+      if (saved === 'id-ID' || saved === 'en-US') setLocaleState(saved);
+    } catch {
+      /* Browser yang membatasi storage tetap memakai bahasa default. */
+    }
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem('tbpsr-locale', next);
+    try {
+      window.localStorage.setItem('tbpsr-locale', next);
+    } catch {
+      /* Pilihan bahasa tetap berlaku di tab ketika storage tidak tersedia. */
+    }
   }, []);
 
   useEffect(() => {
