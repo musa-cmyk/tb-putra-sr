@@ -8,6 +8,9 @@ const text = (maximum: number) =>
     .max(maximum)
     .refine((value) => safePublicText(value, maximum) !== null);
 const optionalText = (maximum: number) => text(maximum).nullable().default(null);
+const siteText = (maximum: number) =>
+  text(maximum).refine((value) => !/<\/?[A-Za-z][^>]*>/u.test(value), 'Gunakan teks tanpa markup');
+const optionalSiteText = (maximum: number) => siteText(maximum).nullable().default(null);
 const attachment = z.string().uuid().nullable().default(null);
 const destination = z
   .string()
@@ -37,20 +40,20 @@ export const sitePublication = z
   .object({
     profile: z
       .object({
-        name: text(160),
-        tagline: optionalText(200),
-        about: optionalText(4000),
+        name: siteText(160).min(1),
+        tagline: optionalSiteText(200),
+        about: optionalSiteText(4000),
         logo_attachment_id: attachment,
-        seo_title: optionalText(160),
-        seo_description: optionalText(320),
+        seo_title: optionalSiteText(160),
+        seo_description: optionalSiteText(320),
       })
       .strict(),
     hero: z
       .object({
-        title: optionalText(160),
-        body: optionalText(500),
+        title: optionalSiteText(160),
+        body: optionalSiteText(500),
         image_attachment_id: attachment,
-        cta_label: optionalText(80),
+        cta_label: optionalSiteText(80),
         cta_target: z.enum(['/produk', '/kontak', '/lokasi']).default('/produk'),
       })
       .strict(),

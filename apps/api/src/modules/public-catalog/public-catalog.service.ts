@@ -1,4 +1,5 @@
 import { projectPublicBranch, type PublicBranchRow } from './branch-projection.js';
+import { projectPublicSite } from './site-projection.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ApiConfig } from '@tbpsr/config';
@@ -9,7 +10,7 @@ import { z } from 'zod';
 import { AppError } from '../../common/contracts.js';
 import { DATABASE, SERVER_CONFIG } from '../../infrastructure/tokens.js';
 import { HostnameResolutionService } from '../hostname-resolution/hostname-resolution.service.js';
-import { inquiryUrl, safePublicText, whatsappDestination } from './public-policy.js';
+import { inquiryUrl, safePublicText } from './public-policy.js';
 
 export const publicQuerySchema = z
   .object({
@@ -104,45 +105,12 @@ export class PublicCatalogService {
 
   async site(request: FastifyRequest) {
     return this.read(request, async (trx, company, host, settings) => {
-      const profile = settings['public_site.profile'] ?? {},
-        hero = settings['public_site.hero'] ?? {},
-        contact = settings['public_site.contact'] ?? {};
       const branches = await this.branchRows(trx, company);
-      return {
-        name: text(profile.name, 160)!,
-        tagline: text(profile.tagline, 200),
-        about: text(profile.about, 4000),
-        canonical_url: `https://${host}/`,
-        logo_url: null,
-        hero: { title: text(hero.title, 160), body: text(hero.body, 500) },
-        navigation: [
-          { label: 'Beranda', href: '/' },
-          { label: 'Produk', href: '/produk' },
-          { label: 'Tentang', href: '/tentang' },
-          { label: 'Lokasi', href: '/lokasi' },
-          { label: 'Kontak', href: '/kontak' },
-        ],
-        contact: {
-          phone: text(contact.phone, 32),
-          email: z.email().safeParse(contact.email).success ? (contact.email as string) : null,
-          whatsapp: whatsappDestination(contact.whatsapp),
-          inquiry_url: inquiryUrl(
-            contact.whatsapp,
-            `Halo ${text(profile.name, 160)}, saya ingin bertanya.`,
-          ),
-        },
-        opening_status: branches.some((row) => row.opening_status === 'OPEN')
-          ? 'OPEN'
-          : branches.length && branches.every((row) => row.opening_status === 'CLOSED')
-            ? 'CLOSED'
-            : 'CONTACT_STORE',
-        promotion: null,
-        analytics: null,
-      };
+      return projectPublicSite(host, settings, branches);
     });
   }
 
-  private async branchRows(trx: Transaction, company: string) {
+  async branchRows(trx: Transaction, company: string) {
     const rows =
       await sql<PublicBranchRow>`SELECT code,name,phone,address_json,public_whatsapp,public_map_url,business_hours_json FROM branches
       WHERE company_id=${company} AND active AND deleted_at IS NULL AND public_enabled ORDER BY code`.execute(

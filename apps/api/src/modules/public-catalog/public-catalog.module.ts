@@ -7,6 +7,8 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module.
 import { ProductPublicationService } from './product-publication.service.js';
 import { BranchPublicationService } from './branch-publication.service.js';
 import { BranchPublicationController } from './branch-publication.controller.js';
+import { SitePublicationController } from './site-publication.controller.js';
+import { SitePublicationService } from './site-publication.service.js';
 import {
   ProductPublicationController,
   SkuPublicationController,
@@ -19,8 +21,14 @@ import {
     ProductPublicationController,
     SkuPublicationController,
     BranchPublicationController,
+    SitePublicationController,
   ],
-  providers: [PublicCatalogService, ProductPublicationService, BranchPublicationService],
+  providers: [
+    PublicCatalogService,
+    ProductPublicationService,
+    BranchPublicationService,
+    SitePublicationService,
+  ],
   exports: [PublicCatalogService],
 })
 export class PublicCatalogModule {}

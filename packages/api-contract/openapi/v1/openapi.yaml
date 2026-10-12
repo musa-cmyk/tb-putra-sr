@@ -52,6 +52,10 @@ tags:
   - { name: Purchasing }
   - { name: Customer Master }
 paths:
+  /api/v1/publication/site:
+    $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site'
+  /api/v1/publication/site/preview:
+    $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1preview'
   /api/v1/branches/{branchId}/publication:
     $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication'
   /api/v1/branches/{branchId}/publication/preview:

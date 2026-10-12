@@ -27,6 +27,9 @@ export function AppHeader() {
             <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
           ) : null}
           <Link href="/">{t('home')}</Link>
+          {profile?.permissions.includes('public.site.read') ? (
+            <Link href={{ pathname: '/admin/publication/site' }}>Pengaturan situs</Link>
+          ) : null}
           {profile?.permissions.includes('public.product.read') ? (
             <Link href={{ pathname: '/admin/publication/products' }}>Publikasi katalog</Link>
           ) : null}

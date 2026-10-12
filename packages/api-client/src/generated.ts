@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/publication/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca pengaturan situs yang berlaku */
+        get: operations["PUB-ADM-001"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pratinjau situs tanpa menyimpan */
+        post: operations["PUB-ADM-002"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branches/{branchId}/publication": {
         parameters: {
             query?: never;
@@ -4857,6 +4891,122 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        SitePublicationRead: {
+            settings: {
+                /** @enum {string} */
+                key: "public_site.publication" | "public_site.profile" | "public_site.hero" | "public_site.contact" | "public_site.price_policy" | "public_site.availability_policy" | "public_site.featured_policy" | "public_site.promotion" | "public_site.analytics";
+                /** @description Hanya field yang diizinkan untuk key terkait; nilai invalid disembunyikan */
+                value: {
+                    [key: string]: unknown;
+                } | null;
+                valid: boolean;
+                version_no: number;
+                /** Format: date-time */
+                effective_from: string;
+                /** Format: date-time */
+                effective_to: string | null;
+                locked: boolean;
+            }[];
+            hostname_summary: {
+                hostname: string;
+                is_primary: boolean;
+                verification_status: string;
+                active: boolean;
+            }[];
+            publication: {
+                configured: boolean;
+                enabled: boolean;
+                /** Format: date-time */
+                published_at: string | null;
+                /** @description 0 berarti publication setting belum ada; bukan versi row tersimpan */
+                version_no: number;
+            };
+        };
+        SitePublicationReadEnvelope: {
+            data: components["schemas"]["SitePublicationRead"];
+            meta: components["schemas"]["Meta"];
+        };
+        SitePublicationCandidate: {
+            profile: {
+                name: string;
+                tagline?: string | null;
+                about?: string | null;
+                /** Format: uuid */
+                logo_attachment_id?: string | null;
+                seo_title?: string | null;
+                seo_description?: string | null;
+            };
+            hero: {
+                title?: string | null;
+                body?: string | null;
+                /** Format: uuid */
+                image_attachment_id?: string | null;
+                cta_label?: string | null;
+                /** @enum {string} */
+                cta_target?: "/produk" | "/kontak" | "/lokasi";
+            };
+            contact: {
+                phone?: string | null;
+                /** Format: email */
+                email?: string | null;
+                /** @description Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan */
+                whatsapp?: string | null;
+            };
+            price_policy: {
+                /** @enum {string} */
+                mode?: "SHOW_PRICE" | "CONTACT_FOR_PRICE" | "HIDDEN";
+                /** Format: uuid */
+                price_list_id?: string | null;
+                branch_ids?: string[];
+            };
+            availability_policy?: {
+                /** @constant */
+                mode: "CONTACT_STORE";
+            };
+            featured_policy?: {
+                /** @constant */
+                mode: "MANUAL";
+                product_ids: string[];
+            };
+            promotion?: null;
+            analytics?: {
+                /** @constant */
+                enabled: false;
+            };
+        };
+        SitePublicationPreview: {
+            name: string;
+            tagline: string | null;
+            about: string | null;
+            /** Format: uri */
+            canonical_url: string;
+            logo_url: null;
+            hero: {
+                title: string | null;
+                body: string | null;
+            };
+            navigation: {
+                label: string;
+                /** @enum {string} */
+                href: "/" | "/produk" | "/tentang" | "/lokasi" | "/kontak";
+            }[];
+            contact: {
+                phone: string | null;
+                email: string | null;
+                whatsapp: string | null;
+                inquiry_url: string | null;
+            };
+            /** @enum {string} */
+            opening_status: "OPEN" | "CLOSED" | "CONTACT_STORE";
+            promotion: null;
+            analytics: null;
+            /** @constant */
+            preview: true;
+        };
+        SitePublicationPreviewEnvelope: {
+            data: components["schemas"]["SitePublicationPreview"];
+            meta: components["schemas"]["Meta"];
+        };
         /** @description Seluruh tujuh hari wajib. Interval tidak boleh overlap atau melewati tengah malam. Tanggal pengecualian unik; pengecualian buka membutuhkan interval. */
         PublicationBusinessHours: {
             /** @description Zona IANA yang sah, misalnya Asia/Jakarta */
@@ -5622,6 +5772,128 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "PUB-ADM-001": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationReadEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-002": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationCandidate"];
+            };
+        };
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationPreviewEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "PUB-ADM-011": {
         parameters: {
             query?: never;
