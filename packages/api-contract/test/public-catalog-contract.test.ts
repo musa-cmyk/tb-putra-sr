@@ -8,7 +8,7 @@ interface Schema {
 }
 interface CatalogDocument {
   paths: Record<string, { get: { security: unknown[]; operationId: string } }>;
-  components: { schemas: { Product: Schema } };
+  components: { schemas: { Product: Schema; Site: Schema } };
 }
 
 describe('PUB-API-001..005: kontrak katalog baca', () => {
@@ -46,6 +46,19 @@ describe('PUB-API-001..005: kontrak katalog baca', () => {
       expect(product.properties[field]).toBeUndefined();
     expect(product.properties.price.additionalProperties).toBe(false);
     expect(product.properties.price.properties.amount).toBeUndefined();
+    const siteSeo = document.components.schemas.Site.properties.seo;
+    expect(siteSeo.additionalProperties).toBe(false);
+    expect(Object.keys(siteSeo.properties).sort()).toEqual(['description', 'title']);
+    const publication = YAML.parse(
+      await readFile(new URL('../openapi/v1/publication-site.yaml', import.meta.url), 'utf8'),
+    ) as {
+      components: {
+        schemas: { SitePublicationPreview: { properties: { seo: { $ref: string } } } };
+      };
+    };
+    expect(publication.components.schemas.SitePublicationPreview.properties.seo.$ref).toBe(
+      './public-catalog.yaml#/components/schemas/Site/properties/seo',
+    );
   });
   it('Root OpenAPI menghubungkan seluruh endpoint publik ke delta yang terdokumentasi', async () => {
     const root = YAML.parse(

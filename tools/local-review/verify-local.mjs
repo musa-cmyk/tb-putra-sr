@@ -156,7 +156,7 @@ export async function main(args = process.argv.slice(2)) {
         : args[0] === '--site-preview'
           ? 'PUB-ADM-001..004 native/browser untuk baca, preview dan command situs non-price, regresi anonim/pemulihan sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima.'
           : args[0] === '--publication'
-            ? 'PUB-ADM-001..014 native HTTP/transaksi/browser, termasuk command situs non-price, katalog baca dan pemulihan logis sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima, bukan penerimaan seluruh v0.1.'
+            ? 'PUB-ADM-001..014/PUB-AC-016 native HTTP/transaksi/browser, command situs non-price, metadata/sitemap canonical, katalog baca dan pemulihan logis sintetis; approval/perubahan harga, gambar dan SHOW_PRICE belum diterima, bukan penerimaan seluruh v0.1.'
             : args[0] === '--public'
               ? 'Katalog baca: browser, API, PostgreSQL sintetis dan pemulihan; publikasi admin serta SHOW_PRICE belum diterima.'
               : 'Regresi native modul existing dan pemulihan logis; bukan penerimaan seluruh v0.1.',

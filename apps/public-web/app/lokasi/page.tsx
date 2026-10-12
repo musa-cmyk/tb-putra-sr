@@ -13,6 +13,7 @@ export async function generateMetadata() {
   const { data: s } = await catalog<PublicSite>('site');
   return {
     title: `Lokasi | ${s.name}`,
+    description: `Lokasi, kontak dan jam operasional cabang ${s.name} yang ditampilkan untuk pengunjung.`,
     alternates: { canonical: new URL('lokasi', s.canonical_url).href },
   };
 }

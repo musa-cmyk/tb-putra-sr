@@ -6,6 +6,7 @@ export interface PublicSite {
   tagline: string | null;
   about: string | null;
   canonical_url: string;
+  seo: { title: string | null; description: string | null };
   hero: { title: string | null; body: string | null };
   navigation: Array<{ label: string; href: string }>;
   contact: {

@@ -1,6 +1,6 @@
 # Progres keseluruhan lokal TB Putra SR
 
-Versi denominator **LOCAL-DENOMINATOR-v1**; tanggal 12 Oktober 2026. Estimasi terbaru **48.75% (laporan ringkas: sekitar 49%; rentang keyakinan 45–51%)**. Bagian selesai diuji: **43.50 dari 100 poin**. Kredit parsial bukan penerimaan lengkap. CI hijau tidak berarti seluruh proyek selesai.
+Versi denominator **LOCAL-DENOMINATOR-v1**; tanggal 12 Oktober 2026. Estimasi terbaru **49.00% (laporan ringkas: sekitar 49%; rentang keyakinan 45–51%)**. Bagian selesai diuji: **43.50 dari 100 poin**. Kredit parsial bukan penerimaan lengkap. CI hijau tidak berarti seluruh proyek selesai.
 
 ## Denominator tetap dan aturan penilaian
 
@@ -22,7 +22,7 @@ Bobot/daftar tetap untuk laporan selanjutnya; perubahan denominator hanya dengan
 | Pembayaran, piutang, hutang dan kas | 14 | 0.00 | 0.00 |
 | Delivery dan retur | 8 | 0.00 | 0.00 |
 | Laporan | 4 | 1.00 | 1.00 |
-| Website/katalog tanpa checkout | 5 | 3.00 | 3.50 |
+| Website/katalog tanpa checkout | 5 | 3.00 | 3.75 |
 | Backup, pemulihan dan migrasi lokal | 3 | 1.00 | 1.25 |
 
 ## Checklist dan bukti
@@ -66,8 +66,8 @@ Bobot/daftar tetap untuk laporan selanjutnya; perubahan denominator hanya dengan
 | LOCAL-035 | Laporan — Penjualan/uang/laba/konsolidasi/export/drill-down | 3 | Belum dimulai/tertahan keputusan / 0 | PRD-RPT; RPT-01..08 | Belum lintas ledger lengkap |
 | LOCAL-036 | Website/katalog tanpa checkout — Discovery/list/detail/search/category | 2 | Selesai diuji / 1 | PUB-FR-001..005/007; PUB-AC-002/003/004 | Native API/browser 75 pada scope yang tercatat |
 | LOCAL-037 | Website/katalog tanpa checkout — Kontak/WA/jam/brand/responsif/aksesibilitas | 1 | Selesai diuji / 1 | PUB-FR-008..011; PUB-AC-009/010/014/015 | 18 gambar tiga ukuran; API/axe |
-| LOCAL-038 | Website/katalog tanpa checkout — Admin produk/SKU/cabang dan konten situs | 1 | Sedang dikerjakan / 0.5 | PUB-FR-012; PUB-ADM-001..014 | Gabungan native/browser 110/110: produk/SKU/cabang dan situs non-price read/preview/publish/unpublish; approval/perubahan harga/konten lengkap belum, faktor tetap 0,5 |
-| LOCAL-039 | Website/katalog tanpa checkout — Aset/harga publik/availability/promo/SEO/sitemap lengkap | 1 | Belum dimulai/tertahan keputusan / 0 | PUB-AC-005/006/008/013/016 | Gambar accepted/clean dan policy lengkap belum |
+| LOCAL-038 | Website/katalog tanpa checkout — Admin produk/SKU/cabang dan konten situs | 1 | Sedang dikerjakan / 0.5 | PUB-FR-012; PUB-ADM-001..014 | Gabungan native/browser 118/118: produk/SKU/cabang dan situs non-price read/preview/publish/unpublish; approval/perubahan harga/konten lengkap belum, faktor tetap 0,5 |
+| LOCAL-039 | Website/katalog tanpa checkout — Aset/harga publik/availability/promo/SEO/sitemap lengkap | 1 | Sedang dikerjakan / 0.25 | PUB-AC-005/006/008/013/016 | Metadata/sitemap lokal native/browser, pagination 109 URL dan penarikan diuji pada run 118/118; aset/harga/availability/promo tetap terbuka |
 | LOCAL-040 | Backup, pemulihan dan migrasi lokal — Backup/restore logis/reconcile | 1 | Selesai diuji / 1 | INT-03; migration/recovery criteria | 4 DB sintetis 77 tabel/30 migration cocok |
 | LOCAL-041 | Backup, pemulihan dan migrasi lokal — Pemulihan aplikasi/mesin, RPO/RTO dan rehearsal keseluruhan | 1 | Sedang dikerjakan / 0.25 | Migration & Cutover addendum; release gates | Runbook/simulasi dasar; seluruh transaksi belum ada |
 | LOCAL-042 | Backup, pemulihan dan migrasi lokal — Legacy staging/validation/approval/import/cutover | 1 | Belum dimulai/tertahan keputusan / 0 | MIG-FR; migration criteria | Belum importer/cutover lengkap |
@@ -82,4 +82,4 @@ Nominal limit/discount, pajak/rounding, akun/metode pembayaran/rekening, saldo a
 
 Bukti milestone: commit c8dabdd6ff67ef927180cbc605de8b74a66d14a5 dan CI 38201603994 sukses; coverage 952 lulus/449 opt-in yang semuanya kemudian terpetakan ke native; runtime 130/130 menutup 42 judul tambahan; emulator 1/1; E2E 118/118. Angka tes mendukung status tetapi bukan denominator atau persentase. API native menggunakan PG nyata/sintetis; E2E UI umum memakai interception dan publikasi/browser native terpisah memakai API nyata.
 
-Langkah berikut: SEO/sitemap canonical dan penarikan, asset canonical, approval/perubahan kebijakan publik, demo penyiapan/keuangan dan transaksi sesuai dependency PRD. Lihat [bukti penerbitan situs non-price](SITUS_PUBLISH_UNPUBLISH_2026-10-12.md). Persentase sekitar 49% sampai bukti paket berikutnya mengubah faktor.
+Langkah berikut: aggregate Sales/Pricing, asset canonical, approval/perubahan kebijakan publik dan demo penyiapan/keuangan sesuai dependency PRD. Kredit parsial LOCAL-039 hanya 0,25 untuk SEO/sitemap readonly lokal yang dibuktikan; cakupan lengkap tetap terbuka. Lihat [bukti SEO/sitemap lokal](SEO_SITEMAP_LOKAL_2026-10-12.md). Lihat [bukti penerbitan situs non-price](SITUS_PUBLISH_UNPUBLISH_2026-10-12.md). Persentase sekitar 49% sampai bukti paket berikutnya mengubah faktor.

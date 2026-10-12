@@ -9,9 +9,11 @@ import { sql } from 'kysely';
 import { chromium, type Browser } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrap } from '../../src/main.js';
 import { publicFixture } from '../helpers/public.fixture.js';
+import { SitePublicationService } from '../../src/modules/public-catalog/site-publication.service.js';
+import { PublicCatalogService } from '../../src/modules/public-catalog/public-catalog.service.js';
 
 interface ProductListEnvelope {
   data: Array<{ slug: string }>;
@@ -347,8 +349,236 @@ describe.skipIf(
     },
     60000,
   );
+  it('PUB-AC-016 metadata browser memakai judul/deskripsi terbit dan canonical unik', async () => {
+    const page = await browser!.newPage(),
+      counts = await fixture.counts();
+    try {
+      const titles = new Set<string>();
+      for (const route of ['/', '/produk', '/tentang', '/lokasi', '/kontak', '/produk/bata-demo']) {
+        expect((await page.goto(origin + route))?.status()).toBe(200);
+        const canonical =
+          route === '/' ? `https://${fixture.host}/` : `https://${fixture.host}${route}`;
+        await expect
+          .poll(() => page.locator('link[rel="canonical"]').getAttribute('href'))
+          .toBe(canonical);
+        const title = await page.title();
+        expect(title.length).toBeGreaterThan(0);
+        titles.add(title);
+        expect(await page.locator('meta[name="description"]').getAttribute('content')).toBeTruthy();
+        expect(await page.locator('meta[name="robots"]').getAttribute('content')).toMatch(
+          /noindex.*nofollow/,
+        );
+        if (route === '/') {
+          expect(title).toBe('TB Putra SR - Judul demo Data contoh');
+          expect(await page.locator('meta[name="description"]').getAttribute('content')).toBe(
+            'Informasi demo sintetis untuk meninjau katalog dan tampilan toko.',
+          );
+        }
+      }
+      expect(titles.size).toBe(6);
+      expect(await fixture.counts()).toEqual(counts);
+    } finally {
+      await page.close();
+    }
+  }, 60000);
+  it('PUB-AC-016 sitemap XML hanya halaman/produk terbit, no-store dan tanpa data privat', async () => {
+    const page = await browser!.newPage(),
+      counts = await fixture.counts();
+    try {
+      const response = await page.goto(origin + '/sitemap.xml');
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()['cache-control']).toContain('no-store');
+      const xml = await response!.text();
+      const urls = await page.evaluate((value) => {
+        const document = new DOMParser().parseFromString(value, 'application/xml');
+        if (document.querySelector('parsererror')) throw new Error('XML tidak sah');
+        return [...document.querySelectorAll('loc')].map((element) => element.textContent);
+      }, xml);
+      expect(urls.sort()).toEqual(
+        [
+          '',
+          'produk',
+          'tentang',
+          'lokasi',
+          'kontak',
+          'produk/bata-demo',
+          'produk/semen-demo',
+          'produk/pasir-demo',
+        ]
+          .map((path) => `https://${fixture.host}/${path}`)
+          .sort(),
+      );
+      expect(xml).not.toMatch(
+        /PRIVATE_|minimum_price|company_id|98765|123456789|belum-publik|sku-tersembunyi|nonaktif|bukan-jual/,
+      );
+      const robots = await page.goto(origin + '/robots.txt');
+      expect(robots?.headers()['cache-control']).toContain('no-store');
+      expect(await robots!.text()).toBe(
+        `User-agent: *\nDisallow: /\nSitemap: https://${fixture.host}/sitemap.xml\n`,
+      );
+      expect(await fixture.counts()).toEqual(counts);
+    } finally {
+      await page.close();
+    }
+  });
+  it('PUB-AC-016 pagination sitemap nyata melewati 100 produk tanpa hilang atau duplikat', async () => {
+    const ids: string[] = [],
+      slugs: string[] = [];
+    const page = await browser!.newPage();
+    try {
+      for (let index = 0; index < 101; index++) {
+        const slug = 'sitemap-demo-' + String(index).padStart(3, '0');
+        ids.push(await fixture.createPublicProduct(slug, 'Produk sitemap Data contoh ' + index));
+        slugs.push(slug);
+      }
+      const counts = await fixture.counts();
+      const response = await page.goto(origin + '/sitemap.xml');
+      expect(response?.status()).toBe(200);
+      const xml = await response!.text();
+      const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+      expect(urls).toHaveLength(109);
+      expect(new Set(urls).size).toBe(109);
+      for (const slug of slugs) expect(urls).toContain(`https://${fixture.host}/produk/${slug}`);
+      expect(await fixture.counts()).toEqual(counts);
+    } finally {
+      if (ids.length)
+        await sql`UPDATE products SET active=false,version_no=version_no+1 WHERE company_id=${fixture.company} AND id IN (${sql.join(ids.map((id) => sql`${id}`))})`.execute(
+          fixture.db,
+        );
+      await page.close();
+    }
+  }, 60000);
+  it('PUB-AC-003/013/016 penarikan produk segera menghilangkan URL sitemap tanpa cache lama', async () => {
+    const page = await browser!.newPage();
+    try {
+      const before = await page.goto(origin + '/sitemap.xml');
+      expect(await before!.text()).toContain('/produk/bata-demo');
+      await sql`UPDATE products SET public_enabled=false,version_no=version_no+1 WHERE id=${fixture.product.id}`.execute(
+        fixture.db,
+      );
+      const after = await page.goto(origin + '/sitemap.xml');
+      expect(after?.status()).toBe(200);
+      expect(await after!.text()).not.toContain('/produk/bata-demo');
+    } finally {
+      await sql`UPDATE products SET public_enabled=true,version_no=version_no+1 WHERE id=${fixture.product.id}`.execute(
+        fixture.db,
+      );
+      await page.close();
+    }
+  });
+  it('PUB-AC-003/016 SKU terakhir nonaktif menghilangkan produk dari sitemap', async () => {
+    const page = await browser!.newPage();
+    await sql`UPDATE product_skus SET active=false,version_no=version_no+1 WHERE id=${fixture.sku.id}`.execute(
+      fixture.db,
+    );
+    try {
+      const response = await page.goto(origin + '/sitemap.xml');
+      expect(response?.status()).toBe(200);
+      expect(await response!.text()).not.toContain('/produk/bata-demo');
+    } finally {
+      await sql`UPDATE product_skus SET active=true,version_no=version_no+1 WHERE id=${fixture.sku.id}`.execute(
+        fixture.db,
+      );
+      await page.close();
+    }
+  });
+  it('PUB-AC-013/016 kegagalan API tidak membocorkan galat atau sitemap lama', async () => {
+    const page = await browser!.newPage();
+    const mock = vi
+      .spyOn(app.get(PublicCatalogService), 'site')
+      .mockRejectedValueOnce(new Error('PRIVATE_FAILURE_CANARY'));
+    try {
+      const response = await page.goto(origin + '/sitemap.xml');
+      expect(response?.status()).toBe(404);
+      expect(response?.headers()['cache-control']).toContain('no-store');
+      expect(await response!.text()).toBe('');
+    } finally {
+      mock.mockRestore();
+      await page.close();
+    }
+  });
+  it('PUB-AC-013/016 unknown/revoked hostname tidak mengeluarkan sitemap atau canonical lewat robots', async () => {
+    const page = await browser!.newPage();
+    try {
+      expect(
+        (
+          await page.goto(origin.replace(fixture.host, 'unknown.localhost') + '/sitemap.xml')
+        )?.status(),
+      ).toBe(404);
+      await sql`UPDATE company_hostnames SET verification_status='REVOKED',version_no=version_no+1 WHERE id=${fixture.hostnameId}`.execute(
+        fixture.db,
+      );
+      expect((await page.goto(origin + '/sitemap.xml'))?.status()).toBe(404);
+      const robots = await page.goto(origin + '/robots.txt');
+      expect(await robots!.text()).toBe('User-agent: *\nDisallow: /\n');
+    } finally {
+      await sql`UPDATE company_hostnames SET verification_status='VERIFIED',version_no=version_no+1 WHERE id=${fixture.hostnameId}`.execute(
+        fixture.db,
+      );
+      await page.close();
+    }
+  });
+  it('PUB-ADM-004/PUB-AC-016 command unpublish menutup sitemap; republish memulihkan canonical', async () => {
+    await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by) SELECT ${fixture.company},${fixture.role},id,'ALLOW',${fixture.actor.userId} FROM permissions WHERE code IN ('public.site.read','public.site.publish') ON CONFLICT DO NOTHING`.execute(
+      fixture.db,
+    );
+    const service = app.get(SitePublicationService);
+    const state = await service.read(fixture.actor);
+    const candidate = Object.fromEntries(
+      state.settings
+        .filter((row) => row.valid && row.key !== 'public_site.publication')
+        .map((row) => [row.key.slice('public_site.'.length), row.value]),
+    );
+    const versions = (current: typeof state) =>
+      Object.fromEntries(
+        [
+          'publication',
+          'profile',
+          'hero',
+          'contact',
+          'price_policy',
+          'availability_policy',
+          'featured_policy',
+          'promotion',
+          'analytics',
+        ].map((key) => [
+          'public_site.' + key,
+          current.settings.find((row) => row.key === 'public_site.' + key)?.version_no ?? 0,
+        ]),
+      );
+    const page = await browser!.newPage();
+    try {
+      await service.command(
+        fixture.actor,
+        randomUUID(),
+        state.publication.version_no,
+        versions(state),
+        false,
+      );
+      const closed = await page.goto(origin + '/sitemap.xml');
+      expect(closed?.status()).toBe(404);
+      expect(closed?.headers()['cache-control']).toContain('no-store');
+      expect(await closed!.text()).not.toContain(fixture.host);
+      const robots = await page.goto(origin + '/robots.txt');
+      expect(await robots!.text()).toBe('User-agent: *\nDisallow: /\n');
+      const next = await service.read(fixture.actor);
+      await service.command(
+        fixture.actor,
+        randomUUID(),
+        next.publication.version_no,
+        versions(next),
+        true,
+        candidate,
+      );
+      const opened = await page.goto(origin + '/sitemap.xml');
+      expect(opened?.status()).toBe(200);
+      expect(await opened!.text()).toContain('/produk/bata-demo');
+    } finally {
+      await page.close();
+    }
+  });
   it('PUB-AC-013: site tidak aktif menghasilkan 404 dari browser dan API', async () => {
-    await sql`UPDATE company_settings SET value_json='{"enabled":false,"published_at":null}'::jsonb,version_no=version_no+1 WHERE id=${fixture.publicationId}`.execute(
+    await sql`UPDATE company_settings SET value_json='{"enabled":false,"published_at":null}'::jsonb,version_no=version_no+1 WHERE company_id=${fixture.company} AND setting_key='public_site.publication' AND active AND effective_to IS NULL`.execute(
       fixture.db,
     );
     expect((await get('site')).statusCode).toBe(404);

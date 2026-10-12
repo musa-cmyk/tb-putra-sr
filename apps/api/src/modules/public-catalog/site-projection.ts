@@ -19,6 +19,10 @@ export function projectPublicSite(
     tagline: safePublicText(profile.tagline, 200),
     about: safePublicText(profile.about, 4000),
     canonical_url: `https://${host}/`,
+    seo: {
+      title: safePublicText(profile.seo_title, 160),
+      description: safePublicText(profile.seo_description, 320),
+    },
     logo_url: null,
     hero: {
       title: safePublicText(hero.title, 160),

@@ -249,7 +249,13 @@ export async function sitePreviewBrowser(f: Awaited<ReturnType<typeof publicFixt
       'TB Putra SR - Demo Sintetis (Data contoh)',
     );
     await page.locator('#site-name').fill('Situs terbit Data contoh');
+    await page.getByLabel('Judul halaman', { exact: true }).fill('Judul diterbitkan Data contoh');
+    await page
+      .getByLabel('Deskripsi halaman', { exact: true })
+      .fill('Deskripsi diterbitkan Data contoh');
     await preview.click();
+    await expect(result).toContainText('Judul diterbitkan Data contoh');
+    await expect(result).toContainText('Deskripsi diterbitkan Data contoh');
     await expect(publish).toBeEnabled();
     const publishedResponse = page.waitForResponse(
       (response) =>
@@ -277,6 +283,16 @@ export async function sitePreviewBrowser(f: Awaited<ReturnType<typeof publicFixt
         headers: { 'x-tbpsr-routed-host': f.host },
       });
     expect((await publicSite()).status).toBe(200);
+    expect(
+      (
+        (await (await publicSite()).json()) as {
+          data: { seo: { title: string; description: string } };
+        }
+      ).data.seo,
+    ).toEqual({
+      title: 'Judul diterbitkan Data contoh',
+      description: 'Deskripsi diterbitkan Data contoh',
+    });
     await page.screenshot({
       path: resolve(output, 'screenshots', 'admin-site-published-1280.png'),
       fullPage: true,

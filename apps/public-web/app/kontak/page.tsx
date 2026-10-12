@@ -4,6 +4,7 @@ export async function generateMetadata() {
   const { data: s } = await catalog<PublicSite>('site');
   return {
     title: `Kontak | ${s.name}`,
+    description: `Kontak ${s.name} untuk informasi produk, harga dan ketersediaan.`,
     alternates: { canonical: new URL('kontak', s.canonical_url).href },
   };
 }

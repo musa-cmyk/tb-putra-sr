@@ -5,8 +5,8 @@ import { PublicFrame, ProductCard } from './catalog-components';
 export async function generateMetadata() {
   const { data: site } = await catalog<PublicSite>('site');
   return {
-    title: site.name,
-    description: site.tagline ?? undefined,
+    title: site.seo.title ?? site.name,
+    description: site.seo.description ?? site.tagline ?? undefined,
     alternates: { canonical: site.canonical_url },
   };
 }

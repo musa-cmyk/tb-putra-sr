@@ -174,6 +174,8 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
         [
           ['tagline', 'Kalimat pengenal', 200],
           ['about', 'Tentang toko', 4000],
+          ['seo_title', 'Judul halaman', 160],
+          ['seo_description', 'Deskripsi halaman', 320],
         ] as const
       ).map(([key, label, maximum]) => (
         <Field
@@ -306,6 +308,8 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
           <h4>{preview.name}</h4>
           <p>{preview.tagline}</p>
           <p>{preview.about}</p>
+          {preview.seo.title && <p>Judul halaman: {preview.seo.title}</p>}
+          {preview.seo.description && <p>Deskripsi halaman: {preview.seo.description}</p>}
           <h4>{preview.hero.title}</h4>
           <p>{preview.hero.body}</p>
           <p>{preview.contact.phone ?? 'Telepon belum ditetapkan'}</p>

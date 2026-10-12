@@ -167,6 +167,7 @@ components:
           about,
           canonical_url,
           logo_url,
+          seo,
           hero,
           navigation,
           contact,
@@ -180,6 +181,13 @@ components:
         about: { type: [string, 'null'] }
         canonical_url: { type: string, format: uri }
         logo_url: { type: 'null' }
+        seo:
+          type: object
+          additionalProperties: false
+          required: [title, description]
+          properties:
+            title: { type: [string, 'null'], maxLength: 160 }
+            description: { type: [string, 'null'], maxLength: 320 }
         hero:
           type: object
           additionalProperties: false

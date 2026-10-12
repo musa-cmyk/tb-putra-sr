@@ -39,6 +39,8 @@ export async function publicFixture(options: { host?: string } = {}) {
   await setting('public_site.profile', {
     name: 'TB Putra SR - Demo Sintetis (Data contoh)',
     tagline: 'Kebutuhan bangunan untuk rencana Anda',
+    seo_title: 'TB Putra SR - Judul demo Data contoh',
+    seo_description: 'Informasi demo sintetis untuk meninjau katalog dan tampilan toko.',
     about:
       'Data contoh untuk meninjau tampilan lokal. Produk dan transaksi sintetis; kontak, alamat dan jam buka demo memakai konfigurasi yang disetujui owner. Demo tidak membuat pesanan atau mengirim pesan.',
     private_note: 'PRIVATE_SITE_CANARY',
@@ -131,6 +133,7 @@ export async function publicFixture(options: { host?: string } = {}) {
     pricePolicyId,
     branch,
     setting,
+    createPublicProduct: product,
     counts,
     close: database.close,
   };

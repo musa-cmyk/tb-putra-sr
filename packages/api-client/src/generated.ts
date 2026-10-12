@@ -5109,6 +5109,10 @@ export interface components {
                 enabled: false;
             };
         };
+        seo: {
+            title: string | null;
+            description: string | null;
+        };
         SitePublicationPreview: {
             name: string;
             tagline: string | null;
@@ -5116,6 +5120,7 @@ export interface components {
             /** Format: uri */
             canonical_url: string;
             logo_url: null;
+            seo: components["schemas"]["seo"];
             hero: {
                 title: string | null;
                 body: string | null;
@@ -5414,6 +5419,10 @@ export interface components {
             /** Format: uri */
             canonical_url: string;
             logo_url: null;
+            seo: {
+                title: string | null;
+                description: string | null;
+            };
             hero: {
                 title: string | null;
                 body: string | null;

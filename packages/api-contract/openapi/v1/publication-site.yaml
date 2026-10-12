@@ -516,6 +516,7 @@ components:
         - about
         - canonical_url
         - logo_url
+        - seo
         - hero
         - navigation
         - contact
@@ -539,6 +540,8 @@ components:
           format: uri
         logo_url:
           type: 'null'
+        seo:
+          $ref: './public-catalog.yaml#/components/schemas/Site/properties/seo'
         hero:
           type: object
           additionalProperties: false
