@@ -63,6 +63,7 @@ jobs:
           node tools/local-review/verify-local.mjs --publication
           node tools/local-review/verify-local.mjs --runtime
           node tools/local-review/verify-local.mjs --sales
+          node tools/local-review/verify-local.mjs --files
       - run: pnpm test:e2e --workers=1 --retries=0
       - name: Preserve safe transfer layout diagnostics on failure
         if: failure()

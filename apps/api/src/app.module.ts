@@ -16,6 +16,7 @@ import { CustomerMasterModule } from './modules/customer-master/customer.module.
 import { PricingModule } from './modules/pricing/pricing.module.js';
 import { PublicCatalogModule } from './modules/public-catalog/public-catalog.module.js';
 import { SalesModule } from './modules/sales/sales.module.js';
+import { FilesReportingModule } from './modules/files-reporting/files-reporting.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { SalesModule } from './modules/sales/sales.module.js';
     PricingModule,
     PublicCatalogModule,
     SalesModule,
+    FilesReportingModule,
     AuditModule,
     HealthModule,
   ],

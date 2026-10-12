@@ -2,9 +2,11 @@ import type { ColumnType, Generated } from 'kysely';
 import type { PurchasingDatabaseSchema } from './purchasing-types.js';
 import type { CustomerDatabaseSchema } from './customer-types.js';
 import type { SalesDatabaseSchema } from './sales-types.js';
+import type { FileReportDatabaseSchema } from './file-report-types.js';
 export type * from './purchasing-types.js';
 export type * from './customer-types.js';
 export type * from './sales-types.js';
+export type * from './file-report-types.js';
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type JsonValue =
@@ -714,7 +716,11 @@ export interface TransferDiscrepancyResolutionsTable {
 }
 
 export interface DatabaseSchema
-  extends PurchasingDatabaseSchema, CustomerDatabaseSchema, SalesDatabaseSchema {
+  extends
+    PurchasingDatabaseSchema,
+    CustomerDatabaseSchema,
+    SalesDatabaseSchema,
+    FileReportDatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
   user_sessions: UserSessionsTable;
