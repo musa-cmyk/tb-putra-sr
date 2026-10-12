@@ -22,8 +22,9 @@ export async function sitePreviewBrowser(f: Awaited<ReturnType<typeof publicFixt
   await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done));
   const port = (probe.address() as { port: number }).port;
   await new Promise<void>((done) => probe.close(() => done()));
-  // localhost is an OS loopback address; no hosts, firewall or public binding changes.
-  const host = 'localhost',
+  // Each synthetic company gets a distinct trusted hostname; preserve the global constraint.
+  // Chromium resolves .localhost to loopback without changing OS hosts or network settings.
+  const host = 'site-review-' + crypto.randomUUID() + '.localhost',
     origin = `http://${host}:${port}`,
     password = 'Data-contoh-' + crypto.randomUUID();
   const config = f.config;
@@ -134,7 +135,9 @@ export async function sitePreviewBrowser(f: Awaited<ReturnType<typeof publicFixt
     const deadline = Date.now() + 30000;
     while (true) {
       try {
-        const r = await fetch(origin + '/login', { signal: AbortSignal.timeout(1000) });
+        const r = await fetch(`http://127.0.0.1:${port}/login`, {
+          signal: AbortSignal.timeout(1000),
+        });
         if (r.ok) break;
       } catch {
         /* readiness */

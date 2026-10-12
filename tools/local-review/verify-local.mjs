@@ -442,6 +442,20 @@ export async function main(args = process.argv.slice(2)) {
     console.log(
       `Pengujian native: ${evidence.native.passed ?? 0} lulus, ${evidence.native.failed ?? 0} gagal, ${evidence.native.skipped ?? 0} dilewati.`,
     );
+    for (const suite of results?.testResults ?? [])
+      for (const test of suite.assertionResults ?? [])
+        if (test.status === 'failed') {
+          const firstLine = redact(
+            test.failureMessages?.[0]?.split('\n')[0] ?? 'Detail tersimpan lokal',
+          ).slice(0, 240);
+          const message =
+            /PRIVATE KEY|Bearer |(?:password|cookie|token|secret)[_":=]|eyJ[A-Za-z0-9_-]{15,}\./i.test(
+              firstLine,
+            )
+              ? 'Detail sensitif tidak ditampilkan; periksa bukti lokal terisolasi.'
+              : firstLine;
+          console.log(`Kasus gagal: ${test.fullName ?? test.title}; ${message}`);
+        }
     save();
     // Backup and restore every synthetic database, including failed-run evidence.
     const snapshot = (database) => {
