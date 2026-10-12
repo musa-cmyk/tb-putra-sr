@@ -1,5 +1,7 @@
 # Progres keseluruhan lokal TB Putra SR
 
+Tambahan QA variasi tema 12 Oktober: delapan sampel transfer/PO/konfirmasi inline/akses lulus secara komposit pada dua tema dan ukuran, 48 axe, keyboard, cetak simulasi dan nol command bisnis. Respons API fixture, tanpa backend/database. Tidak ada cacat aplikasi yang terbukti atau paket transaksi baru. Faktor seluruh paket tetap; LOCAL-024 cart/scan/create/hold tetap nol, estimasi 49.00%/43.50 poin selesai diuji dipertahankan. [Bukti variasi tema dan batasnya](TEMA_VARIASI_FORMULIR_2026-10-12.md).
+
 Versi denominator **LOCAL-DENOMINATOR-v1**; tanggal 12 Oktober 2026. Estimasi terbaru **49.00% (laporan ringkas: sekitar 49%; rentang keyakinan 45–51%)**. Bagian selesai diuji: **43.50 dari 100 poin**. Kredit parsial bukan penerimaan lengkap. CI hijau tidak berarti seluruh proyek selesai.
 
 ## Denominator tetap dan aturan penilaian
