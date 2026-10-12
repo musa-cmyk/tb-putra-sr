@@ -238,6 +238,7 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     });
     await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
     let listRequests = 0;
+    await page.setViewportSize({ width: 360, height: 900 });
     const countRequest = (request: Request) => {
       if (new URL(request.url()).pathname.endsWith('/sales-orders')) listRequests++;
     };
@@ -284,18 +285,63 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     await page.unroute(listRoute);
     await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
     await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
-    for (const width of [360, 820, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      );
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      mkdirSync(resolve(output, 'screenshots'), { recursive: true });
-      await page.screenshot({
-        path: resolve(output, 'screenshots', 'sales-filters-' + width + '.png'),
-        fullPage: true,
-      });
+    for (const language of [
+      {
+        locale: 'id-ID',
+        cards: 'Kartu dokumen penjualan',
+        table: 'Daftar penjualan',
+        total: 'IDR 10,00',
+        status: 'Draf',
+        suffix: '',
+      },
+      {
+        locale: 'en-US',
+        cards: 'Sales document cards',
+        table: 'Sales list',
+        total: 'IDR 10.00',
+        status: 'Draft',
+        suffix: '-en',
+      },
+    ]) {
+      await page.locator('#language-select').selectOption(language.locale);
+      for (const width of [360, 767, 768, 820, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const cards = page.getByRole('list', { name: language.cards, exact: true });
+        const table = page.getByRole('table', { name: language.table, exact: true });
+        if (width < 768) {
+          await expect(cards).toBeVisible();
+          await expect(table).toHaveCount(0);
+          await expect(cards).toContainText('Pelanggan Sales Data contoh');
+          await expect(cards).toContainText('Cabang Sales Data contoh');
+          await expect(cards).toContainText(language.total);
+          await expect(cards).toContainText(language.status);
+          await expect(cards.locator('time')).toHaveAttribute('datetime', canonicalListTime);
+          await expect(cards.locator('time')).toHaveAttribute('title', canonicalListTime);
+        } else {
+          await expect(table).toBeVisible();
+          await expect(cards).toHaveCount(0);
+        }
+        const open = page.getByRole('link', { name: 'DEMO-SO-001', exact: true });
+        await expect(open).toHaveCount(1);
+        await open.focus();
+        expect(await open.evaluate((element) => element === document.activeElement)).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        mkdirSync(resolve(output, 'screenshots'), { recursive: true });
+        if ([360, 820, 1280].includes(width))
+          await page.screenshot({
+            path: resolve(
+              output,
+              'screenshots',
+              'sales-filters' + language.suffix + '-' + width + '.png',
+            ),
+            fullPage: true,
+          });
+      }
     }
+    await page.locator('#language-select').selectOption('id-ID');
     await page.getByRole('button', { name: 'Hapus filter', exact: true }).click();
     for (const label of [
       'Cari nomor, pelanggan atau cabang',
@@ -358,7 +404,9 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
         title: 'Draf penjualan',
         total: 'Total tersimpan: IDR 10,00',
         quantity: '1,0000 PCS',
-        region: 'Baris penjualan dapat digeser',
+        region: 'Rincian baris penjualan',
+        cards: 'Kartu baris penjualan',
+        table: 'Baris penjualan',
         suffix: '',
       },
       {
@@ -366,7 +414,9 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
         title: 'Sales drafts',
         total: 'Stored total: IDR 10.00',
         quantity: '1.0000 PCS',
-        region: 'Sale lines can be scrolled',
+        region: 'Sale line details',
+        cards: 'Sale line cards',
+        table: 'Sale lines',
         suffix: '-en',
       },
     ]) {
@@ -375,7 +425,9 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
         page.getByRole('heading', { name: translation.title, exact: true }),
       ).toBeVisible();
       await expect(page.getByText(translation.total, { exact: true })).toBeVisible();
-      await expect(page.getByText(translation.quantity, { exact: true })).toBeVisible();
+      await expect(
+        page.getByText(translation.quantity, { exact: true }).filter({ visible: true }),
+      ).toBeVisible();
       await expect(page.locator('time')).toHaveAttribute('datetime', canonical.data.order_at);
       await expect(page.locator('time')).toHaveAttribute('title', canonical.data.order_at);
       const formattedTime = await page.evaluate(
@@ -390,8 +442,26 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
       expect(await page.locator('body').innerText()).not.toMatch(
         /9[.,]99|minimum_price|cost_snapshot/,
       );
-      for (const width of [360, 820, 1280]) {
+      for (const width of [360, 767, 768, 820, 1280]) {
         await page.setViewportSize({ width, height: 900 });
+        const cards = page.getByRole('list', { name: translation.cards, exact: true });
+        const table = page.getByRole('table', { name: translation.table, exact: true });
+        if (width < 768) {
+          await expect(cards).toBeVisible();
+          await expect(table).toHaveCount(0);
+          await expect(cards).toContainText('Pricing test product / PRICE-SKU');
+          await expect(cards).toContainText('Lokasi Data contoh');
+          await expect(cards).toContainText(translation.quantity);
+          await expect(cards).toContainText(
+            translation.locale === 'id-ID' ? 'Harga tersimpan' : 'Stored price',
+          );
+          await expect(cards).toContainText(
+            translation.locale === 'id-ID' ? 'Total baris' : 'Line total',
+          );
+        } else {
+          await expect(table).toBeVisible();
+          await expect(cards).toHaveCount(0);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
@@ -400,19 +470,21 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
         expect(await region.evaluate((element) => element === document.activeElement)).toBe(true);
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
         mkdirSync(resolve(output, 'screenshots'), { recursive: true });
-        await page.screenshot({
-          path: resolve(
-            output,
-            'screenshots',
-            'sales-detail' + translation.suffix + '-' + width + '.png',
-          ),
-          fullPage: true,
-        });
+        if ([360, 820, 1280].includes(width))
+          await page.screenshot({
+            path: resolve(
+              output,
+              'screenshots',
+              'sales-detail' + translation.suffix + '-' + width + '.png',
+            ),
+            fullPage: true,
+          });
       }
     }
     await page.locator('#language-select').selectOption('id-ID');
     await expect(page.getByRole('link', { name: 'Penjualan', exact: true })).toBeVisible();
     expect(await f.counts()).toEqual(before);
+    await page.setViewportSize({ width: 360, height: 900 });
     await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.role} AND permission_id IN(SELECT id FROM permissions WHERE code='sales.order.read')`.execute(
       f.db,
     );

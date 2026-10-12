@@ -12,6 +12,7 @@ import { apiRequest, ApiError } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSalesMessages } from './sales-i18n';
 import { formatSalesDecimal } from './sales-decimal';
+import styles from './sales-workspace.module.css';
 import {
   emptySalesFilters,
   salesFilterParams,
@@ -46,6 +47,18 @@ function Boundary({ children }: { children: ReactNode }) {
         {children}
       </PageShell>
     </Protected>
+  );
+}
+function Facts({ items }: { items: Array<[string, ReactNode]> }) {
+  return (
+    <dl className={styles.facts}>
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 export function SalesList() {
@@ -199,8 +212,39 @@ function SalesListContent({ context }: { context: ReturnType<typeof useContext> 
         {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
         {data && !data.items.length && <p role="status">{m.empty}</p>}
         {data?.items.length ? (
-          <div role="region" aria-label={m.listRegion} tabIndex={0} style={{ overflowX: 'auto' }}>
-            <table aria-label={m.listTable}>
+          <div role="region" aria-label={m.listRegion} tabIndex={0} className={styles.view}>
+            <ul role="list" className={styles.cards} aria-label={m.listCards}>
+              {data.items.map((row) => (
+                <li className={styles.card} key={row.id}>
+                  <h3>
+                    <Link
+                      className={styles.documentLink}
+                      href={('/sales/orders/' + row.id) as Route}
+                    >
+                      {row.document_no}
+                    </Link>
+                  </h3>
+                  <Facts
+                    items={[
+                      [
+                        m.time + ' (' + timeZone + ')',
+                        <time key="time" dateTime={row.order_at} title={row.order_at}>
+                          {formatDateTime(row.order_at)}
+                        </time>,
+                      ],
+                      [m.customer, row.customer_name ?? m.walkIn],
+                      [m.branch, row.branch_name],
+                      [m.status, m.states[row.status]],
+                      [
+                        m.storedTotal,
+                        row.currency_code + ' ' + formatSalesDecimal(row.grand_total, locale),
+                      ],
+                    ]}
+                  />
+                </li>
+              ))}
+            </ul>
+            <table className={styles.table} aria-label={m.listTable}>
               <thead>
                 <tr>
                   <th>{m.number}</th>
@@ -301,8 +345,25 @@ export function SalesDetail({ id }: { id: string }) {
               {formatDateTime(data.order_at)}
             </time>
           </p>
-          <div role="region" aria-label={m.lineRegion} tabIndex={0} style={{ overflowX: 'auto' }}>
-            <table aria-label={m.lineTable}>
+          <div role="region" aria-label={m.lineRegion} tabIndex={0} className={styles.view}>
+            <ul role="list" className={styles.cards} aria-label={m.lineCards}>
+              {data.items.map((row) => (
+                <li className={styles.card} key={row.id}>
+                  <h3>
+                    {row.product_name} / {row.sku}
+                  </h3>
+                  <Facts
+                    items={[
+                      [m.location, row.location_name],
+                      [m.quantity, formatSalesDecimal(row.qty, locale) + ' ' + row.unit_code],
+                      [m.storedPrice, formatSalesDecimal(row.selling_price, locale)],
+                      [m.lineTotal, formatSalesDecimal(row.line_total, locale)],
+                    ]}
+                  />
+                </li>
+              ))}
+            </ul>
+            <table className={styles.table} aria-label={m.lineTable}>
               <thead>
                 <tr>
                   <th>{m.product}</th>
