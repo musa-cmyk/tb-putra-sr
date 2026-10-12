@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
@@ -53,7 +53,10 @@ jobs:
       - run: pnpm test:coverage --no-file-parallelism --maxWorkers=1
       - run: pnpm audit --prod
       - run: pnpm build --concurrency=1
-      - run: pnpm exec playwright install --with-deps chromium
+      - name: Siapkan dan periksa Chromium pada Ubuntu 24.04
+        run: |
+          pnpm exec playwright install chromium
+          node --input-type=module -e "import { chromium } from '@playwright/test'; const browser = await chromium.launch(); await browser.close();"
       - name: Verifikasi isolasi dan publikasi dengan data sintetis
         run: |
           node --test tools/local-review/test/isolation.test.mjs
