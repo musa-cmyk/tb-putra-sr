@@ -159,30 +159,144 @@ export async function salesReadBrowser(f: Awaited<ReturnType<typeof salesReadFix
     // Selesaikan login dan pemilihan konteks sebelum patokan baca. Navigasi SPA
     // tidak memulai pemulihan sesi baru yang menulis audit/idempotency keamanan.
     const before = await f.counts();
+    const initialListResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/sales-orders') &&
+        response.request().method() === 'GET',
+    );
     await page.getByRole('link', { name: 'Penjualan', exact: true }).click();
+    const initialList = (await (await initialListResponse).json()) as {
+      data: { items: Array<{ id: string; order_at: string }> };
+    };
+    const canonicalListTime = initialList.data.items.find((row) => row.id === f.first)!.order_at;
     await expect(page.getByRole('link', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
     await page.getByLabel('Cari nomor atau pelanggan').fill('DEMO-SO-001');
     await page.getByRole('button', { name: 'Cari', exact: true }).click();
     await expect(page.getByRole('link', { name: 'DEMO-SO-002', exact: true })).toHaveCount(0);
+    await page.getByLabel('Status', { exact: true }).selectOption('DRAFT');
+    await expect(page.getByLabel('Status', { exact: true })).toHaveValue('DRAFT');
+    await expect(
+      page
+        .getByRole('row')
+        .filter({ has: page.getByRole('link', { name: 'DEMO-SO-001', exact: true }) })
+        .locator('time'),
+    ).toHaveAttribute('datetime', canonicalListTime);
+    await page.locator('#language-select').selectOption('en-US');
+    await expect(page.getByRole('heading', { name: 'Sales drafts', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sales', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Find document or customer')).toHaveValue('DEMO-SO-001');
+    await expect(page.getByLabel('Status', { exact: true })).toHaveValue('DRAFT');
+    await expect(page.getByRole('option', { name: 'Draft', exact: true })).toHaveAttribute(
+      'value',
+      'DRAFT',
+    );
+    await expect(page.getByRole('table', { name: 'Sales list', exact: true })).toContainText(
+      'IDR 10.00',
+    );
+    const expectedListTime = await page.evaluate(
+      (value) =>
+        new Intl.DateTimeFormat('en-US', { dateStyle: 'short', timeStyle: 'short' }).format(
+          new Date(value),
+        ),
+      canonicalListTime,
+    );
+    const listTime = page
+      .getByRole('row')
+      .filter({ has: page.getByRole('link', { name: 'DEMO-SO-001', exact: true }) })
+      .locator('time');
+    await expect(listTime).toHaveAttribute('datetime', canonicalListTime);
+    await expect(listTime).toHaveText(expectedListTime);
+    await page.getByLabel('Find document or customer').fill('TIDAK_ADA_DATA_CONTOH');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(
+      page.getByText('No matching documents in your scope.', { exact: true }),
+    ).toBeVisible();
+    await page.getByLabel('Find document or customer').fill('DEMO-SO-001');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.locator('#language-select').selectOption('id-ID');
+    await expect(page.getByRole('table', { name: 'Daftar penjualan', exact: true })).toContainText(
+      'IDR 10,00',
+    );
+    const detailResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/sales-orders/' + f.first) &&
+        response.request().method() === 'GET',
+    );
     await page.getByRole('link', { name: 'DEMO-SO-001', exact: true }).click();
+    const canonical = (await (await detailResponse).json()) as {
+      data: {
+        id: string;
+        order_at: string;
+        grand_total: string;
+        status: string;
+        items: Array<{ qty: string; selling_price: string }>;
+      };
+    };
+    expect(canonical.data).toMatchObject({ id: f.first, status: 'DRAFT', grand_total: '10.00' });
+    expect(canonical.data.items[0]).toMatchObject({ qty: '1.0000', selling_price: '10.00' });
     await expect(page.getByRole('heading', { name: 'DEMO-SO-001', exact: true })).toBeVisible();
-    await expect(page.getByText('Total tersimpan: IDR 10.00', { exact: true })).toBeVisible();
-    expect(await page.locator('body').innerText()).not.toMatch(/9\.99|minimum_price|cost_snapshot/);
-    for (const width of [360, 820, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
+    await expect(page.getByText('Total tersimpan: IDR 10,00', { exact: true })).toBeVisible();
+    const route = new URL(page.url()).pathname;
+    for (const translation of [
+      {
+        locale: 'id-ID',
+        title: 'Draf penjualan',
+        total: 'Total tersimpan: IDR 10,00',
+        quantity: '1,0000 PCS',
+        region: 'Baris penjualan dapat digeser',
+        suffix: '',
+      },
+      {
+        locale: 'en-US',
+        title: 'Sales drafts',
+        total: 'Stored total: IDR 10.00',
+        quantity: '1.0000 PCS',
+        region: 'Sale lines can be scrolled',
+        suffix: '-en',
+      },
+    ]) {
+      await page.locator('#language-select').selectOption(translation.locale);
+      await expect(
+        page.getByRole('heading', { name: translation.title, exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText(translation.total, { exact: true })).toBeVisible();
+      await expect(page.getByText(translation.quantity, { exact: true })).toBeVisible();
+      await expect(page.locator('time')).toHaveAttribute('datetime', canonical.data.order_at);
+      await expect(page.locator('time')).toHaveAttribute('title', canonical.data.order_at);
+      const formattedTime = await page.evaluate(
+        ({ locale, value }) =>
+          new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
+            new Date(value),
+          ),
+        { locale: translation.locale, value: canonical.data.order_at },
       );
-      const region = page.getByRole('region', { name: 'Baris penjualan dapat digeser' });
-      await region.focus();
-      expect(await region.evaluate((element) => element === document.activeElement)).toBe(true);
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-      mkdirSync(resolve(output, 'screenshots'), { recursive: true });
-      await page.screenshot({
-        path: resolve(output, 'screenshots', 'sales-detail-' + width + '.png'),
-        fullPage: true,
-      });
+      await expect(page.locator('time')).toHaveText(formattedTime);
+      expect(new URL(page.url()).pathname).toBe(route);
+      expect(await page.locator('body').innerText()).not.toMatch(
+        /9[.,]99|minimum_price|cost_snapshot/,
+      );
+      for (const width of [360, 820, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        const region = page.getByRole('region', { name: translation.region });
+        await region.focus();
+        expect(await region.evaluate((element) => element === document.activeElement)).toBe(true);
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        mkdirSync(resolve(output, 'screenshots'), { recursive: true });
+        await page.screenshot({
+          path: resolve(
+            output,
+            'screenshots',
+            'sales-detail' + translation.suffix + '-' + width + '.png',
+          ),
+          fullPage: true,
+        });
+      }
     }
+    await page.locator('#language-select').selectOption('id-ID');
+    await expect(page.getByRole('link', { name: 'Penjualan', exact: true })).toBeVisible();
     expect(await f.counts()).toEqual(before);
     await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.role} AND permission_id IN(SELECT id FROM permissions WHERE code='sales.order.read')`.execute(
       f.db,

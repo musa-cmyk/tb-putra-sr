@@ -281,7 +281,22 @@ describe.skipIf(
     ).rejects.toMatchObject({ code: '23503' });
     expect(await f.counts()).toEqual(before);
   });
-  it('SAL-01/03 browser nyata: daftar/detail, filter, tiga ukuran dan pencabutan izin', async () => {
+  it('SAL-01/03 pembaca tanpa izin master harga tetap scoped dan minimum/cost tersembunyi', async () => {
+    expect(await service.access.hasPermission(f.checker, 'master.price_list.read')).toBe(false);
+    await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by) SELECT ${f.company},${f.checkerRole},id,'ALLOW',${f.actor.userId} FROM permissions WHERE code='sales.order.read'`.execute(
+      f.db,
+    );
+    try {
+      const response = await get('/' + f.first, f.checker);
+      expect(response.statusCode).toBe(200);
+      expect(response.body).not.toMatch(/minimum_price|cost_snapshot|9\.99/);
+    } finally {
+      await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.checkerRole} AND permission_id IN(SELECT id FROM permissions WHERE code='sales.order.read')`.execute(
+        f.db,
+      );
+    }
+  });
+  it('SAL-01/03 browser nyata: daftar/detail bilingual, decimal/ISO canonical, tiga ukuran dan pencabutan izin', async () => {
     await salesReadBrowser(f);
   }, 120000);
 });

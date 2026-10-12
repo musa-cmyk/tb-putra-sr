@@ -76,6 +76,8 @@ Bobot/daftar tetap untuk laporan selanjutnya; perubahan denominator hanya dengan
 
 Tahap Sales baca lokal 12 Oktober: 13/13 native/browser dan tiga pemulihan 80 tabel/31 migrasi cocok. SAL-01/03 mencakup daftar/detail, scope dan privasi; ringkasan pembayaran/delivery belum terintegrasi. LOCAL-024 mulai dikerjakan, faktor tetap nol karena paket cart/scan/create/hold belum diterima. Progres keseluruhan tetap 49%, poin selesai diuji tetap 43,5. [Bukti fondasi baca Sales](SALES_BACA_LOKAL_2026-10-12.md).
 
+Lokalisasi pembaca Sales berikutnya: 14/14 native/browser, sembilan tes decimal, build/tipe/lint dan tiga pemulihan 80 tabel/31 migrasi cocok. Indonesia/English, tanggal/ISO dan decimal exact diuji pada batas PRD-ADM-008/AC-GEN-035 untuk daftar/detail Sales. Ini belum seluruh localization/kasir; faktor paket dan persentase tetap. [Bukti lokalisasi Sales](SALES_LOKALISASI_2026-10-12.md).
+
 Workbook `D:\Webite\Web TB. Putra Sumber Rejeki\Rangkuman_Proyek_TB_Putra_SR_10_Oktober_2026.xlsx`, sheet Ringkasan, baris 8/11/13/14: **33 fitur selesai dari 138 = 23,913%**, bukan 33%. 23 masih proses dan 82 direncanakan. Angka 33% yang diingat owner tetap acuan percakapan sementara; belum ditemukan dokumen yang membuktikan angka persentase itu. Workbook lama memberi bobot sama per fitur, sehingga tidak dibandingkan langsung dengan indikator berbobot baru. Tidak menganggap kenaikan dari 33% sebagai selisih terverifikasi. File dibaca read-only melalui Office XML; tidak diubah dan tidak menginstall plugin/dependensi.
 
 ## Keputusan usaha dan batas 100%

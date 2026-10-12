@@ -16,7 +16,7 @@ export function AppHeader() {
         <strong>TB Putra SR</strong>
         <nav aria-label="Primary navigation">
           {profile?.permissions.includes('sales.order.read') ? (
-            <Link href={{ pathname: '/sales/orders' }}>Penjualan</Link>
+            <Link href={{ pathname: '/sales/orders' }}>{t('salesOrders')}</Link>
           ) : null}
           {profile?.permissions.some((permission) =>
             [

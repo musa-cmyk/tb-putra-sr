@@ -9,19 +9,11 @@ import { Protected } from '../../components/protected';
 import { AppHeader } from '../../components/app-header';
 import { useSession } from '../../providers';
 import { apiRequest, ApiError } from '../../lib/api';
+import { useLocale } from '../../lib/i18n';
+import { useSalesMessages } from './sales-i18n';
+import { formatSalesDecimal } from './sales-decimal';
 type Detail = components['schemas']['SalesReadDetail'];
 type Listing = components['schemas']['SalesReadList'];
-const labels: Record<string, string> = {
-  DRAFT: 'Draf',
-  RETURNED: 'Dikembalikan',
-  PENDING_APPROVAL: 'Menunggu persetujuan',
-  CONFIRMED: 'Dikonfirmasi',
-  APPROVED: 'Disetujui',
-  POSTED: 'Diposting',
-  LOCKED: 'Dikunci',
-  CANCELLED: 'Dibatalkan',
-  VOID: 'Void',
-};
 function useContext() {
   const { profile, accessToken } = useSession();
   return {
@@ -30,27 +22,27 @@ function useContext() {
     key: JSON.stringify([profile?.session, profile?.permissions]),
   };
 }
-function error(value: unknown) {
+function error(value: unknown, m: ReturnType<typeof useSalesMessages>) {
   return value instanceof ApiError && value.code === 'RESOURCE_NOT_FOUND'
-    ? 'Dokumen tidak tersedia dalam cakupan Anda.'
-    : 'Data belum berhasil dimuat. Muat ulang untuk mencoba kembali.';
+    ? m.scopedUnavailable
+    : m.unavailable;
 }
 function Boundary({ children }: { children: ReactNode }) {
+  const m = useSalesMessages();
   return (
     <Protected permission="sales.order.read">
       <AppHeader />
-      <PageShell eyebrow="Penjualan" title="Draf penjualan">
-        <Notice>
-          Fondasi baca lokal. Membuat, mengonfirmasi, membayar dan memposting penjualan belum
-          tersedia. Nilai berasal dari dokumen tersimpan; integrasi uang dan persetujuan belum
-          diterima.
-        </Notice>
+      <PageShell eyebrow={m.section} title={m.title}>
+        <Notice>{m.boundary}</Notice>
         {children}
       </PageShell>
     </Protected>
   );
 }
 export function SalesList() {
+  const m = useSalesMessages();
+  const { locale, formatDateTime } = useLocale();
+  const timeZone = new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
   const context = useContext(),
     [draftSearch, setDraftSearch] = useState(''),
     [search, setSearch] = useState(''),
@@ -75,7 +67,7 @@ export function SalesList() {
   return (
     <Boundary>
       <section className="card">
-        <h2>Dokumen penjualan</h2>
+        <h2>{m.documents}</h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -85,12 +77,12 @@ export function SalesList() {
         >
           <Field
             id="sales-search"
-            label="Cari nomor atau pelanggan"
+            label={m.search}
             maxLength={160}
             value={draftSearch}
             onChange={(event) => setDraftSearch(event.target.value)}
           />
-          <label htmlFor="sales-status">Status</label>
+          <label htmlFor="sales-status">{m.status}</label>
           <select
             id="sales-status"
             value={status}
@@ -99,14 +91,14 @@ export function SalesList() {
               setCursor(null);
             }}
           >
-            <option value="">Semua status</option>
-            {Object.entries(labels).map(([value, label]) => (
+            <option value="">{m.all}</option>
+            {Object.entries(m.states).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </select>
-          <Button type="submit">Cari</Button>
+          <Button type="submit">{m.apply}</Button>
         </form>
         <Button
           className="secondary"
@@ -115,28 +107,24 @@ export function SalesList() {
             void query.refetch();
           }}
         >
-          Muat ulang
+          {m.reload}
         </Button>
-        {query.isPending && <p role="status">Memuat dokumen...</p>}
-        {query.isError && <Notice kind="error">{error(query.error)}</Notice>}
-        {query.data && !query.data.items.length && (
-          <p role="status">Tidak ada dokumen yang cocok dalam cakupan Anda.</p>
-        )}
+        {query.isPending && <p role="status">{m.loading}</p>}
+        {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
+        {query.data && !query.data.items.length && <p role="status">{m.empty}</p>}
         {query.data?.items.length ? (
-          <div
-            role="region"
-            aria-label="Daftar penjualan dapat digeser"
-            tabIndex={0}
-            style={{ overflowX: 'auto' }}
-          >
-            <table aria-label="Daftar penjualan">
+          <div role="region" aria-label={m.listRegion} tabIndex={0} style={{ overflowX: 'auto' }}>
+            <table aria-label={m.listTable}>
               <thead>
                 <tr>
-                  <th>Nomor</th>
-                  <th>Pelanggan</th>
-                  <th>Cabang</th>
-                  <th>Status</th>
-                  <th>Total tersimpan</th>
+                  <th>{m.number}</th>
+                  <th>
+                    {m.time} ({timeZone})
+                  </th>
+                  <th>{m.customer}</th>
+                  <th>{m.branch}</th>
+                  <th>{m.status}</th>
+                  <th>{m.storedTotal}</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,11 +133,16 @@ export function SalesList() {
                     <td>
                       <Link href={('/sales/orders/' + row.id) as Route}>{row.document_no}</Link>
                     </td>
-                    <td>{row.customer_name ?? 'Pelanggan umum'}</td>
-                    <td>{row.branch_name}</td>
-                    <td>{labels[row.status]}</td>
                     <td>
-                      {row.currency_code} {row.grand_total}
+                      <time dateTime={row.order_at} title={row.order_at}>
+                        {formatDateTime(row.order_at)}
+                      </time>
+                    </td>
+                    <td>{row.customer_name ?? m.walkIn}</td>
+                    <td>{row.branch_name}</td>
+                    <td>{m.states[row.status]}</td>
+                    <td>
+                      {row.currency_code} {formatSalesDecimal(row.grand_total, locale)}
                     </td>
                   </tr>
                 ))}
@@ -158,9 +151,9 @@ export function SalesList() {
           </div>
         ) : null}
         <div className="page-actions">
-          {cursor && <Button onClick={() => setCursor(null)}>Kembali ke awal</Button>}
+          {cursor && <Button onClick={() => setCursor(null)}>{m.start}</Button>}
           {query.data?.next_cursor && (
-            <Button onClick={() => setCursor(query.data.next_cursor)}>Dokumen berikutnya</Button>
+            <Button onClick={() => setCursor(query.data.next_cursor)}>{m.next}</Button>
           )}
         </div>
       </section>
@@ -168,6 +161,9 @@ export function SalesList() {
   );
 }
 export function SalesDetail({ id }: { id: string }) {
+  const m = useSalesMessages();
+  const { locale, formatDateTime } = useLocale();
+  const timeZone = new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
   const context = useContext();
   const query = useQuery({
     queryKey: ['sales-read-detail', context.key, id],
@@ -184,7 +180,7 @@ export function SalesDetail({ id }: { id: string }) {
   return (
     <Boundary>
       <p>
-        <Link href={{ pathname: '/sales/orders' }}>Kembali ke daftar</Link>
+        <Link href={{ pathname: '/sales/orders' }}>{m.back}</Link>
       </p>
       <Button
         className="secondary"
@@ -193,34 +189,40 @@ export function SalesDetail({ id }: { id: string }) {
           void query.refetch();
         }}
       >
-        Muat ulang
+        {m.reload}
       </Button>
-      {query.isPending && <p role="status">Memuat dokumen...</p>}
-      {query.isError && <Notice kind="error">{error(query.error)}</Notice>}
+      {query.isPending && <p role="status">{m.loading}</p>}
+      {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
       {data && (
         <section className="card">
           <h2>{data.document_no}</h2>
           <p>
-            Status: {labels[data.status]} · Versi {data.version_no}
+            {m.status}: {m.states[data.status]} · {m.version} {data.version_no}
           </p>
-          <p>Cabang: {data.branch_name}</p>
-          <p>Pelanggan: {data.customer_name ?? 'Pelanggan umum'}</p>
-          <p>Penyerahan: {data.fulfillment_type === 'PICKUP' ? 'Ambil sendiri' : 'Dikirim'}</p>
-          <p>Waktu dokumen: {data.order_at}</p>
-          <div
-            role="region"
-            aria-label="Baris penjualan dapat digeser"
-            tabIndex={0}
-            style={{ overflowX: 'auto' }}
-          >
-            <table aria-label="Baris penjualan">
+          <p>
+            {m.branch}: {data.branch_name}
+          </p>
+          <p>
+            {m.customer}: {data.customer_name ?? m.walkIn}
+          </p>
+          <p>
+            {m.fulfillment}: {data.fulfillment_type === 'PICKUP' ? m.pickup : m.delivery}
+          </p>
+          <p>
+            {m.time} ({timeZone}):{' '}
+            <time dateTime={data.order_at} title={data.order_at}>
+              {formatDateTime(data.order_at)}
+            </time>
+          </p>
+          <div role="region" aria-label={m.lineRegion} tabIndex={0} style={{ overflowX: 'auto' }}>
+            <table aria-label={m.lineTable}>
               <thead>
                 <tr>
-                  <th>Produk / SKU</th>
-                  <th>Lokasi</th>
-                  <th>Kuantitas</th>
-                  <th>Harga tersimpan</th>
-                  <th>Total baris</th>
+                  <th>{m.product}</th>
+                  <th>{m.location}</th>
+                  <th>{m.quantity}</th>
+                  <th>{m.storedPrice}</th>
+                  <th>{m.lineTotal}</th>
                 </tr>
               </thead>
               <tbody>
@@ -231,22 +233,19 @@ export function SalesDetail({ id }: { id: string }) {
                     </td>
                     <td>{row.location_name}</td>
                     <td>
-                      {row.qty} {row.unit_code}
+                      {formatSalesDecimal(row.qty, locale)} {row.unit_code}
                     </td>
-                    <td>{row.selling_price}</td>
-                    <td>{row.line_total}</td>
+                    <td>{formatSalesDecimal(row.selling_price, locale)}</td>
+                    <td>{formatSalesDecimal(row.line_total, locale)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p>
-            Total tersimpan: {data.currency_code} {data.grand_total}
+            {m.storedTotal}: {data.currency_code} {formatSalesDecimal(data.grand_total, locale)}
           </p>
-          <Notice>
-            Ringkasan pembayaran, delivery dan persetujuan belum terintegrasi. Tidak ada perintah
-            transaksi yang diaktifkan pada tahap baca ini.
-          </Notice>
+          <Notice>{m.integration}</Notice>
         </section>
       )}
     </Boundary>
