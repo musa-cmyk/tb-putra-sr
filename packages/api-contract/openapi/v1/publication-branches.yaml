@@ -1,0 +1,529 @@
+openapi: 3.1.0
+info:
+  title: Publikasi cabang TB Putra SR
+  version: 0.1.0-publication-branch
+  description: PUB-ADM-011..014. Company/branch scope dan DENY diperiksa server;
+    preview nonpersistent, perintah versioned/idempotent dan atomik.
+servers:
+  - url: /
+tags:
+  - name: Publication Administration
+    description: Administrasi informasi cabang publik
+paths:
+  /api/v1/branches/{branchId}/publication:
+    get:
+      operationId: PUB-ADM-011
+      tags:
+        - Publication Administration
+      summary: Baca publikasi cabang
+      security:
+        - bearerAuth: []
+      x-required-permission: public.branch.read
+      x-idempotency-required: false
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema: &a1
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+      responses:
+        '200':
+          description: Status canonical atau representasi satu cabang PUB-API-005 dengan
+            preview=true; no-store
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchPublicationEnvelope'
+        '401':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/branches/{branchId}/publication/preview:
+    post:
+      operationId: PUB-ADM-012
+      tags:
+        - Publication Administration
+      summary: Pratinjau cabang tanpa menyimpan
+      security:
+        - bearerAuth: []
+      x-required-permission: public.branch.preview
+      x-idempotency-required: false
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema: *a1
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+      responses:
+        '200':
+          description: Status canonical atau representasi satu cabang PUB-API-005 dengan
+            preview=true; no-store
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchPublicationPreviewEnvelope'
+        '401':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchPublicationCandidate'
+  /api/v1/branches/{branchId}/publication/publish:
+    post:
+      operationId: PUB-ADM-013
+      tags:
+        - Publication Administration
+      summary: Terbitkan informasi cabang
+      security:
+        - bearerAuth: []
+      x-required-permission: public.branch.publish
+      x-idempotency-required: true
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema: *a1
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/IfMatch
+      responses:
+        '200':
+          description: Status canonical atau representasi satu cabang PUB-API-005 dengan
+            preview=true; no-store
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchPublicationEnvelope'
+        '401':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchPublicationCommand'
+  /api/v1/branches/{branchId}/publication/unpublish:
+    post:
+      operationId: PUB-ADM-014
+      tags:
+        - Publication Administration
+      summary: Tarik cabang dari katalog
+      security:
+        - bearerAuth: []
+      x-required-permission: public.branch.publish
+      x-idempotency-required: true
+      parameters:
+        - name: branchId
+          in: path
+          required: true
+          schema: *a1
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/IfMatch
+      responses:
+        '200':
+          description: Status canonical atau representasi satu cabang PUB-API-005 dengan
+            preview=true; no-store
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchPublicationEnvelope'
+        '401':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchPublicationVersion'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PublicationBusinessHours:
+      type: object
+      additionalProperties: false
+      required:
+        - timezone
+        - weekly
+        - holiday_overrides
+      properties:
+        timezone:
+          type: string
+          description: Zona IANA yang sah, misalnya Asia/Jakarta
+        weekly:
+          type: object
+          additionalProperties: false
+          required:
+            - MONDAY
+            - TUESDAY
+            - WEDNESDAY
+            - THURSDAY
+            - FRIDAY
+            - SATURDAY
+            - SUNDAY
+          properties:
+            MONDAY: &a2
+              type: array
+              maxItems: 24
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - open
+                  - close
+                properties:
+                  open:
+                    type: string
+                    pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                  close:
+                    type: string
+                    pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+            TUESDAY: *a2
+            WEDNESDAY: *a2
+            THURSDAY: *a2
+            FRIDAY: *a2
+            SATURDAY: *a2
+            SUNDAY: *a2
+        holiday_overrides:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - date
+              - closed
+              - label
+            properties:
+              date:
+                type: string
+                format: date
+              closed:
+                type: boolean
+              label:
+                type: string
+                minLength: 1
+                maxLength: 160
+              intervals: *a2
+      description: Seluruh tujuh hari wajib. Interval tidak boleh overlap atau
+        melewati tengah malam. Tanggal pengecualian unik; pengecualian buka
+        membutuhkan interval.
+    BranchPublicationCandidate:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        public_whatsapp: &a3
+          type:
+            - string
+            - 'null'
+          pattern: ^\+?[1-9][0-9]{7,14}$
+        public_map_url: &a4
+          type:
+            - string
+            - 'null'
+          format: uri
+          description: HTTPS Google Maps (www.google.com/maps atau maps.app.goo.gl) atau
+            www.openstreetmap.org; tanpa kredensial/port atau karakter kontrol
+        business_hours_json: &a5
+          oneOf:
+            - $ref: '#/components/schemas/PublicationBusinessHours'
+            - type: 'null'
+    BranchPublicationCommand:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        public_whatsapp: *a3
+        public_map_url: *a4
+        business_hours_json: *a5
+        expected_version: &a6
+          type: integer
+          minimum: 1
+    BranchPublicationVersion:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        expected_version: *a6
+    BranchPublicationState:
+      type: object
+      additionalProperties: false
+      required:
+        - public_whatsapp
+        - public_map_url
+        - business_hours_json
+        - id
+        - company_id
+        - code
+        - name
+        - active
+        - phone
+        - address_json
+        - public_enabled
+        - version_no
+      properties:
+        public_whatsapp: *a3
+        public_map_url: *a4
+        business_hours_json: *a5
+        id: *a1
+        company_id: *a1
+        code:
+          type: string
+        name:
+          type: string
+        active:
+          type: boolean
+        phone:
+          type:
+            - string
+            - 'null'
+        address_json:
+          type: object
+          additionalProperties: true
+        public_enabled:
+          type: boolean
+        version_no: *a6
+    BranchPublicationPreview:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+        - address
+        - phone
+        - whatsapp
+        - map_url
+        - business_hours
+        - opening_status
+        - preview
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        address:
+          type: object
+          additionalProperties: false
+          required:
+            - line1
+            - line2
+            - city
+            - province
+            - postal_code
+          properties:
+            line1:
+              type:
+                - string
+                - 'null'
+            line2:
+              type:
+                - string
+                - 'null'
+            city:
+              type:
+                - string
+                - 'null'
+            province:
+              type:
+                - string
+                - 'null'
+            postal_code:
+              type:
+                - string
+                - 'null'
+        phone:
+          type:
+            - string
+            - 'null'
+        whatsapp:
+          type:
+            - string
+            - 'null'
+        map_url:
+          type:
+            - string
+            - 'null'
+          format: uri
+        business_hours:
+          type:
+            - object
+            - 'null'
+          additionalProperties: true
+        opening_status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+            - CONTACT_STORE
+        preview:
+          type: boolean
+          const: true
+    BranchPublicationEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/BranchPublicationState'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    BranchPublicationPreviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/BranchPublicationPreview'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta

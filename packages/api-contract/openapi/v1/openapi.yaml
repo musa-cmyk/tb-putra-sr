@@ -3,7 +3,9 @@ jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: TB Putra SR Unified Retail & Distribution API
   version: 0.1.0-f2a3
-  description: Contract-first F0-A/F0-B/F1-A foundation plus the F2-A.3 controlled stock-adjustment workflow. Direct balance editing and later inventory workflows remain intentionally absent.
+  description: Contract-first F0-A/F0-B/F1-A foundation plus the F2-A.3 controlled
+    stock-adjustment workflow. Direct balance editing and later inventory
+    workflows remain intentionally absent.
 x-f1a-contract:
   normalization:
     names: unicode-nfc-trim-collapse-whitespace
@@ -50,6 +52,387 @@ tags:
   - { name: Purchasing }
   - { name: Customer Master }
 paths:
+  /api/v1/branches/{branchId}/publication:
+    $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication'
+  /api/v1/branches/{branchId}/publication/preview:
+    $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication~1preview'
+  /api/v1/branches/{branchId}/publication/publish:
+    $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication~1publish'
+  /api/v1/branches/{branchId}/publication/unpublish:
+    $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication~1unpublish'
+  /api/v1/products/{productId}/publication:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1products~1{productId}~1publication'
+  /api/v1/products/{productId}/publication/preview:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1products~1{productId}~1publication~1preview'
+  /api/v1/products/{productId}/publication/publish:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1products~1{productId}~1publication~1publish'
+  /api/v1/products/{productId}/publication/unpublish:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1products~1{productId}~1publication~1unpublish'
+  /api/v1/skus/{skuId}/publication/publish:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1skus~1{skuId}~1publication~1publish'
+  /api/v1/skus/{skuId}/publication/unpublish:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1skus~1{skuId}~1publication~1unpublish'
+  /api/v1/public/site:
+    $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1site'
+  /api/v1/public/products:
+    $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1products'
+  /api/v1/public/products/{slug}:
+    $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1products~1{slug}'
+  /api/v1/public/categories:
+    $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1categories'
+  /api/v1/public/branches:
+    $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1branches'
+  /api/v1/price-lists:
+    get:
+      tags:
+        - Master
+      operationId: PRICING-LIST
+      summary: Pricing list
+      x-permission: master.price_list.read
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: active
+          in: query
+          schema:
+            type: boolean
+        - name: branch_id
+          in: query
+          schema: &a1
+            type: string
+            format: uuid
+        - name: customer_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Filter by canonical customer contract identity.
+      responses:
+        '200':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+        - Master
+      operationId: PRICING-CREATE
+      summary: Pricing create
+      x-permission: master.price_list.create
+      x-required-permission: master.price_list.create
+      x-idempotency-required: true
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceListCreate'
+      responses:
+        '201':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/price-lists/{id}:
+    get:
+      tags:
+        - Master
+      operationId: PRICING-DETAIL
+      summary: Pricing detail
+      x-permission: master.price_list.read
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        '200':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+        - Master
+      operationId: PRICING-UPDATE
+      summary: Pricing update
+      x-permission: master.price_list.update
+      x-required-permission: master.price_list.update
+      x-idempotency-required: true
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"v[1-9][0-9]*"$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceListPatch'
+      responses:
+        '200':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/price-lists/{id}/items:
+    get:
+      tags:
+        - Master
+      operationId: PRICING-ITEM-LIST
+      summary: Pricing item-list
+      x-permission: master.price_list.read
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: active
+          in: query
+          schema:
+            type: boolean
+        - name: branch_id
+          in: query
+          schema: *a1
+        - name: customer_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListItemListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+        - Master
+      operationId: PRICING-ITEM-CREATE
+      summary: Pricing item-create
+      x-permission: master.price_list.create
+      x-required-permission: master.price_list.create
+      x-idempotency-required: true
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceListItemCreate'
+      responses:
+        '201':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListItemEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/price-lists/{id}/items/{itemId}:
+    patch:
+      tags:
+        - Master
+      operationId: PRICING-ITEM-UPDATE
+      summary: Pricing item-update
+      x-permission: master.price_list.update
+      x-required-permission: master.price_list.update
+      x-idempotency-required: true
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - name: itemId
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"v[1-9][0-9]*"$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceListItemPatch'
+      responses:
+        '200':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListItemEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /api/v1/price-lists/{id}/items/{itemId}/requests:
+    post:
+      tags:
+        - Master
+      operationId: PRICING-ACTIVATION-REQUEST
+      summary: Pricing activation-request
+      x-permission: master.price_list.update
+      x-required-permission: master.price_list.update
+      x-idempotency-required: true
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+        - name: id
+          in: path
+          required: true
+          schema: *a1
+        - name: itemId
+          in: path
+          required: true
+          schema: *a1
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"v[1-9][0-9]*"$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceActivationRequest'
+      responses:
+        '201':
+          description: Canonical scoped pricing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRequestCreatedEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
   /api/v1/customers:
     get:
       tags: &a1
@@ -1225,18 +1608,21 @@ paths:
           in: query
           required: false
           deprecated: true
-          description: Compatibility alias for requested_from. If both are supplied they must be equal.
+          description: Compatibility alias for requested_from. If both are supplied they
+            must be equal.
           schema: { type: string, format: date-time }
         - name: requested_at_lte
           in: query
           required: false
           deprecated: true
-          description: Compatibility alias for requested_to. If both are supplied they must be equal.
+          description: Compatibility alias for requested_to. If both are supplied they
+            must be equal.
           schema: { type: string, format: date-time }
         - name: cursor
           in: query
           required: false
-          description: Opaque stable cursor for the requested_at and id tuple and selected sort.
+          description: Opaque stable cursor for the requested_at and id tuple and selected
+            sort.
           schema: { type: string, minLength: 1, maxLength: 512 }
         - name: limit
           in: query
@@ -1247,7 +1633,8 @@ paths:
           in: query
           required: false
           deprecated: true
-          description: Compatibility alias for limit. If both are supplied they must be equal.
+          description: Compatibility alias for limit. If both are supplied they must be
+            equal.
           schema: { type: integer, minimum: 1, maximum: 100 }
         - name: sort
           in: query
@@ -2342,7 +2729,8 @@ paths:
       x-required-permission: inventory.reservation.read
       x-scope-enforcement: verified-company-branch-warehouse-deny-wins
       tags: [Inventory]
-      description: Read active and historical transfer reservations. Mutations remain owned by canonical transfer commands.
+      description: Read active and historical transfer reservations. Mutations remain
+        owned by canonical transfer commands.
       parameters:
         - { $ref: '#/components/parameters/CompanyId' }
         - {
@@ -2364,7 +2752,8 @@ paths:
           }
       responses:
         '200':
-          description: Scoped reservation evidence with exact base quantities and freshness metadata.
+          description: Scoped reservation evidence with exact base quantities and
+            freshness metadata.
           content:
             application/json:
               { schema: { $ref: '#/components/schemas/StockReservationListEnvelope' } }
@@ -3982,10 +4371,9 @@ paths:
             schema:
               $ref: '#/components/schemas/PurchasingVersion'
       x-idempotency-required: true
-      description:
-        'CMD-08 canonical posting: exactly one effective explicit company/SKU receipt policy
-        required; batch/expiry required metadata validated atomically. Emits
-        purchase.goods_receipt.posted exactly once.'
+      description: 'CMD-08 canonical posting: exactly one effective explicit
+        company/SKU receipt policy required; batch/expiry required metadata
+        validated atomically. Emits purchase.goods_receipt.posted exactly once.'
   /api/v1/goods-receipts/{id}/reverse:
     post:
       operationId: F4-24
@@ -4057,9 +4445,8 @@ paths:
         - $ref: '#/components/parameters/IfMatch'
       responses:
         '201':
-          description:
-            'Future contract only: requires the real Finance payable ledger; currently returns
-            DEPENDENCY_UNAVAILABLE.'
+          description: 'Future contract only: requires the real Finance payable ledger;
+            currently returns DEPENDENCY_UNAVAILABLE.'
           content:
             application/json:
               schema:
@@ -4073,9 +4460,9 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
       x-idempotency-required: true
-      description:
-        Finance dependency boundary. F4 never posts a successful financial obligation; the
-        success contract is retained for the future canonical Finance implementation.
+      description: Finance dependency boundary. F4 never posts a successful financial
+        obligation; the success contract is retained for the future canonical
+        Finance implementation.
   /api/v1/master/supplier-contacts:
     get:
       operationId: F4-41
@@ -4474,9 +4861,9 @@ paths:
               $ref: '#/components/schemas/PurchaseOrderApprove'
       x-idempotency-required: true
       description: Historical PUR-07 adapter to canonical F0-B actions. Also requires
-        approval.action.create, current step role and independent checker. expected_version/If-Match
-        guards PO; approval_expected_version guards the approval request. No separate activation
-        engine.
+        approval.action.create, current step role and independent checker.
+        expected_version/If-Match guards PO; approval_expected_version guards
+        the approval request. No separate activation engine.
   /api/v1/goods-receipts/options:
     get:
       operationId: F4-51
@@ -4511,7 +4898,8 @@ paths:
           $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
-      description: Current authorized warehouse locations and active Purchasing reason flags; no defaults.
+      description: Current authorized warehouse locations and active Purchasing reason
+        flags; no defaults.
   /api/v1/customer-contacts:
     get:
       tags:
@@ -5284,7 +5672,8 @@ components:
         name: cursor,
         in: query,
         required: false,
-        description: Opaque stable cursor containing the last occurred_at and audit id tuple.,
+        description: Opaque stable cursor containing the last occurred_at and audit id
+          tuple.,
         schema: { type: string, minLength: 1, maxLength: 512 },
       }
     ReferencePageSize:
@@ -5340,6 +5729,334 @@ components:
       content:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    PriceListCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+        - customer_type_id
+        - branch_id
+        - effective_from
+        - effective_to
+        - priority
+      properties:
+        code: &a3
+          type: string
+          minLength: 1
+          maxLength: 48
+        name: &a4
+          type: string
+          minLength: 1
+          maxLength: 120
+        customer_type_id: &a5
+          anyOf:
+            - &a1
+              type: string
+              format: uuid
+            - type: 'null'
+        branch_id: &a6
+          anyOf:
+            - *a1
+            - type: 'null'
+        effective_from: &a2
+          type: string
+          format: date-time
+        effective_to: &a7
+          anyOf:
+            - *a2
+            - type: 'null'
+        priority: &a8
+          type: integer
+          minimum: -2147483648
+          maximum: 2147483647
+        customer_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        contract_reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 120
+            - type: 'null'
+    PriceListPatch:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        code: *a3
+        name: *a4
+        customer_type_id: *a5
+        branch_id: *a6
+        effective_from: *a2
+        effective_to: *a7
+        priority: *a8
+        expected_version:
+          type: integer
+          minimum: 1
+        customer_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        contract_reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 120
+            - type: 'null'
+      minProperties: 1
+    PriceList:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - company_id
+        - active
+        - version_no
+        - created_at
+        - created_by
+        - updated_at
+        - updated_by
+        - deleted_at
+        - code
+        - name
+        - customer_type_id
+        - branch_id
+        - effective_from
+        - effective_to
+        - priority
+      properties:
+        id: *a1
+        company_id: *a1
+        active: &a12
+          type: boolean
+        version_no: &a13
+          type: integer
+          minimum: 1
+        created_at: *a2
+        created_by: *a1
+        updated_at: *a2
+        updated_by: &a14
+          anyOf:
+            - *a1
+            - type: 'null'
+        deleted_at: &a15
+          anyOf:
+            - *a2
+            - type: 'null'
+        code: *a3
+        name: *a4
+        customer_type_id: *a5
+        branch_id: *a6
+        effective_from: *a2
+        effective_to: *a7
+        priority: *a8
+        customer_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        contract_reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 120
+            - type: 'null'
+    PriceListItemCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - sku_id
+        - unit_id
+        - selling_price
+        - minimum_price
+        - effective_from
+        - effective_to
+      properties:
+        supersedes_price_item_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        supersedes_price_item_version_no:
+          anyOf:
+            - type: integer
+              minimum: 1
+            - type: 'null'
+        sku_id: *a1
+        unit_id: *a1
+        selling_price: &a9
+          type: string
+          pattern: ^(?:0|[1-9][0-9]{0,16})\.[0-9]{2}$
+        minimum_price: &a10
+          type: string
+          pattern: ^(?:0|[1-9][0-9]{0,16})\.[0-9]{2}$
+        effective_from: *a2
+        effective_to: &a11
+          anyOf:
+            - *a2
+            - type: 'null'
+    PriceListItemPatch:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        selling_price: *a9
+        minimum_price: *a10
+        effective_from: *a2
+        effective_to: *a11
+        expected_version:
+          type: integer
+          minimum: 1
+      minProperties: 1
+    PriceListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - company_id
+        - active
+        - version_no
+        - created_at
+        - created_by
+        - updated_at
+        - updated_by
+        - deleted_at
+        - sku_id
+        - unit_id
+        - selling_price
+        - minimum_price
+        - effective_from
+        - effective_to
+        - price_list_id
+        - branch_id
+      properties:
+        supersedes_price_item_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        supersedes_price_item_version_no:
+          anyOf:
+            - type: integer
+              minimum: 1
+            - type: 'null'
+        approval_request_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        approval_status:
+          anyOf:
+            - type: string
+              enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, RETURNED, CANCELLED, EXPIRED]
+            - type: 'null'
+        currently_effective: { type: boolean }
+        id: *a1
+        company_id: *a1
+        active: *a12
+        version_no: *a13
+        created_at: *a2
+        created_by: *a1
+        updated_at: *a2
+        updated_by: *a14
+        deleted_at: *a15
+        sku_id: *a1
+        unit_id: *a1
+        selling_price: *a9
+        minimum_price: *a10
+        effective_from: *a2
+        effective_to: *a11
+        price_list_id: *a1
+        branch_id:
+          anyOf:
+            - *a1
+            - type: 'null'
+        customer_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        contract_customer_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        contract_branch_id:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        contract_reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 120
+            - type: 'null'
+    PriceActivationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        expected_version:
+          type: integer
+          minimum: 1
+        supersedes_approval_request_id:
+          anyOf:
+            - *a1
+            - type: 'null'
+    PriceListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/PriceList'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PriceListListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceList'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PriceListItemEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/PriceListItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PriceListItemListEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceListItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
     CustomerCreate:
       type: object
       additionalProperties: false
@@ -5592,7 +6309,8 @@ components:
         ]
     StockTransferEffectiveWorkflowStatus:
       type: string
-      description: Persisted transfer status, except RETURNED is derived from a linked returned approval request.
+      description: Persisted transfer status, except RETURNED is derived from a linked
+        returned approval request.
       enum:
         [
           DRAFT,
@@ -5609,17 +6327,20 @@ components:
         ]
     TransferQuantityInput:
       type: string
-      description: Non-negative exact decimal input with at most four fractional digits; never a JSON number.
+      description: Non-negative exact decimal input with at most four fractional
+        digits; never a JSON number.
       pattern: '^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$'
       examples: ['0.0000', '10.1250']
     TransferPositiveQuantityInput:
       type: string
-      description: Positive exact decimal input with at most four fractional digits; never a JSON number.
+      description: Positive exact decimal input with at most four fractional digits;
+        never a JSON number.
       pattern: '^(?=.*[1-9])(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$'
       examples: ['0.0001', '10.1250']
     TransferQuantity:
       type: string
-      description: Canonical non-negative numeric(19,4) quantity serialized as an exact decimal string.
+      description: Canonical non-negative numeric(19,4) quantity serialized as an
+        exact decimal string.
       pattern: '^[0-9]+\.[0-9]{4}$'
       examples: ['0.0000', '10.1250']
     StockTransferLineInput:
@@ -5745,16 +6466,19 @@ components:
           description: Cumulative quantity backed by immutable transfer dispatch evidence.
         received_qty_base:
           allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
-          description: Cumulative physical quantity backed by immutable transfer receipt evidence.
+          description: Cumulative physical quantity backed by immutable transfer receipt
+            evidence.
         accounted_qty_base:
           allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
-          description: Cumulative received, damaged, rejected, and shortage quantity accounted for.
+          description: Cumulative received, damaged, rejected, and shortage quantity
+            accounted for.
         remaining_to_ship_qty_base:
           allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
           description: Exact requested quantity minus cumulative dispatched quantity.
         remaining_in_transit_qty_base:
           allOf: [{ $ref: '#/components/schemas/TransferQuantity' }]
-          description: Exact cumulative dispatched quantity minus cumulative physically received quantity.
+          description: Exact cumulative dispatched quantity minus cumulative physically
+            received quantity.
     StockTransfer:
       type: object
       additionalProperties: false
@@ -5864,7 +6588,8 @@ components:
         resolved_at:
           type: [string, 'null']
           format: date-time
-          description: Canonical resolution timestamp when the approved resolution is activated.
+          description: Canonical resolution timestamp when the approved resolution is
+            activated.
         resolved_by:
           type: [string, 'null']
           format: uuid
@@ -6140,7 +6865,8 @@ components:
         quantity_consumed_base: { $ref: '#/components/schemas/InventoryQuantity' }
         quantity_remaining_base:
           allOf: [{ $ref: '#/components/schemas/InventoryQuantity' }]
-          description: Active remaining reservation only; zero after release, cancellation or consumption.
+          description: Active remaining reservation only; zero after release, cancellation
+            or consumption.
         status: { $ref: '#/components/schemas/StockReservationStatus' }
         version_no: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
@@ -6511,7 +7237,8 @@ components:
           description: Canonical value after trimming and uppercasing.
         name:
           type: string
-          description: Canonical value after Unicode NFC normalization, trimming, and whitespace collapse.
+          description: Canonical value after Unicode NFC normalization, trimming, and
+            whitespace collapse.
         active: { type: boolean }
         version_no: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
@@ -6553,7 +7280,8 @@ components:
                     type: integer,
                     minimum: 0,
                     maximum: 4,
-                    description: 'Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings.',
+                    description: 'Allowed displayed/input precision; canonical quantities remain
+                      numeric(19,4) decimal strings.',
                   },
               },
           }
@@ -6576,7 +7304,8 @@ components:
                 type: string,
                 minLength: 1,
                 maxLength: 160,
-                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by
+                  the server.,
               },
             parent_id: { type: [string, 'null'], format: uuid },
           },
@@ -6607,7 +7336,8 @@ components:
                 type: string,
                 minLength: 1,
                 maxLength: 160,
-                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by
+                  the server.,
               },
             parent_id: { type: [string, 'null'], format: uuid },
             expected_version: { type: integer, minimum: 1 },
@@ -6632,7 +7362,8 @@ components:
                 type: string,
                 minLength: 1,
                 maxLength: 160,
-                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by
+                  the server.,
               },
             description: { type: [string, 'null'], maxLength: 4000 },
           },
@@ -6663,7 +7394,8 @@ components:
                 type: string,
                 minLength: 1,
                 maxLength: 160,
-                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by
+                  the server.,
               },
             description: { type: [string, 'null'], maxLength: 4000 },
             expected_version: { type: integer, minimum: 1 },
@@ -6688,7 +7420,8 @@ components:
                 type: string,
                 minLength: 1,
                 maxLength: 80,
-                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by
+                  the server.,
               },
             dimension: { type: string, minLength: 1, maxLength: 32 },
             decimal_scale:
@@ -6696,7 +7429,8 @@ components:
                 type: integer,
                 minimum: 0,
                 maximum: 4,
-                description: 'Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings.',
+                description: 'Allowed displayed/input precision; canonical quantities remain
+                  numeric(19,4) decimal strings.',
               },
           },
       }
@@ -6726,7 +7460,8 @@ components:
                 type: string,
                 minLength: 1,
                 maxLength: 80,
-                description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.,
+                description: Unicode NFC normalized then trimmed with whitespace collapsed by
+                  the server.,
               },
             dimension: { type: string, minLength: 1, maxLength: 32 },
             decimal_scale:
@@ -6734,7 +7469,8 @@ components:
                 type: integer,
                 minimum: 0,
                 maximum: 4,
-                description: 'Allowed displayed/input precision; canonical quantities remain numeric(19,4) decimal strings.',
+                description: 'Allowed displayed/input precision; canonical quantities remain
+                  numeric(19,4) decimal strings.',
               },
             expected_version: { type: integer, minimum: 1 },
           },
@@ -6783,7 +7519,8 @@ components:
           {
             type: string,
             pattern: '^1\.00000000$',
-            description: 'Exact numeric(19,8) base conversion represented as a decimal string.',
+            description: 'Exact numeric(19,8) base conversion represented as a decimal
+              string.',
             examples: ['1.00000000'],
           }
         revision_no: { const: 1 }
@@ -6854,7 +7591,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.
+          description: Unicode NFC normalized then trimmed with whitespace collapsed by
+            the server.
         alias: { type: [string, 'null'], maxLength: 200 }
         category_id: { type: string, format: uuid }
         brand_id: { type: [string, 'null'], format: uuid }
@@ -6878,7 +7616,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Unicode NFC normalized then trimmed with whitespace collapsed by the server.
+          description: Unicode NFC normalized then trimmed with whitespace collapsed by
+            the server.
         alias: { type: [string, 'null'], maxLength: 200 }
         category_id: { type: string, format: uuid }
         brand_id: { type: [string, 'null'], format: uuid }
@@ -6901,7 +7640,8 @@ components:
       type: object
       additionalProperties: false
       minProperties: 1
-      description: base_unit_id is immutable and intentionally absent; base-unit replacement/rebase is outside F1-A.
+      description: base_unit_id is immutable and intentionally absent; base-unit
+        replacement/rebase is outside F1-A.
       not:
         type: object
         required: [expected_version]
@@ -6919,7 +7659,9 @@ components:
     SkuUnitRevision:
       type: object
       additionalProperties: false
-      description: Immutable effective-dated revision. currently_effective is true only for the active revision selected at database time; pending proposals are never included here.
+      description: Immutable effective-dated revision. currently_effective is true
+        only for the active revision selected at database time; pending
+        proposals are never included here.
       required:
         [
           id,
@@ -6953,7 +7695,8 @@ components:
           {
             type: string,
             pattern: '^\d{1,11}\.\d{8}$',
-            description: 'Exact numeric(19,8) value represented as a fixed-scale decimal string.',
+            description: 'Exact numeric(19,8) value represented as a fixed-scale decimal
+              string.',
             examples: ['12.50000000'],
           }
         revision_no: { type: integer, minimum: 1 }
@@ -6966,11 +7709,14 @@ components:
         version_no: { type: integer, minimum: 1 }
         currently_effective:
           type: boolean
-          description: True only for the active non-ended revision selected at database time; false identifies history.
+          description: True only for the active non-ended revision selected at database
+            time; false identifies history.
     SkuUnitPendingProposal:
       type: object
       additionalProperties: false
-      description: Safe approval projection only. It is not a SKU-unit revision and cannot affect effective conversion selection before CTL-03 final approval.
+      description: Safe approval projection only. It is not a SKU-unit revision and
+        cannot affect effective conversion selection before CTL-03 final
+        approval.
       required:
         [
           approval_request_id,
@@ -7015,7 +7761,8 @@ components:
             conversion_to_base:
               type: string
               pattern: '^\d{1,11}\.\d{8}$'
-              description: Exact numeric(19,8) value represented as a fixed-scale decimal string.
+              description: Exact numeric(19,8) value represented as a fixed-scale decimal
+                string.
             allow_sales: { type: boolean }
             allow_purchase: { type: boolean }
             effective_from: { type: string, format: date-time }
@@ -7023,7 +7770,9 @@ components:
     SkuUnitLineage:
       type: object
       additionalProperties: false
-      description: Separates canonical effective/historical revisions from pending approval proposals; pending entries never become effective until CTL-03 commits final activation.
+      description: Separates canonical effective/historical revisions from pending
+        approval proposals; pending entries never become effective until CTL-03
+        commits final activation.
       required: [sku, revisions, pending]
       properties:
         sku:
@@ -7037,7 +7786,8 @@ components:
             version_no: { type: integer, minimum: 1 }
         revisions:
           type: array
-          description: Immutable effective and historical revisions; inspect currently_effective for deterministic selection.
+          description: Immutable effective and historical revisions; inspect
+            currently_effective for deterministic selection.
           items: { $ref: '#/components/schemas/SkuUnitRevision' }
         pending:
           type: array
@@ -7050,7 +7800,8 @@ components:
         conversion_to_base:
           type: string
           pattern: '^\d{1,11}(?:\.\d{1,8})?$'
-          description: Positive exact numeric(19,8) decimal string; binary floating-point input is forbidden.
+          description: Positive exact numeric(19,8) decimal string; binary floating-point
+            input is forbidden.
           examples: ['12.5']
         allow_sales: { type: boolean }
         allow_purchase: { type: boolean }
@@ -7091,7 +7842,8 @@ components:
           type: string
           minLength: 1
           maxLength: 64
-          description: Outer whitespace is trimmed; internal characters and leading zeroes are preserved.
+          description: Outer whitespace is trimmed; internal characters and leading zeroes
+            are preserved.
           examples: ['001234567890']
         expected_version: { type: integer, minimum: 1 }
     BarcodeAssignment:
@@ -7116,7 +7868,8 @@ components:
           type: string
           minLength: 1
           maxLength: 64
-          description: Exact company-wide permanent registry value; leading zeroes are preserved and reuse is forbidden.
+          description: Exact company-wide permanent registry value; leading zeroes are
+            preserved and reuse is forbidden.
           examples: ['001234567890']
         target_type: { enum: [SKU, SKU_UNIT] }
         target_id: { type: string, format: uuid }
@@ -9680,7 +10433,8 @@ components:
       content:
         application/json: { schema: { $ref: '#/components/schemas/InventoryLedgerListEnvelope' } }
     InventorySummaryListSuccess:
-      description: Read-only SKU and warehouse inventory summary with explicit freshness metadata.
+      description: Read-only SKU and warehouse inventory summary with explicit
+        freshness metadata.
       content:
         application/json: { schema: { $ref: '#/components/schemas/InventorySummaryListEnvelope' } }
     InventoryReconciliationListSuccess:
@@ -9717,7 +10471,8 @@ components:
       content:
         application/json: { schema: { $ref: '#/components/schemas/SkuUnitLineageEnvelope' } }
     ApprovalRequestCreatedSuccess:
-      description: Immutable approval request created; no SKU-unit revision is effective yet.
+      description: Immutable approval request created; no SKU-unit revision is
+        effective yet.
       content:
         application/json:
           { schema: { $ref: '#/components/schemas/ApprovalRequestCreatedEnvelope' } }
@@ -9775,11 +10530,13 @@ components:
           { application/json: { schema: { $ref: '#/components/schemas/UnitListEnvelope' } } },
       }
     ApprovalListSuccess:
-      description: Authorized, scope-filtered approval inbox with safe adapter-rendered summaries.
+      description: Authorized, scope-filtered approval inbox with safe
+        adapter-rendered summaries.
       content:
         application/json: { schema: { $ref: '#/components/schemas/ApprovalListEnvelope' } }
     ApprovalDetailSuccess:
-      description: Authorized approval detail containing only safe adapter-rendered subject data.
+      description: Authorized approval detail containing only safe adapter-rendered
+        subject data.
       headers:
         ETag:
           description: Strong version validator in the form "v{version_no}".
@@ -9787,7 +10544,8 @@ components:
       content:
         application/json: { schema: { $ref: '#/components/schemas/ApprovalDetailEnvelope' } }
     ApprovalActionSuccess:
-      description: Approval action appended and the resulting approval/subject state committed atomically.
+      description: Approval action appended and the resulting approval/subject state
+        committed atomically.
       content:
         application/json: { schema: { $ref: '#/components/schemas/ApprovalActionEnvelope' } }
     StockTransferSuccess:

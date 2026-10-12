@@ -27,6 +27,15 @@ export function AppHeader() {
             <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
           ) : null}
           <Link href="/">{t('home')}</Link>
+          {profile?.permissions.includes('public.product.read') ? (
+            <Link href={{ pathname: '/admin/publication/products' }}>Publikasi katalog</Link>
+          ) : null}
+          {profile?.permissions.includes('public.branch.read') ? (
+            <Link href={{ pathname: '/admin/publication/branches' }}>Publikasi cabang</Link>
+          ) : null}
+          {profile?.permissions.includes('master.price_list.read') ? (
+            <Link href={{ pathname: '/master/pricing' }}>Pricing</Link>
+          ) : null}
           {profile?.permissions.includes('master.customer.read') ? (
             <Link href={{ pathname: '/master/customers' }}>{customerMessages.title}</Link>
           ) : null}

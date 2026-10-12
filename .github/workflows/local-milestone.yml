@@ -1,0 +1,73 @@
+name: TB Putra SR - verifikasi milestone lokal
+on:
+  push:
+    branches: [feat/pricing-foundation]
+permissions:
+  contents: read
+concurrency:
+  group: f0-a-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17.9-bookworm
+        env:
+          POSTGRES_DB: tbpsr_test
+          POSTGRES_USER: tbpsr
+          POSTGRES_PASSWORD: test-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tbpsr -d tbpsr_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://tbpsr:test-only-password@127.0.0.1:5432/tbpsr_test
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v5
+        with: { version: 11.19.0, run_install: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24.20.0, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: node --test tools/ai-factory/factory-contract.test.mjs
+      - run: pnpm --filter @tbpsr/database build
+      - run: pnpm --filter @tbpsr/config build
+      - run: pnpm --filter @tbpsr/security build
+      - run: pnpm db:release
+      - run: pnpm test:postgres
+        env:
+          RUN_POSTGRES_INTEGRATION: 'true'
+      - run: pnpm openapi:lint
+      - run: pnpm openapi:generate
+      - run: git diff --exit-code -- packages/api-client/src/generated.ts
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+      - run: pnpm audit --prod
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Verifikasi isolasi dan publikasi dengan data sintetis
+        run: |
+          node --test tools/local-review/test/isolation.test.mjs
+          node tools/local-review/verify-local.mjs --publication
+      - run: pnpm test:e2e --workers=1 --retries=0
+      - name: Preserve safe transfer layout diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transfer-layout-${{ github.run_attempt }}
+          path: |
+            test-results/f0-a/**/transfer-layout.json
+            test-results/f0-a/**/transfer-layout.png
+            test-results/f0-a/**/attachments/transfer-layout-*.json
+            test-results/f0-a/**/attachments/transfer-layout-*.png
+            test-results/f0-a/**/transfer-timing.json
+          if-no-files-found: ignore
+          retention-days: 7

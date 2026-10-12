@@ -275,6 +275,13 @@ export interface ProductsTable {
   category_id: string;
   brand_id: string | null;
   description: string | null;
+  public_enabled: Generated<boolean>;
+  public_slug: string | null;
+  public_name: string | null;
+  public_description: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  public_sort_order: Generated<number>;
 }
 
 export interface ProductSkusTable {
@@ -293,6 +300,7 @@ export interface ProductSkusTable {
   base_unit_id: string;
   purchase_enabled: Generated<boolean>;
   sales_enabled: Generated<boolean>;
+  public_enabled: Generated<boolean>;
   min_stock_default: Generated<string>;
   max_stock_default: string | null;
 }

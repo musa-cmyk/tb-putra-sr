@@ -13,6 +13,8 @@ import { OrganizationContextModule } from './modules/organization-context/organi
 import { ReferenceMasterModule } from './modules/reference-master/reference-master.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
 import { CustomerMasterModule } from './modules/customer-master/customer.module.js';
+import { PricingModule } from './modules/pricing/pricing.module.js';
+import { PublicCatalogModule } from './modules/public-catalog/public-catalog.module.js';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { CustomerMasterModule } from './modules/customer-master/customer.module.
     InventoryModule,
     PurchasingModule,
     CustomerMasterModule,
+    PricingModule,
+    PublicCatalogModule,
     AuditModule,
     HealthModule,
   ],
