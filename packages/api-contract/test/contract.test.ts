@@ -23,7 +23,12 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
     };
     expect(document.openapi).toBe('3.1.0');
     const paths = Object.keys(document.paths);
-    expect(paths.some((path) => /delivery|returns|cash|reports/.test(path))).toBe(false);
+    expect(paths.some((path) => /delivery|returns|cash/.test(path))).toBe(false);
+    expect(paths.filter((path) => /\/reports(?:\/|$)|\/report-jobs/.test(path)).sort()).toEqual([
+      '/api/v1/report-jobs',
+      '/api/v1/report-jobs/{jobId}',
+      '/api/v1/reports/catalog',
+    ]);
     expect(paths.filter((path) => /sales/.test(path)).sort()).toEqual([
       '/api/v1/sales-orders',
       '/api/v1/sales-orders/{orderId}',

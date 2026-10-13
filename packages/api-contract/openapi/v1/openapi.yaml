@@ -52,6 +52,44 @@ tags:
   - { name: Purchasing }
   - { name: Customer Master }
 paths:
+  /api/v1/migration-batches:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches'
+  /api/v1/migration-batches/{batchId}:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}'
+  /api/v1/migration-batches/{batchId}/files:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1files'
+  /api/v1/migration-batches/{batchId}/map:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1map'
+  /api/v1/migration-batches/{batchId}/validate:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1validate'
+  /api/v1/migration-batches/{batchId}/preview:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1preview'
+  /api/v1/migration-batches/{batchId}/approve:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1approve'
+  /api/v1/migration-batches/{batchId}/commit:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1commit'
+  /api/v1/migration-batches/{batchId}/reconcile:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1reconcile'
+  /api/v1/migration-batches/{batchId}/cancel:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1cancel'
+  /api/v1/migration-batches/{batchId}/rows:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1rows'
+  /api/v1/attachments/presign:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1presign'
+  /api/v1/attachments/complete:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1complete'
+  /api/v1/attachments/{attachmentId}/download:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{attachmentId}~1download'
+  /api/v1/reports/catalog:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1reports~1catalog'
+  /api/v1/report-jobs:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1report-jobs'
+  /api/v1/report-jobs/{jobId}:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1report-jobs~1{jobId}'
+  /api/v1/attachments/{fileId}/upload:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{fileId}~1upload'
+  /api/v1/attachments/{attachmentId}/content:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{attachmentId}~1content'
   /api/v1/sales-orders:
     $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders'
   /api/v1/sales-orders/{orderId}:
@@ -5748,6 +5786,36 @@ components:
       content:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    DemoBatchCreate:
+      $ref: './migration-demo.yaml#/components/schemas/DemoBatchCreate'
+    DemoVersion:
+      $ref: './migration-demo.yaml#/components/schemas/DemoVersion'
+    DemoMap:
+      $ref: './migration-demo.yaml#/components/schemas/DemoMap'
+    DemoApprove:
+      $ref: './migration-demo.yaml#/components/schemas/DemoApprove'
+    DemoFileInput:
+      $ref: './migration-demo.yaml#/components/schemas/DemoFileInput'
+    DemoFileIntake:
+      $ref: './migration-demo.yaml#/components/schemas/DemoFileIntake'
+    DemoFileComplete:
+      $ref: './migration-demo.yaml#/components/schemas/DemoFileComplete'
+    DemoReportInput:
+      $ref: './migration-demo.yaml#/components/schemas/DemoReportInput'
+    DemoBatch:
+      $ref: './migration-demo.yaml#/components/schemas/DemoBatch'
+    DemoRow:
+      $ref: './migration-demo.yaml#/components/schemas/DemoRow'
+    DemoPreview:
+      $ref: './migration-demo.yaml#/components/schemas/DemoPreview'
+    DemoIntakeReceipt:
+      $ref: './migration-demo.yaml#/components/schemas/DemoIntakeReceipt'
+    DemoAttachmentReceipt:
+      $ref: './migration-demo.yaml#/components/schemas/DemoAttachmentReceipt'
+    DemoDownloadInstruction:
+      $ref: './migration-demo.yaml#/components/schemas/DemoDownloadInstruction'
+    DemoReportJob:
+      $ref: './migration-demo.yaml#/components/schemas/DemoReportJob'
     SalesReadSummary:
       $ref: './sales-read.yaml#/components/schemas/SalesReadSummary'
     SalesReadLine:

@@ -1,0 +1,2095 @@
+openapi: 3.1.0
+info:
+  title: Impor DEMO Product/SKU privat
+  version: 1.0.0
+  description:
+    'MCA additive: JSON UTF-8 1 MiB/100 baris, persetujuan, commit atomic dan rekonsiliasi
+    pada fixture terisolasi.'
+servers:
+  - url: /
+tags:
+  - name: Migration Demo
+    description: Data sintetis lokal
+paths:
+  /api/v1/migration-batches:
+    post:
+      operationId: MIG-API-001
+      tags:
+        - Migration Demo
+      summary: Buat batch demo
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.manage
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '201':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoBatchCreate'
+    get:
+      operationId: MIG-API-002
+      tags:
+        - Migration Demo
+      summary: Daftar batch perusahaan
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 100
+                    items:
+                      $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/migration-batches/{batchId}:
+    get:
+      operationId: MIG-API-003
+      tags:
+        - Migration Demo
+      summary: Baca status batch
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/migration-batches/{batchId}/files:
+    post:
+      operationId: MIG-API-004
+      tags:
+        - Migration Demo
+      summary: Daftarkan sumber privat
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.manage
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '201':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoIntakeReceipt'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoFileInput'
+  /api/v1/migration-batches/{batchId}/map:
+    post:
+      operationId: MIG-API-005
+      tags:
+        - Migration Demo
+      summary: Pilih pemetaan versi satu
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.manage
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoMap'
+  /api/v1/migration-batches/{batchId}/validate:
+    post:
+      operationId: MIG-API-006
+      tags:
+        - Migration Demo
+      summary: Mulai pemeriksaan dan tinjauan
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.validate
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '202':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoVersion'
+  /api/v1/migration-batches/{batchId}/preview:
+    get:
+      operationId: MIG-API-007
+      tags:
+        - Migration Demo
+      summary: Baca pratinjau hasil pemeriksaan
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoPreview'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/migration-batches/{batchId}/approve:
+    post:
+      operationId: MIG-API-008
+      tags:
+        - Migration Demo
+      summary: Persetujuan checker independen
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.approve
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoApprove'
+  /api/v1/migration-batches/{batchId}/commit:
+    post:
+      operationId: MIG-API-009
+      tags:
+        - Migration Demo
+      summary: Simpan canonical secara atomic
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.commit
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoVersion'
+  /api/v1/migration-batches/{batchId}/reconcile:
+    post:
+      operationId: MIG-API-010
+      tags:
+        - Migration Demo
+      summary: Cocokkan source, identitas dan canonical
+      security:
+        - bearerAuth: []
+      x-required-permission: reconciliation.run
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoVersion'
+  /api/v1/migration-batches/{batchId}/cancel:
+    post:
+      operationId: MIG-API-011
+      tags:
+        - Migration Demo
+      summary: Batalkan batch sebelum commit
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.manage
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoBatch'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoVersion'
+  /api/v1/migration-batches/{batchId}/rows:
+    get:
+      operationId: MIG-API-012
+      tags:
+        - Migration Demo
+      summary: Baca halaman hasil baris
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            maxLength: 256
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 100
+                    items:
+                      $ref: '#/components/schemas/DemoRow'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/attachments/presign:
+    post:
+      operationId: CTL-04
+      tags:
+        - Migration Demo
+      summary: Instruksi upload singkat terikat pembuat
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '201':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoIntakeReceipt'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoFileIntake'
+  /api/v1/attachments/complete:
+    post:
+      operationId: CTL-05
+      tags:
+        - Migration Demo
+      summary: Terima file setelah scan CLEAN
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoAttachmentReceipt'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoFileComplete'
+  /api/v1/attachments/{attachmentId}/download:
+    get:
+      operationId: CTL-06
+      tags:
+        - Migration Demo
+      summary: Instruksi download privat singkat
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: attachmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoDownloadInstruction'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/reports/catalog:
+    get:
+      operationId: CTL-08
+      tags:
+        - Migration Demo
+      summary: Definisi laporan yang diizinkan
+      security:
+        - bearerAuth: []
+      x-required-permission: report.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 1
+                    items:
+                      type: object
+                      additionalProperties: true
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/report-jobs:
+    post:
+      operationId: CTL-09
+      tags:
+        - Migration Demo
+      summary: Antrekan laporan CSV privat
+      security:
+        - bearerAuth: []
+      x-required-permission: report.generate
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '202':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoReportJob'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoReportInput'
+  /api/v1/report-jobs/{jobId}:
+    get:
+      operationId: CTL-10
+      tags:
+        - Migration Demo
+      summary: Baca hasil pekerjaan laporan
+      security:
+        - bearerAuth: []
+      x-required-permission: report.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DemoReportJob'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/attachments/{fileId}/upload:
+    put:
+      operationId: DEMO-UPLOAD
+      tags:
+        - Migration Demo
+      summary: Unggah bytes sebelum parsing
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+        - name: until
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      scan_status:
+                        type: string
+                        const: QUARANTINED
+                    required:
+                      - id
+                      - scan_status
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              maxLength: 1048576
+  /api/v1/attachments/{attachmentId}/content:
+    get:
+      operationId: DEMO-DOWNLOAD
+      tags:
+        - Migration Demo
+      summary: Unduh bytes dengan pemeriksaan otorisasi ulang
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: attachmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: until
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    DemoBatchCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        source_system:
+          const: DEMO
+          type: string
+        source_version:
+          const: '1'
+          type: string
+        import_type:
+          const: PRODUCT_SKU
+          type: string
+      required:
+        - source_system
+        - source_version
+        - import_type
+    DemoVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+      required:
+        - expected_version
+    DemoMap:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        profile:
+          type: string
+          const: DEMO_PRODUCT_SKU_JSON_v1
+        mapping_version:
+          type: integer
+          const: 1
+      required:
+        - expected_version
+        - profile
+        - mapping_version
+    DemoApprove:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        expected_approval_version:
+          type: integer
+          minimum: 1
+        comment:
+          type: string
+          maxLength: 4000
+      required:
+        - expected_version
+        - expected_approval_version
+    DemoFileInput:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[^\\/\x00-\x1f\x7f]+\.[jJ][sS][oO][nN]$
+        mime_type:
+          type: string
+          const: application/json
+        classification:
+          type: string
+          const: DEMO_INTERNAL
+        byte_size:
+          type: integer
+          minimum: 1
+          maximum: 1048576
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      required:
+        - expected_version
+        - file_name
+        - mime_type
+        - classification
+        - byte_size
+        - sha256
+    DemoFileIntake:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[^\\/\x00-\x1f\x7f]+\.[jJ][sS][oO][nN]$
+        mime_type:
+          type: string
+          const: application/json
+        classification:
+          type: string
+          const: DEMO_INTERNAL
+        byte_size:
+          type: integer
+          minimum: 1
+          maximum: 1048576
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        parent_type:
+          type: string
+          const: migration_batch
+        parent_id:
+          type: string
+          format: uuid
+      required:
+        - expected_version
+        - file_name
+        - mime_type
+        - classification
+        - byte_size
+        - sha256
+        - parent_type
+        - parent_id
+    DemoFileComplete:
+      type: object
+      additionalProperties: false
+      properties:
+        file_id:
+          type: string
+          format: uuid
+      required:
+        - file_id
+    DemoReportInput:
+      type: object
+      additionalProperties: false
+      properties:
+        report_code:
+          type: string
+          const: MIGRATION_DEMO_PRODUCT_SKU_V1
+        format:
+          type: string
+          const: CSV
+        parameters_json:
+          type: object
+          additionalProperties: false
+          properties:
+            batch_id:
+              type: string
+              format: uuid
+            expected_version:
+              type: integer
+              minimum: 1
+            definition_version:
+              type: integer
+              const: 1
+          required:
+            - batch_id
+            - expected_version
+            - definition_version
+      required:
+        - report_code
+        - format
+        - parameters_json
+    DemoBatch:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - FILE_UPLOADED
+            - MAPPED
+            - VALIDATING
+            - VALIDATED
+            - NEEDS_REVIEW
+            - APPROVED
+            - COMMITTING
+            - COMMITTED
+            - RECONCILING
+            - RECONCILED
+            - FAILED
+            - CANCELLED
+            - SUPERSEDED
+        version_no:
+          type: integer
+          minimum: 1
+        source_system:
+          type: string
+          const: DEMO
+        source_version:
+          type: string
+          const: '1'
+        import_type:
+          type: string
+          const: PRODUCT_SKU
+        created_by:
+          type: string
+          format: uuid
+        file_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        mapping_profile:
+          type:
+            - string
+            - 'null'
+          enum:
+            - DEMO_PRODUCT_SKU_JSON_v1
+            - null
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        summary:
+          type: object
+          additionalProperties: true
+      required:
+        - id
+        - status
+        - version_no
+        - source_system
+        - source_version
+        - import_type
+        - created_by
+        - file_id
+        - mapping_profile
+        - approval_request_id
+        - summary
+    DemoRow:
+      type: object
+      additionalProperties: false
+      properties:
+        row_ref:
+          type: string
+        entity_type:
+          type: string
+          enum:
+            - product
+            - sku
+        source_record_id:
+          type: string
+        normalized:
+          type: object
+          additionalProperties: true
+        validation_status:
+          type: string
+          enum:
+            - VALID
+            - ERROR
+            - COMMITTED
+            - REPLAYED
+        issues:
+          type: array
+          items:
+            type: string
+        target_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+      required:
+        - row_ref
+        - entity_type
+        - source_record_id
+        - normalized
+        - validation_status
+        - issues
+        - target_id
+    DemoPreview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - FILE_UPLOADED
+            - MAPPED
+            - VALIDATING
+            - VALIDATED
+            - NEEDS_REVIEW
+            - APPROVED
+            - COMMITTING
+            - COMMITTED
+            - RECONCILING
+            - RECONCILED
+            - FAILED
+            - CANCELLED
+            - SUPERSEDED
+        version_no:
+          type: integer
+          minimum: 1
+        source_system:
+          type: string
+          const: DEMO
+        source_version:
+          type: string
+          const: '1'
+        import_type:
+          type: string
+          const: PRODUCT_SKU
+        created_by:
+          type: string
+          format: uuid
+        file_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        mapping_profile:
+          type:
+            - string
+            - 'null'
+          enum:
+            - DEMO_PRODUCT_SKU_JSON_v1
+            - null
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        summary:
+          type: object
+          additionalProperties: true
+        rows:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/DemoRow'
+      required:
+        - id
+        - status
+        - version_no
+        - source_system
+        - source_version
+        - import_type
+        - created_by
+        - file_id
+        - mapping_profile
+        - approval_request_id
+        - summary
+        - rows
+    DemoIntakeReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        upload_url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        parent_id:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        byte_size:
+          type: integer
+          minimum: 1
+          maximum: 1048576
+      required:
+        - id
+        - upload_url
+        - expires_at
+        - parent_id
+        - sha256
+        - byte_size
+    DemoAttachmentReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_id:
+          type: string
+          format: uuid
+        scan_status:
+          type: string
+          const: CLEAN
+      required:
+        - id
+        - file_id
+        - scan_status
+    DemoDownloadInstruction:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        download_url:
+          type: string
+      required:
+        - id
+        - expires_at
+        - download_url
+    DemoReportJob:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        report_code:
+          type: string
+          const: MIGRATION_DEMO_PRODUCT_SKU_V1
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+        version_no:
+          type: integer
+          minimum: 1
+        output_available:
+          type: boolean
+        output_attachment_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        row_count:
+          type:
+            - string
+            - 'null'
+        as_of_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - report_code
+        - status
+        - version_no
+        - output_available

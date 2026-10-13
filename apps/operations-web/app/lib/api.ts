@@ -264,6 +264,8 @@ interface ApiRequestOptions {
   accessToken?: string;
   companyId?: string;
   body?: unknown;
+  rawBody?: ArrayBuffer;
+  responseType?: 'blob';
   idempotent?: boolean;
   idempotencyKey?: string;
   expectedVersion?: number;
@@ -351,7 +353,10 @@ async function executeApiRequest<T>(
     };
   const method = options.method ?? 'GET';
   const headers = new Headers({ Accept: 'application/json' });
+  if (options.rawBody !== undefined && options.body !== undefined)
+    throw new ApiError('INVALID_REQUEST', 'Pilih satu bentuk isi permintaan.');
   if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  if (options.rawBody !== undefined) headers.set('Content-Type', 'application/octet-stream');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (options.companyId) headers.set('X-Company-Id', options.companyId);
   const commandKey =
@@ -383,6 +388,7 @@ async function executeApiRequest<T>(
     credentials: 'include',
     headers,
     ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+    ...(options.rawBody === undefined ? {} : { body: options.rawBody }),
   };
   if (session && snapshot) assertApiSession(session, snapshot);
   let response = await fetch(path, request);
@@ -434,6 +440,18 @@ async function executeApiRequest<T>(
     if (commandKey) releaseCommand(commandKey);
     return {
       data: undefined as T,
+      meta: {
+        request_id: response.headers.get('x-request-id') ?? '',
+        server_time: new Date().toISOString(),
+      },
+    };
+  }
+  if (response.ok && options.responseType === 'blob') {
+    const data = await response.blob();
+    if (session && snapshot) assertApiSession(session, snapshot);
+    if (commandKey) releaseCommand(commandKey);
+    return {
+      data: data as T,
       meta: {
         request_id: response.headers.get('x-request-id') ?? '',
         server_time: new Date().toISOString(),

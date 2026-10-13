@@ -17,6 +17,7 @@ import { PricingModule } from './modules/pricing/pricing.module.js';
 import { PublicCatalogModule } from './modules/public-catalog/public-catalog.module.js';
 import { SalesModule } from './modules/sales/sales.module.js';
 import { FilesReportingModule } from './modules/files-reporting/files-reporting.module.js';
+import { MigrationDemoModule } from './modules/migration-demo/migration.module.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { FilesReportingModule } from './modules/files-reporting/files-reporting.
     PublicCatalogModule,
     SalesModule,
     FilesReportingModule,
+    MigrationDemoModule,
     AuditModule,
     HealthModule,
   ],

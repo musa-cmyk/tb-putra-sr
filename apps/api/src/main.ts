@@ -28,6 +28,25 @@ export async function bootstrap(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
   });
+  // Intake sumber menerima bytes; parsing JSON sumber hanya sesudah scan CLEAN.
+  adapter.getInstance().addContentTypeParser(
+    'application/octet-stream',
+    {
+      parseAs: 'buffer',
+      bodyLimit: 1_048_576,
+    },
+    (_request, body, done) => done(null, body),
+  );
+  adapter.getInstance().addHook('onRequest', (request, reply, done) => {
+    if (
+      /^\/api\/v1\/(migration-batches|attachments|report-jobs|reports\/catalog)(?:[/?]|$)/.test(
+        request.url,
+      )
+    ) {
+      reply.header('Cache-Control', 'private, no-store');
+    }
+    done();
+  });
   await app.register(cookie);
   await app.register(cors, {
     credentials: true,
