@@ -110,6 +110,17 @@ export const siteCommandMetadata = z
   })
   .strict();
 export const sitePublishCommand = sitePublication.extend(siteCommandMetadata.shape);
+export const siteApprovalRequest = z.discriminatedUnion('action', [
+  siteCommandMetadata.extend({
+    action: z.literal('PUBLISH'),
+    candidate: sitePublication,
+    supersedes_approval_request_id: uuid.optional(),
+  }),
+  siteCommandMetadata.extend({
+    action: z.literal('UNPUBLISH'),
+    supersedes_approval_request_id: uuid.optional(),
+  }),
+]);
 // Only supported map pages are allowed; no generic redirect URLs or arbitrary domains.
 export const publicMapUrl = z
   .string()

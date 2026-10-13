@@ -3,7 +3,12 @@ import type { FastifyReply } from 'fastify';
 import { AppError, success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import { SitePublicationService } from './site-publication.service.js';
-import { siteCommandMetadata, sitePublishCommand } from './publication.schemas.js';
+import {
+  siteCommandMetadata,
+  sitePublishCommand,
+  siteApprovalRequest,
+} from './publication.schemas.js';
+import { SiteApprovalRequestService } from './site-approval-request.service.js';
 
 export function siteExpected(request: AuthenticatedRequest, value?: number) {
   const raw = request.headers['if-match'];
@@ -30,7 +35,29 @@ export function siteExpected(request: AuthenticatedRequest, value?: number) {
 @Controller('publication/site')
 @RequireCompanyContext()
 export class SitePublicationController {
-  constructor(@Inject(SitePublicationService) readonly service: SitePublicationService) {}
+  constructor(
+    @Inject(SitePublicationService) readonly service: SitePublicationService,
+    @Inject(SiteApprovalRequestService) readonly requests: SiteApprovalRequestService,
+  ) {}
+  @Post('requests')
+  @HttpCode(201)
+  @RequirePermission('public.site.publish')
+  async request(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('idempotency-key') key: string,
+    @Body() input: unknown,
+  ) {
+    const command = siteApprovalRequest.parse(input);
+    const result = await this.requests.create(
+      req.actor,
+      key,
+      siteExpected(req, command.expected_version),
+      command,
+    );
+    reply.header('Cache-Control', 'no-store');
+    return success(req, result);
+  }
   @Get()
   @RequirePermission('public.site.read')
   async read(

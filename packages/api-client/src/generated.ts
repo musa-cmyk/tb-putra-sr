@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publication/site/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajukan penerbitan atau penarikan situs non-price
+         * @description PUB-APR-001..009: versi publication positif, snapshot immutable, checker independen. Pengajuan tidak mengubah situs. OCC wajib via body atau If-Match; keduanya harus sama. Replay mengembalikan receipt awal setelah keputusan. PUB-APR-009 hanya mengizinkan checker independen RETURN/REJECT stale; APPROVE dan CANCEL tetap memerlukan subject version terkini. Jalur harga/attachment/promo belum dibuka.
+         */
+        post: operations["PUB-APR-001"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site/unpublish": {
         parameters: {
             query?: never;
@@ -1142,7 +1162,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record an authorized approval action */
+        /**
+         * Record an authorized approval action
+         * @description F0-B tetap memeriksa versi request dan subject. PUB-APR-009 menambahkan capability server terdaftar hanya untuk public_site: checker independen RETURN/REJECT boleh menutup subject stale tanpa aktivasi. APPROVE, CANCEL dan domain lain tetap menolak subject stale; identity, role snapshot, scope/DENY, expiry, replay dan atomicity tetap.
+         */
         post: operations["CTL-03"];
         delete?: never;
         options?: never;
@@ -5099,6 +5122,90 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        SitePublicationCandidate: {
+            profile: {
+                name: string;
+                tagline?: string | null;
+                about?: string | null;
+                /** Format: uuid */
+                logo_attachment_id?: string | null;
+                seo_title?: string | null;
+                seo_description?: string | null;
+            };
+            hero: {
+                title?: string | null;
+                body?: string | null;
+                /** Format: uuid */
+                image_attachment_id?: string | null;
+                cta_label?: string | null;
+                /** @enum {string} */
+                cta_target?: "/produk" | "/kontak" | "/lokasi";
+            };
+            contact: {
+                phone?: string | null;
+                /** Format: email */
+                email?: string | null;
+                /** @description Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan */
+                whatsapp?: string | null;
+            };
+            price_policy: {
+                /** @enum {string} */
+                mode?: "SHOW_PRICE" | "CONTACT_FOR_PRICE" | "HIDDEN";
+                /** Format: uuid */
+                price_list_id?: string | null;
+                branch_ids?: string[];
+            };
+            availability_policy?: {
+                /** @constant */
+                mode: "CONTACT_STORE";
+            };
+            featured_policy?: {
+                /** @constant */
+                mode: "MANUAL";
+                product_ids: string[];
+            };
+            promotion?: null;
+            analytics?: {
+                /** @constant */
+                enabled: false;
+            };
+        };
+        SitePublicationApprovalRequest: {
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+            /** @constant */
+            action: "PUBLISH";
+            /** Format: uuid */
+            supersedes_approval_request_id?: string;
+            candidate: components["schemas"]["SitePublicationCandidate"];
+        } | {
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+            /** @constant */
+            action: "UNPUBLISH";
+            /** Format: uuid */
+            supersedes_approval_request_id?: string;
+        };
         SitePublicationUnpublish: {
             expected_version?: number;
             expected_setting_versions: {
@@ -5228,54 +5335,6 @@ export interface components {
         SitePublicationReadEnvelope: {
             data: components["schemas"]["SitePublicationRead"];
             meta: components["schemas"]["Meta"];
-        };
-        SitePublicationCandidate: {
-            profile: {
-                name: string;
-                tagline?: string | null;
-                about?: string | null;
-                /** Format: uuid */
-                logo_attachment_id?: string | null;
-                seo_title?: string | null;
-                seo_description?: string | null;
-            };
-            hero: {
-                title?: string | null;
-                body?: string | null;
-                /** Format: uuid */
-                image_attachment_id?: string | null;
-                cta_label?: string | null;
-                /** @enum {string} */
-                cta_target?: "/produk" | "/kontak" | "/lokasi";
-            };
-            contact: {
-                phone?: string | null;
-                /** Format: email */
-                email?: string | null;
-                /** @description Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan */
-                whatsapp?: string | null;
-            };
-            price_policy: {
-                /** @enum {string} */
-                mode?: "SHOW_PRICE" | "CONTACT_FOR_PRICE" | "HIDDEN";
-                /** Format: uuid */
-                price_list_id?: string | null;
-                branch_ids?: string[];
-            };
-            availability_policy?: {
-                /** @constant */
-                mode: "CONTACT_STORE";
-            };
-            featured_policy?: {
-                /** @constant */
-                mode: "MANUAL";
-                product_ids: string[];
-            };
-            promotion?: null;
-            analytics?: {
-                /** @constant */
-                enabled: false;
-            };
         };
         seo: {
             title: string | null;
@@ -6211,6 +6270,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+        };
+    };
+    "PUB-APR-001": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Receipt immutable PENDING; lihat GET approval untuk status terkini */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestCreatedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     "PUB-ADM-004": {

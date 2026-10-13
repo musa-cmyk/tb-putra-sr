@@ -180,6 +180,18 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
           </Notice>
         </div>
       ) : null}
+      {detail.data?.subject_type === 'public_site' &&
+      ['RETURNED', 'REJECTED'].includes(detail.data.status) &&
+      profile?.permissions.includes('public.site.read') &&
+      profile.permissions.includes('public.site.publish') ? (
+        <Notice>
+          Pengajuan ini tidak mengubah situs.{' '}
+          <Link href={{ pathname: '/admin/publication/site', query: { supersedes: approvalId } }}>
+            Buat pengajuan publikasi baru
+          </Link>{' '}
+          setelah meninjau konfigurasi terkini.
+        </Notice>
+      ) : null}
 
       {detail.data ? (
         <div className="approval-detail-layout">

@@ -10,7 +10,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { PublicCatalogService } from './public-catalog.service.js';
-import { sitePublication } from './publication.schemas.js';
+import { sitePublication, type SitePublication } from './publication.schemas.js';
 import { projectPublicSite, type PublicSettings } from './site-projection.js';
 
 type Trx = Transaction<DatabaseSchema>;
@@ -37,6 +37,13 @@ interface Setting {
 }
 interface CommandSetting extends Setting {
   future: boolean;
+}
+export interface SiteApprovalState {
+  version: number;
+  versions: Record<string, number>;
+  baseline_sha256: string;
+  enabled: boolean;
+  candidate: SitePublication;
 }
 export interface SiteCommandResult {
   version_no: number;
@@ -69,7 +76,9 @@ export class SitePublicationService {
   private async hosts(trx: Trx, company: string) {
     return (
       await sql<SiteHostView>`SELECT hostname,is_primary,verification_status,active FROM company_hostnames
-        WHERE company_id=${company} AND site_type='PUBLIC' ORDER BY hostname`.execute(trx)
+        WHERE company_id=${company} AND site_type='PUBLIC' AND deleted_at IS NULL ORDER BY hostname`.execute(
+        trx,
+      )
     ).rows;
   }
   async read(actor: ActorContext) {
@@ -186,6 +195,134 @@ export class SitePublicationService {
     }
     return { candidate, hostname: primary[0]!.hostname };
   }
+  async lockApproval(trx: Trx, company: string) {
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`public.site:${company}`},0))`.execute(
+      trx,
+    );
+  }
+  async authorizePublisher(trx: Trx, actor: ActorContext) {
+    await this.authorize(trx, actor, 'public.site.publish');
+  }
+  async approvalState(trx: Trx, actor: ActorContext): Promise<SiteApprovalState> {
+    const rows = (
+      await sql<CommandSetting>`SELECT id,setting_key,value_json,version_no,effective_from,effective_to,locked,
+      effective_from>clock_timestamp() future FROM company_settings WHERE company_id=${actor.companyId}
+      AND active AND deleted_at IS NULL AND setting_key IN (${sql.join(keys.map((key) => sql`${key}`))})
+      AND (effective_to IS NULL OR effective_to>clock_timestamp()) ORDER BY setting_key,id`.execute(
+        trx,
+      )
+    ).rows;
+    if (
+      rows.some((row) => row.future) ||
+      new Set(rows.map((row) => row.setting_key)).size !== rows.length
+    )
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Konfigurasi terjadwal/bertumpang tindih perlu ditinjau',
+      );
+    const root = rows.find((row) => row.setting_key === 'public_site.publication');
+    const versions = Object.fromEntries(
+      keys.map((key) => [key, rows.find((row) => row.setting_key === key)?.version_no ?? 0]),
+    );
+    const hosts = (
+      await sql`SELECT id,hostname,is_primary,verification_status,active,version_no,deleted_at FROM company_hostnames
+      WHERE company_id=${actor.companyId} AND site_type='PUBLIC' ORDER BY id`.execute(trx)
+    ).rows;
+    const values = Object.fromEntries(
+      rows
+        .filter((row) => row.setting_key !== 'public_site.publication')
+        .map((row) => {
+          const name = row.setting_key.slice('public_site.'.length) as keyof typeof allowed;
+          const value =
+            row.value_json && typeof row.value_json === 'object' && !Array.isArray(row.value_json)
+              ? (row.value_json as Record<string, unknown>)
+              : {};
+          return [
+            name,
+            name === 'promotion'
+              ? row.value_json
+              : Object.fromEntries(
+                  allowed[name]
+                    .filter((key) => Object.hasOwn(value, key))
+                    .map((key) => [key, value[key]]),
+                ),
+          ];
+        }),
+    );
+    const candidate = sitePublication.safeParse(values);
+    const publication = z
+      .object({
+        enabled: z.boolean(),
+        published_at: z.string().datetime({ offset: true }).nullable().default(null),
+      })
+      .safeParse(root?.value_json);
+    if (!candidate.success || !publication.success || !root || root.version_no < 1)
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Persetujuan memerlukan konfigurasi publikasi sah dengan versi positif',
+      );
+    return {
+      version: root.version_no,
+      versions,
+      candidate: candidate.data,
+      enabled: publication.data.enabled,
+      baseline_sha256: this.idempotency.requestHash({
+        settings: rows.map((row) => ({
+          id: row.id,
+          key: row.setting_key,
+          version: row.version_no,
+          hash: this.idempotency.requestHash(row.value_json),
+          from: row.effective_from.toISOString(),
+          to: row.effective_to?.toISOString() ?? null,
+          locked: row.locked,
+        })),
+        hosts,
+      }),
+    };
+  }
+  async approvalCandidate(trx: Trx, actor: ActorContext, input: unknown) {
+    return (await this.validateCandidate(trx, actor, input)).candidate;
+  }
+  assertApprovalPriceUnchanged(state: SiteApprovalState, candidate: SitePublication) {
+    const canonical = (policy: SitePublication['price_policy']) => ({
+      ...policy,
+      price_list_id: policy.price_list_id?.toLowerCase() ?? null,
+      branch_ids: [...new Set(policy.branch_ids.map((id) => id.toLowerCase()))].sort(),
+    });
+    if (
+      this.idempotency.requestHash(canonical(state.candidate.price_policy)) !==
+      this.idempotency.requestHash(canonical(candidate.price_policy))
+    )
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Jalur persetujuan ini belum mendukung perubahan kebijakan harga',
+      );
+  }
+  async approvalDependencies(trx: Trx, actor: ActorContext, input: unknown) {
+    const candidate = await this.approvalCandidate(trx, actor, input);
+    const branches = (
+      await sql`SELECT to_jsonb(b) value FROM branches b WHERE company_id=${actor.companyId}
+      AND active AND public_enabled AND deleted_at IS NULL ORDER BY id FOR SHARE`.execute(trx)
+    ).rows;
+    const products = [];
+    for (const id of new Set(candidate.featured_policy.product_ids)) {
+      const rows = (
+        await sql`SELECT to_jsonb(p) product,to_jsonb(c) category FROM products p JOIN categories c
+        ON c.company_id=p.company_id AND c.id=p.category_id WHERE p.company_id=${actor.companyId} AND p.id=${id}
+        ORDER BY p.id FOR SHARE OF p,c`.execute(trx)
+      ).rows;
+      const skus = (
+        await sql`SELECT to_jsonb(s) sku,to_jsonb(u) unit FROM product_skus s JOIN units u
+        ON u.company_id=s.company_id AND u.id=s.base_unit_id WHERE s.company_id=${actor.companyId} AND s.product_id=${id}
+        ORDER BY s.id FOR SHARE OF s,u`.execute(trx)
+      ).rows;
+      products.push({ id, rows, skus });
+    }
+    return this.idempotency.requestHash({ branches, products });
+  }
   async preview(actor: ActorContext, input: unknown) {
     return this.db
       .transaction()
@@ -236,161 +373,16 @@ export class SitePublicationService {
         }),
       });
       if (claim.replay) return claim.responseJson as unknown as SiteCommandResult;
-      const rows = (
-        await sql<CommandSetting>`SELECT id,setting_key,value_json,version_no,effective_from,effective_to,locked,
-        effective_from>clock_timestamp() future FROM company_settings
-        WHERE company_id=${actor.companyId} AND active AND deleted_at IS NULL
-        AND setting_key IN (${sql.join(keys.map((name) => sql`${name}`))})
-        AND (effective_to IS NULL OR effective_to>clock_timestamp()) ORDER BY setting_key FOR UPDATE`.execute(
-          trx,
-        )
-      ).rows;
-      if (
-        rows.some((row) => row.future) ||
-        new Set(rows.map((row) => row.setting_key)).size !== rows.length
-      )
-        throw new AppError(
-          409,
-          'STATE_CONFLICT',
-          'Versi konfigurasi terjadwal atau bertumpang tindih perlu ditinjau',
-        );
-      const versions = Object.fromEntries(
-        keys.map((name) => [name, rows.find((row) => row.setting_key === name)?.version_no ?? 0]),
-      );
-      const root = rows.find((row) => row.setting_key === 'public_site.publication');
-      if (
-        version !== (root?.version_no ?? 0) ||
-        keys.some((name) => expectedSettings[name] !== versions[name]) ||
-        Object.keys(expectedSettings).length !== keys.length
-      )
-        throw new AppError(
-          409,
-          'VERSION_CONFLICT',
-          'Konfigurasi berubah. Muat ulang dan buat pratinjau kembali',
-        );
-      const affected = publish ? keys : ['public_site.publication'];
-      if (
-        rows.some(
-          (row) =>
-            affected.includes(row.setting_key) && (row.locked || row.version_no >= 2147483647),
-        )
-      )
-        throw new AppError(
-          409,
-          'STATE_CONFLICT',
-          'Konfigurasi dikunci atau versi tidak dapat dinaikkan',
-        );
-      const candidate = publish
-        ? (await this.validateCandidate(trx, actor, input)).candidate
-        : null;
-      if (candidate) {
-        const policyRow = rows.find((row) => row.setting_key === 'public_site.price_policy');
-        const raw = policyRow?.value_json;
-        const value =
-          raw && typeof raw === 'object' && !Array.isArray(raw)
-            ? (raw as Record<string, unknown>)
-            : {};
-        const prior = sitePublication.shape.price_policy.safeParse(
-          Object.fromEntries(
-            allowed.price_policy
-              .filter((name) => Object.hasOwn(value, name))
-              .map((name) => [name, value[name]]),
-          ),
-        );
-        const canonical = (policy: {
-          mode: string;
-          price_list_id: string | null;
-          branch_ids: string[];
-        }) => ({
-          ...policy,
-          price_list_id: policy.price_list_id?.toLowerCase() ?? null,
-          branch_ids: [...new Set(policy.branch_ids.map((id) => id.toLowerCase()))].sort(),
-        });
-        if (
-          !policyRow ||
-          !prior.success ||
-          this.idempotency.requestHash(canonical(prior.data)) !==
-            this.idempotency.requestHash(canonical(candidate.price_policy))
-        ) {
-          await this.authorize(trx, actor, 'public.price_policy.manage');
-          throw new AppError(
-            409,
-            'STATE_CONFLICT',
-            'Perubahan kebijakan harga memerlukan konfigurasi dan jalur persetujuan yang sah',
-          );
-        }
-      }
-      const approval = await sql`SELECT 1 FROM approval_policies WHERE company_id=${actor.companyId}
-        AND active AND deleted_at IS NULL AND action_code=${publish ? 'public.site.publish' : 'public.site.unpublish'}
-        AND effective_from<=clock_timestamp() AND (effective_to IS NULL OR effective_to>clock_timestamp()) LIMIT 1 FOR SHARE`.execute(
+      const effect = await this.applyInTransaction(
         trx,
+        actor,
+        version,
+        expectedSettings,
+        publish,
+        input,
+        false,
       );
-      if (approval.rows.length)
-        throw new AppError(
-          409,
-          'STATE_CONFLICT',
-          'Publikasi memerlukan jalur persetujuan yang belum selesai',
-        );
-      const history = (
-        await sql<{
-          setting_key: string;
-          version_no: number;
-        }>`SELECT setting_key,max(version_no)::integer version_no
-        FROM company_settings WHERE company_id=${actor.companyId}
-        AND setting_key IN (${sql.join(keys.map((name) => sql`${name}`))}) GROUP BY setting_key`.execute(
-          trx,
-        )
-      ).rows;
-      const nextVersions = Object.fromEntries(
-        affected.map((name) => [
-          name,
-          (history.find((row) => row.setting_key === name)?.version_no ?? 0) + 1,
-        ]),
-      );
-      if (affected.some((name) => nextVersions[name]! > 2147483647))
-        throw new AppError(409, 'STATE_CONFLICT', 'Nomor versi tidak dapat dipakai ulang');
-      const time = (await sql<{ value: string }>`SELECT clock_timestamp()::text value`.execute(trx))
-        .rows[0]!.value;
-      const publication = {
-        enabled: publish,
-        published_at: publish ? new Date(time).toISOString() : null,
-      };
-      const values: Record<string, unknown> = candidate
-        ? Object.fromEntries(
-            Object.entries(candidate).map(([name, value]) => [`public_site.${name}`, value]),
-          )
-        : {};
-      values['public_site.publication'] = publication;
-      const afterSettings: Array<{
-        id: string;
-        key: string;
-        version_no: number;
-        value_sha256: string;
-      }> = [];
-      for (const name of affected) {
-        const previous = rows.find((row) => row.setting_key === name);
-        if (previous)
-          await sql`UPDATE company_settings SET effective_to=${time}::timestamptz,
-          version_no=version_no+1,updated_at=clock_timestamp(),updated_by=${actor.userId}
-          WHERE company_id=${actor.companyId} AND id=${previous.id}`.execute(trx);
-        const id = randomUUID();
-        await sql`INSERT INTO company_settings(id,company_id,setting_key,value_json,effective_from,version_no,created_by)
-          VALUES(${id},${actor.companyId},${name},${JSON.stringify(values[name])}::jsonb,${time}::timestamptz,${nextVersions[name]!},${actor.userId})`.execute(
-          trx,
-        );
-        versions[name] = nextVersions[name]!;
-        afterSettings.push({
-          id,
-          key: name,
-          version_no: nextVersions[name]!,
-          value_sha256: this.idempotency.requestHash(values[name]),
-        });
-      }
-      const result: SiteCommandResult = {
-        version_no: versions['public_site.publication']!,
-        ...publication,
-        setting_versions: versions,
-      };
+      const { result, affected } = effect;
       await this.audit.append(trx, {
         companyId: actor.companyId,
         actorUserId: actor.userId,
@@ -399,18 +391,8 @@ export class SitePublicationService {
         entityType: 'public_site',
         entityId: actor.companyId,
         requestId: actor.requestId,
-        before: {
-          setting_versions: expectedSettings,
-          settings: rows
-            .filter((row) => affected.includes(row.setting_key))
-            .map((row) => ({
-              id: row.id,
-              key: row.setting_key,
-              version_no: row.version_no,
-              value_sha256: this.idempotency.requestHash(row.value_json),
-            })),
-        },
-        after: { ...result, settings: afterSettings },
+        before: effect.before,
+        after: effect.after,
       });
       await this.outbox.append(trx, {
         companyId: actor.companyId,
@@ -430,5 +412,186 @@ export class SitePublicationService {
       });
       return result;
     });
+  }
+  // Internal transaction port: only the registered F0-B adapter uses approved=true.
+  async applyInTransaction(
+    trx: Trx,
+    actor: ActorContext,
+    version: number,
+    expectedSettings: Record<string, number>,
+    publish: boolean,
+    input: unknown,
+    approved: boolean,
+  ) {
+    const rows = (
+      await sql<CommandSetting>`SELECT id,setting_key,value_json,version_no,effective_from,effective_to,locked,
+        effective_from>clock_timestamp() future FROM company_settings
+        WHERE company_id=${actor.companyId} AND active AND deleted_at IS NULL
+        AND setting_key IN (${sql.join(keys.map((name) => sql`${name}`))})
+        AND (effective_to IS NULL OR effective_to>clock_timestamp()) ORDER BY setting_key FOR UPDATE`.execute(
+        trx,
+      )
+    ).rows;
+    if (
+      rows.some((row) => row.future) ||
+      new Set(rows.map((row) => row.setting_key)).size !== rows.length
+    )
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Versi konfigurasi terjadwal atau bertumpang tindih perlu ditinjau',
+      );
+    const versions = Object.fromEntries(
+      keys.map((name) => [name, rows.find((row) => row.setting_key === name)?.version_no ?? 0]),
+    );
+    const root = rows.find((row) => row.setting_key === 'public_site.publication');
+    if (
+      version !== (root?.version_no ?? 0) ||
+      keys.some((name) => expectedSettings[name] !== versions[name]) ||
+      Object.keys(expectedSettings).length !== keys.length
+    )
+      throw new AppError(
+        409,
+        'VERSION_CONFLICT',
+        'Konfigurasi berubah. Muat ulang dan buat pratinjau kembali',
+      );
+    const affected = publish ? keys : ['public_site.publication'];
+    if (
+      rows.some(
+        (row) => affected.includes(row.setting_key) && (row.locked || row.version_no >= 2147483647),
+      )
+    )
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Konfigurasi dikunci atau versi tidak dapat dinaikkan',
+      );
+    const candidate = publish ? (await this.validateCandidate(trx, actor, input)).candidate : null;
+    if (candidate) {
+      const policyRow = rows.find((row) => row.setting_key === 'public_site.price_policy');
+      const raw = policyRow?.value_json;
+      const value =
+        raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? (raw as Record<string, unknown>)
+          : {};
+      const prior = sitePublication.shape.price_policy.safeParse(
+        Object.fromEntries(
+          allowed.price_policy
+            .filter((name) => Object.hasOwn(value, name))
+            .map((name) => [name, value[name]]),
+        ),
+      );
+      const canonical = (policy: {
+        mode: string;
+        price_list_id: string | null;
+        branch_ids: string[];
+      }) => ({
+        ...policy,
+        price_list_id: policy.price_list_id?.toLowerCase() ?? null,
+        branch_ids: [...new Set(policy.branch_ids.map((id) => id.toLowerCase()))].sort(),
+      });
+      if (
+        !policyRow ||
+        !prior.success ||
+        this.idempotency.requestHash(canonical(prior.data)) !==
+          this.idempotency.requestHash(canonical(candidate.price_policy))
+      ) {
+        await this.authorize(trx, actor, 'public.price_policy.manage');
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'Perubahan kebijakan harga memerlukan konfigurasi dan jalur persetujuan yang sah',
+        );
+      }
+    }
+    if (!approved) {
+      const approval = await sql`SELECT 1 FROM approval_policies WHERE company_id=${actor.companyId}
+        AND active AND deleted_at IS NULL AND action_code=${publish ? 'public.site.publish' : 'public.site.unpublish'}
+        AND effective_from<=clock_timestamp() AND (effective_to IS NULL OR effective_to>clock_timestamp()) LIMIT 1 FOR SHARE`.execute(
+        trx,
+      );
+      if (approval.rows.length)
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'Publikasi memerlukan jalur persetujuan yang belum selesai',
+        );
+    }
+    const history = (
+      await sql<{
+        setting_key: string;
+        version_no: number;
+      }>`SELECT setting_key,max(version_no)::integer version_no
+        FROM company_settings WHERE company_id=${actor.companyId}
+        AND setting_key IN (${sql.join(keys.map((name) => sql`${name}`))}) GROUP BY setting_key`.execute(
+        trx,
+      )
+    ).rows;
+    const nextVersions = Object.fromEntries(
+      affected.map((name) => [
+        name,
+        (history.find((row) => row.setting_key === name)?.version_no ?? 0) + 1,
+      ]),
+    );
+    if (affected.some((name) => nextVersions[name]! > 2147483647))
+      throw new AppError(409, 'STATE_CONFLICT', 'Nomor versi tidak dapat dipakai ulang');
+    const time = (await sql<{ value: string }>`SELECT clock_timestamp()::text value`.execute(trx))
+      .rows[0]!.value;
+    const publication = {
+      enabled: publish,
+      published_at: publish ? new Date(time).toISOString() : null,
+    };
+    const values: Record<string, unknown> = candidate
+      ? Object.fromEntries(
+          Object.entries(candidate).map(([name, value]) => [`public_site.${name}`, value]),
+        )
+      : {};
+    values['public_site.publication'] = publication;
+    const afterSettings: Array<{
+      id: string;
+      key: string;
+      version_no: number;
+      value_sha256: string;
+    }> = [];
+    for (const name of affected) {
+      const previous = rows.find((row) => row.setting_key === name);
+      if (previous)
+        await sql`UPDATE company_settings SET effective_to=${time}::timestamptz,
+          version_no=version_no+1,updated_at=clock_timestamp(),updated_by=${actor.userId}
+          WHERE company_id=${actor.companyId} AND id=${previous.id}`.execute(trx);
+      const id = randomUUID();
+      await sql`INSERT INTO company_settings(id,company_id,setting_key,value_json,effective_from,version_no,created_by)
+          VALUES(${id},${actor.companyId},${name},${JSON.stringify(values[name])}::jsonb,${time}::timestamptz,${nextVersions[name]!},${actor.userId})`.execute(
+        trx,
+      );
+      versions[name] = nextVersions[name]!;
+      afterSettings.push({
+        id,
+        key: name,
+        version_no: nextVersions[name]!,
+        value_sha256: this.idempotency.requestHash(values[name]),
+      });
+    }
+    const result: SiteCommandResult = {
+      version_no: versions['public_site.publication']!,
+      ...publication,
+      setting_versions: versions,
+    };
+    return {
+      result,
+      before: {
+        setting_versions: expectedSettings,
+        settings: rows
+          .filter((row) => affected.includes(row.setting_key))
+          .map((row) => ({
+            id: row.id,
+            key: row.setting_key,
+            version_no: row.version_no,
+            value_sha256: this.idempotency.requestHash(row.value_json),
+          })),
+      },
+      after: { ...result, settings: afterSettings },
+      affected,
+    };
   }
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '@tbpsr/api-client';
 import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
@@ -14,6 +15,7 @@ type State = components['schemas']['SitePublicationRead'];
 type Preview = components['schemas']['SitePublicationPreview'];
 type CommandResult = components['schemas']['SitePublicationCommandResult'];
 type CommandMetadata = components['schemas']['SitePublicationUnpublish'];
+type RequestReceipt = components['schemas']['ApprovalRequestCreated'];
 
 function useContext() {
   const { profile, accessToken } = useSession();
@@ -28,6 +30,7 @@ function useContext() {
     ]),
     canPreview: Boolean(profile?.permissions.includes('public.site.preview')),
     canPublish: Boolean(profile?.permissions.includes('public.site.publish')),
+    canReadApproval: Boolean(profile?.permissions.includes('approval.request.read')),
   };
 }
 
@@ -94,11 +97,20 @@ function initialCandidate(state: State): Candidate {
   };
 }
 
-function Editor({ state, onReload }: { state: State; onReload: () => Promise<unknown> }) {
+function Editor({
+  state,
+  onReload,
+  supersedes,
+}: {
+  state: State;
+  onReload: () => Promise<unknown>;
+  supersedes?: string;
+}) {
   const context = useContext();
   const cache = useQueryClient();
   const [draft, setDraft] = useState<Candidate>(() => initialCandidate(state));
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [receipt, setReceipt] = useState<RequestReceipt | null>(null);
   const draftRef = useRef(draft);
   // A revision also catches editing away and back while a response is pending.
   const revision = useRef(0);
@@ -110,7 +122,9 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     if (!execute.isPending) execute.reset();
   };
   const execute = useMutation({
-    mutationFn: async (kind: 'preview' | 'publish' | 'unpublish') => {
+    mutationFn: async (
+      kind: 'preview' | 'publish' | 'unpublish' | 'request-publish' | 'request-unpublish',
+    ) => {
       const requestedRevision = revision.current;
       if (kind !== 'preview') {
         const version = (key: State['settings'][number]['key']) =>
@@ -129,6 +143,22 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             'public_site.analytics': version('public_site.analytics'),
           },
         };
+        if (kind === 'request-publish' || kind === 'request-unpublish') {
+          const response = await apiRequest<RequestReceipt>('/api/v1/publication/site/requests', {
+            ...context,
+            method: 'POST',
+            idempotent: true,
+            expectedVersion: state.publication.version_no,
+            body: {
+              ...metadata,
+              action: kind === 'request-publish' ? 'PUBLISH' : 'UNPUBLISH',
+              ...(supersedes ? { supersedes_approval_request_id: supersedes } : {}),
+              ...(kind === 'request-publish' ? { candidate: draftRef.current } : {}),
+            },
+          });
+          setReceipt(response.data);
+          return;
+        }
         await apiRequest<CommandResult>(`/api/v1/publication/site/${kind}`, {
           ...context,
           method: 'POST',
@@ -152,6 +182,12 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
   return (
     <section className="card">
       <h2>Calon tampilan situs</h2>
+      {supersedes && (
+        <Notice>
+          Pengajuan baru akan ditautkan ke pengajuan sebelumnya yang dikembalikan atau ditolak.
+          Tinjau konfigurasi terkini dan buat pratinjau sebelum mengajukan.
+        </Notice>
+      )}
       {state.settings.some((row) => !row.valid) && (
         <Notice kind="error">
           Ada pengaturan tersimpan yang tidak sah. Nilainya tidak dimuat ke formulir.
@@ -283,6 +319,23 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             >
               Tarik situs
             </Button>
+            {state.publication.configured && state.publication.version_no > 0 && (
+              <>
+                <Button
+                  disabled={execute.isPending || !preview}
+                  onClick={() => execute.mutate('request-publish')}
+                >
+                  Ajukan penerbitan
+                </Button>
+                <Button
+                  className="secondary"
+                  disabled={execute.isPending || !state.publication.enabled}
+                  onClick={() => execute.mutate('request-unpublish')}
+                >
+                  Ajukan penarikan
+                </Button>
+              </>
+            )}
           </>
         )}
         <Button
@@ -300,6 +353,23 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
       </div>
       {!context.canPreview && (
         <Notice>Anda dapat membaca pengaturan, tetapi belum memiliki izin pratinjau.</Notice>
+      )}
+      {context.canPublish && (
+        <p>
+          Jika persetujuan diwajibkan, gunakan pengajuan. Isi publik tetap berlaku sampai pemeriksa
+          independen menyetujui. Perubahan isi setelah diajukan memerlukan pengajuan baru.
+        </p>
+      )}
+      {receipt && (
+        <Notice>
+          Pengajuan {receipt.document_no} diterima dan menunggu pemeriksaan. Situs belum berubah.
+          {context.canReadApproval && (
+            <>
+              {' '}
+              <Link href={`/approvals/${receipt.id}`}>Tinjau pengajuan</Link>
+            </>
+          )}
+        </Notice>
       )}
       {execute.isError && <Notice kind="error">{errorMessage(execute.error)}</Notice>}
       {preview && (
@@ -332,7 +402,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
   );
 }
 
-function Content() {
+function Content({ supersedes }: { supersedes?: string }) {
   const context = useContext();
   const [reloadRevision, setReloadRevision] = useState(0);
   const [reloading, setReloading] = useState(false);
@@ -359,6 +429,7 @@ function Content() {
                 : 'Situs belum diterbitkan'}
             </p>
             <Editor
+              {...(supersedes ? { supersedes } : {})}
               key={reloadRevision + ':' + JSON.stringify(state.data.data.settings)}
               state={state.data.data}
               onReload={async () => {
@@ -379,11 +450,14 @@ function Content() {
   );
 }
 
-export function SitePublicationWorkspace() {
+export function SitePublicationWorkspace({ supersedes }: { supersedes?: string } = {}) {
   const context = useContext();
   return (
     <Protected permission="public.site.read">
-      <Content key={context.identity} />
+      <Content
+        key={context.identity + ':' + (supersedes ?? '')}
+        {...(supersedes ? { supersedes } : {})}
+      />
     </Protected>
   );
 }

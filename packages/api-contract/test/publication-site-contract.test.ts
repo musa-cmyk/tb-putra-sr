@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { sitePublication } from '../../../apps/api/src/modules/public-catalog/publication.schemas.js';
+import {
+  sitePublication,
+  siteApprovalRequest,
+} from '../../../apps/api/src/modules/public-catalog/publication.schemas.js';
 
 type Operation = {
   operationId: string;
@@ -32,6 +35,7 @@ describe('PUB-ADM-001..002 / TECH-AC-PUB-005: kontrak situs', () => {
       'PUB-ADM-002',
       'PUB-ADM-003',
       'PUB-ADM-004',
+      'PUB-APR-001',
     ]);
     for (const operation of operations) {
       expect(operation.security).toEqual([{ bearerAuth: [] }]);
@@ -39,14 +43,40 @@ describe('PUB-ADM-001..002 / TECH-AC-PUB-005: kontrak situs', () => {
       expect(operation.parameters.some((parameter) => parameter.$ref?.endsWith('/CompanyId'))).toBe(
         true,
       );
-      const command = ['PUB-ADM-003', 'PUB-ADM-004'].includes(operation.operationId);
+      const command = ['PUB-ADM-003', 'PUB-ADM-004', 'PUB-APR-001'].includes(operation.operationId);
       expect(operation['x-idempotency-required']).toBe(command);
       if (command)
         expect(
           operation.parameters.some((parameter) => parameter.$ref?.endsWith('/IdempotencyKey')),
         ).toBe(true);
-      expect(operation.responses['200']?.headers?.['Cache-Control']?.schema.const).toBe('no-store');
+      expect(
+        operation.responses[operation.operationId === 'PUB-APR-001' ? '201' : '200']?.headers?.[
+          'Cache-Control'
+        ]?.schema.const,
+      ).toBe('no-store');
     }
+  });
+  it('PUB-APR-001 candidate distinct par action dan tidak menerima hash/maker/flag aktivasi client', () => {
+    const versions = Object.fromEntries(
+      Object.keys(siteApprovalRequest.options[0].shape.expected_setting_versions.shape).map(
+        (key) => [key, 1],
+      ),
+    );
+    const base = {
+      action: 'PUBLISH',
+      expected_version: 1,
+      expected_setting_versions: versions,
+      candidate: { profile: { name: 'Contoh' }, hero: {}, contact: {}, price_policy: {} },
+    };
+    expect(siteApprovalRequest.safeParse(base).success).toBe(true);
+    for (const key of ['baseline_sha256', 'maker_user_id', 'approved', 'subject_id'])
+      expect(siteApprovalRequest.safeParse({ ...base, [key]: 'palsu' }).success).toBe(false);
+    expect(siteApprovalRequest.safeParse({ ...base, action: 'UNPUBLISH' }).success).toBe(false);
+    const unpublish = {
+      expected_version: base.expected_version,
+      expected_setting_versions: base.expected_setting_versions,
+    };
+    expect(siteApprovalRequest.safeParse({ ...unpublish, action: 'UNPUBLISH' }).success).toBe(true);
   });
   it('candidate tertutup dan preview memakai whitelist anonim', () => {
     const candidate = document.components.schemas.SitePublicationCandidate!;

@@ -92,6 +92,7 @@ export async function main(args = process.argv.slice(2)) {
       '--public',
       '--publication',
       '--site-preview',
+      '--site-approval',
       '--scope-uuid',
       '--sales',
       '--opname',
@@ -99,48 +100,51 @@ export async function main(args = process.argv.slice(2)) {
     ].includes(args[0])
   )
     throw new Error(
-      'Gunakan: node tools/local-review/verify-local.mjs --native, --purchasing, --runtime, --public, --publication, --site-preview, --scope-uuid, --sales, --opname atau --files. Tidak menerima URL database atau target existing.',
+      'Gunakan: node tools/local-review/verify-local.mjs --native, --purchasing, --runtime, --public, --publication, --site-preview, --site-approval, --scope-uuid, --sales, --opname atau --files. Tidak menerima URL database atau target existing.',
     );
   const run = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomBytes(5).toString('hex')}`;
   const output = join(root, '.local', 'local-review', run);
   const files =
-    args[0] === '--files'
-      ? ['apps/api/test/security/file-report-foundation.postgres.integration.test.ts']
-      : args[0] === '--opname'
-        ? ['apps/api/test/security/stock-opname.postgres.integration.test.ts']
-        : args[0] === '--sales'
-          ? ['apps/api/test/security/sales-read.postgres.integration.test.ts']
-          : args[0] === '--scope-uuid'
-            ? [
-                'apps/api/test/security/scope-uuid-case.test.ts',
-                'apps/api/test/security/site-publication.postgres.integration.test.ts',
-                'apps/api/test/security/product-publication.postgres.integration.test.ts',
-              ]
-            : args[0] === '--runtime'
+    args[0] === '--site-approval'
+      ? ['apps/api/test/security/site-approval.postgres.integration.test.ts']
+      : args[0] === '--files'
+        ? ['apps/api/test/security/file-report-foundation.postgres.integration.test.ts']
+        : args[0] === '--opname'
+          ? ['apps/api/test/security/stock-opname.postgres.integration.test.ts']
+          : args[0] === '--sales'
+            ? ['apps/api/test/security/sales-read.postgres.integration.test.ts']
+            : args[0] === '--scope-uuid'
               ? [
-                  'apps/api/test/security/customer-reviewer-authority.postgres.integration.test.ts',
-                  'tools/bootstrap-operations/test/inventory-uat-config.test.ts',
-                  'tools/bootstrap-uat-authority/test/receipt-policy.test.ts',
-                  'apps/api/test/contract/uat-ceremony.cli.integration.test.ts',
-                  'apps/api/test/contract/uat-inventory.http.integration.test.ts',
-                  'apps/api/test/contract/uat-maker-checker.http.integration.test.ts',
+                  'apps/api/test/security/scope-uuid-case.test.ts',
+                  'apps/api/test/security/site-publication.postgres.integration.test.ts',
+                  'apps/api/test/security/product-publication.postgres.integration.test.ts',
                 ]
-              : args[0] === '--purchasing'
-                ? ['apps/api/test/security/purchasing.postgres.integration.test.ts']
-                : args[0] !== '--native'
-                  ? [
-                      'apps/api/test/security/public-policy.test.ts',
-                      'apps/api/test/security/public-catalog.postgres.integration.test.ts',
-                      ...(['--site-preview', '--publication'].includes(args[0])
-                        ? ['apps/api/test/security/site-publication.postgres.integration.test.ts']
-                        : []),
-                      ...(args[0] === '--publication'
-                        ? [
-                            'apps/api/test/security/product-publication.postgres.integration.test.ts',
-                          ]
-                        : []),
-                    ]
-                  : nativeFiles;
+              : args[0] === '--runtime'
+                ? [
+                    'apps/api/test/security/customer-reviewer-authority.postgres.integration.test.ts',
+                    'tools/bootstrap-operations/test/inventory-uat-config.test.ts',
+                    'tools/bootstrap-uat-authority/test/receipt-policy.test.ts',
+                    'apps/api/test/contract/uat-ceremony.cli.integration.test.ts',
+                    'apps/api/test/contract/uat-inventory.http.integration.test.ts',
+                    'apps/api/test/contract/uat-maker-checker.http.integration.test.ts',
+                  ]
+                : args[0] === '--purchasing'
+                  ? ['apps/api/test/security/purchasing.postgres.integration.test.ts']
+                  : args[0] !== '--native'
+                    ? [
+                        'apps/api/test/security/public-policy.test.ts',
+                        'apps/api/test/security/public-catalog.postgres.integration.test.ts',
+                        ...(['--site-preview', '--publication'].includes(args[0])
+                          ? ['apps/api/test/security/site-publication.postgres.integration.test.ts']
+                          : []),
+                        ...(args[0] === '--publication'
+                          ? [
+                              'apps/api/test/security/product-publication.postgres.integration.test.ts',
+                              'apps/api/test/security/site-approval.postgres.integration.test.ts',
+                            ]
+                          : []),
+                      ]
+                    : nativeFiles;
   mkdirSync(output, { recursive: true });
   const env = cleanEnvironment();
   const docker =

@@ -9,13 +9,16 @@ import { BranchPublicationService } from './branch-publication.service.js';
 import { BranchPublicationController } from './branch-publication.controller.js';
 import { SitePublicationController } from './site-publication.controller.js';
 import { SitePublicationService } from './site-publication.service.js';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { SiteApprovalAdapter } from './site-approval.adapter.js';
+import { SiteApprovalRequestService } from './site-approval-request.service.js';
 import {
   ProductPublicationController,
   SkuPublicationController,
 } from './product-publication.controller.js';
 
 @Module({
-  imports: [HostnameResolutionModule, ControlPlaneModule, IdentityAccessModule],
+  imports: [HostnameResolutionModule, ControlPlaneModule, IdentityAccessModule, ApprovalsModule],
   controllers: [
     PublicCatalogController,
     ProductPublicationController,
@@ -28,6 +31,8 @@ import {
     ProductPublicationService,
     BranchPublicationService,
     SitePublicationService,
+    SiteApprovalAdapter,
+    SiteApprovalRequestService,
   ],
   exports: [PublicCatalogService],
 })

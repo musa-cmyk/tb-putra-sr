@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Baca/pratinjau situs TB Putra SR
-  version: 0.1.0-site-commands
+  title: Pengaturan dan persetujuan situs TB Putra SR
+  version: 0.1.0-site-approvals
   description: 'PUB-ADM-001..004: baca/preview dan command canonical dengan OCC
     per setting, history, idempotency, audit/outbox. Gambar/SHOW_PRICE,
     perubahan harga dan approval yang belum sah tetap ditolak.'
@@ -263,6 +263,54 @@ paths:
         memerlukan public.price_policy.manage dan jalur persetujuan/config yang
         sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak
         dibypass.
+  /api/v1/publication/site/requests:
+    post:
+      operationId: PUB-APR-001
+      tags:
+        - Publication Administration
+      summary: Ajukan penerbitan atau penarikan situs non-price
+      description: 'PUB-APR-001..009: versi publication positif, snapshot immutable,
+        checker independen. Pengajuan tidak mengubah situs. OCC wajib via body
+        atau If-Match; keduanya harus sama. Replay mengembalikan receipt awal
+        setelah keputusan. PUB-APR-009 hanya mengizinkan checker independen
+        RETURN/REJECT stale; APPROVE dan CANCEL tetap memerlukan subject version
+        terkini. Jalur harga/attachment/promo belum dibuka.'
+      security:
+        - bearerAuth: []
+      x-required-permission: public.site.publish
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - name: If-Match
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: ^"v[1-9]\d*"$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SitePublicationApprovalRequest'
+      responses:
+        '201':
+          description: Receipt immutable PENDING; lihat GET approval untuk status terkini
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ApprovalRequestCreatedEnvelope
+        '401': &a1
+          $ref: ./openapi.yaml#/components/responses/Error
+        '403': *a1
+        '409': *a1
+        '422': *a1
 components:
   securitySchemes:
     bearerAuth:
@@ -270,6 +318,143 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SitePublicationApprovalRequest:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - expected_setting_versions
+            - candidate
+          properties:
+            expected_version:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            expected_setting_versions:
+              type: object
+              additionalProperties: false
+              required:
+                - public_site.publication
+                - public_site.profile
+                - public_site.hero
+                - public_site.contact
+                - public_site.price_policy
+                - public_site.availability_policy
+                - public_site.featured_policy
+                - public_site.promotion
+                - public_site.analytics
+              properties:
+                public_site.publication:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.profile:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.hero:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.contact:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.price_policy:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.availability_policy:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.featured_policy:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.promotion:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.analytics:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+            action:
+              type: string
+              const: PUBLISH
+            supersedes_approval_request_id:
+              type: string
+              format: uuid
+            candidate:
+              $ref: '#/components/schemas/SitePublicationCandidate'
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - expected_setting_versions
+          properties:
+            expected_version:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+            expected_setting_versions:
+              type: object
+              additionalProperties: false
+              required:
+                - public_site.publication
+                - public_site.profile
+                - public_site.hero
+                - public_site.contact
+                - public_site.price_policy
+                - public_site.availability_policy
+                - public_site.featured_policy
+                - public_site.promotion
+                - public_site.analytics
+              properties:
+                public_site.publication:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.profile:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.hero:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.contact:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.price_policy:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.availability_policy:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.featured_policy:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.promotion:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                public_site.analytics:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+            action:
+              type: string
+              const: UNPUBLISH
+            supersedes_approval_request_id:
+              type: string
+              format: uuid
     SitePublicationCandidate:
       type: object
       additionalProperties: false

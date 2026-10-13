@@ -56,6 +56,8 @@ paths:
     $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders'
   /api/v1/sales-orders/{orderId}:
     $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}'
+  /api/v1/publication/site/requests:
+    $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1requests'
   /api/v1/publication/site/unpublish:
     $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1unpublish'
   /api/v1/publication/site/publish:
@@ -1681,6 +1683,11 @@ paths:
   /api/v1/approval-requests/{approvalId}/actions:
     post:
       operationId: CTL-03
+      description: 'F0-B tetap memeriksa versi request dan subject. PUB-APR-009
+        menambahkan capability server terdaftar hanya untuk public_site:
+        checker independen RETURN/REJECT boleh menutup subject stale tanpa
+        aktivasi. APPROVE, CANCEL dan domain lain tetap menolak subject stale;
+        identity, role snapshot, scope/DENY, expiry, replay dan atomicity tetap.'
       summary: Record an authorized approval action
       x-required-permission: approval.action.create
       x-scope-enforcement: verified-company-effective-scope-current-step-role-deny-wins

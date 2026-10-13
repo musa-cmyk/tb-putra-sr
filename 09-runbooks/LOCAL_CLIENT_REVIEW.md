@@ -66,7 +66,7 @@ Pemeriksa tidak menerima URL database atau target UAT. Jangan mengganti alat ini
 - Informasi harga hanya `CONTACT_FOR_PRICE` atau `HIDDEN`. Stok hanya `CONTACT_STORE`. Tidak ada harga minimum, harga kontrak pelanggan, atau jumlah stok internal di halaman publik.
 - Hanya produk, SKU dan cabang yang memenuhi penanda publik serta status aktif yang terlihat. Perusahaan dipilih dari hostname terverifikasi; masukan perusahaan dari pengunjung ditolak.
 - Pencarian, filter kategori, paginasi, detail, jam buka dan tautan pertanyaan WhatsApp diuji. Tes memeriksa URL WhatsApp tanpa mengirim pesan.
-- Data awal dibuat oleh fixture di database uji. Publish/unpublish produk-SKU/cabang serta baca/pratinjau/publish/unpublish situs non-price telah diuji dari browser admin nyata, termasuk konflik versi dan reload. Metadata dan sitemap dinamis telah diuji pada batas lokal; robots tetap melarang crawl. Perubahan kebijakan harga, approval publikasi dan gambar canonical masih belum diterima. Pengindeksan internet berada di luar cakupan lokal.
+- Data awal dibuat oleh fixture di database uji. Publish/unpublish produk-SKU/cabang serta baca/pratinjau/publish/unpublish situs non-price telah diuji dari browser admin nyata, termasuk konflik versi dan reload. Metadata dan sitemap dinamis telah diuji pada batas lokal; robots tetap melarang crawl. Perubahan kebijakan harga dan gambar canonical masih belum diterima. Approval situs non-price kini diuji pada PUB-APR-001..009; konfigurasi checker usaha tetap belum dibuat. Pengindeksan internet berada di luar cakupan lokal.
 - Pemeriksaan aksesibilitas otomatis merupakan bukti tambahan. Peninjauan klien dan pemeriksaan manual dengan teknologi bantu tetap diperlukan.
 - Pengujian pemulihan adalah pemulihan logis data sintetis. Pemulihan mesin penuh, target waktu pemulihan usaha, dan latihan pemulihan UAT belum dilakukan.
 
@@ -75,3 +75,21 @@ Pemeriksa tidak menerima URL database atau target UAT. Jangan mengganti alat ini
 Akses melalui jaringan lokal masih berupa rencana. Siapkan dahulu alamat komputer, port, perangkat yang diizinkan, kebutuhan perubahan listen/firewall dan cara menutup akses, lalu minta persetujuan spesifik. Tidak ada perubahan jaringan, hosting, domain atau tunnel publik. Izin commit/push branch kerja diberikan terpisah pada 12 Oktober; galeri/arsip/akun/data lokal tidak termasuk bahan push.
 
 Lihat [bukti katalog](../evidence/local-completion/public-read-verification.md), [daftar penerimaan](../evidence/local-completion/acceptance-inventory.md), dan [keputusan lanjutan](../evidence/local-completion/keputusan-lanjutan.md).
+
+## Review persetujuan publikasi 13 Oktober
+
+Buka `.local\review-site-approval-mandiri.html` lewat File Explorer. Galeri memuat 21 gambar dari API/DB/browser sintetis pada ukuran 360/820/1280: maker pending, checker, approval, drift ditolak, stale RETURN, request pengganti dan approval pengganti. Galeri mandiri tanpa akun, server atau internet; berbagi layar dilakukan manual. Review gambar tidak membutuhkan tes ulang.
+
+Run PUB-APR-001..009 lulus 60/60 tanpa skip, dengan tiga pemulihan 82 tabel/32 migrasi. Ini publish/unpublish non-price pada situs terkonfigurasi positif; policy/checker usaha belum dibuat, harga/asset/promo/analytics dan approval pertama versi 0 tetap tertutup. Lihat [laporan dan batas](../evidence/local-completion/PERSETUJUAN_PUBLIKASI_LOKAL_2026-10-13.md).
+
+Jika source berubah dan perlu verifikasi ulang, pakai dependensi/Docker/Chromium yang sudah terpasang, dari folder pricing-foundation:
+
+```powershell
+node node_modules/typescript/bin/tsc -p packages/api-client/tsconfig.json
+node node_modules/typescript/bin/tsc -p apps/api/tsconfig.json
+node apps/operations-web/node_modules/next/dist/bin/next build apps/operations-web
+node tools/local-review/verify-local.mjs --site-approval
+node tools/local-review/make-site-approval-gallery.mjs
+```
+
+Pemeriksa selalu membuat database disposable sendiri, tidak menerima URL UAT, mendengarkan loopback dan menutup proses milik run. Akses dari perangkat lain tetap rencana yang perlu persetujuan jaringan tersendiri. Tidak memberi akun/checker atau membagikan data secara otomatis.
