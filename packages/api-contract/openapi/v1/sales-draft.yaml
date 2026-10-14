@@ -1,0 +1,212 @@
+openapi: 3.1.0
+info:
+  title: Writer DRAFT DEMO LOCAL024
+  version: 0.1.0-local024
+  description: Keputusan L024-WR-01..03. Provider default tertutup; hanya fixture sintetis lokal terverifikasi, tanpa diskon/fee/override dan tanpa transaksi final.
+paths:
+  /api/v1/sales-orders:
+    post:
+      tags: [Sales]
+      operationId: SAL-02
+      summary: Simpan DRAFT DEMO dengan nominal lengkap yang dihitung server
+      security: [{ bearerAuth: [] }]
+      x-required-permission: sales.order.create
+      parameters: &draftContext
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Branch-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: X-Warehouse-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: X-Counter-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalesDraftCreate' }
+      responses:
+        '201':
+          description: DRAFT tersimpan atomik; tidak menahan stok atau membuat pembayaran
+          headers: &draftResponseHeaders
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content: &draftReceiptContent
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesDraftEnvelope' }
+        default: &draftError
+          description: Galat aman; provider/sumber tidak tersedia, izin/scope salah, konflik atau input tidak sah
+          content:
+            application/json:
+              schema: { $ref: './openapi.yaml#/components/schemas/ErrorEnvelope' }
+  /api/v1/sales-orders/{orderId}:
+    patch:
+      tags: [Sales]
+      operationId: SAL-04
+      summary: Edit isi DRAFT DEMO; hold tetap menggunakan resource DRAFT yang sama
+      security: [{ bearerAuth: [] }]
+      x-required-permission: sales.order.update
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Branch-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: X-Warehouse-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: X-Counter-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+        - {
+            name: If-Match,
+            in: header,
+            required: true,
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalesDraftPatch' }
+      responses:
+        '200':
+          description: Versi baru tersimpan; UUID baris existing dipertahankan
+          headers: *draftResponseHeaders
+          content: *draftReceiptContent
+        default: *draftError
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    SalesDraftItemInput:
+      type: object
+      additionalProperties: false
+      required: [sku_id, unit_id, qty]
+      properties:
+        sku_id: &draftUuid { type: string, format: uuid }
+        unit_id: *draftUuid
+        qty: &draftQty
+          type: string
+          pattern: '^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$'
+          description: Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical.
+        price_override:
+          type: string
+          description: Field CMD-01; binding manual tahap ini belum tersedia dan permintaan dengan field ini ditolak.
+    SalesDraftCreate:
+      type: object
+      additionalProperties: false
+      required: [branch_id, counter_id, fulfillment_type, items]
+      properties:
+        branch_id: *draftUuid
+        counter_id: *draftUuid
+        customer_id: &draftNullableUuid { type: [string, 'null'], format: uuid }
+        fulfillment_type: &draftFulfillment { type: string, enum: [PICKUP, DELIVERY] }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/SalesDraftItemInput' }
+        adjustments: &draftAdjustments { type: array, maxItems: 0, items: {} }
+        client_reference: &draftReference { type: [string, 'null'] }
+    SalesDraftPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        customer_id: *draftNullableUuid
+        fulfillment_type: *draftFulfillment
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [sku_id, unit_id, qty]
+            properties:
+              id:
+                {
+                  type: string,
+                  format: uuid,
+                  description: Hanya UUID baris existing milik draf ini; tanpa id berarti baris baru.,
+                }
+              sku_id: *draftUuid
+              unit_id: *draftUuid
+              qty: *draftQty
+              price_override: { type: string, description: Tidak tersedia pada tahap awal. }
+        adjustments: *draftAdjustments
+        client_reference: *draftReference
+    SalesDraftReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          version_no,
+          status,
+          subtotal,
+          discount_total,
+          tax_total,
+          fee_total,
+          rounding_adjustment,
+          grand_total,
+          payment_status,
+          items,
+          draft_only,
+          approval_requirements,
+          financial_integration,
+        ]
+      properties:
+        id: *draftUuid
+        document_no: { type: string }
+        version_no: { type: integer, minimum: 1 }
+        status: { type: string, const: DRAFT }
+        subtotal: &draftMoney { type: string, pattern: '^\d+\.\d{2}$' }
+        discount_total: *draftMoney
+        tax_total: *draftMoney
+        fee_total: *draftMoney
+        rounding_adjustment: { type: string, pattern: '^-?\d+\.\d{2}$' }
+        grand_total: *draftMoney
+        payment_status: { type: string, const: NOT_STARTED }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, sku_id, unit_id, qty, line_total]
+            properties:
+              id: *draftUuid
+              sku_id: *draftUuid
+              unit_id: *draftUuid
+              qty: *draftQty
+              line_total: *draftMoney
+        draft_only: { type: boolean, const: true }
+        approval_requirements: { type: array, maxItems: 0, items: {} }
+        financial_integration: { type: string, const: UNAVAILABLE }
+    SalesDraftEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/SalesDraftReceipt' }
+        meta:
+          type: object
+          required: [request_id, server_time]
+          properties:
+            request_id: { type: string }
+            server_time: { type: string, format: date-time }
+servers: [{ url: / }]
+tags: [{ name: Sales, description: DRAFT DEMO sintetis lokal }]

@@ -4,6 +4,31 @@
  */
 
 export interface paths {
+    "/api/v1/pos/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pilihan barang kasir terikat sesi dan konteks canonical
+         * @description Baru memerlukan sales.order.create. order_id memerlukan read+update dan scope
+         *     seluruh line DRAFT LOCAL024; resolve memakai order_at tersimpan.
+         *     Search dan barcode tidak boleh bersamaan. Barcode trim-only/current, tidak
+         *     mengalihkan barcode historis. Tidak menulis order, nomor, reservation atau ledger.
+         *     Unknown harga menghasilkan null; proyeksi stok tidak tersedia menolak seluruh lookup.
+         *     Tidak mempublikasikan minimum, cost, allowance, sumber harga atau persetujuan privat.
+         */
+        get: operations["L024-LKP-01"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/migration-batches": {
         parameters: {
             query?: never;
@@ -338,7 +363,8 @@ export interface paths {
         /** Daftar penjualan dalam scope efektif */
         get: operations["SAL-01"];
         put?: never;
-        post?: never;
+        /** Simpan DRAFT DEMO dengan nominal lengkap yang dihitung server */
+        post: operations["SAL-02"];
         delete?: never;
         options?: never;
         head?: never;
@@ -359,7 +385,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit isi DRAFT DEMO; hold tetap menggunakan resource DRAFT yang sama */
+        patch: operations["SAL-04"];
         trace?: never;
     };
     "/api/v1/publication/site/requests": {
@@ -3265,14 +3292,16 @@ export interface components {
             discount_total: string;
             tax_total: string;
             fee_total: string;
+            /** @description Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol. */
+            rounding_adjustment: string;
             grand_total: string;
             version_no: number;
             /** Format: uuid */
             created_by: string;
             /** @enum {string} */
             financial_integration: "UNAVAILABLE";
-            /** @constant */
-            creation_available: false;
+            /** @description Hanya true pada runtime DRAFT DEMO terverifikasi dengan izin create efektif. */
+            creation_available: boolean;
         };
         SalesReadLine: {
             /** Format: uuid */
@@ -3320,14 +3349,16 @@ export interface components {
             discount_total: string;
             tax_total: string;
             fee_total: string;
+            /** @description Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol. */
+            rounding_adjustment: string;
             grand_total: string;
             version_no: number;
             /** Format: uuid */
             created_by: string;
             /** @enum {string} */
             financial_integration: "UNAVAILABLE";
-            /** @constant */
-            creation_available: false;
+            /** @description Hanya true pada runtime DRAFT DEMO terverifikasi dengan izin create efektif. */
+            creation_available: boolean;
             items: components["schemas"]["SalesReadLine"][];
             adjustments: {
                 /** Format: uuid */
@@ -3339,7 +3370,7 @@ export interface components {
             }[];
             /** @enum {string} */
             approval_integration: "UNAVAILABLE";
-            allowed_commands: string[];
+            allowed_commands: "sales.order.update"[];
         };
         SalesReadList: {
             items: components["schemas"]["SalesReadSummary"][];
@@ -5614,6 +5645,77 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        PosLookupOption: {
+            /** Format: uuid */
+            option_id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            product_name: string;
+            /** Format: uuid */
+            category_id: string;
+            category_name: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_code: string;
+            unit_scale: number;
+            sku_unit_revision: number;
+            conversion_to_base: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_name: string;
+            /** @description Satuan dasar; bukan janji stok tersedia saat finalisasi */
+            available_qty: string;
+            barcode: string | null;
+            /** @enum {unknown} */
+            barcode_target: "SKU" | "SKU_UNIT" | null;
+            /** @constant */
+            association_state: "CURRENT";
+            /** @constant */
+            active: true;
+            /** @constant */
+            sales_enabled: true;
+            /** @description DRAFT_REFERENCE; bukan harga yang boleh dipakai transaksi final */
+            reference_price: string | null;
+            price_available: boolean;
+            /** @enum {unknown} */
+            unavailable_reason: "PRICE_UNAVAILABLE" | null;
+        };
+        PosLookupContext: {
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: uuid */
+            session_id: string;
+            session_epoch: number;
+            stock_location_ids: string[];
+            projection_key: string;
+        };
+        PosLookupEnvelope: {
+            meta: components["schemas"]["Meta"];
+            data: {
+                items: components["schemas"]["PosLookupOption"][];
+                context: components["schemas"]["PosLookupContext"];
+                /** Format: uuid */
+                next_cursor: string | null;
+                source_fingerprint: string;
+                /** Format: date-time */
+                data_as_of: string;
+                /** @constant */
+                draft_only: true;
+            };
+        };
         StockReportInput: {
             /** @constant */
             report_code: "INVENTORY_STOCK_QUANTITY_V1";
@@ -5662,6 +5764,92 @@ export interface components {
             freshness_status?: "SNAPSHOT";
         };
         ReportJob: components["schemas"]["DemoReportJob"] | components["schemas"]["StockReportJob"];
+        SalesDraftItemInput: {
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            /** @description Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical. */
+            qty: string;
+            /** @description Field CMD-01; binding manual tahap ini belum tersedia dan permintaan dengan field ini ditolak. */
+            price_override?: string;
+        };
+        SalesDraftCreate: {
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
+            items: components["schemas"]["SalesDraftItemInput"][];
+            adjustments?: unknown[];
+            client_reference?: string | null;
+        };
+        SalesDraftReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            version_no: number;
+            /** @constant */
+            status: "DRAFT";
+            subtotal: string;
+            discount_total: string;
+            tax_total: string;
+            fee_total: string;
+            rounding_adjustment: string;
+            grand_total: string;
+            /** @constant */
+            payment_status: "NOT_STARTED";
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                unit_id: string;
+                /** @description Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical. */
+                qty: string;
+                line_total: string;
+            }[];
+            /** @constant */
+            draft_only: true;
+            approval_requirements: unknown[];
+            /** @constant */
+            financial_integration: "UNAVAILABLE";
+        };
+        SalesDraftEnvelope: {
+            data: components["schemas"]["SalesDraftReceipt"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        SalesDraftPatch: {
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @enum {string} */
+            fulfillment_type?: "PICKUP" | "DELIVERY";
+            items?: {
+                /**
+                 * Format: uuid
+                 * @description Hanya UUID baris existing milik draf ini; tanpa id berarti baris baru.
+                 */
+                id?: string;
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                unit_id: string;
+                /** @description Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical. */
+                qty: string;
+                /** @description Tidak tersedia pada tahap awal. */
+                price_override?: string;
+            }[];
+            adjustments?: unknown[];
+            client_reference?: string | null;
+        };
         SitePublicationCandidate: {
             profile: {
                 name: string;
@@ -6683,6 +6871,47 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "L024-LKP-01": {
+        parameters: {
+            query?: {
+                search?: string;
+                barcode?: string;
+                order_id?: string;
+                cursor?: string;
+                page_size?: number;
+            };
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proyeksi DRAFT; fingerprint bukan token otoritas */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosLookupEnvelope"];
+                };
+            };
+            /** @description Izin, scope, input, sesi, runtime atau dependency tidak tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "MIG-API-002": {
         parameters: {
             query?: never;
@@ -8466,6 +8695,47 @@ export interface operations {
             };
         };
     };
+    "SAL-02": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDraftCreate"];
+            };
+        };
+        responses: {
+            /** @description DRAFT tersimpan atomik; tidak menahan stok atau membuat pembayaran */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesDraftEnvelope"];
+                };
+            };
+            /** @description Galat aman; provider/sumber tidak tersedia, izin/scope salah, konflik atau input tidak sah */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "SAL-03": {
         parameters: {
             query?: never;
@@ -8518,6 +8788,50 @@ export interface operations {
             };
             /** @description Galat aman */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-04": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDraftPatch"];
+            };
+        };
+        responses: {
+            /** @description Versi baru tersimpan; UUID baris existing dipertahankan */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesDraftEnvelope"];
+                };
+            };
+            /** @description Galat aman; provider/sumber tidak tersedia, izin/scope salah, konflik atau input tidak sah */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

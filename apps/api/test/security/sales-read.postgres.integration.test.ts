@@ -181,7 +181,7 @@ describe.skipIf(
       );
     }
   });
-  it('SAL-01/03 command transaksi tidak tersedia; state/posting DB tetap ditutup', async () => {
+  it('SAL-01/03 read tidak memberi izin create; confirm/post dan state DB tetap ditutup', async () => {
     for (const suffix of ['', '/' + f.first + '/confirm', '/' + f.first + '/post'])
       expect(
         (
@@ -192,7 +192,7 @@ describe.skipIf(
             payload: {},
           })
         ).statusCode,
-      ).toBe(404);
+      ).toBe(suffix === '' ? 403 : 404);
     await expect(
       sql`UPDATE sales_orders SET status='POSTED' WHERE id=${f.first}`.execute(f.db),
     ).rejects.toMatchObject({ code: '23514' });

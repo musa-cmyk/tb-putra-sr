@@ -17,6 +17,7 @@ export interface SalesOrdersTable {
   discount_total: string;
   tax_total: string;
   fee_total: string;
+  rounding_adjustment: Generated<string>;
   grand_total: string;
   payment_status: string;
   notes: string | null;

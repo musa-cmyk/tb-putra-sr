@@ -8,6 +8,7 @@ import {
   AccessPolicyService,
   type EffectiveScope,
 } from '../identity-access/access-policy.service.js';
+import { SalesDraftRuntime } from './sales-draft-runtime.js';
 
 export const salesStatuses = [
   'DRAFT',
@@ -52,6 +53,7 @@ export interface SalesSummary {
   discount_total: string;
   tax_total: string;
   fee_total: string;
+  rounding_adjustment: string;
   grand_total: string;
   version_no: number;
   created_by: string;
@@ -83,12 +85,13 @@ type Trx = Transaction<DatabaseSchema>;
 type SQL<T = unknown> = RawBuilder<T>;
 const columns = sql`o.id,o.document_no,o.status,o.branch_id,b.name branch_name,o.counter_id,o.customer_id,c.name customer_name,
   o.fulfillment_type,o.order_at,o.currency_code,o.subtotal::text,o.discount_total::text,o.tax_total::text,o.fee_total::text,
-  o.grand_total::text,o.version_no,o.created_by`;
+  o.rounding_adjustment::text,o.grand_total::text,o.version_no,o.created_by`;
 @Injectable()
 export class SalesReadService {
   constructor(
     @Inject(DATABASE) readonly db: Database,
     @Inject(AccessPolicyService) readonly access: AccessPolicyService,
+    @Inject(SalesDraftRuntime) readonly runtime: SalesDraftRuntime = new SalesDraftRuntime(),
   ) {}
   private async authorize(trx: Trx, actor: ActorContext) {
     if (!(await this.access.hasPermission(actor, 'sales.order.read', trx)))
@@ -126,12 +129,12 @@ export class SalesReadService {
         NOT ${expression(allowed, sql`hidden_location.warehouse_id`)} OR ${expression(denied, sql`hidden_location.warehouse_id`)}
       ))`;
   }
-  private view(row: SalesSummary) {
+  private view(row: SalesSummary, creationAvailable = false) {
     return {
       ...row,
       order_at: row.order_at.toISOString(),
       financial_integration: 'UNAVAILABLE' as const,
-      creation_available: false as const,
+      creation_available: creationAvailable,
     };
   }
   async list(actor: ActorContext, raw: unknown) {
@@ -142,6 +145,10 @@ export class SalesReadService {
       .execute(async (trx) => {
         await sql`SET TRANSACTION READ ONLY`.execute(trx);
         const scopes = await this.authorize(trx, actor);
+        const creationAvailable =
+          this.runtime.available &&
+          (await this.access.hasPermission(actor, 'sales.order.create', trx));
+        if (creationAvailable) await this.runtime.assert(trx);
         const literal = query.search?.replace(/[\\%_]/g, '\\$&');
         const search = literal
           ? sql`AND (o.document_no ILIKE ${'%' + literal + '%'} ESCAPE '\' OR c.name ILIKE ${'%' + literal + '%'} ESCAPE '\' OR b.name ILIKE ${'%' + literal + '%'} ESCAPE '\')`
@@ -177,7 +184,7 @@ export class SalesReadService {
         ).rows;
         const rows = result.rows.slice(0, query.page_size);
         return {
-          items: rows.map((row) => this.view(row)),
+          items: rows.map((row) => this.view(row, creationAvailable)),
           next_cursor: result.rows.length > query.page_size ? rows.at(-1)!.id : null,
           filter_options: {
             branches: branches.slice(0, 100),
@@ -225,12 +232,22 @@ export class SalesReadService {
             trx,
           )
         ).rows;
+        const editable =
+          this.runtime.available &&
+          row.status === 'DRAFT' &&
+          (await this.access.hasPermission(actor, 'sales.order.update', trx)) &&
+          (
+            await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
+              trx,
+            )
+          ).rows.length > 0;
+        if (editable) await this.runtime.assert(trx);
         return {
           ...this.view(row),
           items,
           adjustments,
           approval_integration: 'UNAVAILABLE' as const,
-          allowed_commands: [],
+          allowed_commands: editable ? ['sales.order.update'] : [],
         };
       });
   }

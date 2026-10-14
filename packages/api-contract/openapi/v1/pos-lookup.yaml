@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: Lookup kasir DEMO sintetis lokal
+  version: 0.1.0-local024-lkp
+  description: L024-LKP-01..04; provider default unavailable. Hanya lookup dan DRAFT walk-in/pickup. Tidak memberi izin Master/Inventory atau akses transaksi final.
+paths:
+  /api/v1/pos/items:
+    get:
+      operationId: L024-LKP-01
+      tags: [Sales]
+      summary: Pilihan barang kasir terikat sesi dan konteks canonical
+      description: |
+        Baru memerlukan sales.order.create. order_id memerlukan read+update dan scope
+        seluruh line DRAFT LOCAL024; resolve memakai order_at tersimpan.
+        Search dan barcode tidak boleh bersamaan. Barcode trim-only/current, tidak
+        mengalihkan barcode historis. Tidak menulis order, nomor, reservation atau ledger.
+        Unknown harga menghasilkan null; proyeksi stok tidak tersedia menolak seluruh lookup.
+        Tidak mempublikasikan minimum, cost, allowance, sumber harga atau persetujuan privat.
+      security: [{ bearerAuth: [] }]
+      x-required-authority: sales.order.create OR (order_id AND sales.order.read AND sales.order.update)
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Branch-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: X-Warehouse-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: X-Counter-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: search, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: barcode, in: query, schema: { type: string, minLength: 1, maxLength: 64 } }
+        - { name: order_id, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+      responses:
+        '200':
+          description: Proyeksi DRAFT; fingerprint bukan token otoritas
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PosLookupEnvelope' }
+        default:
+          description: Izin, scope, input, sesi, runtime atau dependency tidak tersedia
+          content:
+            application/json:
+              schema: { $ref: './openapi.yaml#/components/schemas/ErrorEnvelope' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    PosLookupOption:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          option_id,
+          company_id,
+          branch_id,
+          sku_id,
+          sku,
+          product_name,
+          category_id,
+          category_name,
+          unit_id,
+          unit_code,
+          unit_scale,
+          sku_unit_revision,
+          conversion_to_base,
+          stock_location_id,
+          location_name,
+          available_qty,
+          barcode,
+          barcode_target,
+          association_state,
+          active,
+          sales_enabled,
+          reference_price,
+          price_available,
+          unavailable_reason,
+        ]
+      properties:
+        option_id: &uuid { type: string, format: uuid }
+        company_id: *uuid
+        branch_id: *uuid
+        sku_id: *uuid
+        sku: { type: string }
+        product_name: { type: string }
+        category_id: *uuid
+        category_name: { type: string }
+        unit_id: *uuid
+        unit_code: { type: string }
+        unit_scale: { type: integer, minimum: 0, maximum: 4 }
+        sku_unit_revision: { type: integer, minimum: 1 }
+        conversion_to_base: { type: string, pattern: '^\d+\.\d{8}$' }
+        stock_location_id: *uuid
+        location_name: { type: string }
+        available_qty:
+          {
+            type: string,
+            pattern: '^-?\d+\.\d{4}$',
+            description: Satuan dasar; bukan janji stok tersedia saat finalisasi,
+          }
+        barcode: { type: [string, 'null'] }
+        barcode_target: { enum: [SKU, SKU_UNIT, null] }
+        association_state: { const: CURRENT }
+        active: { const: true }
+        sales_enabled: { const: true }
+        reference_price:
+          {
+            type: [string, 'null'],
+            description: DRAFT_REFERENCE; bukan harga yang boleh dipakai transaksi final,
+          }
+        price_available: { type: boolean }
+        unavailable_reason: { enum: [PRICE_UNAVAILABLE, null] }
+    PosLookupContext:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          company_id,
+          branch_id,
+          warehouse_id,
+          counter_id,
+          actor_id,
+          session_id,
+          session_epoch,
+          stock_location_ids,
+          projection_key,
+        ]
+      properties:
+        company_id: *uuid
+        branch_id: *uuid
+        warehouse_id: *uuid
+        counter_id: *uuid
+        actor_id: *uuid
+        session_id: *uuid
+        session_epoch: { type: integer, minimum: 1 }
+        stock_location_ids: { type: array, items: *uuid }
+        projection_key: { type: string, pattern: '^[a-f0-9]{64}$' }
+    PosLookupEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        data:
+          type: object
+          additionalProperties: false
+          required: [items, context, next_cursor, source_fingerprint, data_as_of, draft_only]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/PosLookupOption' } }
+            context: { $ref: '#/components/schemas/PosLookupContext' }
+            next_cursor: { type: [string, 'null'], format: uuid }
+            source_fingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+            data_as_of: { type: string, format: date-time }
+            draft_only: { const: true }

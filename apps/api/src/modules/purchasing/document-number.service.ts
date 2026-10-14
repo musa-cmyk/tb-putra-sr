@@ -41,6 +41,7 @@ export class DocumentNumberService {
     branchId: string,
     documentType: string,
     documentId: string,
+    format?: { sequenceScope: 'COMPANY'; template: string; period: 'NONE'; minimumDigits: number },
   ): Promise<string> {
     // Serialize replacement configurations as well as allocations on the same row.
     // Company fallback sequences share this lock across all branches.
@@ -62,6 +63,20 @@ export class DocumentNumberService {
         'No unambiguous effective document sequence applies',
       );
     const sequence = candidates[0]!;
+    if (
+      format &&
+      (sequence.branch_id !== null ||
+        sequence.prefix_template !== format.template ||
+        sequence.period_pattern !== format.period ||
+        !Number.isSafeInteger(format.minimumDigits) ||
+        format.minimumDigits < 1 ||
+        format.minimumDigits > 19)
+    )
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Document sequence does not match the approved format',
+      );
     if (
       !['NONE', 'YYYY', 'YYYYMM'].includes(sequence.period_pattern) ||
       (sequence.period_pattern !== 'NONE' && !sequence.prefix_template.includes('{PERIOD}'))
@@ -107,7 +122,12 @@ export class DocumentNumberService {
       ON CONFLICT(company_id,sequence_id,period_key) DO UPDATE SET last_value=greatest(document_sequence_periods.last_value+1,${next}::bigint)
       RETURNING last_value::text`.execute(trx);
     const value = allocation.rows[0]!.last_value;
-    const number = renderDocumentNumber(sequence.prefix_template, value, branch.code, period);
+    const number = renderDocumentNumber(
+      sequence.prefix_template,
+      format ? value.padStart(format.minimumDigits, '0') : value,
+      branch.code,
+      period,
+    );
     await sql`UPDATE document_sequences SET last_value=${value}::bigint,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
       WHERE company_id=${actor.companyId} AND id=${sequence.id}`.execute(trx);
     await sql`INSERT INTO document_number_allocations(id,company_id,sequence_id,document_type,document_id,document_no,period_key,allocated_value,actor_id)

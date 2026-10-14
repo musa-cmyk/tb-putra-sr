@@ -2,10 +2,12 @@ openapi: 3.1.0
 info:
   title: Fondasi baca Sales lokal
   version: 0.1.0-sales-read
-  description: SAL-01/03 saja. Tidak membuka create/confirm/post, tidak memilih
-    pajak/rounding/limit atau mengubah izin bisnis.
+  description: SAL-01/03 dengan rujukan writer DRAFT DEMO LOCAL024 yang disetujui owner.
+    Tidak membuka confirm/post, tidak menetapkan pajak/limit usaha atau mengubah izin bisnis.
 paths:
   /api/v1/sales-orders:
+    post:
+      $ref: './sales-draft.yaml#/paths/~1api~1v1~1sales-orders/post'
     get:
       tags:
         - Sales
@@ -104,6 +106,8 @@ paths:
               schema:
                 $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
   /api/v1/sales-orders/{orderId}:
+    patch:
+      $ref: './sales-draft.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}/patch'
     get:
       tags:
         - Sales
@@ -180,6 +184,7 @@ components:
         - discount_total
         - tax_total
         - fee_total
+        - rounding_adjustment
         - grand_total
         - version_no
         - created_by
@@ -217,6 +222,10 @@ components:
         discount_total: *a6
         tax_total: *a6
         fee_total: *a6
+        rounding_adjustment: &salesSignedRounding
+          type: string
+          pattern: ^-?\d+\.\d{2}$
+          description: Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol.
         grand_total: *a6
         version_no: &a12
           type: integer
@@ -228,7 +237,7 @@ components:
             - UNAVAILABLE
         creation_available: &a14
           type: boolean
-          const: false
+          description: Hanya true pada runtime DRAFT DEMO terverifikasi dengan izin create efektif.
     SalesReadLine:
       type: object
       additionalProperties: false
@@ -289,6 +298,7 @@ components:
         - discount_total
         - tax_total
         - fee_total
+        - rounding_adjustment
         - grand_total
         - version_no
         - created_by
@@ -314,6 +324,7 @@ components:
         discount_total: *a6
         tax_total: *a6
         fee_total: *a6
+        rounding_adjustment: *salesSignedRounding
         grand_total: *a6
         version_no: *a12
         created_by: *a1
@@ -349,9 +360,9 @@ components:
             - UNAVAILABLE
         allowed_commands:
           type: array
-          maxItems: 0
           items:
             type: string
+            enum: [sales.order.update]
     SalesReadList:
       type: object
       additionalProperties: false

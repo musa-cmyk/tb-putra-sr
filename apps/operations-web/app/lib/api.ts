@@ -269,6 +269,7 @@ interface ApiRequestOptions {
   idempotent?: boolean;
   idempotencyKey?: string;
   expectedVersion?: number;
+  posContext?: { branch_id: string; warehouse_id: string; counter_id: string };
   csrf?: boolean;
   renewExpiredToken?: boolean;
 }
@@ -359,6 +360,11 @@ async function executeApiRequest<T>(
   if (options.rawBody !== undefined) headers.set('Content-Type', 'application/octet-stream');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (options.companyId) headers.set('X-Company-Id', options.companyId);
+  if (options.posContext) {
+    headers.set('X-Branch-Id', options.posContext.branch_id);
+    headers.set('X-Warehouse-Id', options.posContext.warehouse_id);
+    headers.set('X-Counter-Id', options.posContext.counter_id);
+  }
   const commandKey =
     options.idempotent && !options.idempotencyKey
       ? await idempotencyKeyFor(

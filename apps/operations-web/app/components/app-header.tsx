@@ -16,6 +16,9 @@ export function AppHeader() {
       <div className="topbar-inner">
         <strong>TB Putra SR</strong>
         <nav aria-label="Primary navigation">
+          {profile?.permissions.includes('sales.order.create') ? (
+            <Link href={{ pathname: '/pos' }}>Kasir</Link>
+          ) : null}
           {profile?.permissions.includes('sales.order.read') ? (
             <Link href={{ pathname: '/sales/orders' }}>{t('salesOrders')}</Link>
           ) : null}

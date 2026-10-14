@@ -12,6 +12,10 @@ File ini adalah entry point untuk AI coding agent. Baca file ini, lalu `INDEX.md
 
 ## 0. Specification Amendments
 
+LOCAL-024 DRAFT DEMO menerima keputusan owner 2026-10-14: `00-governance/LOCAL024_DRAFT_WRITER_OWNER_DECISION_2026-10-14.md`. Delta pembulatan bertanda dan invariant Sales, gross per baris HALF_UP dua desimal, serta NOT_STARTED disetujui. Writer awal hanya data sintetis terpisah tanpa diskon/fee/override; kemampuan penuh PRD tetap lanjutan. Transaksi final, data/UAT/izin nyata dan publikasi tidak dibuka.
+
+L024-LKP-01..04 menerima keputusan owner 2026-10-14: `00-governance/LOCAL024_POS_LOOKUP_OWNER_DECISION_2026-10-14.md`. Lookup kasir `/api/v1/pos/items` dan port resolver canonical untuk writer boleh memakai otoritas Sales terbatas, tanpa tambahan Master/Inventory/Audit. Binding `/pos` hanya DEMO sintetis loopback terverifikasi, baru walk-in/pickup tanpa diskon/fee positif/override. Waktu, scope seluruh line, sesi/DENY dan privasi mengikuti keputusan tersebut. Ini bukan penerimaan penuh LOCAL-024 atau aktivasi UAT/usaha.
+
 F4 Purchasing Core contract is **LOCKED — OWNER APPROVED** (2026-10-07): `00-governance/F4_PURCHASING_CORE_ADDENDUM_v1.0.md`. Read it before Purchasing work. It resolves PO submit/resubmit, mark-sent, optional non-activation RETURN projection and partial per-line/quantity reversal (F4-DEC-011A). Implementation is authorized; final verification, active UAT, commit and push await separate owner approval.
 
 Owner decision 2026-10-08 resolves F4-DEC-009/CMD-08 with explicit company/SKU effective-dated batch/expiry policies (F4-DEC-009A). No defaults/backfill; canonical GR posting fails closed without exactly one applicable policy. See `09-runbooks/F4_LOCAL_UAT.md`. Final campaign and active DB mutation remain unauthorized.

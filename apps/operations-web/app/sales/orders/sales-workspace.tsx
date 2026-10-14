@@ -327,6 +327,15 @@ export function SalesDetail({ id }: { id: string }) {
       {data && (
         <section className="card">
           <h2>{data.document_no}</h2>
+          {data.customer_id === null &&
+          data.fulfillment_type === 'PICKUP' &&
+          data.allowed_commands.includes('sales.order.update') ? (
+            <p>
+              <Link href={{ pathname: '/pos', query: { order_id: data.id } }}>
+                Buka draf di kasir
+              </Link>
+            </p>
+          ) : null}
           <p>
             {m.status}: {m.states[data.status]} · {m.version} {data.version_no}
           </p>
@@ -392,6 +401,10 @@ export function SalesDetail({ id }: { id: string }) {
           </div>
           <p>
             {m.storedTotal}: {data.currency_code} {formatSalesDecimal(data.grand_total, locale)}
+          </p>
+          <p>
+            {locale === 'id-ID' ? 'Selisih pembulatan' : 'Rounding difference'}:{' '}
+            {data.currency_code} {formatSalesDecimal(data.rounding_adjustment, locale)}
           </p>
           <Notice>{m.integration}</Notice>
         </section>

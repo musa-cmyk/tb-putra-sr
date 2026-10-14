@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AppError, type ActorContext } from '../../common/contracts.js';
 import { PricingService, type PricingTransaction } from './pricing.service.js';
 import { priceMoney } from './pricing.schemas.js';
+import { readSalesDraftGrant, type SalesDraftGrant } from '../sales/sales-draft-authority.js';
 
 export const pricingResolutionInput = z
   .object({
@@ -143,6 +144,32 @@ export class PricingResolverService {
       ).rows[0]
     )
       throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Pricing customer context was not found');
+    return this.selectConfigured(actor, input, trx, type);
+  }
+  // L024-LKP-02: selector yang sama, hanya grant Sales transaksi yang telah diverifikasi.
+  async resolveSalesDraftWithinTransaction(
+    grant: SalesDraftGrant,
+    skuId: string,
+    unitId: string,
+    trx: PricingTransaction,
+  ) {
+    const state = readSalesDraftGrant(grant, trx);
+    const input = pricingResolutionInput.parse({
+      sku_id: skuId,
+      unit_id: unitId,
+      branch_id: state.context.branch_id,
+      customer_id: null,
+      customer_type_id: null,
+      as_of: state.asOf,
+    });
+    return this.selectConfigured(state.actor, input, trx, null);
+  }
+  private async selectConfigured(
+    actor: ActorContext,
+    input: z.infer<typeof pricingResolutionInput>,
+    trx: PricingTransaction,
+    type: string | null,
+  ): Promise<ConfiguredPriceSnapshot> {
     const valid = (
       await sql`SELECT s.id FROM product_skus s JOIN products p ON p.company_id=s.company_id AND p.id=s.product_id JOIN units u ON u.company_id=s.company_id AND u.id=${input.unit_id}
         WHERE s.company_id=${actor.companyId} AND s.id=${input.sku_id} AND s.active AND s.sales_enabled AND s.deleted_at IS NULL AND p.active AND p.deleted_at IS NULL AND u.active AND u.deleted_at IS NULL

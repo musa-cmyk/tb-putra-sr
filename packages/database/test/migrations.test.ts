@@ -62,6 +62,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000032_file_report_foundation.sql',
       '000033_migration_demo_product_sku.sql',
       '000034_stock_demo_report.sql',
+      '000035_sales_rounding_adjustment.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {
