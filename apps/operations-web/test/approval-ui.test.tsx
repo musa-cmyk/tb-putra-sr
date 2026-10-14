@@ -5,8 +5,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApprovalDetailContent } from '../app/approvals/[approvalId]/page';
-import { ApprovalInboxContent } from '../app/approvals/page';
+import { ApprovalDetailContent } from '../app/approvals/[approvalId]/approval-detail-workspace';
+import { ApprovalInboxContent } from '../app/approvals/approval-inbox-workspace';
 import type {
   ApprovalAction,
   ApprovalDetail,

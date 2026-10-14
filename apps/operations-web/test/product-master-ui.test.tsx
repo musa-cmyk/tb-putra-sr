@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../app/lib/i18n';
 import { canonicalBarcode, canonicalCode, canonicalName } from '../app/master/master-api';
-import { ProductListContent } from '../app/master/products/page';
+import { ProductListContent } from '../app/master/products/product-list-workspace';
 
 const companyId = '70000000-0000-4000-8000-000000000001';
 const categoryId = '70000000-0000-4000-8000-000000000002';

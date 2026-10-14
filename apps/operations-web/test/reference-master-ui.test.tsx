@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../app/lib/i18n';
-import { ReferenceMasterContent } from '../app/master/reference/page';
+import { ReferenceMasterContent } from '../app/master/reference/reference-workspace';
 
 const companyId = '73000000-0000-4000-8000-000000000001';
 const categoryId = '73000000-0000-4000-8000-000000000002';

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StockLedgerContent } from '../app/inventory/ledger/page';
+import { StockLedgerContent } from '../app/inventory/ledger/ledger-workspace';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
 
