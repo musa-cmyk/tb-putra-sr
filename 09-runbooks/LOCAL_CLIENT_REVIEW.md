@@ -93,3 +93,9 @@ node tools/local-review/make-site-approval-gallery.mjs
 ```
 
 Pemeriksa selalu membuat database disposable sendiri, tidak menerima URL UAT, mendengarkan loopback dan menutup proses milik run. Akses dari perangkat lain tetap rencana yang perlu persetujuan jaringan tersendiri. Tidak memberi akun/checker atau membagikan data secara otomatis.
+
+## Review Purchasing 14 Oktober
+
+Buka `.local\review-purchasing-ux-mandiri.html` dari File Explorer. Galeri mandiri memuat 11 gambar sintetis: pemilih pada lebar 360/820/1280, serta detail PO/GR dengan persetujuan dibatalkan/kedaluwarsa pada 360/1280. Klik **Perbesar** untuk membaca gambar lengkap. Tidak memerlukan server, akun atau internet; berbagi layar dilakukan manual oleh Bos.
+
+Verifikasi lokal UX-01/UX-02 lulus 21 pemeriksaan browser/API/PostgreSQL, termasuk pilihan halaman kedua, Enter pencarian, respons lama, penolakan scope/command, draft tersimpan dan Axe/layout. Source masih sama dengan build dan bukti unit yang valid. State persetujuan terminal memakai fixture; worker kedaluwarsa/cancel tidak diuji ulang. Lihat [bukti verifikasi UX-01/UX-02](../evidence/f4/UX01_UX02_PURCHASING_2026-10-14.md) untuk hasil dan batasnya. Peninjauan klien, teknologi bantu manual dan penerimaan seluruh toko tetap terpisah.

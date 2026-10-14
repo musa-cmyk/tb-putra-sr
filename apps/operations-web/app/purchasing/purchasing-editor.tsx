@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice } from '@tbpsr/ui';
 import { useState, type FormEvent } from 'react';
 import { useSession } from '../providers';
+import { PurchasingLookup } from './purchasing-lookup';
 import {
   purchasingRead,
   purchasingText,
@@ -113,23 +114,9 @@ export function SkuUnitSelector({
 }) {
   const { profile } = useSession();
   const can = (permission: string) => Boolean(profile?.permissions.includes(permission));
-  const [productId, setProductId] = useState('');
-  const products = useQuery({
-    queryKey: ['purchase-products', context.cacheScope ?? context.companyId],
-    enabled:
-      Boolean(context.accessToken && context.companyId) && can('master.product.read') && !locked,
-    queryFn: () =>
-      purchasingRead<PurchasingRow[]>(context, '/api/v1/master/products?page_size=100&active=true'),
-  });
-  const skus = useQuery({
-    queryKey: ['purchase-skus', context.cacheScope ?? context.companyId, productId],
-    enabled: Boolean(productId) && can('master.sku.read') && !locked,
-    queryFn: () =>
-      purchasingRead<PurchasingRow[]>(
-        context,
-        `/api/v1/master/products/${productId}/skus?page_size=100&active=true`,
-      ),
-  });
+  const scope = `${context.companyId}:${context.cacheScope ?? ''}`;
+  const [product, setProduct] = useState({ scope, id: '' });
+  const productId = product.scope === scope ? product.id : '';
   const units = useQuery({
     queryKey: ['purchase-units', context.cacheScope ?? context.companyId, value.sku_id],
     enabled: Boolean(value.sku_id) && !skuOnly && can('master.sku_unit.read'),
@@ -144,8 +131,6 @@ export function SkuUnitSelector({
         }>;
       }>(context, `/api/v1/master/skus/${value.sku_id}/units`),
   });
-  const productItems = products.isSuccess && can('master.product.read') ? products.data : [];
-  const skuItems = skus.isSuccess && can('master.sku.read') ? skus.data : [];
   const unitItems = units.isSuccess && can('master.sku_unit.read') ? units.data.revisions : [];
   const [barcode, setBarcode] = useState('');
   const scan = useMutation({
@@ -203,47 +188,33 @@ export function SkuUnitSelector({
           Pilih SKU/satuan efektif yang sesuai barcode. Barcode tidak mengganti lineage PO.
         </Notice>
       ) : null}
-      <label className="field">
-        Produk
-        <select
-          disabled={locked}
-          value={productId}
-          onChange={(event) => {
-            setProductId(event.target.value);
-            onChange('sku_id', '');
-            onChange('sku_unit_id', '');
-          }}
-        >
-          <option value="">Pilih produk</option>
-          {productItems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {purchasingText(item.name)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        SKU
-        <select
-          required
-          disabled={locked}
-          value={value.sku_id ?? ''}
-          onChange={(event) => {
-            onChange('sku_id', event.target.value);
-            onChange('sku_unit_id', '');
-          }}
-        >
-          <option value="">Pilih SKU</option>
-          {value.sku_id && !skuItems.some((item) => item.id === value.sku_id) ? (
-            <option value={value.sku_id}>{value.sku_id}</option>
-          ) : null}
-          {skuItems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {purchasingText(item.sku)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PurchasingLookup
+        context={context}
+        path="/api/v1/master/products"
+        label="Produk"
+        enabled={can('master.product.read')}
+        disabled={locked}
+        value={productId}
+        onChange={(id) => {
+          setProduct({ scope, id });
+          onChange('sku_id', '');
+          onChange('sku_unit_id', '');
+        }}
+      />
+      <PurchasingLookup
+        context={context}
+        path={`/api/v1/master/products/${productId}/skus`}
+        label="SKU"
+        labelField="sku"
+        required
+        disabled={locked}
+        enabled={Boolean(productId) && can('master.sku.read')}
+        value={value.sku_id ?? ''}
+        onChange={(id) => {
+          onChange('sku_id', id);
+          onChange('sku_unit_id', '');
+        }}
+      />
       {!skuOnly ? (
         <label className="field">
           Satuan pembelian
@@ -280,7 +251,7 @@ export function SkuUnitSelector({
         (!skuOnly && !can('master.sku_unit.read'))) ? (
         <Notice>Pemilihan SKU/satuan memerlukan permission baca master yang sesuai.</Notice>
       ) : null}
-      {products.isError || skus.isError || (!skuOnly && units.isError) ? (
+      {!skuOnly && units.isError ? (
         <Notice kind="error">Pilihan SKU/satuan belum tersedia.</Notice>
       ) : null}
     </>
@@ -319,12 +290,6 @@ export function PurchasingEditor({
     queryKey: ['purchase-contexts', context.cacheScope ?? context.companyId],
     queryFn: () => purchasingRead<{ warehouses: PurchasingRow[] }>(context, '/api/v1/me/contexts'),
   });
-  const suppliers = useQuery({
-    queryKey: ['purchase-suppliers', context.cacheScope ?? context.companyId],
-    enabled: kind !== 'suppliers' && Boolean(profile?.permissions.includes('master.supplier.read')),
-    queryFn: () =>
-      purchasingRead<{ items: PurchasingRow[] }>(context, '/api/v1/master/suppliers?page_size=100'),
-  });
   const options = useQuery({
     queryKey: ['purchase-options', context.cacheScope ?? context.companyId, values.warehouse_id],
     enabled:
@@ -344,10 +309,6 @@ export function PurchasingEditor({
   const locations =
     options.isSuccess && profile?.permissions.includes('purchase.receipt.read')
       ? options.data.locations
-      : [];
-  const supplierItems =
-    suppliers.isSuccess && profile?.permissions.includes('master.supplier.read')
-      ? suppliers.data.items
       : [];
   function selection(
     field: Field,
@@ -418,25 +379,16 @@ export function PurchasingEditor({
         <div className="grid">
           {kind !== 'suppliers' ? (
             <>
-              <label className="field">
-                Pemasok
-                <select
-                  required
-                  value={values.supplier_id}
-                  onChange={(event) =>
-                    setValues((previous) => ({ ...previous, supplier_id: event.target.value }))
-                  }
-                >
-                  <option value="">Pilih pemasok</option>
-                  {supplierItems
-                    .filter((item) => item.active !== false)
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <PurchasingLookup
+                context={context}
+                path="/api/v1/master/suppliers"
+                label="Pemasok"
+                shape="supplier"
+                enabled={Boolean(profile?.permissions.includes('master.supplier.read'))}
+                required
+                value={values.supplier_id ?? ''}
+                onChange={(id) => setValues((previous) => ({ ...previous, supplier_id: id }))}
+              />
               {kind !== 'invoices' ? (
                 <label className="field">
                   Gudang tujuan

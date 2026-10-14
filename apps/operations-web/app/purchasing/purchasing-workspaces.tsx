@@ -614,7 +614,14 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
             <>
               <div className="card">
                 <StatusBadge>
-                  {statusLabels[row.status ?? ''] ?? (row.active === false ? 'Nonaktif' : 'Aktif')}
+                  {(row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
+                  row.approval_status === 'EXPIRED'
+                    ? 'Diajukan — persetujuan kedaluwarsa'
+                    : (row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
+                        row.approval_status === 'CANCELLED'
+                      ? 'Diajukan — persetujuan dibatalkan'
+                      : (statusLabels[row.status ?? ''] ??
+                        (row.active === false ? 'Nonaktif' : 'Aktif'))}
                 </StatusBadge>
                 <p>Versi {row.version_no}</p>
                 {row.approval_request_id ? (
@@ -641,7 +648,11 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                         ? 'Approval dikembalikan. Dokumen belum diaktifkan.'
                         : row.approval_status === 'APPROVED'
                           ? 'Approval selesai. Penerimaan dapat diposting.'
-                          : 'Menunggu keputusan checker independen.'}
+                          : row.approval_status === 'EXPIRED'
+                            ? 'Permintaan persetujuan kedaluwarsa. Dokumen belum diaktifkan.'
+                            : row.approval_status === 'CANCELLED'
+                              ? 'Permintaan persetujuan dibatalkan. Dokumen belum diaktifkan.'
+                              : 'Menunggu keputusan checker independen.'}
                   </Notice>
                 ) : null}
                 {kind === 'invoices' ? (
