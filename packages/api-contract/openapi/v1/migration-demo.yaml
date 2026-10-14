@@ -2,9 +2,8 @@ openapi: 3.1.0
 info:
   title: Impor DEMO Product/SKU privat
   version: 1.0.0
-  description:
-    'MCA additive: JSON UTF-8 1 MiB/100 baris, persetujuan, commit atomic dan rekonsiliasi
-    pada fixture terisolasi.'
+  description: 'MCA additive: JSON UTF-8 1 MiB/100 baris, persetujuan, commit
+    atomic dan rekonsiliasi pada fixture terisolasi.'
 servers:
   - url: /
 tags:
@@ -1312,7 +1311,7 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoReportJob'
+                    $ref: '#/components/schemas/ReportJob'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -1359,7 +1358,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DemoReportInput'
+              $ref: '#/components/schemas/ReportInput'
   /api/v1/report-jobs/{jobId}:
     get:
       operationId: CTL-10
@@ -1393,7 +1392,7 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoReportJob'
+                    $ref: '#/components/schemas/ReportJob'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -2093,3 +2092,102 @@ components:
         - status
         - version_no
         - output_available
+    StockReportInput:
+      type: object
+      additionalProperties: false
+      required:
+        - report_code
+        - format
+        - parameters_json
+      properties:
+        report_code:
+          type: string
+          const: INVENTORY_STOCK_QUANTITY_V1
+        format:
+          type: string
+          const: CSV
+        parameters_json:
+          type: object
+          additionalProperties: false
+          required:
+            - definition_version
+          properties:
+            definition_version:
+              type: integer
+              const: 1
+            q:
+              type: string
+              minLength: 1
+              maxLength: 160
+            branch_id: &a1
+              type: string
+              format: uuid
+            warehouse_id: *a1
+            location_id: *a1
+            sku_id: *a1
+            include_zero:
+              type: boolean
+              default: false
+            anomaly_only:
+              type: boolean
+              default: false
+    ReportInput:
+      oneOf:
+        - $ref: '#/components/schemas/DemoReportInput'
+        - $ref: '#/components/schemas/StockReportInput'
+    StockReportJob:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        report_code:
+          type: string
+          const: INVENTORY_STOCK_QUANTITY_V1
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+        version_no:
+          type: integer
+          minimum: 1
+        output_available:
+          type: boolean
+        output_attachment_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        row_count:
+          type:
+            - string
+            - 'null'
+        as_of_at:
+          type: string
+          format: date-time
+        generated_at:
+          type: string
+          format: date-time
+        date_basis:
+          type: string
+          const: posting
+        metric_version:
+          type: integer
+          const: 1
+        freshness_status:
+          type: string
+          const: SNAPSHOT
+      required:
+        - id
+        - report_code
+        - status
+        - version_no
+        - output_available
+    ReportJob:
+      oneOf:
+        - $ref: '#/components/schemas/DemoReportJob'
+        - $ref: '#/components/schemas/StockReportJob'

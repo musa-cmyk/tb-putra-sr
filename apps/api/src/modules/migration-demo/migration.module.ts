@@ -11,10 +11,20 @@ import {
   MigrationDemoController,
 } from './migration.controller.js';
 import { MigrationDemoService } from './migration.service.js';
+import { StockFilesRuntime } from '../stock-demo-report/stock-files.runtime.js';
+import { StockReportService } from '../stock-demo-report/stock-report.service.js';
+import { ReportDispatcherService } from '../stock-demo-report/report-dispatcher.service.js';
 
 @Module({
   imports: [ControlPlaneModule, IdentityAccessModule, ApprovalsModule, ReferenceMasterModule],
   controllers: [MigrationDemoController, DemoAttachmentsController, DemoReportsController],
-  providers: [DemoFilesRuntime, MigrationDemoService, MigrationApprovalAdapter],
+  providers: [
+    DemoFilesRuntime,
+    MigrationDemoService,
+    MigrationApprovalAdapter,
+    { provide: StockFilesRuntime, useFactory: () => new StockFilesRuntime() },
+    StockReportService,
+    ReportDispatcherService,
+  ],
 })
 export class MigrationDemoModule {}

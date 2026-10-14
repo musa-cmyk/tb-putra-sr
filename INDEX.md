@@ -23,6 +23,8 @@ Paket ini adalah source of truth berbasis Markdown untuk perencanaan, prompting,
 
 ## Source of Truth by Concern
 
+Laporan stok DEMO quantity-only mengikuti [STOCK_DEMO_REPORT_ADDENDUM_v1.0.md](00-governance/STOCK_DEMO_REPORT_ADDENDUM_v1.0.md), owner approved 14 Oktober 2026. Berlaku hanya implementasi/pengujian lokal terisolasi; tidak memberi izin publikasi source, UAT atau grant usaha.
+
 Purchasing Core work must additionally read [F4 Purchasing Core Addendum v1.0](00-governance/F4_PURCHASING_CORE_ADDENDUM_v1.0.md), **LOCKED — OWNER APPROVED** on 2026-10-07. It supplies additive PO commands, sent evidence, non-activation RETURN projection, partial per-line/quantity receipt reversal (F4-DEC-011A) and dependency boundaries. Implementation is authorized; final verification and source-control publication await separate owner approval.
 
 F4-DEC-009A (owner approved 2026-10-08) resolves the batch/expiry configuration gate. Local preparation is documented in [F4 local UAT](09-runbooks/F4_LOCAL_UAT.md); execution requires the separate verification/active-UAT approval.

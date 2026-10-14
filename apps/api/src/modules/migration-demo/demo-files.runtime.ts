@@ -4,13 +4,14 @@ import { promisify } from 'node:util';
 import { constants } from 'node:fs';
 import { mkdir, lstat, readFile, open, realpath } from 'node:fs/promises';
 import { resolve, join, sep } from 'node:path';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { AppError } from '../../common/contracts.js';
 import { digest, MAX_SOURCE_BYTES } from './migration.schemas.js';
 import { assertDemoScanCapacity } from './demo-resource-guard.js';
 
 const exec = promisify(execFile);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const DEMO_FILE_PURPOSE = Symbol('DEMO_FILE_PURPOSE');
 export const CLAM_IMAGE =
   'clamav/clamav@sha256:705e0723f02fc13bf6e5e8a8e13a8c44420acf5e7ed06dfa2197081da00c7a73';
 export interface ScanEvidence {
@@ -35,8 +36,12 @@ export class DemoFilesRuntime {
   readonly docker: string;
   readonly volume: string;
   readonly run: string;
-  constructor() {
-    this.run = process.env.TBPSR_DEMO_IMPORT_RUN ?? '';
+  constructor(@Optional() @Inject(DEMO_FILE_PURPOSE) readonly purpose?: 'STOCK') {
+    const prefix = purpose === 'STOCK' ? 'tbpsr_demo_stock_' : 'tbpsr_demo_import_';
+    this.run =
+      (purpose === 'STOCK'
+        ? process.env.TBPSR_DEMO_STOCK_RUN
+        : process.env.TBPSR_DEMO_IMPORT_RUN) ?? '';
     const db = process.env.DATABASE_URL;
     let database = '',
       host = '';
@@ -52,10 +57,16 @@ export class DemoFilesRuntime {
     this.enabled =
       process.env.NODE_ENV === 'test' &&
       /^[a-z0-9_-]{8,80}$/.test(this.run) &&
-      /^tbpsr_demo_import_[a-z0-9_]+$/.test(database) &&
-      database === 'tbpsr_demo_import_' + this.run &&
+      new RegExp('^' + prefix + '[a-z0-9_]+$').test(database) &&
+      database === prefix + this.run &&
       ['127.0.0.1', 'localhost', '::1'].includes(host);
-    this.root = resolve(process.cwd(), '.local', 'demo-import', this.run || 'disabled', 'objects');
+    this.root = resolve(
+      process.cwd(),
+      '.local',
+      purpose === 'STOCK' ? 'demo-stock' : 'demo-import',
+      this.run || 'disabled',
+      'objects',
+    );
     this.docker =
       process.env.LOCAL_REVIEW_DOCKER ??
       (process.platform === 'win32'
@@ -175,7 +186,7 @@ export class DemoFilesRuntime {
       throw new AppError(503, 'DEPENDENCY_UNAVAILABLE', 'Pemindai sedang digunakan');
     this.scanning = true;
     try {
-      await assertDemoScanCapacity();
+      await this.assertScanCapacity();
       const bytes = await this.get(key, expected),
         file = await this.path(key);
       const volume = await this.command([
@@ -186,7 +197,9 @@ export class DemoFilesRuntime {
         '{{index .Labels "tbpsr.purpose"}}',
       ]);
       if (volume.stdout.trim() !== 'demo-scanner') throw new Error('volume');
-      const name = 'tbpsr-demo-import-scan-' + randomUUID();
+      const name =
+        (this.purpose === 'STOCK' ? 'tbpsr-demo-stock-scan-' : 'tbpsr-demo-import-scan-') +
+        randomUUID();
       const uid = typeof process.getuid === 'function' ? String(process.getuid()) : '100:101';
       const script =
         'export LC_ALL=C TZ=UTC; clamscan --version || exit 2; daily=/var/lib/clamav/daily.cld; [ -f "$daily" ] || daily=/var/lib/clamav/daily.cvd; info=$(sigtool --info "$daily") || exit 2; printf "%s\\n" "$info"; built=$(printf "%s\\n" "$info" | sed -n "s/^Build time: //p"); stamp=$(date -u -D "%d %b %Y %H:%M %z" -d "$built" +%s) || exit 2; age=$(( $(date +%s) - stamp )); [ "$age" -ge 0 ] && [ "$age" -le 86400 ] || exit 2; clamscan --alert-exceeds-max=yes --max-filesize=1M --max-scansize=2M --max-recursion=4 /source.bin';
@@ -271,7 +284,12 @@ export class DemoFilesRuntime {
         text.includes('\0') ||
         (mime === 'application/json'
           ? !/^\s*\{/.test(text)
-          : !text.startsWith('"row_ref","entity_type",'))
+          : !text.startsWith(
+              this.purpose === 'STOCK'
+                ? '"record_type","report_code",'
+                : '"row_ref","entity_type",',
+            )) ||
+        (this.purpose === 'STOCK' && mime !== 'text/csv')
       )
         throw AppError.validation('file', 'MIME_REJECTED', 'MIME sumber tidak cocok');
       return {
@@ -288,5 +306,8 @@ export class DemoFilesRuntime {
     } finally {
       this.scanning = false;
     }
+  }
+  protected async assertScanCapacity() {
+    await assertDemoScanCapacity();
   }
 }

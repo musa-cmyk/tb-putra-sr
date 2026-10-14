@@ -5614,6 +5614,54 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        StockReportInput: {
+            /** @constant */
+            report_code: "INVENTORY_STOCK_QUANTITY_V1";
+            /** @constant */
+            format: "CSV";
+            parameters_json: {
+                /** @constant */
+                definition_version: 1;
+                q?: string;
+                /** Format: uuid */
+                branch_id?: string;
+                /** Format: uuid */
+                warehouse_id?: string;
+                /** Format: uuid */
+                location_id?: string;
+                /** Format: uuid */
+                sku_id?: string;
+                /** @default false */
+                include_zero?: boolean;
+                /** @default false */
+                anomaly_only?: boolean;
+            };
+        };
+        ReportInput: components["schemas"]["DemoReportInput"] | components["schemas"]["StockReportInput"];
+        StockReportJob: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            report_code: "INVENTORY_STOCK_QUANTITY_V1";
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+            version_no: number;
+            output_available: boolean;
+            /** Format: uuid */
+            output_attachment_id?: string | null;
+            row_count?: string | null;
+            /** Format: date-time */
+            as_of_at?: string;
+            /** Format: date-time */
+            generated_at?: string;
+            /** @constant */
+            date_basis?: "posting";
+            /** @constant */
+            metric_version?: 1;
+            /** @constant */
+            freshness_status?: "SNAPSHOT";
+        };
+        ReportJob: components["schemas"]["DemoReportJob"] | components["schemas"]["StockReportJob"];
         SitePublicationCandidate: {
             profile: {
                 name: string;
@@ -8017,7 +8065,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DemoReportInput"];
+                "application/json": components["schemas"]["ReportInput"];
             };
         };
         responses: {
@@ -8029,7 +8077,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoReportJob"];
+                        data: components["schemas"]["ReportJob"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -8111,7 +8159,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoReportJob"];
+                        data: components["schemas"]["ReportJob"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

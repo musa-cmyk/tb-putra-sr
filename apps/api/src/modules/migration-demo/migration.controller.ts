@@ -16,13 +16,13 @@ import { z } from 'zod';
 import { AppError, success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import { MigrationDemoService } from './migration.service.js';
+import { ReportDispatcherService } from '../stock-demo-report/report-dispatcher.service.js';
 import {
   approveCommand,
   batchCreate,
   completeCommand,
   intakeCommand,
   mappingCommand,
-  reportCommand,
   versionCommand,
 } from './migration.schemas.js';
 
@@ -221,7 +221,10 @@ export class MigrationDemoController {
 @Controller('attachments')
 @RequireCompanyContext()
 export class DemoAttachmentsController {
-  constructor(private readonly service: MigrationDemoService) {}
+  constructor(
+    private readonly service: MigrationDemoService,
+    private readonly reports: ReportDispatcherService,
+  ) {}
   @Post('presign')
   @HttpCode(201)
   @RequirePermission('attachment.create')
@@ -268,7 +271,7 @@ export class DemoAttachmentsController {
   @Get(':id/download')
   @RequirePermission('attachment.read')
   async instruction(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
-    return success(request, await this.service.downloadInstruction(request.actor, uuid.parse(id)));
+    return success(request, await this.reports.instruction(request.actor, uuid.parse(id)));
   }
   @Get(':id/content')
   @RequirePermission('attachment.read')
@@ -279,7 +282,7 @@ export class DemoAttachmentsController {
     @Res() reply: FastifyReply,
   ) {
     const cap = capability.parse(query),
-      file = await this.service.download(request.actor, uuid.parse(id), cap.until, cap.signature);
+      file = await this.reports.download(request.actor, uuid.parse(id), cap.until, cap.signature);
     return reply
       .header('Cache-Control', 'private, no-store')
       .header('X-Content-Type-Options', 'nosniff')
@@ -295,7 +298,7 @@ export class DemoAttachmentsController {
 @Controller()
 @RequireCompanyContext()
 export class DemoReportsController {
-  constructor(private readonly service: MigrationDemoService) {}
+  constructor(private readonly service: ReportDispatcherService) {}
   @Get('reports/catalog')
   @RequirePermission('report.read')
   async catalog(@Req() request: AuthenticatedRequest) {
@@ -309,14 +312,11 @@ export class DemoReportsController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
-    return success(
-      request,
-      await this.service.report(request.actor, key, reportCommand.parse(body)),
-    );
+    return success(request, await this.service.request(request.actor, key, body));
   }
   @Get('report-jobs/:id')
   @RequirePermission('report.read')
   async read(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
-    return success(request, await this.service.readReport(request.actor, uuid.parse(id)));
+    return success(request, await this.service.read(request.actor, uuid.parse(id)));
   }
 }

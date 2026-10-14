@@ -31,6 +31,9 @@ export function AppHeader() {
             <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
           ) : null}
           <Link href="/">{t('home')}</Link>
+          {profile?.permissions.includes('report.read') ? (
+            <Link href={{ pathname: '/reports' }}>Laporan stok</Link>
+          ) : null}
           {profile?.permissions.includes('migration.read') ? (
             <Link href={{ pathname: '/admin/migration' }}>Impor demo</Link>
           ) : null}
