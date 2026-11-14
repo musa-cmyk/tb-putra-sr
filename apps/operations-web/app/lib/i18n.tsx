@@ -15,9 +15,13 @@ export type Locale = 'id-ID' | 'en-US';
 const messages = {
   'id-ID': {
     language: 'Bahasa',
+    theme: 'Tema',
+    lightTheme: 'Terang',
+    darkTheme: 'Gelap',
     indonesian: 'Indonesia',
     english: 'English',
     home: 'Beranda',
+    salesOrders: 'Penjualan',
     context: 'Konteks',
     security: 'Keamanan',
     access: 'Akses',
@@ -95,6 +99,26 @@ const messages = {
     loadingAudit: 'Memuat jejak audit…',
     auditUnavailable: 'Jejak audit tidak dapat dimuat.',
     auditEmpty: 'Belum ada entri audit pada konteks ini.',
+    auditFilters: 'Filter audit',
+    auditActionFilter: 'Aksi audit',
+    auditEntityTypeFilter: 'Jenis entitas',
+    auditEntityIdFilter: 'ID entitas',
+    auditActorFilter: 'ID pengguna pelaku',
+    auditApply: 'Terapkan filter',
+    auditClear: 'Hapus filter',
+    auditPagination: 'Paginasi audit',
+    auditPrevious: 'Halaman sebelumnya',
+    auditNext: 'Halaman berikutnya',
+    auditPage: 'Halaman',
+    auditRetry: 'Coba lagi',
+    auditForbidden: 'Anda tidak memiliki akses ke audit dalam konteks ini.',
+    auditFilteredEmpty: 'Tidak ada entri audit yang cocok dengan filter.',
+    auditCopy: 'Salin Request ID',
+    auditCopyPending: 'Menyalin Request ID.',
+    auditCopySuccess: 'Request ID berhasil disalin.',
+    auditCopyFailed: 'Request ID tidak dapat disalin. Coba lagi atau salin secara manual.',
+    auditCopyUnavailable: 'Penyalinan otomatis tidak tersedia. Salin Request ID secara manual.',
+    auditCopyInvalid: 'Request ID tidak tersedia atau tidak valid untuk disalin.',
     time: 'Waktu',
     entity: 'Entitas',
     actor: 'Pelaku',
@@ -111,6 +135,14 @@ const messages = {
     users: 'Pengguna',
     loadingUsers: 'Memuat pengguna…',
     usersUnavailable: 'Daftar pengguna tidak tersedia.',
+    accessPrevious: 'Halaman sebelumnya',
+    accessNext: 'Halaman berikutnya',
+    accessRetry: 'Coba lagi',
+    accessLoadingRoles: 'Memuat peran.',
+    accessRolesUnavailable: 'Daftar peran tidak tersedia.',
+    accessUserUnavailable: 'Detail pengguna tidak tersedia. Muat ulang sebelum melanjutkan.',
+    accessRoleUnavailable: 'Detail peran tidak tersedia. Muat ulang sebelum melanjutkan.',
+    accessEmpty: 'Tidak ada data pada halaman ini.',
     viewAccess: 'Lihat akses',
     effectiveAccessPreview: 'Pratinjau akses efektif',
     calculatingAccess: 'Menghitung akses…',
@@ -229,9 +261,13 @@ const messages = {
   },
   'en-US': {
     language: 'Language',
+    theme: 'Theme',
+    lightTheme: 'Light',
+    darkTheme: 'Dark',
     indonesian: 'Indonesia',
     english: 'English',
     home: 'Home',
+    salesOrders: 'Sales',
     context: 'Context',
     security: 'Security',
     access: 'Access',
@@ -310,6 +346,26 @@ const messages = {
     loadingAudit: 'Loading audit trail…',
     auditUnavailable: 'The audit trail is unavailable.',
     auditEmpty: 'There are no audit entries in this context.',
+    auditFilters: 'Audit filters',
+    auditActionFilter: 'Audit action',
+    auditEntityTypeFilter: 'Entity type',
+    auditEntityIdFilter: 'Entity ID',
+    auditActorFilter: 'Actor user ID',
+    auditApply: 'Apply filters',
+    auditClear: 'Clear filters',
+    auditPagination: 'Audit pagination',
+    auditPrevious: 'Previous page',
+    auditNext: 'Next page',
+    auditPage: 'Page',
+    auditRetry: 'Retry',
+    auditForbidden: 'You do not have access to audit logs in this context.',
+    auditFilteredEmpty: 'No audit entries match these filters.',
+    auditCopy: 'Copy Request ID',
+    auditCopyPending: 'Copying Request ID.',
+    auditCopySuccess: 'Request ID copied.',
+    auditCopyFailed: 'Request ID could not be copied. Retry or copy it manually.',
+    auditCopyUnavailable: 'Automatic copying is unavailable. Copy the Request ID manually.',
+    auditCopyInvalid: 'Request ID is missing or invalid for copying.',
     time: 'Time',
     entity: 'Entity',
     actor: 'Actor',
@@ -326,6 +382,14 @@ const messages = {
     users: 'Users',
     loadingUsers: 'Loading users…',
     usersUnavailable: 'The user list is unavailable.',
+    accessPrevious: 'Previous page',
+    accessNext: 'Next page',
+    accessRetry: 'Retry',
+    accessLoadingRoles: 'Loading roles.',
+    accessRolesUnavailable: 'The role list is unavailable.',
+    accessUserUnavailable: 'User details are unavailable. Reload before continuing.',
+    accessRoleUnavailable: 'Role details are unavailable. Reload before continuing.',
+    accessEmpty: 'There is no data on this page.',
     viewAccess: 'View access',
     effectiveAccessPreview: 'Effective access preview',
     calculatingAccess: 'Calculating access…',
@@ -462,13 +526,21 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('id-ID');
 
   useEffect(() => {
-    const saved = window.localStorage.getItem('tbpsr-locale');
-    if (saved === 'id-ID' || saved === 'en-US') setLocaleState(saved);
+    try {
+      const saved = window.localStorage.getItem('tbpsr-locale');
+      if (saved === 'id-ID' || saved === 'en-US') setLocaleState(saved);
+    } catch {
+      /* Browser yang membatasi storage tetap memakai bahasa default. */
+    }
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem('tbpsr-locale', next);
+    try {
+      window.localStorage.setItem('tbpsr-locale', next);
+    } catch {
+      /* Pilihan bahasa tetap berlaku di tab ketika storage tidak tersedia. */
+    }
   }, []);
 
   useEffect(() => {

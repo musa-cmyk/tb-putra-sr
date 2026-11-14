@@ -52,6 +52,9 @@ export interface ApprovalSubjectAdapter {
   readonly requiresSubjectVersion: boolean;
   readonly requiresIndependentChecker?: boolean;
   readonly domainCancellationPermission?: string;
+  // Owner-approved additive capability. Only registered domain adapters can opt in;
+  // APPROVE and CANCEL always retain the expected subject-version guard.
+  readonly staleSubjectOutcomes?: readonly ('RETURN' | 'REJECT')[];
 
   // Optional registered domain outcome port. RETURN never activates a proposal.
   projectReturnedOutcome?(
@@ -97,6 +100,23 @@ export class ApprovalSubjectAdapterRegistry {
   private readonly adapters = new Map<string, ApprovalSubjectAdapter>();
 
   register(adapter: ApprovalSubjectAdapter): void {
+    if (
+      adapter.staleSubjectOutcomes?.length &&
+      (adapter.subjectType !== 'public_site' ||
+        adapter.module !== 'public' ||
+        !adapter.requiresSubjectVersion ||
+        !adapter.requiresIndependentChecker ||
+        typeof adapter.projectReturnedOutcome === 'function' ||
+        adapter.supportedActionCodes.some(
+          (code) => code !== 'public.site.publish' && code !== 'public.site.unpublish',
+        ) ||
+        adapter.staleSubjectOutcomes.some(
+          (outcome) => outcome !== 'RETURN' && outcome !== 'REJECT',
+        ))
+    )
+      throw new Error(
+        'Stale non-activating outcomes require the approved public_site adapter contract',
+      );
     if (!codePattern.test(adapter.subjectType) || !codePattern.test(adapter.module)) {
       throw new Error('Approval adapter subject type and module must be canonical codes');
     }

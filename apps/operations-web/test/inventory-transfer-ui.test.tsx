@@ -6,8 +6,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StockTransferDetailContent } from '../app/inventory/transfers/[transferId]/page';
-import { StockTransferListContent } from '../app/inventory/transfers/page';
+import { StockTransferDetailContent } from '../app/inventory/transfers/[transferId]/transfer-detail-workspace';
+import { StockTransferListContent } from '../app/inventory/transfers/transfer-list-workspace';
 import type { StockTransfer, TransferDiscrepancy } from '../app/inventory/inventory-api';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';

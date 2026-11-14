@@ -1,8 +1,21 @@
+import type { PaymentPostingDatabaseSchema } from './payment-posting-types.js';
 import type { ColumnType, Generated } from 'kysely';
 import type { PurchasingDatabaseSchema } from './purchasing-types.js';
 import type { CustomerDatabaseSchema } from './customer-types.js';
+import type { SalesDatabaseSchema } from './sales-types.js';
+import type { FileReportDatabaseSchema } from './file-report-types.js';
+import type { DeliveryDatabaseSchema } from './delivery-types.js';
+import type { CashSessionDatabaseSchema } from './cash-session-types.js';
+import type { PaymentDatabaseSchema } from './payment-types.js';
+import type { SettlementDatabaseSchema } from './settlement-types.js';
 export type * from './purchasing-types.js';
 export type * from './customer-types.js';
+export type * from './sales-types.js';
+export type * from './file-report-types.js';
+export type * from './delivery-types.js';
+export type * from './cash-session-types.js';
+export type * from './payment-types.js';
+export type * from './settlement-types.js';
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type JsonValue =
@@ -275,6 +288,13 @@ export interface ProductsTable {
   category_id: string;
   brand_id: string | null;
   description: string | null;
+  public_enabled: Generated<boolean>;
+  public_slug: string | null;
+  public_name: string | null;
+  public_description: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  public_sort_order: Generated<number>;
 }
 
 export interface ProductSkusTable {
@@ -293,6 +313,7 @@ export interface ProductSkusTable {
   base_unit_id: string;
   purchase_enabled: Generated<boolean>;
   sales_enabled: Generated<boolean>;
+  public_enabled: Generated<boolean>;
   min_stock_default: Generated<string>;
   max_stock_default: string | null;
 }
@@ -703,7 +724,17 @@ export interface TransferDiscrepancyResolutionsTable {
   created_at: Generated<Timestamp>;
 }
 
-export interface DatabaseSchema extends PurchasingDatabaseSchema, CustomerDatabaseSchema {
+export interface DatabaseSchema
+  extends
+    PurchasingDatabaseSchema,
+    CustomerDatabaseSchema,
+    SalesDatabaseSchema,
+    FileReportDatabaseSchema,
+    DeliveryDatabaseSchema,
+    CashSessionDatabaseSchema,
+    PaymentDatabaseSchema,
+    SettlementDatabaseSchema,
+    PaymentPostingDatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
   user_sessions: UserSessionsTable;

@@ -43,6 +43,8 @@ describe('F2-A closure INV-03 reservation contract', () => {
       'CONSUMED',
       'RELEASED',
       'CANCELLED',
+      // Mirrors stock_reservations_status_check (migration 000044).
+      'EXPIRED',
     ]);
   });
 

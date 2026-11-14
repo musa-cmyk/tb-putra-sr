@@ -1,0 +1,477 @@
+openapi: 3.1.0
+info:
+  title: ATT-SALES-DEMO-01 lampiran privat
+  version: 0.1.0
+  description: Owner approved 15 Oktober 2026. Maksimal satu UUID PNG/1MiB seluruh
+    proposal, scan nyata terpisah browser, retensi sampai review tanpa
+    auto-delete. Default unavailable di luar fixture terverifikasi.
+servers:
+  - url: /
+tags:
+  - name: Sales
+    description: Lampiran harga demo lokal terisolasi
+paths:
+  /api/v1/sales-orders/{orderId}/price-files:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-FILE-INTAKE
+      summary: Buat intent PNG privat untuk versi order
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      parameters:
+        - &a2
+          name: X-Company-Id
+          in: header
+          required: true
+          schema: &a1
+            type: string
+            format: uuid
+        - &a3
+          name: X-Branch-Id
+          in: header
+          required: true
+          schema: *a1
+        - &a4
+          name: X-Warehouse-Id
+          in: header
+          required: true
+          schema: *a1
+        - &a5
+          name: X-Counter-Id
+          in: header
+          required: true
+          schema: *a1
+        - name: orderId
+          in: path
+          required: true
+          schema: *a1
+        - &a8
+          name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"v[1-9][0-9]*"$
+      responses:
+        '201':
+          description: Hasil privat demo Sales terisolasi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SalesFileIntent'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        default: &a6
+          description: Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesFileInput'
+    get:
+      tags:
+        - Sales
+      operationId: SAL-FILE-LIST
+      summary: Baca status berkas privat dan lanjutkan sesudah browser dibuka kembali
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.read
+      parameters:
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+        - name: orderId
+          in: path
+          required: true
+          schema: *a1
+      responses:
+        '200':
+          description: Hasil privat demo Sales terisolasi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items: &a7
+                      $ref: '#/components/schemas/SalesFileStatus'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        default: *a6
+  /api/v1/sales-price-files/{fileId}/upload:
+    put:
+      tags:
+        - Sales
+      operationId: SAL-FILE-UPLOAD
+      summary: Unggah bytes PNG ke quarantine; tidak memulai scan
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      parameters:
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+        - name: fileId
+          in: path
+          required: true
+          schema: *a1
+        - &a10
+          name: until
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - &a11
+          name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+      responses:
+        '200':
+          description: Hasil privat demo Sales terisolasi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data: *a7
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        default: *a6
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              maxLength: 1048576
+  /api/v1/sales-price-files/{fileId}/complete:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-FILE-COMPLETE
+      summary: Antrekan pemeriksaan; scanner hanya berjalan pada fase lokal terpisah
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      parameters:
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+        - name: fileId
+          in: path
+          required: true
+          schema: *a1
+        - *a8
+      responses:
+        '202':
+          description: Hasil privat demo Sales terisolasi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data: *a7
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        default: *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+  /api/v1/sales-price-files/{fileId}/cancel:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-FILE-CANCEL
+      summary: Batalkan intake yang terganggu tanpa menghapus bytes atau bukti;
+        accepted/scanning ditolak
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.create
+      parameters:
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+        - name: fileId
+          in: path
+          required: true
+          schema: *a1
+        - *a8
+      responses:
+        '202':
+          description: Hasil privat demo Sales terisolasi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data: *a7
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        default: *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+  /api/v1/sales-price-attachments/{attachmentId}/download:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-FILE-DOWNLOAD
+      summary: Instruksi unduh privat, parent dan assignment diperiksa ulang
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.read
+      parameters:
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+        - name: attachmentId
+          in: path
+          required: true
+          schema: *a1
+        - &a12
+          name: approval_id
+          in: query
+          required: false
+          schema: *a1
+          description: Wajib untuk checker selain maker; harus ditugaskan pada proposal
+            yang merujuk UUID lampiran ini.
+      responses:
+        '200':
+          description: Hasil privat demo Sales terisolasi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - id
+                      - download_url
+                      - sha256
+                      - file_name
+                      - expires_at
+                    properties:
+                      id: *a1
+                      download_url: &a9
+                        type: string
+                      sha256: *a9
+                      file_name: *a9
+                      expires_at:
+                        type: string
+                        format: date-time
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        default: *a6
+  /api/v1/sales-price-attachments/{attachmentId}/content:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-FILE-CONTENT
+      summary: Unduh PNG accepted dengan capability actor maksimal lima menit
+      security:
+        - bearerAuth: []
+      x-required-permission: attachment.read
+      parameters:
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+        - name: attachmentId
+          in: path
+          required: true
+          schema: *a1
+        - *a10
+        - *a11
+        - *a12
+      responses:
+        '200':
+          description: Bytes PNG yang cocok hash dan receipt accepted.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+            Content-Disposition:
+              schema: *a9
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        default: *a6
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SalesFileInput:
+      type: object
+      additionalProperties: false
+      required:
+        - file_name
+        - mime_type
+        - byte_size
+        - sha256
+      properties:
+        file_name:
+          type: string
+          minLength: 5
+          maxLength: 255
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 _.-]*\.[pP][nN][gG]$
+        mime_type: &a13
+          type: string
+          const: image/png
+        byte_size: &a14
+          type: integer
+          minimum: 1
+          maximum: 1048576
+        sha256: &a15
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    SalesFileStatus:
+      type: object
+      required:
+        - id
+        - order_id
+        - order_version
+        - file_name
+        - mime_type
+        - byte_size
+        - sha256
+        - status
+        - attachment_id
+        - failure_code
+        - version_no
+      properties:
+        id: *a1
+        order_id: *a1
+        order_version: &a16
+          type: integer
+        file_name: *a9
+        mime_type: *a13
+        byte_size: *a14
+        sha256: *a15
+        status:
+          type: string
+          enum:
+            - UPLOADING
+            - QUARANTINED
+            - QUEUED
+            - SCANNING
+            - CLEAN
+            - REJECTED
+            - FAILED
+            - CANCELLED
+        attachment_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        failure_code:
+          type:
+            - string
+            - 'null'
+        version_no: *a16
+    SalesFileIntent:
+      allOf:
+        - *a7
+        - type: object
+          required:
+            - upload_url
+            - expires_at
+          properties:
+            upload_url: *a9
+            expires_at:
+              type: string
+              format: date-time

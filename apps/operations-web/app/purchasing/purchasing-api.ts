@@ -1,6 +1,7 @@
 'use client';
 import type { components } from '@tbpsr/api-client';
 import { apiRequest, ApiError } from '../lib/api';
+import type { Locale } from '../lib/i18n';
 export type PurchasingKind = 'suppliers' | 'orders' | 'receipts' | 'invoices';
 export interface PurchasingContext {
   accessToken: string;
@@ -55,9 +56,98 @@ export async function purchasingCommand(
     })
   ).data;
 }
-export function purchasingError(error: unknown): string {
+// Exact field/code pairs emitted by the existing Purchasing services and common filter.
+// General Zod codes omit constraint details in ApiError; keep their canonical guidance.
+const fieldMessages: ReadonlyMap<string, { id: string; en: string }> = new Map([
+  [
+    'expected_version:CURRENT_VERSION_REQUIRED',
+    { id: 'Versi terkini wajib disertakan.', en: 'Current version is required.' },
+  ],
+  [
+    'notes:REASON_NOTE_REQUIRED',
+    { id: 'Alasan ini memerlukan catatan.', en: 'This reason requires a note.' },
+  ],
+  [
+    'evidence_reference:REASON_ATTACHMENT_REQUIRED',
+    {
+      id: 'Alasan ini memerlukan lampiran terverifikasi.',
+      en: 'This reason requires a verified attachment.',
+    },
+  ],
+  [
+    'qty:DECIMAL_SCALE_EXCEEDED',
+    {
+      id: 'Kuantitas melampaui presisi satuan pembelian.',
+      en: 'Quantity exceeds purchase unit precision.',
+    },
+  ],
+  [
+    'received_qty:DECIMAL_SCALE_EXCEEDED',
+    {
+      id: 'Kuantitas melampaui presisi satuan kanonis.',
+      en: 'Quantity exceeds canonical unit precision.',
+    },
+  ],
+  [
+    'accepted_qty_base:DECIMAL_SCALE_EXCEEDED',
+    {
+      id: 'Kuantitas melampaui presisi satuan kanonis.',
+      en: 'Quantity exceeds canonical unit precision.',
+    },
+  ],
+  [
+    'rejected_qty_base:DECIMAL_SCALE_EXCEEDED',
+    {
+      id: 'Kuantitas melampaui presisi satuan kanonis.',
+      en: 'Quantity exceeds canonical unit precision.',
+    },
+  ],
+  [
+    'batch_no:BATCH_REQUIRED',
+    { id: 'Policy SKU efektif mewajibkan batch.', en: 'Effective SKU policy requires batch.' },
+  ],
+  [
+    'expiry_date:EXPIRY_REQUIRED',
+    {
+      id: 'Policy SKU efektif mewajibkan kedaluwarsa.',
+      en: 'Effective SKU policy requires expiry.',
+    },
+  ],
+  [
+    'quantity:DECIMAL_REQUIRED',
+    { id: 'String desimal exact wajib diisi.', en: 'An exact decimal string is required.' },
+  ],
+  [
+    'quantity:PRECISION_EXCEEDED',
+    { id: 'Presisi desimal kanonis terlampaui.', en: 'Canonical decimal precision exceeded.' },
+  ],
+  [
+    'quantity:INVALID_SIGN',
+    { id: 'Tanda kuantitas/nilai tidak sesuai.', en: 'Quantity/value has an invalid sign.' },
+  ],
+  [
+    'effective_to:INVALID_PERIOD',
+    { id: 'Akhir periode policy harus setelah awalnya.', en: 'Policy end must be after start.' },
+  ],
+  [
+    'receiving_queue:INVALID_RESOURCE',
+    {
+      id: 'Antrean penerimaan hanya berlaku untuk purchase order.',
+      en: 'Receiving queue applies to purchase orders.',
+    },
+  ],
+  [
+    'request:INVALID_VALUE',
+    { id: 'Nilai yang dikirim tidak valid.', en: 'A supplied value is invalid.' },
+  ],
+]);
+
+export function purchasingError(error: unknown, locale: Locale = 'id-ID'): string {
+  const english = locale === 'en-US';
   if (!(error instanceof ApiError))
-    return 'Permintaan belum dapat diselesaikan. Silakan coba kembali.';
+    return english
+      ? 'The request could not be completed. Please try again.'
+      : 'Permintaan belum dapat diselesaikan. Silakan coba kembali.';
   const messages: Record<string, string> = {
     VERSION_CONFLICT: 'Versi berubah. Muat ulang dokumen sebelum mengirim perubahan.',
     STATE_CONFLICT:
@@ -72,8 +162,34 @@ export function purchasingError(error: unknown): string {
     AUTHENTICATION_REQUIRED: 'Silakan masuk kembali.',
     DUPLICATE_BUSINESS_KEY: 'Nomor atau referensi bisnis sudah dipakai.',
   };
-  const fields = error.fieldErrors.map((field) => `${field.field}: ${field.message}`).join('; ');
-  return `${messages[error.code] ?? 'Permintaan belum dapat diselesaikan.'}${fields ? ` ${fields}` : ''}${error.requestId ? ` Referensi: ${error.requestId}` : ''}`;
+  const englishMessages: Record<string, string> = {
+    VERSION_CONFLICT: 'The version changed. Reload the document before submitting changes.',
+    STATE_CONFLICT:
+      'The current rules or configuration do not allow this action. Check the status, approval policy and SKU batch/expiry policy.',
+    FORBIDDEN: 'You do not have permission for this action.',
+    SCOPE_FORBIDDEN: 'The company or warehouse context is outside your authority.',
+    VALIDATION_FAILED: 'Check the document fields and quantities.',
+    DEPENDENCY_UNAVAILABLE:
+      'A required domain service is unavailable. The document has not been posted.',
+    INSUFFICIENT_STOCK: 'Canonical stock is insufficient for the reversal.',
+    AUTH_SESSION_CHANGED: 'The session or context changed. Reload the page.',
+    AUTHENTICATION_REQUIRED: 'Please sign in again.',
+    DUPLICATE_BUSINESS_KEY: 'The business number or reference is already in use.',
+  };
+  const localizedMessages = english ? englishMessages : messages;
+  const message = Object.hasOwn(localizedMessages, error.code)
+    ? localizedMessages[error.code]
+    : undefined;
+  const fields = error.fieldErrors
+    .map((field) => {
+      const localized =
+        error.code === 'VALIDATION_FAILED'
+          ? fieldMessages.get(`${field.field}:${field.code}`)
+          : undefined;
+      return `${field.field}: ${localized ? (english ? localized.en : localized.id) : field.message}`;
+    })
+    .join('; ');
+  return `${message ?? (english ? 'The request could not be completed.' : 'Permintaan belum dapat diselesaikan.')}${fields ? ` ${fields}` : ''}${error.requestId ? ` ${english ? 'Reference' : 'Referensi'}: ${error.requestId}` : ''}`;
 }
 
 export function purchasingText(value: unknown, fallback = '-'): string {

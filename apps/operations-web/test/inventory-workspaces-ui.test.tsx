@@ -9,8 +9,8 @@ import {
   InventoryOverviewContent,
   StockReservationsContent,
 } from '../app/inventory/inventory-workspaces';
-import { CurrentStockContent } from '../app/inventory/stock/page';
-import { StockLedgerContent } from '../app/inventory/ledger/page';
+import { CurrentStockContent } from '../app/inventory/stock/stock-workspace';
+import { StockLedgerContent } from '../app/inventory/ledger/ledger-workspace';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
 

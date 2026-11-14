@@ -1,0 +1,214 @@
+{
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "baseline": ".local/ATT_SALES_BEFORE_2026-10-15.json",
+  "unchanged": 121,
+  "integrated": [
+    {
+      "path": "apps/api/src/modules/migration-demo/demo-files.runtime.ts",
+      "sha256": "fd2d970679f02116933d91fbb93c74513aaa87e3369071d4e186602187e21798",
+      "after": "904ecf751fcccfca05d531c2717d58361f447295485198e2f355b43b4b4a961d"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-price.service.ts",
+      "sha256": "5f2c49fd39fd7abe05114e662c63ba6d72dfca46efcf8b4ca116aa6ea037e766",
+      "after": "d714adb0a89601b5b5b66cdba209d12b96abc2d3ad0ed554ba78af057f81449c"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-workspace.service.ts",
+      "sha256": "1f2d93e286427a35ffc87db5f2757ec6a040b326b22c4f36a2e1cd17aad0ead9",
+      "after": "ed89acdb25309b8ecf1149f13d139ad7376c16a026ae0aec624265dfc07d1c59"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "sha256": "44b18e7b5018030677c56efca9a661045f41f7694ced43786647ed7b233095c9",
+      "after": "593fab427bd1c7fafdcec9594be12b634f7407be493131e3bc3b5d0f09c18e62"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-manual-http.fixture.ts",
+      "sha256": "efdc71189ba11e59e3931203018262cd7a96589287e130b46a61318deb352263",
+      "after": "9b8b92bbdefb0cd20c4b20b532f76e312856d98df0a46e086e27e34fac77a915"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-manual-price.fixture.ts",
+      "sha256": "d55bef722bdea4c86424ac993f4d7db7a06439f6c8a4c85d78d3f316ef83651f",
+      "after": "5edee3dd7623a675b44674e5899cc28ec4f8e196dad9133f60f967971d744b08"
+    },
+    {
+      "path": "apps/operations-web/app/sales/manual-pricing/workspace.tsx",
+      "sha256": "261e92c2ea517c2f80bde7b7d9a6737e89ecb6269cd9117b93d315d6ac765415",
+      "after": "d2c76336bf63e8ffe0b4876063cc55575c4e597398c4e45d7cb9ea410025ca67"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "7843582b0a0806fe78d2f442a45ac25ea21c5192de45e8ae82287cec595b02f6",
+      "after": "0d3a4cca73cfd61faabc7de56afe6e682b2986693b5c8ce21a525c97f06701ff"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "sha256": "5af6e033a910cd26ce4aa28452582f78a21bf390a46b16ede334d75a9cc9cf7c",
+      "after": "31c2b108c60a31bae915a1d4be003210fb7a089bec2df2f3bb982461c169184d"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-manual.yaml",
+      "sha256": "3844baa4aa4a2979fb8a305b12ca1c8f92eb661a404b207404fd1344d84e37b5",
+      "after": "c7ddef1b88dd6a444dcd7d156f9e4098e5cf9aae00cd4a4ef9647a082541eaac"
+    },
+    {
+      "path": "packages/api-contract/test/contract.test.ts",
+      "sha256": "d11208f6856948148bab2b32cd4c1214cb935444a33548cc6ed1601ca5ec57a8",
+      "after": "148c44e88a8247ea0e108a2b2538ccba6b1ecba049920655907aa3c8dbad6c91"
+    }
+  ],
+  "candidates": [
+    {
+      "path": "apps/api/src/modules/migration-demo/demo-files.runtime.ts",
+      "sha256": "904ecf751fcccfca05d531c2717d58361f447295485198e2f355b43b4b4a961d"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-price.service.ts",
+      "sha256": "d714adb0a89601b5b5b66cdba209d12b96abc2d3ad0ed554ba78af057f81449c"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-workspace.service.ts",
+      "sha256": "ed89acdb25309b8ecf1149f13d139ad7376c16a026ae0aec624265dfc07d1c59"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "sha256": "593fab427bd1c7fafdcec9594be12b634f7407be493131e3bc3b5d0f09c18e62"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-manual-http.fixture.ts",
+      "sha256": "9b8b92bbdefb0cd20c4b20b532f76e312856d98df0a46e086e27e34fac77a915"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-manual-price.fixture.ts",
+      "sha256": "5edee3dd7623a675b44674e5899cc28ec4f8e196dad9133f60f967971d744b08"
+    },
+    {
+      "path": "apps/operations-web/app/sales/manual-pricing/workspace.tsx",
+      "sha256": "d2c76336bf63e8ffe0b4876063cc55575c4e597398c4e45d7cb9ea410025ca67"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "0d3a4cca73cfd61faabc7de56afe6e682b2986693b5c8ce21a525c97f06701ff"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "sha256": "31c2b108c60a31bae915a1d4be003210fb7a089bec2df2f3bb982461c169184d"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-manual.yaml",
+      "sha256": "c7ddef1b88dd6a444dcd7d156f9e4098e5cf9aae00cd4a4ef9647a082541eaac"
+    },
+    {
+      "path": "packages/api-contract/test/contract.test.ts",
+      "sha256": "148c44e88a8247ea0e108a2b2538ccba6b1ecba049920655907aa3c8dbad6c91"
+    },
+    {
+      "path": "00-governance/ATT_SALES_DEMO_01_OWNER_DECISION_2026-10-15.md",
+      "sha256": "e2d505c0b85058e791af30a8a45b5ff323de158c2dfb4f878a7ac83cec68603c"
+    },
+    {
+      "path": "09-runbooks/REVIEW_LAMPIRAN_HARGA_DEMO_LOKAL.md",
+      "sha256": "f2c1e59ebc8cb02b4d879df3c30e2fb9504d02270c45fbef3e454ee0162b6593"
+    },
+    {
+      "path": "apps/api/src/modules/files-reporting/demo-png.ts",
+      "sha256": "6038b934bc0ab634bf388b7a0dd9f37b3fced1b0b7ec80e3a58f7f8651cb3f8c"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-file.controller.ts",
+      "sha256": "3cadf228ff5ebcbc49e4dcbea90e26c5d01ded59701c1d58dda04d68e4e30a60"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-file.service.ts",
+      "sha256": "657c40700b2c756ec1f9d639c461c1c4d6e1c443d4dcbd8560914272d9dc75ca"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-files.runtime.ts",
+      "sha256": "81822542338440dafc7f4a65e9fd6c42b296fe2802224639dd31febb78d7b5aa"
+    },
+    {
+      "path": "apps/api/test/helpers/synthetic-png.ts",
+      "sha256": "d1be22b31dd4b3033378130859042b27638d5c88bf21310cd448177a4f61bebb"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-file.fixture.ts",
+      "sha256": "841babbc1fe75432340fef1af7991f259c5551cdb1b9cbdcb22f9a61d39506fb"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-file-browser-story.ts",
+      "sha256": "8ed0cceff2c8c532a44e177d12f49b916b705c595ed77e8cd089b60b9b6bd53a"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-file-recovery.ts",
+      "sha256": "32a438e37718f87db8a0d7482f0c1e78785bde5e7e5450fb79180694bb5722e0"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-scan-evidence.ts",
+      "sha256": "b2bccdc837cb12b81cdd5a7e33534b31acba834e24ccdc9ea894107eed04311f"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-scan-phase.ts",
+      "sha256": "f0b41871647fa48d0e80a977128d83ef16c98e39d94f8f98fd633ae4aabd9159"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-file-phase-state.ts",
+      "sha256": "0405284653d5d573977e85414ccf63605cc21427ea0379458395384606383ef5"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-file-scan-worker.ts",
+      "sha256": "8a3e9b96f92763bb58d10e3202de932ab582606902ed8c67d438854aabc159fe"
+    },
+    {
+      "path": "apps/api/test/security/sales-file-png.test.ts",
+      "sha256": "6e4e6f96262ee08463fdcfe0d044f41b9697097e0a00a0bd38cf9262fb0c2a29"
+    },
+    {
+      "path": "apps/api/test/security/sales-file.postgres.integration.test.ts",
+      "sha256": "3059be10aa66853e60f7c79e1af94290a4679c11fe7dc83c0ef6fcec84582828"
+    },
+    {
+      "path": "apps/api/test/security/sales-file.browser.integration.test.ts",
+      "sha256": "d5455223b8583342fb4360a384b6dc011802bcd386b94489d8a9d73ac3bcaa81"
+    },
+    {
+      "path": "apps/operations-web/app/sales/manual-pricing/price-attachment-panel.tsx",
+      "sha256": "37508c22164b05533b22fd9e34457be639117eb63c0fd10d95d14ef471637606"
+    },
+    {
+      "path": "apps/operations-web/app/sales/manual-pricing/price-attachment-panel.module.css",
+      "sha256": "5c7543129fd9bad8b987b312c8fd42f230c702bddc949ede505c4cab29ff4834"
+    },
+    {
+      "path": "apps/operations-web/app/sales/manual-pricing/approval-attachments.tsx",
+      "sha256": "67d0a89699723760f8a2537324877edee75a504db904c7266fd6438eef942bf0"
+    },
+    {
+      "path": "apps/operations-web/app/approvals/[approvalId]/approval-detail-workspace.tsx",
+      "sha256": "6edf340f593c795ca7db9a421739f3e4cd431ae13d03027f25942ab2a5a2bf22"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-files.yaml",
+      "sha256": "8695f497e38c0a9b01796e2a56aafd40b0eb291b6050e48c04cf3f5ccef702ec"
+    },
+    {
+      "path": "packages/database/migrations/000039_sales_demo_file_intents.sql",
+      "sha256": "09f992b523ae5267102491c8ad5aa511c3060e2a112e0832ca1878066bfd5dd8"
+    },
+    {
+      "path": "tools/local-review/prepare-sales-files-scanner.mjs",
+      "sha256": "c4496f861de17d28ddb11bb04c4ab19f9b1ac8b81d358801bae002f5ad6e005d"
+    },
+    {
+      "path": "tools/local-review/verify-sales-files.mjs",
+      "sha256": "9378c43bd2b5b9f29f495dd61cf6bc739f16df61259eb62bd2a0d08aeed4cbe7"
+    },
+    {
+      "path": "tools/local-review/verify-sales-files-browser.mjs",
+      "sha256": "8b168b32c6832e324b8b9685fda059f7b04195dd27a4c869ea0190b485e4e4b7"
+    }
+  ],
+  "trackedApprovalDetailWasCleanAtStart": true,
+  "staged": 0
+}

@@ -1,0 +1,135 @@
+{
+  "attachmentProposal": {
+    "reuseScannerPurposeRequiresApproval": true,
+    "sb04": "ALREADY_APPROVED_NOT_REOPENED",
+    "id": "ATT-SALES-DEMO-01",
+    "maxBytes": 1048576,
+    "mime": "image/png",
+    "definitionFreshness": "NOT_VERIFIED_FOR_SALES",
+    "privateNamespace": ".local/demo-sales-files/<run>/objects/<company-uuid>/<file-uuid>.blob",
+    "retention": "UNTIL_REVIEW_AND_EXPLICIT_OWNER_CLEANUP_NO_AUTO_DELETE",
+    "maxDistinctFilesPerProposal": 1,
+    "status": "PROPOSED_NOT_IMPLEMENTED",
+    "newScannerInstallationRequired": false
+  },
+  "protectedMismatches": 0,
+  "stagedCount": 0,
+  "uatChanged": false,
+  "denominator": "LOCAL-DENOMINATOR-v1",
+  "applicationSourceChanged": false,
+  "protectedExistingFiles": 117,
+  "externalAccessOpened": false,
+  "laterDependency": "LOCAL025_CONFIRM_PRICE_REEVALUATION_NOT_STARTED",
+  "gitPublicationOrCI": false,
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "files": [
+    {
+      "sha256": "a90d776e859b5398fdff6ec641394a4aa32d226030812e28970125995321185b",
+      "path": "tools/local-review/verify-sales-manual-discount-browser.mjs"
+    },
+    {
+      "sha256": "a2bc9251ce970b2a83c045f084601513aa6c9a406e18994bc11bc2e8563eae27",
+      "path": "apps/api/test/security/sales-manual-discount.browser.integration.test.ts"
+    },
+    {
+      "sha256": "13272f2f0d45c6228202985adc94b7112d36bf38af69f487b4fc429725d6e99f",
+      "path": "apps/api/test/helpers/sales-manual-discount-browser-story.ts"
+    },
+    {
+      "sha256": "3b72818e450f49ac8876b029ef0895e507d0bade09659203f19db0eeabe558c4",
+      "path": "00-governance/LOCAL023_DISCOUNT_BROWSER_TEST_CONTRACT_2026-10-15.md"
+    },
+    {
+      "sha256": "bd645343ed5222ae42073e052c1abc93c5827665fb0ad43386d0f4189bd53bfc",
+      "path": ".local/USULAN_LAMPIRAN_HARGA_DEMO_2026-10-15.md"
+    },
+    {
+      "sha256": "2ae81690b460f944dd8d680011c99a2454c00c5b790d334262eb69fba7d97dd8",
+      "path": "evidence/local-completion/LOCAL023_KOREKSI_RAM_DAN_BROWSER_DISKON_2026-10-15.md"
+    },
+    {
+      "sha256": "17c5e934631e4cca65f68acbac4f181780b1fa2754ace1df3978443d1f5d3c84",
+      "path": ".local/REVIEW_DISKON_BANYAK_BARIS_2026-10-15.html"
+    },
+    {
+      "sha256": "7a0ed9d3c2f4913e17ce84f5904be1336b280cfde7f78c09845a2564d507f0ac",
+      "path": ".local/local024-native/20261015093042650_cc7967/sales-manual-discount-browser-proof.json"
+    },
+    {
+      "sha256": "cd58f67734b779a6ecac19afcd504c93e956ca9906ab256f068616af13fb117d",
+      "path": ".local/local024-native/20261015093042650_cc7967/tests.json"
+    },
+    {
+      "sha256": "2262ec192dd48b46aeedcdff1ecd9ece4f9660c079771f90866c51ebdb0a632a",
+      "path": ".local/local024-native/20261015093042650_cc7967/runner.json"
+    },
+    {
+      "sha256": "b92b428be9c5b8657028238f159e2d64aef69b353be5bdc5949f049334fd1eb9",
+      "path": ".local/local024-native/20261015093042650_cc7967/manual-discount-proportional.png"
+    },
+    {
+      "sha256": "6b516a964028e2f459e1da4d0d2eaa188821f9841e144b881948eac003b35f5e",
+      "path": ".local/local024-native/20261015093042650_cc7967/manual-discount-denied-mobile.png"
+    },
+    {
+      "sha256": "e3ce19bd0891e334020e4628501854c884ffa469fa98883fab39967f13d25f4d",
+      "path": "apps/api/src/modules/migration-demo/demo-resource-guard.ts"
+    },
+    {
+      "sha256": "b53c733f73f400d1d4e8ac2d1c8d26c27ba944bc0cbd27ea702255e1eb344d54",
+      "path": "apps/api/src/modules/stock-demo-report/stock-resource-guard.ts"
+    },
+    {
+      "sha256": "fd2d970679f02116933d91fbb93c74513aaa87e3369071d4e186602187e21798",
+      "path": "apps/api/src/modules/migration-demo/demo-files.runtime.ts"
+    }
+  ],
+  "at": "2026-10-15T09:35:37.7787660Z",
+  "progressPercent": 52.25,
+  "runtime": {
+    "limit": 33740480512,
+    "projectNode": 0,
+    "freeC": 26569064448,
+    "commit": 9575686144,
+    "at": "2026-10-15T09:34:47.7811115Z",
+    "activeLocal024Containers": 0,
+    "available": 7719550976,
+    "freeD": 15496257536
+  },
+  "status": "BROWSER_COMPLETE_ATTACHMENT_POLICY_PENDING",
+  "checks": {
+    "gitDiffCheck": "PASS",
+    "prettier": "PASS",
+    "axeViews": 2,
+    "axeViolations": 0,
+    "eslint": "PASS",
+    "nodeSyntax": "PASS",
+    "financialStockTableEquality": "PASS",
+    "firstRun": "20261015092832584_4a8700_FAIL_TRANSIENT_NOTICE_ASSERTION",
+    "initialCapacityHold": "HISTORICAL_SUPERSEDED_BY_PHASE_CORRECTION",
+    "vitestTests": 1,
+    "overflowMobile": "PASS",
+    "vitestPassed": 1,
+    "browserScenariosPassed": 4,
+    "typescript": "PASS",
+    "consoleErrors": 0,
+    "recovery": "VALID_EXISTING_REUSED_NO_APPLICATION_CHANGE",
+    "run": ".local/local024-native/20261015093042650_cc7967",
+    "visualInspection": "PASS_TWO_SCREENSHOTS"
+  },
+  "capacity": {
+    "startupIncrementGiB": 4,
+    "beforeBrowserIncrementGiB": 1,
+    "maximumCommitRatioAllowed": 0.9,
+    "maximumSampledBrowserCommitRatio": 0.3671488482683053,
+    "singleVitestFileAndBrowser": true,
+    "clamavGuardModified": false,
+    "scannerRequired": false,
+    "minimumSampledBrowserAvailableBytes": 5668446208.0,
+    "beforeNextIncrementGiB": 2,
+    "reserveGiB": 1,
+    "basis": ".local/AUDIT_DASAR_GUARD_RAM_PURCHASING_2026-10-14.md"
+  },
+  "actualBusinessDataOrGrantsChanged": false,
+  "newMigrations": 0
+}

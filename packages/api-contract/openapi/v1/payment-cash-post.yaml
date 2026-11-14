@@ -1,0 +1,115 @@
+openapi: 3.1.0
+info:
+  title: Nonactive CMD-04 fully allocated cash invoice payment
+  version: 0.1.0
+  description: Source only; PaymentsModule is not registered in AppModule. Customer posted-invoice AR collection only. Noncash/deposit and new-credit effects remain unavailable. No real transaction acceptance.
+paths:
+  /api/v1/payment-receipts/{receiptId}/post:
+    post:
+      operationId: postCashPaymentReceipt
+      x-endpoint-id: CMD-04
+      x-required-permission: payment.receipt.post
+      security: [{ bearerAuth: [] }]
+      description: Direct-post DRAFT/PENDING_VERIFICATION CASH only, with explicit active current branch/counter method context. Complete invoice allocations and tender/change snapshots required. Atomic receipt, allocation, AR, invoice/cache, cash ledger/cache, tender/posting snapshots, audit, outbox and idempotency; response after commit. Same-key retry returns the original authorized receipt without new effects. Unsupported source/method/balance/configuration fails closed. Current session, role, DENY and scope apply on replay.
+      parameters:
+        - { name: receiptId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+        - {
+            name: If-Match,
+            in: header,
+            schema: { type: string },
+            description: If present must agree with expected_version,
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashPaymentPostRequest' }
+      responses:
+        '200':
+          description: Original posting receipt, only after commit
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/PostedCashPayment' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+components:
+  schemas:
+    CashPaymentPostRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, cash_tenders, allocations]
+      properties:
+        expected_version: { type: integer, minimum: 1, maximum: 2147483647 }
+        cash_tenders:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [payment_line_id, tendered_amount, change_amount]
+            properties:
+              payment_line_id: { type: string, format: uuid }
+              tendered_amount: { $ref: '#/components/schemas/PositiveMoney' }
+              change_amount: { $ref: '#/components/schemas/Money' }
+        allocations:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [payment_line_id, sales_invoice_id, amount]
+            properties:
+              payment_line_id: { type: string, format: uuid }
+              sales_invoice_id: { type: string, format: uuid }
+              amount: { $ref: '#/components/schemas/PositiveMoney' }
+    Money:
+      type: string
+      pattern: '^(0|[1-9]\d{0,16})\.\d{2}$'
+    PositiveMoney:
+      allOf:
+        - { $ref: '#/components/schemas/Money' }
+        - { not: { const: '0.00' } }
+    PostedCashPayment:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          branch_id,
+          customer_id,
+          posting_id,
+          status,
+          version_no,
+          total_amount,
+          unallocated_amount,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        posting_id: { type: string, format: uuid }
+        status: { type: string, const: POSTED }
+        version_no: { type: integer, minimum: 1 }
+        total_amount: { $ref: '#/components/schemas/PositiveMoney' }
+        unallocated_amount: { type: string, const: '0.00' }

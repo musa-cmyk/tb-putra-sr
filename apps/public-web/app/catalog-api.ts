@@ -1,0 +1,84 @@
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+
+export interface PublicSite {
+  name: string;
+  tagline: string | null;
+  about: string | null;
+  canonical_url: string;
+  seo: { title: string | null; description: string | null };
+  hero: { title: string | null; body: string | null };
+  navigation: Array<{ label: string; href: string }>;
+  contact: {
+    phone: string | null;
+    email: string | null;
+    whatsapp: string | null;
+    inquiry_url: string | null;
+  };
+  opening_status: 'OPEN' | 'CLOSED' | 'CONTACT_STORE';
+}
+export interface PublicProduct {
+  slug: string;
+  name: string;
+  description: string | null;
+  category: { code: string; name: string };
+  brand: { code: string; name: string | null } | null;
+  variants: Array<{ label: string; unit: string }>;
+  price: { mode: 'HIDDEN' | 'CONTACT_FOR_PRICE' };
+  availability: 'CONTACT_STORE';
+  canonical_url: string;
+  inquiry_url: string | null;
+  seo: { title: string | null; description: string | null };
+}
+export interface PublicBranch {
+  code: string;
+  name: string;
+  address: Record<string, string | null>;
+  phone: string | null;
+  whatsapp: string | null;
+  map_url: string | null;
+  opening_status: 'OPEN' | 'CLOSED' | 'CONTACT_STORE';
+  business_hours: {
+    timezone: string;
+    weekly: Record<string, Array<{ open: string; close: string }>>;
+  } | null;
+}
+export async function catalog<T>(path: string) {
+  // Establish request-time rendering before evaluating missing runtime configuration.
+  const rawHost = (await headers()).get('host');
+  const base = process.env.INTERNAL_API_BASE;
+  if (!base || !/^https?:\/\//.test(base)) notFound();
+  if (!rawHost || /[\s/@#?]/.test(rawHost)) notFound();
+  let host: string;
+  try {
+    host = new URL(`http://${rawHost}`).hostname;
+  } catch {
+    notFound();
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${base}/api/v1/public/${path}`, {
+      cache: 'no-store',
+      headers: { 'x-tbpsr-routed-host': host },
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
+  }
+  if (!response.ok) {
+    // Keep client/not-found/denied responses non-enumerating. Transient failures are not 404s.
+    if (response.status >= 400 && response.status < 500 && response.status !== 429) notFound();
+    throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
+  }
+  try {
+    return (await response.json()) as { data: T; meta: { next_cursor?: string | null } };
+  } catch {
+    // Do not forward response bodies, parser errors, upstream URLs or credentials.
+    throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
+  }
+}
+export const statusLabel = {
+  OPEN: 'Buka sekarang',
+  CLOSED: 'Sedang tutup',
+  CONTACT_STORE: 'Hubungi toko untuk jadwal',
+};

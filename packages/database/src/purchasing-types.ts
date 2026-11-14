@@ -48,6 +48,7 @@ export interface SupplierContactsTable extends Master {
   is_primary: Generated<boolean>;
 }
 export interface DocumentSequencesTable extends Master {
+  approval_request_id: Generated<string | null>;
   branch_id: string | null;
   document_type: string;
   prefix_template: string;

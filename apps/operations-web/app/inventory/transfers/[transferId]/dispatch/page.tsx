@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { AppHeader } from '../../../../components/app-header';
 import { Protected } from '../../../../components/protected';
-import { StockTransferDetailContent } from '../page';
+import { StockTransferDetailContent } from '../transfer-detail-workspace';
 
 export default function TransferWorkspacePage() {
   const params = useParams<{ transferId: string }>();

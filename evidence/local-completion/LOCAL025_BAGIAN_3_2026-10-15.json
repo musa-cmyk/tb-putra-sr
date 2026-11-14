@@ -1,0 +1,71 @@
+{
+  "at": "2026-10-15T15:32:22.459Z",
+  "state": "INTENT_LOKAL_TERUJI_LOCAL025_BELUM_PENUH",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "delta": 0,
+  "packageAccepted": false,
+  "weight": 5,
+  "fraction": 0,
+  "runs": {
+    "native": "20261015152113728_82b612",
+    "httpInitial": "20261015152306010_72f07e",
+    "httpDelta": "20261015152503978_04ab77",
+    "browser": "20261015152556850_0f09b0"
+  },
+  "schema": {
+    "migrations": 42,
+    "tables": 92,
+    "freshSyntheticOnly": true
+  },
+  "tests": {
+    "nativeNew": 10,
+    "nativeRegressions": 27,
+    "nativePassed": 37,
+    "httpUniqueNew": 3,
+    "httpUniqueRegressions": 11,
+    "httpInitialPassed": 13,
+    "httpInitialFailed": 1,
+    "httpCorrectedDeltaPassed": 3,
+    "browserStories": 1,
+    "browserCheckpoints": 5,
+    "axeChecks": 4,
+    "axeViolations": 0,
+    "overflowChecks": 4,
+    "screenshots": 4,
+    "staticChecks": 10,
+    "contractTests": 15
+  },
+  "httpFailure": "Tes menghitung audit keamanan penolakan izin sebagai perubahan bisnis; filter audit sales diperbaiki, produksi tidak diubah untuk kegagalan ini. Bukti initial dipertahankan.",
+  "migration": "000042_sales_settlement_intent.sql",
+  "archives": {
+    "baselineWip": 209,
+    "baselinePaths": 236,
+    "verified": true,
+    "cleanTrackedGitBaseFiles": 6
+  },
+  "ownerIntentImplemented": true,
+  "ownerReservationImplemented": false,
+  "creditEnabled": false,
+  "moneyFlowTested": false,
+  "legacy41To42ReplayTested": false,
+  "recovery41Reused": true,
+  "recovery42WorkerRebuiltOnly": true,
+  "build": ".local/pos-operations-build/20261015152919586/result.json",
+  "statics": ".local/LOCAL025_PART3_STATIC_CHECKS_2026-10-15.json",
+  "gallery": ".local/REVIEW_PILIHAN_PELUNASAN_2026-10-15.html",
+  "runbook": "09-runbooks/REVIEW_PILIHAN_PELUNASAN_LOKAL.md",
+  "progressFile": "evidence/local-completion/progress-weighted-2026-10-15-local025-part3.json",
+  "pending": [
+    "Reservasi delivery ON_CONFIRM kompatibel transfer; expiry/konfigurasi wajib belum lengkap tetap menolak",
+    "Profil/limit/term/ledger exposure/overdue/override kredit canonical belum lengkap",
+    "Migrasi histori schema41 ke42 dan replay receipt lama belum diuji; tidak mengubah DB bukti lama",
+    "RETURNED positif, multi-lokasi, race harga/stok, POST/invoice/uang/stock issue dan backup menyeluruh belum diterima"
+  ],
+  "uatChanged": false,
+  "businessGrantsChanged": false,
+  "published": false,
+  "hosting": false,
+  "relayTouched": false
+}

@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info:
+  title: Payment method display name correction, inactive source
+  version: 0.1.0
+paths: {}
+components:
+  schemas:
+    PaymentMethodNameCorrection:
+      type: object
+      additionalProperties: false
+      required: [name, comment, meaning_unchanged]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 96
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        meaning_unchanged:
+          type: boolean
+          const: true
+          description: Operator attestation; not automated proof of unchanged meaning.
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483646
+    PaymentMethodNameReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, name, version_no]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 96
+        version_no:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    PaymentMethodNameEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/PaymentMethodNameReceipt'
+        meta:
+          $ref: './openapi.yaml#/components/schemas/Meta'

@@ -4,6 +4,1612 @@
  */
 
 export interface paths {
+    "/api/v1/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Company/optional-branch canonical banks reference projection only. No account_no_masked, account_name, full account, settlement or eligibility data. Current session/permission/selected context and per-row scope with DENY precedence. Cursor binds actor, context, filters and scopes; no total count. Audited read must commit before response. Missing schema/data/audit is unavailable, never default zero. */
+        get: operations["listCanonicalBankReferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banks/{bankId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Same audited reference-only field allowlist and row/company/context authority as list. No account/holder or transaction eligibility exposure. Branch label is joined from the same-company canonical branch, not a new admin grant. */
+        get: operations["readCanonicalBankReference"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-methods/{methodId}/name-correction-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Explicit domain proposal, not a public generic approval creation endpoint. Target payment_method, action master.payment_method.update, COMPANY scope and captured subject version. Uses canonical F0-B policy/steps, immutable proposal, idempotency/audit/outbox. No method mutation until final approval. Only explicit unconditional policy conditions are currently supported; missing or unsupported policy stays blocked. Separation follows actual captured policy, no invented role. RETURNED/REJECTED resubmission may explicitly identify its superseded request. PENDING response is the immutable creation receipt, not current approval status. */
+        post: operations["proposePaymentMethodNameCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-methods/{methodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Canonical global payment_methods metadata and its own version_no. Company/current context authority required; no branch-specific master copy, settlement evidence, availability grant, mutation or activation. Paginated live read; cursor never authorizes access. */
+        get: operations["readCanonicalPaymentMethod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Inactive source. Same-meaning display name correction only, never code, type, settlement, flags or status. Requires current company/context authority, operator attestation, If-Match and immutable idempotency intent. Effective COMPANY policy candidates block this path until an appropriate canonical approval adapter is available; policy conditions are not guessed. Atomic name/version, audit, outbox and receipt commit. Historical snapshots unchanged. */
+        patch: operations["correctPaymentMethodDisplayName"];
+        trace?: never;
+    };
+    "/api/v1/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Canonical global payment_methods metadata and its own version_no. Company/current context authority required; no branch-specific master copy, settlement evidence, availability grant, mutation or activation. Paginated live read; cursor never authorizes access. */
+        get: operations["listCanonicalPaymentMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-methods/{methodId}/contexts/creation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Nonactive source-only first-configuration proposal. No operative configuration before existing F0-B final approval. Current scope/permission required; missing policy/checker/approval numbering fails closed. No seed, grant or default template. Numbering requires independent maker/checker; cash context follows the matched policy. */
+        post: operations["proposeCashContextConfiguration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-sequences/creation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Nonactive source-only first-configuration proposal. No operative configuration before existing F0-B final approval. Current scope/permission required; missing policy/checker/approval numbering fails closed. No seed, grant or default template. Numbering requires independent maker/checker; cash context follows the matched policy. */
+        post: operations["proposeReceiptSequenceConfiguration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Scope predicates precede keyset limit. Filters are exact; received_from inclusive / received_to exclusive. Cursor binds normalized filters, actor, current scopes and context. Live pages are not an immutable report snapshot. Only receipts bound to this single-invoice cash draft slice are included; missing schema is unavailable, never a fabricated empty global report. */
+        get: operations["listCashPaymentReceipts"];
+        put?: never;
+        post: operations["createCashPaymentDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-receipts/{receiptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readCashPaymentDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-receipts/{receiptId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Direct-post DRAFT/PENDING_VERIFICATION CASH only, with explicit active current branch/counter method context. Complete invoice allocations and tender/change snapshots required. Atomic receipt, allocation, AR, invoice/cache, cash ledger/cache, tender/posting snapshots, audit, outbox and idempotency; response after commit. Same-key retry returns the original authorized receipt without new effects. Unsupported source/method/balance/configuration fails closed. Current session, role, DENY and scope apply on replay. */
+        post: operations["postCashPaymentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCashSessionHeaders"];
+        put?: never;
+        /** @description Opens only the authenticated cashier's current selected branch/counter. Opening amount is mandatory exact IDR input without a default. Locks identity and active parents, checks current scope, serializes policy changes and rejects an unfinished cashier session. Matching approval configuration fails closed, without creating an active session or fake approval. Allocates only a configured CASH_SESSION number. Session, numbering, opening audit/outbox and idempotency receipt commit together; response waits for commit. Identical replay rechecks current authority/visibility, returns the original opening receipt and creates no new usage. Read current state separately. No cash-in movement duplicates opening float. */
+        post: operations["openCashSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCashSessionHeader"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reason-codes/creation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Explicit proposal, never a fallback direct write. Current company authority is mandatory. Server generates the prospective master UUID; no effective reason row or code reservation is created while pending. Uses the existing F0-B request/policy snapshot/step/expiry/immutable-payload transaction, requiring one supported effective policy and independent checker steps. Only unconditional empty-object policy conditions are currently supported; unknown conditions or absent/ambiguous/invalid approvers fail closed. Final canonical CTL-03 approval atomically creates the reason and domain evidence; reject/return/cancel/expire never activate it. Resubmission uses an immutable predecessor RETURNED/REJECTED request in the same company, subject and action; no client subject/role/schedule override. Exact retries return the original queued receipt even after the decision; use CTL-02 for current status. */
+        post: operations["requestReasonCodeCreation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reason-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires a current session, permission and company scope. Cursor binds actor, filters and effective scopes; no collection total or sensitive business records. */
+        get: operations["listReasonCodes"];
+        put?: never;
+        /** @description Creates a new canonical master only after current session/permission/company-scope checks. No client company, ID, active/version override or activation dates. An effective company approval policy for this action holds the route without inserting a definition or inventing an approver/condition. Without an applicable policy the record uses existing MASTER active/version defaults at commit. New record, metadata audit, outbox and original idempotency receipt commit together. Replay rechecks current authority and resource visibility; a later policy does not turn replay into a new write. No edits to existing definitions or history. */
+        post: operations["createReasonCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reason-codes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReasonCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEmployees"];
+        put?: never;
+        /** @description Creates an employee master profile, never a login account or assignment. Current authority and target branch scope are mandatory. Unassigned profiles require company scope. Applicable approval policy blocks this route until its canonical workflow is available. Employment status is explicit varchar data; no enum or business default is invented. Writes profile, redacted metadata audit, outbox and idempotency receipt in one transaction; response waits for commit. Replay rechecks current resource visibility. */
+        post: operations["createEmployeeProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEmployee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Updates only the four explicitly supplied metadata fields. UUID, branch, active, employment status and login/assignments are excluded. Requires current authority, row scope, strong If-Match and stable idempotency intent. A matching approval policy holds the direct route. Receipt replay precedes OCC after current resource authorization; no new update occurs on replay. Audit/outbox/receipt commit with the new version; private field values are excluded from audit/event payloads. */
+        patch: operations["updateEmployeeMetadata"];
+        trace?: never;
+    };
+    "/api/v1/delivery-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scoped delivery metadata with context-bound keyset pagination */
+        get: operations["listDeliveryOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read delivery quantities, assignment and attempt history metadata */
+        get: operations["getDeliveryOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request independently approved guarded deactivation
+         * @description Current identity/scope and strong subject version required. Unknown obligations or active dependencies block. Final approval rechecks version, authority and dependencies before active=false; history, scope assignments and publication flags are not deleted/changed. Published branches must first use their controlled unpublication workflow. Existing incomplete canonical cash/financial/return/device coverage keeps this production source binding blocked. Synthetic tests do not establish complete obligations.
+         */
+        post: operations["proposeBranchDeactivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request independently approved guarded deactivation
+         * @description Current identity/scope and strong subject version required. Unknown obligations or active dependencies block. Final approval rechecks version, authority and dependencies before active=false; history, scope assignments and publication flags are not deleted/changed. Published branches must first use their controlled unpublication workflow. Existing incomplete canonical cash/financial/return/device coverage keeps this production source binding blocked. Synthetic tests do not establish complete obligations.
+         */
+        post: operations["proposeWarehouseDeactivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counters/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request independently approved guarded deactivation
+         * @description Current identity/scope and strong subject version required. Unknown obligations or active dependencies block. Final approval rechecks version, authority and dependencies before active=false; history, scope assignments and publication flags are not deleted/changed. Published branches must first use their controlled unpublication workflow. Existing incomplete canonical cash/financial/return/device coverage keeps this production source binding blocked. Synthetic tests do not establish complete obligations.
+         */
+        post: operations["proposeCounterDeactivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scoped canonical branches */
+        get: operations["listBranches"];
+        put?: never;
+        /**
+         * Propose a nonoperational branch for independent approval
+         * @description Admission reserves the canonical code and returns an original PENDING receipt. No operational master row exists before final F0-B approval. Current authority is required even for replay. REJECTED/CANCELLED release the reservation; RETURNED retains it for linked resubmission. EXPIRED remains held pending an explicit release contract. Missing, ambiguous, unsupported or self-approval policy fails closed.
+         */
+        post: operations["proposeBranchCreation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read scoped branch directory entry */
+        get: operations["getBranch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit nonstructural branch display name
+         * @description Name-only low-risk metadata edit (Master/Admin section 21). No code, parent, policy, flag or activation change. Already published branch names are deferred to their controlled workflow. Matching configured update approval policy blocks the write; it is not evaluated or bypassed here. Current authority and visibility are required even for idempotent receipt replay.
+         */
+        patch: operations["updateBranchName"];
+        trace?: never;
+    };
+    "/api/v1/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scoped canonical warehouses */
+        get: operations["listWarehouses"];
+        put?: never;
+        /**
+         * Propose a nonoperational warehouse for independent approval
+         * @description Admission reserves the canonical code and returns an original PENDING receipt. No operational master row exists before final F0-B approval. Current authority is required even for replay. REJECTED/CANCELLED release the reservation; RETURNED retains it for linked resubmission. EXPIRED remains held pending an explicit release contract. Missing, ambiguous, unsupported or self-approval policy fails closed.
+         */
+        post: operations["proposeWarehouseCreation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read scoped warehouse directory entry */
+        get: operations["getWarehouse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit nonstructural warehouse display name
+         * @description Name-only low-risk metadata edit (Master/Admin section 21). No code, parent, policy, flag or activation change. Already published branch names are deferred to their controlled workflow. Matching configured update approval policy blocks the write; it is not evaluated or bypassed here. Current authority and visibility are required even for idempotent receipt replay.
+         */
+        patch: operations["updateWarehouseName"];
+        trace?: never;
+    };
+    "/api/v1/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scoped canonical counters */
+        get: operations["listCounters"];
+        put?: never;
+        /**
+         * Propose a nonoperational counter for independent approval
+         * @description Admission reserves the canonical code and returns an original PENDING receipt. No operational master row exists before final F0-B approval. Current authority is required even for replay. REJECTED/CANCELLED release the reservation; RETURNED retains it for linked resubmission. EXPIRED remains held pending an explicit release contract. Missing, ambiguous, unsupported or self-approval policy fails closed.
+         */
+        post: operations["proposeCounterCreation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/counters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read scoped counter directory entry */
+        get: operations["getCounter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit nonstructural counter display name
+         * @description Name-only low-risk metadata edit (Master/Admin section 21). No code, parent, policy, flag or activation change. Already published branch names are deferred to their controlled workflow. Matching configured update approval policy blocks the write; it is not evaluated or bypassed here. Current authority and visibility are required even for idempotent receipt replay.
+         */
+        patch: operations["updateCounterName"];
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/customer-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cari pelanggan aktif untuk draf dalam konteks POS yang sah
+         * @description Hanya draf sintetis DRAFT. Memerlukan read/update dan seluruh scope POS saat ini. Proyeksi terbatas tanpa kontak, saldo, harga minimum atau izin master. Maksimal 25 hasil; wildcard diperlakukan sebagai teks.
+         */
+        get: operations["SAL-CUSTOMER-OPTIONS"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/cancellation-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca pilihan alasan pembatalan aktif dalam scope pesanan */
+        get: operations["SAL-CANCEL-CONTEXT"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan pesanan contoh dan lepaskan reservasinya */
+        post: operations["SAL-08"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-reservation-policies/{id}/activation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan aktivasi atau deaktivasi ke checker sesuai policy F0-B */
+        post: operations["SAL-RESERVATION-POLICY-REQUEST"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-reservation-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca konfigurasi pada company yang diizinkan */
+        get: operations["SAL-RESERVATION-POLICY-READ"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-reservation-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buat draf konfigurasi reservasi tidak aktif */
+        post: operations["SAL-RESERVATION-POLICY-CREATE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pilihan barang kasir terikat sesi dan konteks canonical
+         * @description Baru memerlukan sales.order.create. order_id memerlukan read+update dan scope
+         *     seluruh line DRAFT LOCAL024; resolve memakai order_at tersimpan.
+         *     Search dan barcode tidak boleh bersamaan. Barcode trim-only/current, tidak
+         *     mengalihkan barcode historis. Tidak menulis order, nomor, reservation atau ledger.
+         *     Unknown harga menghasilkan null; proyeksi stok tidak tersedia menolak seluruh lookup.
+         *     Tidak mempublikasikan minimum, cost, allowance, sumber harga atau persetujuan privat.
+         */
+        get: operations["L024-LKP-01"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar batch perusahaan */
+        get: operations["MIG-API-002"];
+        put?: never;
+        /** Buat batch demo */
+        post: operations["MIG-API-001"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca status batch */
+        get: operations["MIG-API-003"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Daftarkan sumber privat */
+        post: operations["MIG-API-004"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pilih pemetaan versi satu */
+        post: operations["MIG-API-005"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mulai pemeriksaan dan tinjauan */
+        post: operations["MIG-API-006"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca pratinjau hasil pemeriksaan */
+        get: operations["MIG-API-007"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Persetujuan checker independen */
+        post: operations["MIG-API-008"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simpan canonical secara atomic */
+        post: operations["MIG-API-009"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cocokkan source, identitas dan canonical */
+        post: operations["MIG-API-010"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan batch sebelum commit */
+        post: operations["MIG-API-011"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/migration-batches/{batchId}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca halaman hasil baris */
+        get: operations["MIG-API-012"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Instruksi upload singkat terikat pembuat */
+        post: operations["CTL-04"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terima file setelah scan CLEAN */
+        post: operations["CTL-05"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{attachmentId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Instruksi download privat singkat */
+        get: operations["CTL-06"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Definisi laporan yang diizinkan */
+        get: operations["CTL-08"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Antrekan laporan CSV privat */
+        post: operations["CTL-09"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca hasil pekerjaan laporan */
+        get: operations["CTL-10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{fileId}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Unggah bytes sebelum parsing */
+        put: operations["DEMO-UPLOAD"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attachments/{attachmentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unduh bytes dengan pemeriksaan otorisasi ulang */
+        get: operations["DEMO-DOWNLOAD"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/manual-price-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca konteks harga manual dan alasan tanpa minimum/limit */
+        get: operations["SAL-MANUAL-CONTEXT"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/manual-price-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simpan proposal immutable untuk seluruh baris draf */
+        post: operations["SAL-MANUAL-PREPARE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-manual-price-proposals/{proposalId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terapkan proposal maker yang tidak memerlukan checker */
+        post: operations["SAL-MANUAL-APPLY"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-manual-price-proposals/{proposalId}/approval-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan pemeriksaan bawah minimum melalui F0-B canonical */
+        post: operations["SAL-MANUAL-REQUEST"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-manual-limit-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pilihan target minimal tanpa membuka IAM/Master umum */
+        get: operations["SAL-LIMIT-TARGETS"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-manual-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar batas terotorisasi dengan status dan pagination */
+        get: operations["SAL-LIMIT-LIST"];
+        put?: never;
+        /** Buat konfigurasi batas gabungan belum aktif */
+        post: operations["SAL-LIMIT-CREATE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-manual-limits/{limitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca konfigurasi dalam scope pengelola */
+        get: operations["SAL-LIMIT-READ"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-manual-limits/{limitId}/approval-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan aktivasi atau penonaktifan ke F0-B */
+        post: operations["SAL-LIMIT-REQUEST"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar penjualan dalam scope efektif */
+        get: operations["SAL-01"];
+        put?: never;
+        /** Simpan DRAFT DEMO dengan nominal lengkap yang dihitung server */
+        post: operations["SAL-02"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail penjualan dalam scope efektif */
+        get: operations["SAL-03"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit isi DRAFT DEMO; hold tetap menggunakan resource DRAFT yang sama */
+        patch: operations["SAL-04"];
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/approval-recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisi atau batalkan pesanan setelah request berakhir */
+        post: operations["SAL-APR-REC-01"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Konfirmasi pesanan contoh dan reservasi delivery yang sah */
+        post: operations["SAL-05"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajukan penerbitan atau penarikan situs non-price
+         * @description PUB-APR-001..009: versi publication positif, snapshot immutable, checker independen. Pengajuan tidak mengubah situs. OCC wajib via body atau If-Match; keduanya harus sama. Replay mengembalikan receipt awal setelah keputusan. PUB-APR-009 hanya mengizinkan checker independen RETURN/REJECT stale; APPROVE dan CANCEL tetap memerlukan subject version terkini. Jalur harga/attachment/promo belum dibuka.
+         */
+        post: operations["PUB-APR-001"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tarik situs dari seluruh pembacaan anonim
+         * @description Versi root dan setiap key harus sesuai. 0 berarti key belum ada. Riwayat tidak ditimpa; retry satu efek. Perubahan kebijakan harga memerlukan public.price_policy.manage dan jalur persetujuan/config yang sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak dibypass.
+         */
+        post: operations["PUB-ADM-004"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terbitkan konfigurasi situs secara atomik
+         * @description Versi root dan setiap key harus sesuai. 0 berarti key belum ada. Riwayat tidak ditimpa; retry satu efek. Perubahan kebijakan harga memerlukan public.price_policy.manage dan jalur persetujuan/config yang sah; jalur yang belum tersedia ditolak. Konfigurasi approval aktif tidak dibypass.
+         */
+        post: operations["PUB-ADM-003"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca pengaturan situs yang berlaku */
+        get: operations["PUB-ADM-001"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/site/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pratinjau situs tanpa menyimpan */
+        post: operations["PUB-ADM-002"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{branchId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca publikasi cabang */
+        get: operations["PUB-ADM-011"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{branchId}/publication/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pratinjau cabang tanpa menyimpan */
+        post: operations["PUB-ADM-012"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{branchId}/publication/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terbitkan informasi cabang */
+        post: operations["PUB-ADM-013"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{branchId}/publication/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tarik cabang dari katalog */
+        post: operations["PUB-ADM-014"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca status publikasi produk */
+        get: operations["PUB-ADM-005"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/publication/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pratinjau produk tanpa menyimpan */
+        post: operations["PUB-ADM-006"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/publication/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terbitkan produk */
+        post: operations["PUB-ADM-007"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/publication/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tarik produk dari katalog */
+        post: operations["PUB-ADM-008"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skus/{skuId}/publication/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tampilkan SKU pada katalog */
+        post: operations["PUB-ADM-009"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skus/{skuId}/publication/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sembunyikan SKU pada katalog */
+        post: operations["PUB-ADM-010"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Identitas dan kontak situs yang telah diterbitkan */
+        get: operations["PUB-API-001"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cari produk yang aktif dan dipublikasikan */
+        get: operations["PUB-API-002"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail produk dari slug publik */
+        get: operations["PUB-API-003"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kategori yang mempunyai produk publik */
+        get: operations["PUB-API-004"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cabang aktif yang dipublikasikan */
+        get: operations["PUB-API-005"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pricing list */
+        get: operations["PRICING-LIST"];
+        put?: never;
+        /** Pricing create */
+        post: operations["PRICING-CREATE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pricing detail */
+        get: operations["PRICING-DETAIL"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pricing update */
+        patch: operations["PRICING-UPDATE"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pricing item-list */
+        get: operations["PRICING-ITEM-LIST"];
+        put?: never;
+        /** Pricing item-create */
+        post: operations["PRICING-ITEM-CREATE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pricing item-update */
+        patch: operations["PRICING-ITEM-UPDATE"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{id}/items/{itemId}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pricing activation-request */
+        post: operations["PRICING-ACTIVATION-REQUEST"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers": {
         parameters: {
             query?: never;
@@ -691,7 +2297,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record an authorized approval action */
+        /**
+         * Record an authorized approval action
+         * @description F0-B tetap memeriksa versi request dan subject. PUB-APR-009 menambahkan capability server terdaftar hanya untuk public_site: checker independen RETURN/REJECT boleh menutup subject stale tanpa aktivasi. APPROVE, CANCEL dan domain lain tetap menolak subject stale; identity, role snapshot, scope/DENY, expiry, replay dan atomicity tetap.
+         */
         post: operations["CTL-03"];
         delete?: never;
         options?: never;
@@ -2272,10 +3881,1020 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{orderId}/price-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca status berkas privat dan lanjutkan sesudah browser dibuka kembali */
+        get: operations["SAL-FILE-LIST"];
+        put?: never;
+        /** Buat intent PNG privat untuk versi order */
+        post: operations["SAL-FILE-INTAKE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-price-files/{fileId}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Unggah bytes PNG ke quarantine; tidak memulai scan */
+        put: operations["SAL-FILE-UPLOAD"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-price-files/{fileId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Antrekan pemeriksaan; scanner hanya berjalan pada fase lokal terpisah */
+        post: operations["SAL-FILE-COMPLETE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-price-attachments/{attachmentId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Instruksi unduh privat, parent dan assignment diperiksa ulang */
+        get: operations["SAL-FILE-DOWNLOAD"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-price-attachments/{attachmentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unduh PNG accepted dengan capability actor maksimal lima menit */
+        get: operations["SAL-FILE-CONTENT"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-price-files/{fileId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan intake yang terganggu tanpa menghapus bytes atau bukti; accepted/scanning ditolak */
+        post: operations["SAL-FILE-CANCEL"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CashReceiptHeader: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            document_no: string;
+            invoice_document_no: string;
+            method_code: string;
+            method_name: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_VERIFICATION" | "VERIFIED" | "POSTED" | "FAILED" | "REVERSED";
+            version_no: number;
+            total_amount: string;
+        };
+        CashReceiptPage: {
+            data: components["schemas"]["CashReceiptHeader"][];
+            meta: {
+                /** Format: uuid */
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+                page_size?: number;
+                next_cursor: string | null;
+                /** Format: date-time */
+                data_as_of: string;
+                /** @enum {unknown} */
+                freshness_status?: "CURRENT" | "STALE";
+                /** @constant */
+                coverage: "CASH_INVOICE_DRAFT_SLICE";
+                /** @constant */
+                consistency: "LIVE_KEYSET_READ";
+            };
+        };
+        ReceiptSequenceConfiguration: {
+            /** Format: uuid */
+            branch_id: string;
+            prefix_template: string;
+            /** @enum {string} */
+            period_pattern: "NONE" | "YYYY" | "YYYYMM";
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+        };
+        CashContextConfiguration: {
+            /** Format: uuid */
+            counter_id: string;
+            expected_method_version: number;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+        };
+        PaymentConfigurationQueued: {
+            /** Format: uuid */
+            configuration_id: string;
+            /** Format: uuid */
+            approval_request_id: string;
+            document_no: string;
+            /** @constant */
+            status: "PENDING";
+            /** @constant */
+            version_no: 1;
+        };
+        /** @description Reference-only projection; branch_id/code/name must all be null for a global record and all non-null for a branch record. Account fields omitted. */
+        BankReferenceRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            branch_id: string | null;
+            branch_code: string | null;
+            branch_name: string | null;
+            active: boolean;
+            version_no: number;
+        };
+        BankReferencePage: {
+            data: components["schemas"]["BankReferenceRecord"][];
+            meta: components["schemas"]["Meta"];
+        };
+        BankReferenceEnvelope: {
+            data: components["schemas"]["BankReferenceRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        PaymentMethodNameRequest: {
+            name: string;
+            comment: string;
+            /**
+             * @description Operator attestation, not automated semantic proof.
+             * @constant
+             */
+            meaning_unchanged: true;
+            expected_version: number;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+        };
+        PaymentMethodNameQueued: {
+            /** Format: uuid */
+            method_id: string;
+            subject_version_no: number;
+            /** Format: uuid */
+            approval_request_id: string;
+            document_no: string;
+            /** @constant */
+            status: "PENDING";
+            /** @constant */
+            version_no: 1;
+        };
+        PaymentMethodNameQueuedEnvelope: {
+            data: components["schemas"]["PaymentMethodNameQueued"];
+            meta: components["schemas"]["Meta"];
+        };
+        PaymentMethodNameCorrection: {
+            name: string;
+            comment: string;
+            /**
+             * @description Operator attestation; not automated proof of unchanged meaning.
+             * @constant
+             */
+            meaning_unchanged: true;
+            expected_version?: number;
+        };
+        PaymentMethodNameReceipt: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version_no: number;
+        };
+        PaymentMethodNameEnvelope: {
+            data: components["schemas"]["PaymentMethodNameReceipt"];
+            meta: components["schemas"]["Meta"];
+        };
+        PaymentMethodRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            method_type: "CASH" | "BANK_TRANSFER" | "QRIS" | "CARD" | "GIRO" | "DEPOSIT" | "RECEIVABLE" | "POINTS" | "OTHER";
+            requires_reference: boolean;
+            creates_receivable: boolean;
+            creates_deposit: boolean;
+            settlement_account_code: string | null;
+            active: boolean;
+            version_no: number;
+        };
+        PaymentMethodPage: {
+            data: components["schemas"]["PaymentMethodRecord"][];
+            meta: components["schemas"]["Meta"];
+        };
+        PaymentMethodEnvelope: {
+            data: components["schemas"]["PaymentMethodRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        CashDraftCreateRequest: {
+            invoice_document_no: string;
+            payment_method_code: string;
+            amount: components["schemas"]["PositiveMoney"];
+            tendered_amount: components["schemas"]["PositiveMoney"];
+            change_amount: components["schemas"]["Money"];
+            reference_no: string | null;
+        };
+        CashDraftReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_VERIFICATION" | "VERIFIED" | "POSTED" | "FAILED" | "REVERSED";
+            version_no: number;
+            total_amount: components["schemas"]["PositiveMoney"];
+            invoice: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                version_no: number;
+            };
+            method: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                /** @constant */
+                type: "CASH";
+            };
+            draft_post_intent: components["schemas"]["CashPaymentPostRequest"];
+            reference_no: string | null;
+            /** @constant */
+            verification_status: "CASH_DIRECT_POST_SLICE";
+            allocations: {
+                /** Format: uuid */
+                sales_invoice_id: string;
+                /** Format: uuid */
+                payment_line_id: string;
+                amount: components["schemas"]["PositiveMoney"];
+            }[];
+            posting: {
+                /** Format: uuid */
+                id: string;
+                tendered_amount: components["schemas"]["PositiveMoney"];
+                change_amount: components["schemas"]["Money"];
+            } | null;
+            permitted_actions: "post"[];
+            /** @constant */
+            coverage: "CASH_INVOICE_DRAFT_SLICE";
+        };
+        CashPaymentPostRequest: {
+            expected_version: number;
+            cash_tenders: {
+                /** Format: uuid */
+                payment_line_id: string;
+                tendered_amount: components["schemas"]["PositiveMoney"];
+                change_amount: components["schemas"]["Money"];
+            }[];
+            allocations: {
+                /** Format: uuid */
+                payment_line_id: string;
+                /** Format: uuid */
+                sales_invoice_id: string;
+                amount: components["schemas"]["PositiveMoney"];
+            }[];
+        };
+        ReasonCodeCreationRequest: {
+            module: string;
+            code: string;
+            name: string;
+            requires_note: boolean;
+            requires_attachment: boolean;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+        };
+        ReasonCodeCreationQueued: {
+            /** Format: uuid */
+            approval_request_id: string;
+            document_no: string;
+            /** @constant */
+            status: "PENDING";
+            /** @constant */
+            version_no: 1;
+            /** Format: uuid */
+            reason_code_id: string;
+        };
+        ReasonCodeCreationQueuedEnvelope: {
+            data: components["schemas"]["ReasonCodeCreationQueued"];
+            meta: components["schemas"]["Meta"];
+        };
+        ReasonCodeCreateRequest: {
+            module: string;
+            code: string;
+            name: string;
+            requires_note: boolean;
+            requires_attachment: boolean;
+        };
+        ReasonCodeCreated: {
+            /** Format: uuid */
+            id: string;
+            module: string;
+            code: string;
+            /** @constant */
+            version_no: 1;
+        };
+        ReasonCodeCreatedEnvelope: {
+            data: components["schemas"]["ReasonCodeCreated"];
+            meta: components["schemas"]["Meta"];
+        };
+        ReasonCodeRecord: {
+            /** Format: uuid */
+            id: string;
+            module: string;
+            code: string;
+            name: string;
+            requires_note: boolean;
+            requires_attachment: boolean;
+            active: boolean;
+            version_no: number;
+        };
+        ReasonCodePage: {
+            data: components["schemas"]["ReasonCodeRecord"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ReasonCodeEnvelope: {
+            data: components["schemas"]["ReasonCodeRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        EmployeeMetadataRequest: {
+            employee_no: string;
+            full_name: string;
+            phone: string | null;
+            job_title: string | null;
+            expected_version?: number;
+        };
+        EmployeeMetadataEnvelope: {
+            data: components["schemas"]["EmployeeCreated"];
+            meta: components["schemas"]["Meta"];
+        };
+        EmployeeCreateRequest: {
+            employee_no: string;
+            full_name: string;
+            employment_status: string;
+            /** Format: uuid */
+            branch_id?: string | null;
+            phone?: string | null;
+            job_title?: string | null;
+        };
+        EmployeeRecord: {
+            /** Format: uuid */
+            id: string;
+            employee_no: string;
+            full_name: string;
+            employment_status: string;
+            /** Format: uuid */
+            branch_id: string | null;
+            branch_code: string | null;
+            branch_name: string | null;
+            phone: string | null;
+            job_title: string | null;
+            active: boolean;
+            version_no: number;
+        };
+        EmployeeCreated: {
+            /** Format: uuid */
+            id: string;
+            employee_no: string;
+            version_no: number;
+        };
+        DeliveryReadSummary: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            version_no: number;
+            status: components["schemas"]["DeliveryReadStatus"];
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            source_warehouse_id: string;
+            warehouse_code: string;
+            warehouse_name: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            /** Format: date */
+            scheduled_date: string | null;
+        };
+        DeliveryReadDetail: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            version_no: number;
+            status: components["schemas"]["DeliveryReadStatus"];
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            source_warehouse_id: string;
+            warehouse_code: string;
+            warehouse_name: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            /** Format: date */
+            scheduled_date: string | null;
+            items: components["schemas"]["DeliveryReadItem"][];
+            assignments: components["schemas"]["DeliveryReadAssignment"][];
+            attempts: components["schemas"]["DeliveryReadAttempt"][];
+        };
+        BranchCreationRequest: {
+            code: string;
+            name: string;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+            /** @description Canonical address object; bounded to 8 KiB and 6 nested container levels, strings at most 2000 characters, arrays at most 100 entries, finite JSON values without NUL. No tax or credential fields are added. */
+            address_json: {
+                [key: string]: unknown;
+            };
+        };
+        WarehouseCreationRequest: {
+            code: string;
+            name: string;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+            /** @description Canonical address object; bounded to 8 KiB and 6 nested container levels, strings at most 2000 characters, arrays at most 100 entries, finite JSON values without NUL. No tax or credential fields are added. */
+            address_json: {
+                [key: string]: unknown;
+            };
+            /** Format: uuid */
+            branch_id: string;
+            allow_sales_issue: boolean;
+        };
+        CounterCreationRequest: {
+            code: string;
+            name: string;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            default_warehouse_id: string;
+        };
+        OrganizationCreationQueued: {
+            /** Format: uuid */
+            approval_request_id: string;
+            document_no: string;
+            /** @constant */
+            status: "PENDING";
+            /** @constant */
+            version_no: 1;
+            /** Format: uuid */
+            organization_id: string;
+        };
+        OrganizationDeactivationRequest: {
+            comment: string;
+            expected_version?: number;
+            /** Format: uuid */
+            supersedes_approval_request_id?: string | null;
+        };
+        OrganizationDeactivationQueued: components["schemas"]["OrganizationCreationQueued"];
+        OrganizationNameEditRequest: {
+            name: string;
+            comment: string;
+            expected_version?: number;
+        };
+        OrganizationNameChangeRecord: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            version_no: number;
+        };
+        OrganizationDirectoryRecord: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            active: boolean;
+            version_no: number;
+            /** Format: uuid */
+            branch_id: string | null;
+            branch_code: string | null;
+            branch_name: string | null;
+            /** Format: uuid */
+            default_warehouse_id: string | null;
+            warehouse_code: string | null;
+            warehouse_name: string | null;
+            allow_sales_issue: boolean | null;
+        };
+        DemoBatchCreate: {
+            /** @constant */
+            source_system: "DEMO";
+            /** @constant */
+            source_version: "1";
+            /** @constant */
+            import_type: "PRODUCT_SKU";
+        };
+        DemoVersion: {
+            expected_version: number;
+        };
+        DemoMap: {
+            expected_version: number;
+            /** @constant */
+            profile: "DEMO_PRODUCT_SKU_JSON_v1";
+            /** @constant */
+            mapping_version: 1;
+        };
+        DemoApprove: {
+            expected_version: number;
+            expected_approval_version: number;
+            comment?: string;
+        };
+        DemoFileInput: {
+            expected_version: number;
+            file_name: string;
+            /** @constant */
+            mime_type: "application/json";
+            /** @constant */
+            classification: "DEMO_INTERNAL";
+            byte_size: number;
+            sha256: string;
+        };
+        DemoFileIntake: {
+            expected_version: number;
+            file_name: string;
+            /** @constant */
+            mime_type: "application/json";
+            /** @constant */
+            classification: "DEMO_INTERNAL";
+            byte_size: number;
+            sha256: string;
+            /** @constant */
+            parent_type: "migration_batch";
+            /** Format: uuid */
+            parent_id: string;
+        };
+        DemoFileComplete: {
+            /** Format: uuid */
+            file_id: string;
+        };
+        DemoReportInput: {
+            /** @constant */
+            report_code: "MIGRATION_DEMO_PRODUCT_SKU_V1";
+            /** @constant */
+            format: "CSV";
+            parameters_json: {
+                /** Format: uuid */
+                batch_id: string;
+                expected_version: number;
+                /** @constant */
+                definition_version: 1;
+            };
+        };
+        DemoBatch: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "FILE_UPLOADED" | "MAPPED" | "VALIDATING" | "VALIDATED" | "NEEDS_REVIEW" | "APPROVED" | "COMMITTING" | "COMMITTED" | "RECONCILING" | "RECONCILED" | "FAILED" | "CANCELLED" | "SUPERSEDED";
+            version_no: number;
+            /** @constant */
+            source_system: "DEMO";
+            /** @constant */
+            source_version: "1";
+            /** @constant */
+            import_type: "PRODUCT_SKU";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            file_id: string | null;
+            /** @enum {string|null} */
+            mapping_profile: "DEMO_PRODUCT_SKU_JSON_v1" | null;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            summary: {
+                [key: string]: unknown;
+            };
+        };
+        DemoRow: {
+            row_ref: string;
+            /** @enum {string} */
+            entity_type: "product" | "sku";
+            source_record_id: string;
+            normalized: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            validation_status: "VALID" | "ERROR" | "COMMITTED" | "REPLAYED";
+            issues: string[];
+            /** Format: uuid */
+            target_id: string | null;
+        };
+        DemoPreview: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "FILE_UPLOADED" | "MAPPED" | "VALIDATING" | "VALIDATED" | "NEEDS_REVIEW" | "APPROVED" | "COMMITTING" | "COMMITTED" | "RECONCILING" | "RECONCILED" | "FAILED" | "CANCELLED" | "SUPERSEDED";
+            version_no: number;
+            /** @constant */
+            source_system: "DEMO";
+            /** @constant */
+            source_version: "1";
+            /** @constant */
+            import_type: "PRODUCT_SKU";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            file_id: string | null;
+            /** @enum {string|null} */
+            mapping_profile: "DEMO_PRODUCT_SKU_JSON_v1" | null;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            summary: {
+                [key: string]: unknown;
+            };
+            rows: components["schemas"]["DemoRow"][];
+        };
+        DemoIntakeReceipt: {
+            /** Format: uuid */
+            id: string;
+            upload_url: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: uuid */
+            parent_id: string;
+            sha256: string;
+            byte_size: number;
+        };
+        DemoAttachmentReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            file_id: string;
+            /** @constant */
+            scan_status: "CLEAN";
+        };
+        DemoDownloadInstruction: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            expires_at: string;
+            download_url: string;
+        };
+        DemoReportJob: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            report_code: "MIGRATION_DEMO_PRODUCT_SKU_V1";
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+            version_no: number;
+            output_available: boolean;
+            /** Format: uuid */
+            output_attachment_id?: string | null;
+            row_count?: string | null;
+            /** Format: date-time */
+            as_of_at?: string;
+        };
+        SalesReadSummary: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED" | "PENDING_APPROVAL" | "CONFIRMED" | "APPROVED" | "POSTED" | "LOCKED" | "CANCELLED" | "VOID";
+            /** Format: uuid */
+            branch_id: string;
+            branch_name: string;
+            /** Format: uuid */
+            counter_id: string | null;
+            /** Format: uuid */
+            customer_id: string | null;
+            customer_name: string | null;
+            /** @enum {string|null} */
+            settlement_intent?: "CASH" | "CREDIT" | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
+            /** Format: date-time */
+            order_at: string;
+            currency_code: string;
+            subtotal: string;
+            discount_total: string;
+            tax_total: string;
+            fee_total: string;
+            /** @description Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol. */
+            rounding_adjustment: string;
+            grand_total: string;
+            version_no: number;
+            /** Format: uuid */
+            created_by: string;
+            /** @enum {string} */
+            financial_integration: "UNAVAILABLE";
+            /** @description Hanya true pada runtime DRAFT DEMO terverifikasi dengan izin create efektif. */
+            creation_available: boolean;
+        };
+        SalesReadLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            product_name: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_name: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_code: string;
+            qty: string;
+            conversion_to_base: string;
+            qty_base: string;
+            list_price: string;
+            selling_price: string;
+            discount_amount: string;
+            tax_amount: string;
+            line_total: string;
+        };
+        SalesReadDetail: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED" | "PENDING_APPROVAL" | "CONFIRMED" | "APPROVED" | "POSTED" | "LOCKED" | "CANCELLED" | "VOID";
+            /** Format: uuid */
+            branch_id: string;
+            branch_name: string;
+            /** Format: uuid */
+            counter_id: string | null;
+            /** Format: uuid */
+            customer_id: string | null;
+            customer_name: string | null;
+            /** @enum {string|null} */
+            settlement_intent?: "CASH" | "CREDIT" | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
+            /** Format: date-time */
+            order_at: string;
+            currency_code: string;
+            subtotal: string;
+            discount_total: string;
+            tax_total: string;
+            fee_total: string;
+            /** @description Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol. */
+            rounding_adjustment: string;
+            grand_total: string;
+            version_no: number;
+            /** Format: uuid */
+            created_by: string;
+            /** @enum {string} */
+            financial_integration: "UNAVAILABLE";
+            /** @description Hanya true pada runtime DRAFT DEMO terverifikasi dengan izin create efektif. */
+            creation_available: boolean;
+            items: components["schemas"]["SalesReadLine"][];
+            adjustments: {
+                /** Format: uuid */
+                id: string;
+                line_no: number;
+                adjustment_type: string;
+                code: string;
+                amount: string;
+            }[];
+            /** @enum {string} */
+            approval_integration: "UNAVAILABLE" | "LOCAL_DEMO";
+            approval?: null | {
+                /** Format: uuid */
+                attempt_id: string;
+                /** Format: uuid */
+                request_id: string;
+                /** @enum {string} */
+                status: "PENDING" | "IN_REVIEW" | "APPROVED" | "RETURNED" | "REJECTED" | "CANCELLED" | "EXPIRED";
+                request_version_no: number;
+                pending_version: number;
+            };
+            allowed_commands: "sales.order.update"[];
+        };
+        SalesReadList: {
+            items: components["schemas"]["SalesReadSummary"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+            filter_options: {
+                branches: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                }[];
+                customers: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                }[];
+                branches_truncated: boolean;
+                customers_truncated: boolean;
+            };
+        };
+        SalesReadListEnvelope: {
+            data: components["schemas"]["SalesReadList"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        SalesReadDetailEnvelope: {
+            data: components["schemas"]["SalesReadDetail"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        PriceListCreate: {
+            code: string;
+            name: string;
+            customer_type_id: string | null;
+            branch_id: string | null;
+            /** Format: date-time */
+            effective_from: string;
+            effective_to: string | null;
+            priority: number;
+            customer_id?: string | null;
+            contract_reference?: string | null;
+        };
+        PriceListPatch: {
+            code?: string;
+            name?: string;
+            customer_type_id?: string | null;
+            branch_id?: string | null;
+            /** Format: date-time */
+            effective_from?: string;
+            effective_to?: string | null;
+            priority?: number;
+            expected_version?: number;
+            customer_id?: string | null;
+            contract_reference?: string | null;
+        };
+        PriceList: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: string;
+            updated_by: string | null;
+            deleted_at: string | null;
+            code: string;
+            name: string;
+            customer_type_id: string | null;
+            branch_id: string | null;
+            /** Format: date-time */
+            effective_from: string;
+            effective_to: string | null;
+            priority: number;
+            customer_id?: string | null;
+            contract_reference?: string | null;
+        };
+        PriceListItemCreate: {
+            supersedes_price_item_id?: string | null;
+            supersedes_price_item_version_no?: number | null;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            selling_price: string;
+            minimum_price: string;
+            /** Format: date-time */
+            effective_from: string;
+            effective_to: string | null;
+        };
+        PriceListItemPatch: {
+            selling_price?: string;
+            minimum_price?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            effective_to?: string | null;
+            expected_version?: number;
+        };
+        PriceListItem: {
+            supersedes_price_item_id?: string | null;
+            supersedes_price_item_version_no?: number | null;
+            approval_request_id?: string | null;
+            approval_status?: ("PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "RETURNED" | "CANCELLED" | "EXPIRED") | null;
+            currently_effective?: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            updated_at: string;
+            updated_by: string | null;
+            deleted_at: string | null;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            selling_price: string;
+            minimum_price: string;
+            /** Format: date-time */
+            effective_from: string;
+            effective_to: string | null;
+            /** Format: uuid */
+            price_list_id: string;
+            branch_id: string | null;
+            customer_id?: string | null;
+            contract_customer_id?: string | null;
+            contract_branch_id?: string | null;
+            contract_reference?: string | null;
+        };
+        PriceActivationRequest: {
+            reason: string;
+            expected_version?: number;
+            supersedes_approval_request_id?: string | null;
+        };
+        PriceListEnvelope: {
+            data: components["schemas"]["PriceList"];
+            meta: components["schemas"]["Meta"];
+        };
+        PriceListListEnvelope: {
+            data: components["schemas"]["PriceList"][];
+            meta: components["schemas"]["Meta"];
+        };
+        PriceListItemEnvelope: {
+            data: components["schemas"]["PriceListItem"];
+            meta: components["schemas"]["Meta"];
+        };
+        PriceListItemListEnvelope: {
+            data: components["schemas"]["PriceListItem"][];
+            meta: components["schemas"]["Meta"];
+        };
         CustomerCreate: {
             customer_no: string;
             /** Format: uuid */
@@ -2703,7 +5322,7 @@ export interface components {
             updated_at: string;
         };
         /** @enum {string} */
-        StockReservationStatus: "ACTIVE" | "PARTIAL" | "CONSUMED" | "RELEASED" | "CANCELLED";
+        StockReservationStatus: "ACTIVE" | "PARTIAL" | "CONSUMED" | "RELEASED" | "CANCELLED" | "EXPIRED";
         StockReservationRead: {
             /** Format: uuid */
             id: string;
@@ -2717,9 +5336,21 @@ export interface components {
             /** Format: uuid */
             warehouse_id: string;
             /** Format: uuid */
-            stock_transfer_id: string;
+            stock_transfer_id: string | null;
             /** Format: uuid */
-            stock_transfer_item_id: string;
+            stock_transfer_item_id: string | null;
+            /** Format: uuid */
+            sales_order_id?: string | null;
+            /** Format: uuid */
+            sales_order_item_id?: string | null;
+            /** @enum {string} */
+            source_type?: "STOCK_TRANSFER" | "SALES_ORDER";
+            /** Format: uuid */
+            source_id?: string;
+            /** Format: uuid */
+            source_line_id?: string;
+            /** Format: date-time */
+            expires_at?: string | null;
             document_no: string;
             quantity_reserved_base: components["schemas"]["InventoryQuantity"];
             quantity_consumed_base: components["schemas"]["InventoryQuantity"];
@@ -4384,6 +7015,1412 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        Money: string;
+        PositiveMoney: components["schemas"]["Money"] & unknown;
+        PostedCashPayment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            posting_id: string;
+            /** @constant */
+            status: "POSTED";
+            version_no: number;
+            total_amount: components["schemas"]["PositiveMoney"];
+            /** @constant */
+            unallocated_amount: "0.00";
+        };
+        /** @enum {string} */
+        CashSessionStatus: "OPEN" | "CLOSING" | "PENDING_APPROVAL" | "CLOSED" | "REOPENED";
+        CashSessionHeader: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            cashier_id: string;
+            document_no: string;
+            status: components["schemas"]["CashSessionStatus"];
+            version_no: number;
+            /** Format: date-time */
+            opened_at: string;
+            opening_amount: string;
+            /** @description Stored cache only; reconciliation is unavailable */
+            expected_amount_cache: string;
+            actual_amount_cache: string | null;
+            variance_amount_cache: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: uuid */
+            closed_by: string | null;
+            reopen_count: number;
+        };
+        CashSessionMeta: {
+            request_id: string;
+            /** Format: date-time */
+            data_as_of: string;
+            /** @constant */
+            freshness_status: "CURRENT";
+            /** @constant */
+            coverage: "HEADER_ONLY";
+            /** @constant */
+            reconciliation_status: "UNAVAILABLE";
+            next_cursor?: string | null;
+            page_size?: number;
+        };
+        CashSessionPage: {
+            data: components["schemas"]["CashSessionHeader"][];
+            meta: components["schemas"]["CashSessionMeta"];
+        };
+        CashSessionOpenRequest: {
+            /**
+             * Format: uuid
+             * @description Must match current server-side selected counter
+             */
+            counter_id: string;
+            /**
+             * @description Explicit IDR opening cash; no default
+             * @example 0.00
+             */
+            opening_amount: string;
+        };
+        CashSessionOpened: components["schemas"]["CashSessionHeader"] & {
+            /** @constant */
+            status: "OPEN";
+            /** @constant */
+            version_no: 1;
+            actual_amount_cache: null;
+            variance_amount_cache: null;
+            closed_at: null;
+            closed_by: null;
+            /** @constant */
+            reopen_count: 0;
+        };
+        CashSessionOpenedEnvelope: {
+            data: components["schemas"]["CashSessionOpened"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        CashSessionEnvelope: {
+            data: components["schemas"]["CashSessionHeader"];
+            meta: components["schemas"]["CashSessionMeta"];
+        };
+        EmployeePage: {
+            data: components["schemas"]["EmployeeRecord"][];
+            meta: components["schemas"]["Meta"];
+        };
+        EmployeeCreatedEnvelope: {
+            data: components["schemas"]["EmployeeCreated"];
+            meta: components["schemas"]["Meta"];
+        };
+        EmployeeDetailEnvelope: {
+            data: components["schemas"]["EmployeeRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        DeliveryReadStatus: "WAITING" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "PARTIAL_DELIVERED" | "DELIVERED" | "FAILED" | "RETURNING" | "RETURNED" | "CLOSED" | "CANCELLED";
+        DeliveryReadPage: {
+            data: components["schemas"]["DeliveryReadSummary"][];
+            meta: components["schemas"]["Meta"];
+        };
+        DeliveryReadItem: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            sales_order_item_id: string;
+            planned_qty_base: string;
+            dispatched_qty_base: string;
+            delivered_qty_base: string;
+            returned_qty_base: string;
+        };
+        DeliveryReadAssignment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: uuid */
+            driver_employee_id: string;
+            vehicle_reference: string | null;
+            /** Format: date-time */
+            unassigned_at: string | null;
+        };
+        DeliveryReadAttempt: {
+            /** Format: uuid */
+            id: string;
+            attempt_no: number;
+            outcome: string;
+            /** Format: date-time */
+            dispatch_at: string | null;
+            /** Format: date-time */
+            arrived_at: string | null;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** Format: date-time */
+            return_received_at: string | null;
+            has_pod: boolean;
+        };
+        DeliveryReadDetailEnvelope: {
+            data: components["schemas"]["DeliveryReadDetail"];
+            meta: components["schemas"]["Meta"];
+        };
+        OrganizationDeactivationEnvelope: {
+            data: components["schemas"]["OrganizationCreationQueued"];
+            meta: components["schemas"]["Meta"];
+        };
+        OrganizationDirectoryPage: {
+            data: components["schemas"]["OrganizationDirectoryRecord"][];
+            meta: components["schemas"]["Meta"];
+        };
+        OrganizationCreationEnvelope: {
+            data: components["schemas"]["OrganizationCreationQueued"];
+            meta: components["schemas"]["Meta"];
+        };
+        OrganizationDirectoryDetail: {
+            data: components["schemas"]["OrganizationDirectoryRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        OrganizationNameChangeEnvelope: {
+            data: components["schemas"]["OrganizationNameChangeRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        CounterNameEditRequest: components["schemas"]["OrganizationNameEditRequest"] & {
+            name?: string;
+        };
+        meta: {
+            request_id: string;
+            /** Format: date-time */
+            server_time: string;
+        };
+        SalesCancelReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "CANCELLED";
+            version_no: number;
+            released_reservation_ids: string[];
+            /** @constant */
+            cancellation_only: true;
+            /** @constant */
+            synthetic_demo_only: true;
+        };
+        ReservationPolicyRow: {
+            /** @constant */
+            scope_type: "COMPANY";
+            /** Format: uuid */
+            scope_id: string;
+            /** @constant */
+            timing: "ON_CONFIRM";
+            /** @enum {string} */
+            expiry_mode: "MANUAL_RELEASE" | "FIXED_DURATION";
+            /** @description Wajib NULL untuk MANUAL_RELEASE dan bilangan positif untuk FIXED_DURATION. Tidak ada default. */
+            expiry_seconds: number | null;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            reason: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: uuid */
+            deactivation_request_id: string | null;
+            /** Format: uuid */
+            created_by: string;
+        };
+        ReservationPolicyInput: {
+            /** @constant */
+            scope_type: "COMPANY";
+            /** Format: uuid */
+            scope_id: string;
+            /** @constant */
+            timing: "ON_CONFIRM";
+            /** @enum {string} */
+            expiry_mode: "MANUAL_RELEASE" | "FIXED_DURATION";
+            /** @description Wajib NULL untuk MANUAL_RELEASE dan bilangan positif untuk FIXED_DURATION. Tidak ada default. */
+            expiry_seconds: number | null;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            reason: string;
+        };
+        PosLookupOption: {
+            /** Format: uuid */
+            option_id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            product_name: string;
+            /** Format: uuid */
+            category_id: string;
+            category_name: string;
+            /** Format: uuid */
+            unit_id: string;
+            unit_code: string;
+            unit_scale: number;
+            sku_unit_revision: number;
+            conversion_to_base: string;
+            /** Format: uuid */
+            stock_location_id: string;
+            location_name: string;
+            /** @description Satuan dasar; bukan janji stok tersedia saat finalisasi */
+            available_qty: string;
+            barcode: string | null;
+            /** @enum {unknown} */
+            barcode_target: "SKU" | "SKU_UNIT" | null;
+            /** @constant */
+            association_state: "CURRENT";
+            /** @constant */
+            active: true;
+            /** @constant */
+            sales_enabled: true;
+            /** @description DRAFT_REFERENCE; bukan harga yang boleh dipakai transaksi final */
+            reference_price: string | null;
+            price_available: boolean;
+            /** @enum {unknown} */
+            unavailable_reason: "PRICE_UNAVAILABLE" | null;
+        };
+        PosLookupContext: {
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: uuid */
+            session_id: string;
+            session_epoch: number;
+            stock_location_ids: string[];
+            projection_key: string;
+        };
+        PosLookupEnvelope: {
+            meta: components["schemas"]["Meta"];
+            data: {
+                items: components["schemas"]["PosLookupOption"][];
+                context: components["schemas"]["PosLookupContext"];
+                /** Format: uuid */
+                next_cursor: string | null;
+                source_fingerprint: string;
+                /** Format: date-time */
+                data_as_of: string;
+                /** @constant */
+                draft_only: true;
+            };
+        };
+        StockReportInput: {
+            /** @constant */
+            report_code: "INVENTORY_STOCK_QUANTITY_V1";
+            /** @constant */
+            format: "CSV";
+            parameters_json: {
+                /** @constant */
+                definition_version: 1;
+                q?: string;
+                /** Format: uuid */
+                branch_id?: string;
+                /** Format: uuid */
+                warehouse_id?: string;
+                /** Format: uuid */
+                location_id?: string;
+                /** Format: uuid */
+                sku_id?: string;
+                /** @default false */
+                include_zero?: boolean;
+                /** @default false */
+                anomaly_only?: boolean;
+            };
+        };
+        ReportInput: components["schemas"]["DemoReportInput"] | components["schemas"]["StockReportInput"];
+        StockReportJob: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            report_code: "INVENTORY_STOCK_QUANTITY_V1";
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+            version_no: number;
+            output_available: boolean;
+            /** Format: uuid */
+            output_attachment_id?: string | null;
+            row_count?: string | null;
+            /** Format: date-time */
+            as_of_at?: string;
+            /** Format: date-time */
+            generated_at?: string;
+            /** @constant */
+            date_basis?: "posting";
+            /** @constant */
+            metric_version?: 1;
+            /** @constant */
+            freshness_status?: "SNAPSHOT";
+        };
+        ReportJob: components["schemas"]["DemoReportJob"] | components["schemas"]["StockReportJob"];
+        SalesManualContext: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            version_no: number;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                line_no: number;
+                sku: string;
+                product_name: string;
+                unit_code: string;
+                qty: string;
+                selling_price: string;
+                line_discount_amount: string;
+            }[];
+            invoice_discount_amount: string;
+            reasons: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+                requires_attachment: boolean;
+            }[];
+            /** @description Hanya true pada runtime file demo terverifikasi dengan izin attachment create/read; bukan otorisasi harga final. */
+            attachment_selection_available: boolean;
+            /** @constant */
+            usable_for_sale: false;
+            final_authorized_price: null;
+        };
+        ManualPriceProposal: {
+            lines: {
+                /** Format: uuid */
+                line_id: string;
+                price_override: string;
+                line_discount_amount: string;
+                /**
+                 * Format: uuid
+                 * @default null
+                 */
+                reason_code_id: string | null;
+                /** @default null */
+                note: string | null;
+                /** @default [] */
+                attachment_ids: string[];
+            }[];
+            invoice_discount_amount: string;
+        };
+        SalesManualProposal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_version: number;
+            snapshot_hash: string;
+            approval_required: boolean;
+            lines: {
+                /** Format: uuid */
+                line_id: string;
+                original_price: string;
+                proposed_price: string;
+                line_discount_amount: string;
+                invoice_discount_allocated_amount: string;
+                net_before_tax: string;
+            }[];
+            discount_total: string;
+            /** @constant */
+            usable_for_sale: false;
+            final_authorized_price: null;
+        };
+        SalesManualApplication: {
+            /** Format: uuid */
+            proposal_id: string;
+            /** Format: uuid */
+            order_id: string;
+            version_no: number;
+            /** @constant */
+            manual_price_applied: true;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            grand_total: string;
+            discount_total: string;
+            /** @constant */
+            usable_for_sale: false;
+            final_authorized_price: null;
+        };
+        SalesManualLimitTarget: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            code: string;
+        };
+        SalesManualLimitTargets: {
+            items: components["schemas"]["SalesManualLimitTarget"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+            allowed_scope_types: ("COMPANY" | "BRANCH" | "ROLE" | "USER")[];
+        };
+        SalesManualLimitView: {
+            /** @enum {string} */
+            scope_type: "COMPANY" | "BRANCH" | "ROLE" | "USER";
+            /** Format: uuid */
+            scope_id: string;
+            allowance_amount: string;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            reason: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** @constant */
+            currency_code: "IDR";
+            active: boolean;
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: uuid */
+            deactivation_request_id: string | null;
+            /** Format: uuid */
+            created_by: string;
+            target_name: string;
+            currently_effective: boolean;
+            can_activate: boolean;
+            can_deactivate: boolean;
+            approval_request: null | {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: components["schemas"]["ApprovalRequestStatus"];
+                target_active: boolean;
+            };
+        };
+        SalesManualLimitList: {
+            items: components["schemas"]["SalesManualLimitView"][];
+            /** Format: uuid */
+            next_cursor: string | null;
+            allowed_scope_types: ("COMPANY" | "BRANCH" | "ROLE" | "USER")[];
+            /** @constant */
+            default_allowance_amount: "0.00";
+            /** @constant */
+            combination: "PRICE_REDUCTION_PLUS_LINE_AND_INVOICE_DISCOUNTS";
+            /** @constant */
+            precedence: "MINIMUM_APPLICABLE";
+        };
+        ManualLimit: {
+            /** @enum {string} */
+            scope_type: "COMPANY" | "BRANCH" | "ROLE" | "USER";
+            /** Format: uuid */
+            scope_id: string;
+            allowance_amount: string;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            reason: string;
+        };
+        SalesManualLimit: {
+            /** @enum {string} */
+            scope_type: "COMPANY" | "BRANCH" | "ROLE" | "USER";
+            /** Format: uuid */
+            scope_id: string;
+            allowance_amount: string;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            reason: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** @constant */
+            currency_code: "IDR";
+            active: boolean;
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: uuid */
+            deactivation_request_id: string | null;
+            /** Format: uuid */
+            created_by: string;
+        };
+        SalesDraftItemInput: {
+            /** Format: uuid */
+            sku_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            /** @description Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical. */
+            qty: string;
+            /** @description Field CMD-01; binding manual tahap ini belum tersedia dan permintaan dengan field ini ditolak. */
+            price_override?: string;
+        };
+        SalesDraftCreate: {
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
+            /**
+             * @description Pilihan tersimpan; tanpa nilai tidak dianggap tunai. Kredit belum dapat dikonfirmasi.
+             * @enum {string}
+             */
+            settlement_intent?: "CASH" | "CREDIT";
+            items: components["schemas"]["SalesDraftItemInput"][];
+            adjustments?: unknown[];
+            client_reference?: string | null;
+        };
+        SalesDraftReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED";
+            subtotal: string;
+            discount_total: string;
+            tax_total: string;
+            fee_total: string;
+            rounding_adjustment: string;
+            grand_total: string;
+            /** @constant */
+            payment_status: "NOT_STARTED";
+            /**
+             * @description Tidak menyatakan uang diterima.
+             * @enum {string|null}
+             */
+            settlement_intent?: "CASH" | "CREDIT" | null;
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                unit_id: string;
+                /** @description Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical. */
+                qty: string;
+                line_total: string;
+            }[];
+            /** @constant */
+            draft_only: true;
+            approval_requirements: unknown[];
+            /** @constant */
+            financial_integration: "UNAVAILABLE";
+        };
+        SalesDraftEnvelope: {
+            data: components["schemas"]["SalesDraftReceipt"];
+            meta: {
+                request_id: string;
+                /** Format: date-time */
+                server_time: string;
+            };
+        };
+        SalesDraftPatch: {
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @enum {string} */
+            fulfillment_type?: "PICKUP" | "DELIVERY";
+            /**
+             * @description Pilihan tersimpan; tanpa nilai tidak dianggap tunai. Kredit belum dapat dikonfirmasi.
+             * @enum {string}
+             */
+            settlement_intent?: "CASH" | "CREDIT";
+            items?: {
+                /**
+                 * Format: uuid
+                 * @description Hanya UUID baris existing milik draf ini; tanpa id berarti baris baru.
+                 */
+                id?: string;
+                /** Format: uuid */
+                sku_id: string;
+                /** Format: uuid */
+                unit_id: string;
+                /** @description Wajib positif, sesuai scale unit, qty_base exact; server memvalidasi canonical. */
+                qty: string;
+                /** @description Tidak tersedia pada tahap awal. */
+                price_override?: string;
+            }[];
+            adjustments?: unknown[];
+            client_reference?: string | null;
+        };
+        SalesApprovalRecoveryInput: {
+            expected_version: number;
+            /** Format: uuid */
+            approval_request_id: string;
+            /** @constant */
+            resolution: "REVISE";
+            note: string;
+        } | {
+            expected_version: number;
+            /** Format: uuid */
+            approval_request_id: string;
+            /** @constant */
+            resolution: "CANCEL";
+            /** Format: uuid */
+            reason_code_id: string;
+            note: string;
+        };
+        SalesApprovalRecoveryReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "RETURNED" | "CANCELLED";
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string;
+            /** Format: uuid */
+            approval_attempt_id: string;
+            /** @constant */
+            synthetic_demo_only: true;
+            /** @constant */
+            posting_available: false;
+        };
+        SalesConfirmInput: {
+            /**
+             * Format: uuid
+             * @description Proposal bawah minimum belum diterapkan; server membuat attempt/request PENDING_APPROVAL atomik.
+             */
+            manual_proposal_id?: string;
+            expected_version: number;
+            note?: string;
+            /** @description Opsional ON_CONFIRM untuk delivery; server tetap memerlukan konfigurasi efektif canonical. Nilai lain atau pickup ditolak. Tidak ada default usaha dari request. */
+            reservation_policy?: string;
+        };
+        SalesConfirmReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /**
+             * Format: uuid
+             * @description Pelanggan tersimpan; opsional untuk receipt historis. CASH tidak memerlukan profil kredit.
+             */
+            customer_id?: string | null;
+            /** @constant */
+            status: "CONFIRMED";
+            version_no: number;
+            grand_total: string;
+            /** @constant */
+            payment_status: "NOT_STARTED";
+            /**
+             * @description Intent tersimpan yang diperiksa; opsional untuk receipt historis.
+             * @constant
+             */
+            settlement_intent?: "CASH";
+            reservation_ids: string[];
+            approval_requirements: Record<string, never>[];
+            /** @constant */
+            confirmation_only: true;
+            /** @constant */
+            synthetic_demo_only: true;
+            /** @constant */
+            posting_available: false;
+            /** @description Penerapan manual canonical sudah diperiksa ulang. Opsional agar receipt historis bagian 1 tetap valid; bukan izin POST. */
+            manual_price_applied?: boolean;
+            /**
+             * @description Opsional untuk receipt historis.
+             * @enum {string}
+             */
+            fulfillment_type?: "PICKUP" | "DELIVERY";
+            /**
+             * @description NULL untuk pickup. Opsional untuk receipt historis.
+             * @enum {string|null}
+             */
+            reservation_policy?: "ON_CONFIRM" | null;
+        };
+        SalesPendingApprovalReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "PENDING_APPROVAL";
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string;
+            /** Format: uuid */
+            approval_attempt_id: string;
+            grand_total: string;
+            proposed_grand_total: string;
+            reservation_ids: string[];
+            /** @constant */
+            synthetic_demo_only: true;
+            /** @constant */
+            posting_available: false;
+        };
+        SitePublicationCandidate: {
+            profile: {
+                name: string;
+                tagline?: string | null;
+                about?: string | null;
+                /** Format: uuid */
+                logo_attachment_id?: string | null;
+                seo_title?: string | null;
+                seo_description?: string | null;
+            };
+            hero: {
+                title?: string | null;
+                body?: string | null;
+                /** Format: uuid */
+                image_attachment_id?: string | null;
+                cta_label?: string | null;
+                /** @enum {string} */
+                cta_target?: "/produk" | "/kontak" | "/lokasi";
+            };
+            contact: {
+                phone?: string | null;
+                /** Format: email */
+                email?: string | null;
+                /** @description Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan */
+                whatsapp?: string | null;
+            };
+            price_policy: {
+                /** @enum {string} */
+                mode?: "SHOW_PRICE" | "CONTACT_FOR_PRICE" | "HIDDEN";
+                /** Format: uuid */
+                price_list_id?: string | null;
+                branch_ids?: string[];
+            };
+            availability_policy?: {
+                /** @constant */
+                mode: "CONTACT_STORE";
+            };
+            featured_policy?: {
+                /** @constant */
+                mode: "MANUAL";
+                product_ids: string[];
+            };
+            promotion?: null;
+            analytics?: {
+                /** @constant */
+                enabled: false;
+            };
+        };
+        SitePublicationApprovalRequest: {
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+            /** @constant */
+            action: "PUBLISH";
+            /** Format: uuid */
+            supersedes_approval_request_id?: string;
+            candidate: components["schemas"]["SitePublicationCandidate"];
+        } | {
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+            /** @constant */
+            action: "UNPUBLISH";
+            /** Format: uuid */
+            supersedes_approval_request_id?: string;
+        };
+        SitePublicationUnpublish: {
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+        };
+        SitePublicationCommandResult: {
+            version_no: number;
+            enabled: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+        };
+        SitePublicationCommandEnvelope: {
+            data: components["schemas"]["SitePublicationCommandResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        SitePublicationPublish: {
+            profile: {
+                name: string;
+                tagline?: string | null;
+                about?: string | null;
+                /** Format: uuid */
+                logo_attachment_id?: string | null;
+                seo_title?: string | null;
+                seo_description?: string | null;
+            };
+            hero: {
+                title?: string | null;
+                body?: string | null;
+                /** Format: uuid */
+                image_attachment_id?: string | null;
+                cta_label?: string | null;
+                /** @enum {string} */
+                cta_target?: "/produk" | "/kontak" | "/lokasi";
+            };
+            contact: {
+                phone?: string | null;
+                /** Format: email */
+                email?: string | null;
+                /** @description Nomor tujuan tervalidasi dan dinormalisasi; tidak mengirim pesan */
+                whatsapp?: string | null;
+            };
+            price_policy: {
+                /** @enum {string} */
+                mode?: "SHOW_PRICE" | "CONTACT_FOR_PRICE" | "HIDDEN";
+                /** Format: uuid */
+                price_list_id?: string | null;
+                branch_ids?: string[];
+            };
+            availability_policy?: {
+                /** @constant */
+                mode: "CONTACT_STORE";
+            };
+            featured_policy?: {
+                /** @constant */
+                mode: "MANUAL";
+                product_ids: string[];
+            };
+            promotion?: null;
+            analytics?: {
+                /** @constant */
+                enabled: false;
+            };
+            expected_version?: number;
+            expected_setting_versions: {
+                "public_site.publication": number;
+                "public_site.profile": number;
+                "public_site.hero": number;
+                "public_site.contact": number;
+                "public_site.price_policy": number;
+                "public_site.availability_policy": number;
+                "public_site.featured_policy": number;
+                "public_site.promotion": number;
+                "public_site.analytics": number;
+            };
+        };
+        SitePublicationRead: {
+            settings: {
+                /** @enum {string} */
+                key: "public_site.publication" | "public_site.profile" | "public_site.hero" | "public_site.contact" | "public_site.price_policy" | "public_site.availability_policy" | "public_site.featured_policy" | "public_site.promotion" | "public_site.analytics";
+                /** @description Hanya field yang diizinkan untuk key terkait; nilai invalid disembunyikan */
+                value: {
+                    [key: string]: unknown;
+                } | null;
+                valid: boolean;
+                version_no: number;
+                /** Format: date-time */
+                effective_from: string;
+                /** Format: date-time */
+                effective_to: string | null;
+                locked: boolean;
+            }[];
+            hostname_summary: {
+                hostname: string;
+                is_primary: boolean;
+                verification_status: string;
+                active: boolean;
+            }[];
+            publication: {
+                configured: boolean;
+                enabled: boolean;
+                /** Format: date-time */
+                published_at: string | null;
+                /** @description 0 berarti publication setting belum ada; bukan versi row tersimpan */
+                version_no: number;
+            };
+        };
+        SitePublicationReadEnvelope: {
+            data: components["schemas"]["SitePublicationRead"];
+            meta: components["schemas"]["Meta"];
+        };
+        seo: {
+            title: string | null;
+            description: string | null;
+        };
+        SitePublicationPreview: {
+            name: string;
+            tagline: string | null;
+            about: string | null;
+            /** Format: uri */
+            canonical_url: string;
+            logo_url: null;
+            seo: components["schemas"]["seo"];
+            hero: {
+                title: string | null;
+                body: string | null;
+            };
+            navigation: {
+                label: string;
+                /** @enum {string} */
+                href: "/" | "/produk" | "/tentang" | "/lokasi" | "/kontak";
+            }[];
+            contact: {
+                phone: string | null;
+                email: string | null;
+                whatsapp: string | null;
+                inquiry_url: string | null;
+            };
+            /** @enum {string} */
+            opening_status: "OPEN" | "CLOSED" | "CONTACT_STORE";
+            promotion: null;
+            analytics: null;
+            /** @constant */
+            preview: true;
+        };
+        SitePublicationPreviewEnvelope: {
+            data: components["schemas"]["SitePublicationPreview"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description Seluruh tujuh hari wajib. Interval tidak boleh overlap atau melewati tengah malam. Tanggal pengecualian unik; pengecualian buka membutuhkan interval. */
+        PublicationBusinessHours: {
+            /** @description Zona IANA yang sah, misalnya Asia/Jakarta */
+            timezone: string;
+            weekly: {
+                MONDAY: {
+                    open: string;
+                    close: string;
+                }[];
+                TUESDAY: {
+                    open: string;
+                    close: string;
+                }[];
+                WEDNESDAY: {
+                    open: string;
+                    close: string;
+                }[];
+                THURSDAY: {
+                    open: string;
+                    close: string;
+                }[];
+                FRIDAY: {
+                    open: string;
+                    close: string;
+                }[];
+                SATURDAY: {
+                    open: string;
+                    close: string;
+                }[];
+                SUNDAY: {
+                    open: string;
+                    close: string;
+                }[];
+            };
+            holiday_overrides: {
+                /** Format: date */
+                date: string;
+                closed: boolean;
+                label: string;
+                intervals?: {
+                    open: string;
+                    close: string;
+                }[];
+            }[];
+        };
+        BranchPublicationState: {
+            public_whatsapp: string | null;
+            /**
+             * Format: uri
+             * @description HTTPS Google Maps (www.google.com/maps atau maps.app.goo.gl) atau www.openstreetmap.org; tanpa kredensial/port atau karakter kontrol
+             */
+            public_map_url: string | null;
+            business_hours_json: components["schemas"]["PublicationBusinessHours"] | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string;
+            name: string;
+            active: boolean;
+            phone: string | null;
+            address_json: {
+                [key: string]: unknown;
+            };
+            public_enabled: boolean;
+            version_no: number;
+        };
+        BranchPublicationEnvelope: {
+            data: components["schemas"]["BranchPublicationState"];
+            meta: components["schemas"]["Meta"];
+        };
+        BranchPublicationCandidate: {
+            public_whatsapp?: string | null;
+            /**
+             * Format: uri
+             * @description HTTPS Google Maps (www.google.com/maps atau maps.app.goo.gl) atau www.openstreetmap.org; tanpa kredensial/port atau karakter kontrol
+             */
+            public_map_url?: string | null;
+            business_hours_json?: components["schemas"]["PublicationBusinessHours"] | null;
+        };
+        BranchPublicationPreview: {
+            code: string;
+            name: string;
+            address: {
+                line1: string | null;
+                line2: string | null;
+                city: string | null;
+                province: string | null;
+                postal_code: string | null;
+            };
+            phone: string | null;
+            whatsapp: string | null;
+            /** Format: uri */
+            map_url: string | null;
+            business_hours: {
+                [key: string]: unknown;
+            } | null;
+            /** @enum {string} */
+            opening_status: "OPEN" | "CLOSED" | "CONTACT_STORE";
+            /** @constant */
+            preview: true;
+        };
+        BranchPublicationPreviewEnvelope: {
+            data: components["schemas"]["BranchPublicationPreview"];
+            meta: components["schemas"]["Meta"];
+        };
+        BranchPublicationCommand: {
+            public_whatsapp?: string | null;
+            /**
+             * Format: uri
+             * @description HTTPS Google Maps (www.google.com/maps atau maps.app.goo.gl) atau www.openstreetmap.org; tanpa kredensial/port atau karakter kontrol
+             */
+            public_map_url?: string | null;
+            business_hours_json?: components["schemas"]["PublicationBusinessHours"] | null;
+            expected_version?: number;
+        };
+        BranchPublicationVersion: {
+            expected_version?: number;
+        };
+        ProductPublicationState: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string;
+            name: string;
+            active: boolean;
+            version_no: number;
+            public_enabled: boolean;
+            public_slug: string | null;
+            public_name: string | null;
+            public_description: string | null;
+            seo_title: string | null;
+            seo_description: string | null;
+            public_sort_order: number;
+            category_active: boolean;
+            ever_published: boolean;
+            skus: {
+                /** Format: uuid */
+                id: string;
+                active: boolean;
+                sales_enabled: boolean;
+                public_enabled: boolean;
+                version_no: number;
+                base_unit_active: boolean;
+                sku: string;
+            }[];
+            image_classification: null;
+        };
+        ProductPublicationEnvelope: {
+            data: components["schemas"]["ProductPublicationState"];
+            meta: components["schemas"]["Meta"];
+        };
+        ProductPublicationCandidate: {
+            public_slug: string;
+            public_name?: string | null;
+            public_description?: string | null;
+            seo_title?: string | null;
+            seo_description?: string | null;
+            /** @default 0 */
+            public_sort_order: number;
+        };
+        Named: {
+            code: string;
+            name: string;
+        };
+        ProductPublicationPreview: {
+            slug: string;
+            name: string;
+            description: string | null;
+            category: components["schemas"]["Named"];
+            brand: components["schemas"]["Named"] | null;
+            image_url: null;
+            variants: {
+                label: string;
+                unit: string;
+            }[];
+            price: {
+                /** @enum {string} */
+                mode: "CONTACT_FOR_PRICE" | "HIDDEN";
+            };
+            /** @enum {string} */
+            availability: "CONTACT_STORE";
+            branches: components["schemas"]["Named"][];
+            /** Format: uri */
+            canonical_url: string;
+            seo: {
+                title: string | null;
+                description: string | null;
+            };
+            inquiry_url: string | null;
+            /** @constant */
+            preview: true;
+        };
+        ProductPublicationPreviewEnvelope: {
+            data: components["schemas"]["ProductPublicationPreview"];
+            meta: components["schemas"]["Meta"];
+        };
+        ProductPublicationCommand: {
+            public_slug: string;
+            public_name?: string | null;
+            public_description?: string | null;
+            seo_title?: string | null;
+            seo_description?: string | null;
+            /** @default 0 */
+            public_sort_order: number;
+            expected_version?: number;
+        };
+        ProductPublicationCommandState: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            code: string;
+            name: string;
+            active: boolean;
+            version_no: number;
+            public_enabled: boolean;
+            public_slug: string | null;
+            public_name: string | null;
+            public_description: string | null;
+            seo_title: string | null;
+            seo_description: string | null;
+            public_sort_order: number;
+            category_active: boolean;
+            ever_published: boolean;
+            skus: {
+                /** Format: uuid */
+                id: string;
+                active: boolean;
+                sales_enabled: boolean;
+                public_enabled: boolean;
+                version_no: number;
+                base_unit_active: boolean;
+                sku: string;
+            }[];
+        };
+        ProductPublicationCommandEnvelope: {
+            data: components["schemas"]["ProductPublicationCommandState"];
+            meta: components["schemas"]["Meta"];
+        };
+        PublicationVersion: {
+            expected_version?: number;
+        };
+        SkuPublicationCommand: {
+            expected_version?: number;
+            parent_candidate?: components["schemas"]["ProductPublicationCandidate"];
+        };
+        SkuPublicationState: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            product_id: string;
+            active: boolean;
+            sales_enabled: boolean;
+            public_enabled: boolean;
+            version_no: number;
+            base_unit_active: boolean;
+        };
+        SkuPublicationEnvelope: {
+            data: components["schemas"]["SkuPublicationState"];
+            meta: components["schemas"]["Meta"];
+        };
+        Site: {
+            name: string;
+            tagline: string | null;
+            about: string | null;
+            /** Format: uri */
+            canonical_url: string;
+            logo_url: null;
+            seo: {
+                title: string | null;
+                description: string | null;
+            };
+            hero: {
+                title: string | null;
+                body: string | null;
+            };
+            navigation: {
+                label: string;
+                /** @enum {string} */
+                href: "/" | "/produk" | "/tentang" | "/lokasi" | "/kontak";
+            }[];
+            contact: {
+                phone: string | null;
+                email: string | null;
+                whatsapp: string | null;
+                inquiry_url: string | null;
+            };
+            /** @enum {string} */
+            opening_status: "OPEN" | "CLOSED" | "CONTACT_STORE";
+            promotion: null;
+            analytics: null;
+        };
+        "schemas-Meta": {
+            request_id: string;
+            /** Format: date-time */
+            server_time: string;
+            page_size?: number;
+            next_cursor?: string | null;
+        };
+        SiteEnvelope: {
+            data: components["schemas"]["Site"];
+            meta: components["schemas"]["schemas-Meta"];
+        };
+        "schemas-Product": {
+            slug: string;
+            name: string;
+            description: string | null;
+            category: components["schemas"]["Named"];
+            brand: components["schemas"]["Named"] | null;
+            image_url: null;
+            variants: {
+                label: string;
+                unit: string;
+            }[];
+            price: {
+                /** @enum {string} */
+                mode: "CONTACT_FOR_PRICE" | "HIDDEN";
+            };
+            /** @enum {string} */
+            availability: "CONTACT_STORE";
+            branches: components["schemas"]["Named"][];
+            /** Format: uri */
+            canonical_url: string;
+            seo: {
+                title: string | null;
+                description: string | null;
+            };
+            inquiry_url: string | null;
+        };
+        ProductsEnvelope: {
+            data: components["schemas"]["schemas-Product"][];
+            meta: components["schemas"]["schemas-Meta"];
+        };
+        "schemas-ProductEnvelope": {
+            data: components["schemas"]["schemas-Product"];
+            meta: components["schemas"]["schemas-Meta"];
+        };
+        NamedEnvelope: {
+            data: components["schemas"]["Named"][];
+            meta: components["schemas"]["schemas-Meta"];
+        };
+        Branch: {
+            code: string;
+            name: string;
+            address: {
+                line1: string | null;
+                line2: string | null;
+                city: string | null;
+                province: string | null;
+                postal_code: string | null;
+            };
+            phone: string | null;
+            whatsapp: string | null;
+            /** Format: uri */
+            map_url: string | null;
+            business_hours: {
+                [key: string]: unknown;
+            } | null;
+            /** @enum {string} */
+            opening_status: "OPEN" | "CLOSED" | "CONTACT_STORE";
+        };
+        BranchesEnvelope: {
+            data: components["schemas"]["Branch"][];
+            meta: components["schemas"]["schemas-Meta"];
+        };
+        SalesFileStatus: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_version: number;
+            file_name: string;
+            /** @constant */
+            mime_type: "image/png";
+            byte_size: number;
+            sha256: string;
+            /** @enum {string} */
+            status: "UPLOADING" | "QUARANTINED" | "QUEUED" | "SCANNING" | "CLEAN" | "REJECTED" | "FAILED" | "CANCELLED";
+            /** Format: uuid */
+            attachment_id: string | null;
+            failure_code: string | null;
+            version_no: number;
+        };
+        SalesFileInput: {
+            file_name: string;
+            /** @constant */
+            mime_type: "image/png";
+            byte_size: number;
+            sha256: string;
+        };
+        SalesFileIntent: components["schemas"]["SalesFileStatus"] & {
+            upload_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
     };
     responses: {
         /** @description Strong-consistency stock balance projection in effective scope. */
@@ -4704,6 +8741,33 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
+        /** @description Situs/produk tidak ada atau tidak boleh terlihat; tidak mengungkap tenant */
+        Hidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Filter, context atau cursor tidak sah */
+        Invalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Batas permintaan terlampaui */
+        Limited: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
     };
     parameters: {
         CustomerId: string;
@@ -4757,6 +8821,5554 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listCanonicalBankReferences: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                search?: string;
+                active?: "true" | "false";
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Committed reference read, not settlement account verification; no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankReferencePage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    readCanonicalBankReference: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                bankId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Committed scoped reference, no-store and ETag of actual version */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankReferenceEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    proposePaymentMethodNameCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                methodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodNameRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed PENDING-at-creation receipt; no-store; method remains unchanged */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodNameQueuedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    readCanonicalPaymentMethod: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                methodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical metadata; no-store; current version ETag on detail */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    correctPaymentMethodDisplayName: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                methodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodNameCorrection"];
+            };
+        };
+        responses: {
+            /** @description Committed correction receipt, not current transaction configuration */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodNameEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listCanonicalPaymentMethods: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                search?: string;
+                active?: "true" | "false";
+                method_type?: "CASH" | "BANK_TRANSFER" | "QRIS" | "CARD" | "GIRO" | "DEPOSIT" | "RECEIVABLE" | "POINTS" | "OTHER";
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical metadata; no-store; current version ETag on detail */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    proposeCashContextConfiguration: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                methodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashContextConfiguration"];
+            };
+        };
+        responses: {
+            /** @description Original immutable pending proposal receipt after commit, not current approval authority */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentConfigurationQueued"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    proposeReceiptSequenceConfiguration: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptSequenceConfiguration"];
+            };
+        };
+        responses: {
+            /** @description Original immutable pending proposal receipt after commit, not current approval authority */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentConfigurationQueued"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listCashPaymentReceipts: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                document_no?: string;
+                invoice_document_no?: string;
+                method_code?: string;
+                customer_id?: string;
+                status?: "DRAFT" | "PENDING_VERIFICATION" | "VERIFIED" | "POSTED" | "FAILED" | "REVERSED";
+                received_from?: string;
+                received_to?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped cash receipt headers; no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashReceiptPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createCashPaymentDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashDraftCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Original draft creation receipt after commit; not a payment confirmation */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CashDraftReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    readCashPaymentDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current scoped cash-slice detail; proposed intent and actual posted effects are separate */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CashDraftReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    postCashPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+                /** @description If present must agree with expected_version */
+                "If-Match"?: string;
+            };
+            path: {
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashPaymentPostRequest"];
+            };
+        };
+        responses: {
+            /** @description Original posting receipt, only after commit */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PostedCashPayment"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listCashSessionHeaders: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                branch_id?: string;
+                counter_id?: string;
+                cashier_id?: string;
+                status?: components["schemas"]["CashSessionStatus"];
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current scoped headers with actor/filter/scope-bound cursor; cached amounts are not a reconciled ledger balance */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    openCashSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashSessionOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Original opening receipt, returned only after successful commit */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionOpenedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getCashSessionHeader: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historical header under current authority; no fake empty movement/count/handover arrays */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    requestReasonCodeCreation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonCodeCreationRequest"];
+            };
+        };
+        responses: {
+            /** @description Original proposal receipt after commit. No reason code is active yet; version/ETag belong to the approval request, not the prospective master. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonCodeCreationQueuedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listReasonCodes: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                search?: string;
+                /** @description Exact canonical module identifier; no new module enum. */
+                module?: string;
+                active?: boolean;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Company-scoped definitions from a read-only transaction, including inactive definitions when requested */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonCodePage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createReasonCode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonCodeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Original receipt after commit, including on exact retry; this is not an approval receipt or the current edited record */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonCodeCreatedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getReasonCode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current company-scoped definition, never an approval or transaction receipt */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonCodeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listEmployees: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                search?: string;
+                branch_id?: string;
+                active?: boolean;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped read-only directory; cursor bound to actor, filters and effective scope */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeePage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createEmployeeProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Original creation receipt after commit; duplicate retries return this same receipt */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeCreatedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getEmployee: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current scoped employee profile; absent and hidden IDs both return 404 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDetailEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateEmployeeMetadata: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Strong version, maximum v2147483646 before increment. */
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeMetadataRequest"];
+            };
+        };
+        responses: {
+            /** @description Original update receipt after commit; load the current profile separately */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeMetadataEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listDeliveryOrders: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                search?: string;
+                status?: components["schemas"]["DeliveryReadStatus"];
+                warehouse_id?: string;
+                scheduled_from?: string;
+                scheduled_to?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read-only snapshot; current permission and company/branch/warehouse scope, DENY wins */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryReadPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped read snapshot within one transaction. Each history collection is bounded to 1000; larger/inconsistent detail is withheld, never silently truncated. POD presence is metadata, not download or verification authority. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryReadDetailEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    proposeBranchDeactivation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationDeactivationRequest"];
+            };
+        };
+        responses: {
+            /** @description Original committed PENDING admission receipt; not current approval state or proof of inactivity */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: "\"v1\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDeactivationEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    proposeWarehouseDeactivation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationDeactivationRequest"];
+            };
+        };
+        responses: {
+            /** @description Original committed PENDING admission receipt; not current approval state or proof of inactivity */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: "\"v1\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDeactivationEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    proposeCounterDeactivation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationDeactivationRequest"];
+            };
+        };
+        responses: {
+            /** @description Original committed PENDING admission receipt; not current approval state or proof of inactivity */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: "\"v1\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDeactivationEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listBranches: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                search?: string;
+                active?: boolean;
+                branch_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped directory with context-bound keyset cursor */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDirectoryPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    proposeBranchCreation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchCreationRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed admission receipt, never proof of current status or activation */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: "\"v1\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCreationEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getBranch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact scoped entry; hidden and absent IDs both return 404 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDirectoryDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateBranchName: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationNameEditRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed name change or original idempotent receipt, never a provisional response */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationNameChangeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listWarehouses: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                search?: string;
+                active?: boolean;
+                branch_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped directory with context-bound keyset cursor */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDirectoryPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    proposeWarehouseCreation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseCreationRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed admission receipt, never proof of current status or activation */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: "\"v1\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCreationEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getWarehouse: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact scoped entry; hidden and absent IDs both return 404 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDirectoryDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateWarehouseName: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationNameEditRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed name change or original idempotent receipt, never a provisional response */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationNameChangeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listCounters: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                search?: string;
+                active?: boolean;
+                branch_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped directory with context-bound keyset cursor */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDirectoryPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    proposeCounterCreation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterCreationRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed admission receipt, never proof of current status or activation */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: "\"v1\"";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationCreationEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getCounter: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact scoped entry; hidden and absent IDs both return 404 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDirectoryDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateCounterName: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterNameEditRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed name change or original idempotent receipt, never a provisional response */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationNameChangeEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    "SAL-CUSTOMER-OPTIONS": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pilihan aktif dalam perusahaan yang sama */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            customer_no: string;
+                            name: string;
+                        }[];
+                        meta: components["schemas"]["meta"];
+                    };
+                };
+            };
+            /** @description Query, izin, scope atau status tidak sah */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-CANCEL-CONTEXT": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alasan canonical; tidak memberi izin cancel atau mengubah pesanan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            requires_note: boolean;
+                            requires_attachment: boolean;
+                        }[];
+                        meta: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-08": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    reason_code_id: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pembatalan dan pelepasan telah tersimpan atomik */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesCancelReceipt"];
+                        meta: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RESERVATION-POLICY-REQUEST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    target_active: boolean;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pengajuan canonical tercatat; belum otomatis aktif */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: Record<string, never>;
+                        meta?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Konfigurasi/scope/permission/versi tidak sah atau dependency belum lengkap */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RESERVATION-POLICY-READ": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Konfigurasi tersimpan; active false pada pembuatan, bukan izin reservasi */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReservationPolicyRow"];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Konfigurasi/scope/permission/versi tidak sah atau dependency belum lengkap */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RESERVATION-POLICY-CREATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Konfigurasi tersimpan; active false pada pembuatan, bukan izin reservasi */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReservationPolicyRow"];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Konfigurasi/scope/permission/versi tidak sah atau dependency belum lengkap */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "L024-LKP-01": {
+        parameters: {
+            query?: {
+                search?: string;
+                barcode?: string;
+                order_id?: string;
+                cursor?: string;
+                page_size?: number;
+            };
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proyeksi DRAFT; fingerprint bukan token otoritas */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosLookupEnvelope"];
+                };
+            };
+            /** @description Izin, scope, input, sesi, runtime atau dependency tidak tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-002": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-001": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoBatchCreate"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-003": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-004": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoFileInput"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoIntakeReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-005": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoMap"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-006": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoVersion"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            202: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-007": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoPreview"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-008": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoApprove"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-009": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoVersion"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-010": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoVersion"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-011": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoVersion"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-012": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoRow"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "CTL-04": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoFileIntake"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoIntakeReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "CTL-05": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoFileComplete"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoAttachmentReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "CTL-06": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DemoDownloadInstruction"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "CTL-08": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            [key: string]: unknown;
+                        }[];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "CTL-09": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportInput"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            202: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReportJob"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "CTL-10": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReportJob"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "DEMO-UPLOAD": {
+        parameters: {
+            query: {
+                until: number;
+                signature: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @constant */
+                            scan_status: "QUARANTINED";
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "DEMO-DOWNLOAD": {
+        parameters: {
+            query: {
+                until: number;
+                signature: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-MANUAL-CONTEXT": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualContext"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-MANUAL-PREPARE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualPriceProposal"];
+            };
+        };
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualProposal"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-MANUAL-APPLY": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualApplication"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-MANUAL-REQUEST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApprovalRequestCreated"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-LIMIT-TARGETS": {
+        parameters: {
+            query: {
+                page_size?: number;
+                cursor?: string;
+                scope_type: "COMPANY" | "BRANCH" | "ROLE" | "USER";
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sumber canonical dalam scope pengelola; pembacaan nominal diaudit tanpa menyalin nilai ke log. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualLimitTargets"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, autentikasi, query atau dependency tidak sah. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-LIMIT-LIST": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                scope_type?: "COMPANY" | "BRANCH" | "ROLE" | "USER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sumber canonical dalam scope pengelola; pembacaan nominal diaudit tanpa menyalin nilai ke log. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualLimitList"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, autentikasi, query atau dependency tidak sah. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-LIMIT-CREATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualLimit"];
+            };
+        };
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualLimit"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-LIMIT-READ": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                limitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesManualLimit"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-LIMIT-REQUEST": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                limitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    target_active: boolean;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Hanya DRAFT sintetis terverifikasi; tanpa transaksi final. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApprovalRequestCreated"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Izin/scope, input, versi atau dependency tidak sah; tanpa perubahan parsial. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-01": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                branch_id?: string;
+                customer_id?: string;
+                status?: "DRAFT" | "RETURNED" | "PENDING_APPROVAL" | "CONFIRMED" | "APPROVED" | "POSTED" | "LOCKED" | "CANCELLED" | "VOID";
+                search?: string;
+                from?: string;
+                to?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Baca canonical; tanpa efek stok/uang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReadListEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-02": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDraftCreate"];
+            };
+        };
+        responses: {
+            /** @description DRAFT tersimpan atomik; tidak menahan stok atau membuat pembayaran */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesDraftEnvelope"];
+                };
+            };
+            /** @description Galat aman; provider/sumber tidak tersedia, izin/scope salah, konflik atau input tidak sah */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-03": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Baca canonical; tanpa efek stok/uang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReadDetailEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-04": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesDraftPatch"];
+            };
+        };
+        responses: {
+            /** @description Versi baru tersimpan; UUID baris existing dipertahankan */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesDraftEnvelope"];
+                };
+            };
+            /** @description Galat aman; provider/sumber tidak tersedia, izin/scope salah, konflik atau input tidak sah */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-APR-REC-01": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesApprovalRecoveryInput"];
+            };
+        };
+        responses: {
+            /** @description RETURNED atau CANCELLED dengan witness, audit/outbox dan idempotensi atomik */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesApprovalRecoveryReceipt"];
+                        meta: components["schemas"]["meta"];
+                    };
+                };
+            };
+            /** @description State, versi, request, izin, scope atau alasan tidak sah; tanpa efek parsial */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-05": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description CONFIRMED sintetis; delivery membuat reservasi atomik, stok fisik dan keuangan belum berubah. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesConfirmReceipt"] | components["schemas"]["SalesPendingApprovalReceipt"];
+                        meta: components["schemas"]["meta"];
+                    };
+                };
+            };
+            /** @description Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-APR-001": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Receipt immutable PENDING; lihat GET approval untuk status terkini */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestCreatedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PUB-ADM-004": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description ETag root, wajib bila expected_version tidak dikirim; kedua nilai harus sama bila keduanya dikirim. v0 hanya untuk absence, bukan row tersimpan. */
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationUnpublish"];
+            };
+        };
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationCommandEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-003": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description ETag root, wajib bila expected_version tidak dikirim; kedua nilai harus sama bila keduanya dikirim. v0 hanya untuk absence, bukan row tersimpan. */
+                "If-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationPublish"];
+            };
+        };
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationCommandEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-001": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationReadEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-002": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePublicationCandidate"];
+            };
+        };
+        responses: {
+            /** @description Representasi terlindungi; tidak disimpan/cache/index */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePublicationPreviewEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-011": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status canonical atau representasi satu cabang PUB-API-005 dengan preview=true; no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPublicationEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-012": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchPublicationCandidate"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau representasi satu cabang PUB-API-005 dengan preview=true; no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPublicationPreviewEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-013": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchPublicationCommand"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau representasi satu cabang PUB-API-005 dengan preview=true; no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPublicationEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-014": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchPublicationVersion"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau representasi satu cabang PUB-API-005 dengan preview=true; no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPublicationEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-005": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status canonical atau pratinjau; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPublicationEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-006": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPublicationCandidate"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau pratinjau; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPublicationPreviewEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-007": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPublicationCommand"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau pratinjau; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPublicationCommandEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-008": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationVersion"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau pratinjau; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPublicationCommandEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-009": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkuPublicationCommand"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau pratinjau; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuPublicationEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-010": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationVersion"];
+            };
+        };
+        responses: {
+            /** @description Status canonical atau pratinjau; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkuPublicationEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-API-001": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Representasi publik aman tanpa cache */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteEnvelope"];
+                };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PUB-API-002": {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description Kode kategori publik */
+                category?: string;
+                /** @description Kode cabang yang dipublikasikan */
+                branch?: string;
+                sort?: "public_sort_order" | "name" | "-name";
+                page_size?: number;
+                /** @description Cursor bertanda tangan dan terikat pada tenant serta filter */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar terurut; tidak mengembalikan jumlah stok atau nominal harga */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductsEnvelope"];
+                };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PUB-API-003": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detail dengan varian yang memenuhi aturan publikasi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["schemas-ProductEnvelope"];
+                };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PUB-API-004": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kategori dari produk eligible saja */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedEnvelope"];
+                };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PUB-API-005": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alamat publik, kontak dan jadwal tervalidasi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchesEnvelope"];
+                };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PRICING-LIST": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                active?: boolean;
+                branch_id?: string;
+                /** @description Filter by canonical customer contract identity. */
+                customer_id?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-CREATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListCreate"];
+            };
+        };
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-DETAIL": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-UPDATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListPatch"];
+            };
+        };
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-ITEM-LIST": {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                active?: boolean;
+                branch_id?: string;
+                customer_id?: string;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListItemListEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-ITEM-CREATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListItemEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-ITEM-UPDATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListItemPatch"];
+            };
+        };
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListItemEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    "PRICING-ACTIVATION-REQUEST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceActivationRequest"];
+            };
+        };
+        responses: {
+            /** @description Canonical scoped pricing resource */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestCreatedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     CustomerList: {
         parameters: {
             query?: {
@@ -9576,6 +19188,324 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    "SAL-FILE-LIST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat demo Sales terisolasi. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesFileStatus"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-FILE-INTAKE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesFileInput"];
+            };
+        };
+        responses: {
+            /** @description Hasil privat demo Sales terisolasi. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesFileIntent"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-FILE-UPLOAD": {
+        parameters: {
+            query: {
+                until: number;
+                signature: string;
+            };
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Hasil privat demo Sales terisolasi. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesFileStatus"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-FILE-COMPLETE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Hasil privat demo Sales terisolasi. */
+            202: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesFileStatus"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-FILE-DOWNLOAD": {
+        parameters: {
+            query?: {
+                /** @description Wajib untuk checker selain maker; harus ditugaskan pada proposal yang merujuk UUID lampiran ini. */
+                approval_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasil privat demo Sales terisolasi. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            download_url: string;
+                            sha256: string;
+                            file_name: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-FILE-CONTENT": {
+        parameters: {
+            query: {
+                until: number;
+                signature: string;
+                /** @description Wajib untuk checker selain maker; harus ditugaskan pada proposal yang merujuk UUID lampiran ini. */
+                approval_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bytes PNG yang cocok hash dan receipt accepted. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    "X-Content-Type-Options"?: "nosniff";
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-FILE-CANCEL": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Hasil privat demo Sales terisolasi. */
+            202: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesFileStatus"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Input/izin/scope/versi/file/dependency tidak sah; tetap tertutup. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
 }

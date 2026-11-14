@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Pemulihan persetujuan pesanan lokal
+  version: 0.1.0-local025-p7
+  description: L025-APR-REC-01. Request terminal tetap immutable; hanya demo sintetis terverifikasi.
+paths:
+  /api/v1/sales-orders/{orderId}/approval-recovery:
+    post:
+      tags: [Sales]
+      operationId: SAL-APR-REC-01
+      summary: Revisi atau batalkan pesanan setelah request berakhir
+      security: [{ bearerAuth: [] }]
+      x-required-permission: sales.order.read
+      x-resolution-permissions:
+        REVISE: sales.order.update
+        CANCEL: sales.order.cancel
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Branch-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: X-Warehouse-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: X-Counter-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalesApprovalRecoveryInput' }
+      responses:
+        '200':
+          description: RETURNED atau CANCELLED dengan witness, audit/outbox dan idempotensi atomik
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesApprovalRecoveryReceipt' }
+                  meta:
+                    {
+                      $ref: './sales-draft.yaml#/components/schemas/SalesDraftEnvelope/properties/meta',
+                    }
+        default:
+          description: State, versi, request, izin, scope atau alasan tidak sah; tanpa efek parsial
+          content:
+            application/json:
+              schema: { $ref: './openapi.yaml#/components/schemas/ErrorEnvelope' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    SalesApprovalRecoveryInput:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [expected_version, approval_request_id, resolution, note]
+          properties:
+            expected_version: &version { type: integer, minimum: 1, maximum: 2147483646 }
+            approval_request_id: &uuid { type: string, format: uuid }
+            resolution: { type: string, const: REVISE }
+            note: &note { type: string, minLength: 1, maxLength: 2000 }
+        - type: object
+          additionalProperties: false
+          required: [expected_version, approval_request_id, resolution, reason_code_id, note]
+          properties:
+            expected_version: *version
+            approval_request_id: *uuid
+            resolution: { type: string, const: CANCEL }
+            reason_code_id: *uuid
+            note: *note
+    SalesApprovalRecoveryReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          approval_request_id,
+          approval_attempt_id,
+          synthetic_demo_only,
+          posting_available,
+        ]
+      properties:
+        id: *uuid
+        document_no: { type: string }
+        status: { type: string, enum: [RETURNED, CANCELLED] }
+        version_no: { type: integer, minimum: 3 }
+        approval_request_id: *uuid
+        approval_attempt_id: *uuid
+        synthetic_demo_only: { type: boolean, const: true }
+        posting_available: { type: boolean, const: false }

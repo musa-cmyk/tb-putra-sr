@@ -7,6 +7,10 @@ types.setTypeParser(20, (value) => value);
 types.setTypeParser(1700, (value) => value);
 
 export type Database = Kysely<DatabaseSchema>;
+export type * from './delivery-types.js';
+export type * from './cash-session-types.js';
+export type * from './payment-types.js';
+export type * from './settlement-types.js';
 export type {
   ApprovalAction,
   ApprovalActionsTable,
@@ -88,3 +92,5 @@ export function createPool(connectionString: string, options: { max?: number } =
 export function createDatabase(pool: Pool): Database {
   return new Kysely<DatabaseSchema>({ dialect: new PostgresDialect({ pool }) });
 }
+
+export type * from './payment-posting-types.js';

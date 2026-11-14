@@ -10,6 +10,8 @@ import { useSession } from '../providers';
 import { PurchasingEditor } from './purchasing-editor';
 import { SupplierContacts } from './supplier-contacts';
 import { ApiError } from '../lib/api';
+import { useLocale, type Locale } from '../lib/i18n';
+import { supplierMessages } from './supplier-messages';
 import {
   PurchasingNavigation,
   PurchasingMetrics,
@@ -26,33 +28,12 @@ import {
   type PurchasingKind,
   type PurchasingRow,
 } from './purchasing-api';
-const titles = {
-  suppliers: 'Pemasok',
-  orders: 'Purchase Order',
-  receipts: 'Goods Receipt',
-  invoices: 'Invoice pemasok',
-};
 const routes = {
   suppliers: '/purchasing/suppliers',
   orders: '/purchasing/orders',
   receipts: '/purchasing/goods-receipts',
   invoices: '/purchasing/invoices',
 } as const;
-const statusLabels: Record<string, string> = {
-  DRAFT: 'Draft',
-  REQUESTED: 'Menunggu approval',
-  RETURNED: 'Dikembalikan untuk revisi',
-  APPROVED: 'Disetujui',
-  PARTIAL_RECEIVED: 'Diterima sebagian',
-  RECEIVED: 'Diterima penuh',
-  CLOSED: 'Ditutup',
-  CANCELLED: 'Dibatalkan',
-  PENDING_APPROVAL: 'Menunggu approval',
-  POSTED: 'Posted',
-  NONE: 'Belum dibalik',
-  PARTIALLY_REVERSED: 'Dibalik sebagian',
-  FULLY_REVERSED: 'Dibalik seluruhnya',
-};
 function usePurchasingContext() {
   const { accessToken, profile } = useSession();
   const companyId = profile?.session.context.company_id;
@@ -67,16 +48,16 @@ function usePurchasingContext() {
 }
 export function PurchasingOverview() {
   const { profile } = useSession();
+  const { locale } = useLocale();
+  const text = supplierMessages(locale);
+  const overview = text.overviewPage;
   return (
     <Protected>
       <AppHeader />
-      <PageShell eyebrow="Operasional" title="Purchasing">
+      <PageShell eyebrow={overview.eyebrow} title={overview.title}>
         <div className={styles.workspace}>
-          <Notice>
-            Approval dan posting adalah langkah terpisah. Semua status dan kuantitas berasal dari
-            server.
-          </Notice>
-          <nav className={styles.cards} aria-label="Purchasing">
+          <Notice>{overview.notice}</Notice>
+          <nav className={styles.cards} aria-label={overview.title}>
             {purchasingWorkspaces
               .filter((item) => profile?.permissions.includes(item.permission))
               .map((item) => (
@@ -84,30 +65,25 @@ export function PurchasingOverview() {
                   key={item.href}
                   className="card"
                   href={item.href as Route}
-                  aria-label={item.title}
+                  aria-label={text.navigationTitles[item.href]}
                 >
-                  <strong>{item.title}</strong>
-                  <p>{item.description}</p>
+                  <strong>{text.navigationTitles[item.href]}</strong>
+                  <p>{overview.descriptions[item.href]}</p>
                 </Link>
               ))}
           </nav>
           {!purchasingWorkspaces.some((item) => profile?.permissions.includes(item.permission)) ? (
-            <Notice>
-              Tidak ada workspace Purchasing yang dapat diakses dengan permission saat ini.
-            </Notice>
+            <Notice>{overview.noAccess}</Notice>
           ) : null}
           <section className="card">
-            <h2>Alur Purchasing</h2>
+            <h2>{overview.workflow}</h2>
             <ol>
-              <li>Lengkapi pemasok dan draft PO.</li>
-              <li>Ajukan PO untuk keputusan checker independen.</li>
-              <li>Buat GR dari antrean PO, lalu posting sesuai policy efektif.</li>
-              <li>Periksa matching invoice draft dan histori penerimaan.</li>
+              <li>{overview.steps[0]}</li>
+              <li>{overview.steps[1]}</li>
+              <li>{overview.steps[2]}</li>
+              <li>{overview.steps[3]}</li>
             </ol>
-            <p>
-              GR posted immutable. Koreksi memakai pembalikan tertaut; stok berubah melalui command
-              Inventory kanonis.
-            </p>
+            <p>{overview.immutableNotice}</p>
           </section>
         </div>
       </PageShell>
@@ -116,6 +92,11 @@ export function PurchasingOverview() {
 }
 function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; queue?: boolean }) {
   const { context, profile } = usePurchasingContext();
+  const { locale } = useLocale();
+  const pageLocale = locale;
+  const text = supplierMessages(pageLocale);
+  const purchase = text.purchase;
+  const statusLabels: Record<string, string> = purchase.statuses;
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
   const [cursor, setCursor] = useState<string>();
@@ -183,35 +164,35 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
       <AppHeader />
       <PageShell
         eyebrow="Purchasing"
-        title={queue ? 'Antrean penerimaan' : titles[kind]}
+        title={queue ? purchase.queue : purchase.titles[kind]}
         actions={
           !queue && canCreate ? (
-            <button onClick={() => setCreating(true)}>Buat draft</button>
+            <button onClick={() => setCreating(true)}>{text.create}</button>
           ) : undefined
         }
       >
         <div className={styles.workspace}>
-          <PurchasingNavigation />
+          <PurchasingNavigation locale={pageLocale} />
           <Notice>
             {queue
-              ? 'Hanya PO APPROVED / PARTIAL_RECEIVED. Buka PO untuk membuat draft penerimaan.'
+              ? purchase.queueNotice
               : kind === 'invoices'
-                ? 'Invoice F4 terbatas pada DRAFT dan matching; tanpa posting AP.'
+                ? text.invoice.listNotice
                 : kind === 'receipts'
-                  ? 'Draft belum mengubah stok. Posting dan pembalikan mengikuti validasi server.'
-                  : 'Status, snapshot dan scope mengikuti dokumen kanonis.'}
+                  ? purchase.receiptNotice
+                  : text.scopeNotice}
           </Notice>
           {items ? (
             <PurchasingMetrics
               items={[
                 {
-                  label: 'Dokumen di halaman ini',
+                  label: text.pageCount,
                   value: items.length,
-                  hint: 'Bukan total seluruh perusahaan',
+                  hint: text.pageCountHint,
                 },
                 {
-                  label: 'Filter status',
-                  value: filter ? (statusLabels[filter] ?? filter) : 'Semua yang dapat diakses',
+                  label: text.statusFilter,
+                  value: filter ? (statusLabels[filter] ?? filter) : text.accessible,
                 },
               ]}
             />
@@ -226,7 +207,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
             }}
           >
             <label className="field">
-              Cari
+              {text.search}
               <input
                 value={search}
                 onChange={(event) => {
@@ -238,7 +219,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
             </label>
             {kind !== 'suppliers' ? (
               <label className="field">
-                Status
+                {purchase.statusLabel}
                 <select
                   value={filter}
                   onChange={(event) => {
@@ -247,7 +228,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                     setPreviousCursors([]);
                   }}
                 >
-                  <option value="">Semua status</option>
+                  <option value="">{purchase.allStatuses}</option>
                   {availableStatuses.map((key) => (
                     <option key={key} value={key}>
                       {statusLabels[key]}
@@ -257,15 +238,25 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
               </label>
             ) : null}
             <button type="submit" className="secondary">
-              Muat ulang
+              {text.reload}
             </button>
           </form>
-          {list.isLoading ? <p role="status">Memuat…</p> : null}
-          {list.isError ? <Notice kind="error">{purchasingError(list.error)}</Notice> : null}
-          {create.isError ? <Notice kind="error">{purchasingError(create.error)}</Notice> : null}
+          {list.isLoading ? <p role="status">{text.loading}</p> : null}
+          {list.isError ? (
+            <Notice kind="error">{purchasingError(list.error, pageLocale)}</Notice>
+          ) : null}
+          {create.isError ? (
+            <Notice kind="error">{purchasingError(create.error, pageLocale)}</Notice>
+          ) : null}
           {creating && context && canCreate && !queue ? (
             <section className="card">
-              <h2>Draft {titles[kind]}</h2>
+              <h2>
+                {kind === 'suppliers'
+                  ? text.draftTitle
+                  : kind === 'invoices'
+                    ? text.invoice.draftTitle
+                    : `${purchase.draft} ${purchase.titles[kind]}`}
+              </h2>
               <PurchasingEditor
                 kind={kind}
                 context={context}
@@ -275,9 +266,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
               />
             </section>
           ) : null}
-          {list.isSuccess && !items?.length ? (
-            <Notice>Belum ada dokumen yang sesuai.</Notice>
-          ) : null}
+          {list.isSuccess && !items?.length ? <Notice>{text.empty}</Notice> : null}
           <ul className={styles.records}>
             {items?.map((row) => (
               <li className="card" key={row.id}>
@@ -285,11 +274,10 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                   {row.document_no ?? row.name ?? purchasingText(row.supplier_invoice_no ?? row.id)}
                 </Link>
                 <StatusBadge>
-                  {statusLabels[row.status ?? ''] ?? (row.active === false ? 'Nonaktif' : 'Aktif')}
+                  {statusLabels[row.status ?? ''] ??
+                    (row.active === false ? text.inactive : text.active)}
                 </StatusBadge>
-                {row.status === 'PARTIAL_RECEIVED' ? (
-                  <p>Sisa kuantitas masih terbuka untuk penerimaan.</p>
-                ) : null}
+                {row.status === 'PARTIAL_RECEIVED' ? <p>{purchase.remainingNotice}</p> : null}
               </li>
             ))}
           </ul>
@@ -301,7 +289,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                 setPreviousCursors((previous) => previous.slice(0, -1));
               }}
             >
-              Halaman sebelumnya
+              {text.previous}
             </button>
           ) : null}
           {list.isSuccess && list.data.next_cursor ? (
@@ -312,7 +300,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                 setCursor(list.data.next_cursor!);
               }}
             >
-              Halaman berikutnya
+              {text.next}
             </button>
           ) : null}
         </div>
@@ -330,7 +318,7 @@ const purchasingLabels: Record<string, string> = {
   default_payment_term_days: 'Termin pembayaran (hari)',
   purchase_order_id: 'PO asal',
   purchase_order_item_id: 'Baris PO asal',
-  goods_receipt_item_id: 'Baris GR asal',
+  goods_receipt_item_id: '{purchase.grLine} asal',
   sku_unit_id: 'Revisi satuan pembelian',
   warehouse_id: 'Gudang',
   branch_id: 'Cabang',
@@ -365,7 +353,14 @@ const purchasingLabels: Record<string, string> = {
   batch_no: 'Batch',
   expiry_date: 'Kedaluwarsa',
 };
-function CommercialEvidence({ row }: { row: PurchasingRow }) {
+function CommercialEvidence({ row, locale = 'id-ID' }: { row: PurchasingRow; locale?: Locale }) {
+  const text = supplierMessages(locale);
+  const purchase = text.purchase;
+  const supplierFields: Record<string, string> = {
+    ...text.profileFields,
+    ...text.purchase.evidenceFields,
+    ...text.invoice.evidenceFields,
+  };
   const fields = [
     'supplier_no',
     'phone',
@@ -389,14 +384,14 @@ function CommercialEvidence({ row }: { row: PurchasingRow }) {
     'posted_at',
   ];
   return (
-    <section className="card" aria-label="Snapshot dan dampak dokumen">
-      <h2>Snapshot komersial dan dampak</h2>
+    <section className="card" aria-label={text.evidence}>
+      <h2>{text.evidenceTitle}</h2>
       <dl>
         {fields
           .filter((field) => row[field] != null)
           .map((field) => (
             <div key={field}>
-              <dt>{purchasingLabels[field] ?? field}</dt>
+              <dt>{supplierFields[field] ?? purchasingLabels[field] ?? field}</dt>
               <dd>
                 {typeof row[field] === 'object'
                   ? JSON.stringify(row[field])
@@ -407,15 +402,16 @@ function CommercialEvidence({ row }: { row: PurchasingRow }) {
       </dl>
       {Array.isArray(row.match_facts_json) ? (
         <>
-          <h3>Fakta matching</h3>
+          <h3>{text.invoice.facts}</h3>
           <ul>
             {(row.match_facts_json as Array<Record<string, unknown>>).map((fact) => (
               <li key={purchasingText(fact.goods_receipt_item_id)}>
-                Baris GR {purchasingText(fact.goods_receipt_item_id)} | Sisa dapat ditagih{' '}
-                {purchasingText(fact.net_receivable_qty_base)} | Sudah ditagih{' '}
-                {purchasingText(fact.prior_invoiced_qty_base)} | Verifikasi komersial{' '}
-                {fact.commercial_verified ? 'sesuai' : 'belum sesuai / konfigurasi belum lengkap'} |
-                Selisih nilai {purchasingText(fact.match_variance_amount)}
+                {purchase.grLine} {purchasingText(fact.goods_receipt_item_id)} |{' '}
+                {text.invoice.remainingBillable} {purchasingText(fact.net_receivable_qty_base)} |{' '}
+                {text.invoice.priorInvoiced} {purchasingText(fact.prior_invoiced_qty_base)} |{' '}
+                {text.invoice.commercialVerification}{' '}
+                {fact.commercial_verified ? text.invoice.verified : text.invoice.unverified} |{' '}
+                {text.invoice.variance} {purchasingText(fact.match_variance_amount)}
               </li>
             ))}
           </ul>
@@ -423,7 +419,7 @@ function CommercialEvidence({ row }: { row: PurchasingRow }) {
       ) : null}
       {Array.isArray(row.invoice_history) ? (
         <>
-          <h3>Progress invoice</h3>
+          <h3>{purchase.invoiceProgress}</h3>
           <ul>
             {(row.invoice_history as PurchasingRow[]).map((invoice) => (
               <li key={invoice.id}>
@@ -439,7 +435,9 @@ function CommercialEvidence({ row }: { row: PurchasingRow }) {
     </section>
   );
 }
-function EvidenceTable({ rows }: { rows: PurchasingRow[] }) {
+function EvidenceTable({ rows, locale = 'id-ID' }: { rows: PurchasingRow[]; locale?: Locale }) {
+  const purchase = supplierMessages(locale).purchase;
+  const labels: Record<string, string> = { ...purchasingLabels, ...purchase.evidenceFields };
   const fields = [
     'purchase_order_item_id',
     'goods_receipt_item_id',
@@ -466,13 +464,13 @@ function EvidenceTable({ rows }: { rows: PurchasingRow[] }) {
     'expiry_date',
   ].filter((field) => rows.some((row) => row[field] != null));
   return (
-    <div className={styles.table} role="region" aria-label="Baris dokumen" tabIndex={0}>
+    <div className={styles.table} role="region" aria-label={purchase.lines} tabIndex={0}>
       <table>
-        <caption>Baris, snapshot komersial dan rekonsiliasi kuantitas</caption>
+        <caption>{purchase.lineCaption}</caption>
         <thead>
           <tr>
             {fields.map((field) => (
-              <th key={field}>{purchasingLabels[field] ?? field}</th>
+              <th key={field}>{labels[field] ?? field}</th>
             ))}
           </tr>
         </thead>
@@ -491,6 +489,11 @@ function EvidenceTable({ rows }: { rows: PurchasingRow[] }) {
 }
 function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: string }) {
   const { context, profile } = usePurchasingContext();
+  const { locale } = useLocale();
+  const pageLocale = locale;
+  const text = supplierMessages(pageLocale);
+  const purchase = text.purchase;
+  const statusLabels: Record<string, string> = purchase.statuses;
   const client = useQueryClient();
   const canRead = Boolean(profile?.permissions.includes(`${purchasingPermissions[kind]}.read`));
   const [editing, setEditing] = useState(false);
@@ -595,31 +598,47 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
   return (
     <Protected permission={`${purchasingPermissions[kind]}.read`}>
       <AppHeader />
-      <PageShell eyebrow="Purchasing" title={row?.document_no ?? row?.name ?? titles[kind]}>
+      <PageShell
+        eyebrow="Purchasing"
+        title={row?.document_no ?? row?.name ?? purchase.titles[kind]}
+      >
         <div className={styles.workspace}>
-          <PurchasingNavigation />
-          <Link href={routes[kind]}>Kembali ke daftar</Link>
-          {detail.isLoading ? <p role="status">Memuat…</p> : null}
-          {detail.isError ? <Notice kind="error">{purchasingError(detail.error)}</Notice> : null}
-          {command.isError ? <Notice kind="error">{purchasingError(command.error)}</Notice> : null}
-          {command.isSuccess ? <Notice>Tindakan tersimpan.</Notice> : null}
+          <PurchasingNavigation locale={pageLocale} />
+          <Link href={routes[kind]}>{text.back}</Link>
+          {detail.isLoading ? <p role="status">{text.loading}</p> : null}
+          {detail.isError ? (
+            <Notice kind="error">{purchasingError(detail.error, pageLocale)}</Notice>
+          ) : null}
+          {command.isError ? (
+            <Notice kind="error">{purchasingError(command.error, pageLocale)}</Notice>
+          ) : null}
+          {command.isSuccess ? <Notice>{text.saved}</Notice> : null}
           <button
             className="secondary"
             disabled={command.isPending}
             onClick={() => void detail.refetch()}
           >
-            Muat ulang versi terbaru
+            {text.reloadVersion}
           </button>
           {row ? (
             <>
               <div className="card">
                 <StatusBadge>
-                  {statusLabels[row.status ?? ''] ?? (row.active === false ? 'Nonaktif' : 'Aktif')}
+                  {(row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
+                  row.approval_status === 'EXPIRED'
+                    ? purchase.expired
+                    : (row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
+                        row.approval_status === 'CANCELLED'
+                      ? purchase.approvalCancelled
+                      : (statusLabels[row.status ?? ''] ??
+                        (row.active === false ? text.inactive : text.active))}
                 </StatusBadge>
-                <p>Versi {row.version_no}</p>
+                <p>
+                  {text.version} {row.version_no}
+                </p>
                 {row.approval_request_id ? (
                   <p>
-                    Approval:{' '}
+                    {purchase.approval}:{' '}
                     <Link href={`/approvals/${purchasingText(row.approval_request_id)}` as Route}>
                       {purchasingText(row.approval_request_id)}
                     </Link>
@@ -628,43 +647,38 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                 {row.reversal_condition ? (
                   <p>{statusLabels[purchasingText(row.reversal_condition)]}</p>
                 ) : null}
-                {row.status === 'RETURNED' ? (
-                  <Notice>
-                    PO dapat direvisi. Kirim ulang untuk membuat snapshot approval baru.
-                  </Notice>
-                ) : null}
+                {row.status === 'RETURNED' ? <Notice>{purchase.returnedNotice}</Notice> : null}
                 {row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL' ? (
                   <Notice>
                     {row.approval_status === 'REJECTED'
-                      ? 'Approval ditolak. Dokumen belum diaktifkan.'
+                      ? purchase.rejectedNotice
                       : row.approval_status === 'RETURNED'
-                        ? 'Approval dikembalikan. Dokumen belum diaktifkan.'
+                        ? purchase.approvalReturnedNotice
                         : row.approval_status === 'APPROVED'
-                          ? 'Approval selesai. Penerimaan dapat diposting.'
-                          : 'Menunggu keputusan checker independen.'}
+                          ? purchase.approvedNotice
+                          : row.approval_status === 'EXPIRED'
+                            ? purchase.expiredNotice
+                            : row.approval_status === 'CANCELLED'
+                              ? purchase.cancelledNotice
+                              : purchase.waitingNotice}
                   </Notice>
                 ) : null}
-                {kind === 'invoices' ? (
-                  <Notice>
-                    Draft dan hasil matching tersedia. Posting payable menunggu layanan Finance
-                    kanonis.
-                  </Notice>
-                ) : null}
+                {kind === 'invoices' ? <Notice>{text.invoice.detailNotice}</Notice> : null}
               </div>
-              {row ? <CommercialEvidence row={row} /> : null}
-              {row.lines ? <EvidenceTable rows={row.lines} /> : null}
+              {row ? <CommercialEvidence row={row} locale={pageLocale} /> : null}
+              {row.lines ? <EvidenceTable rows={row.lines} locale={pageLocale} /> : null}
               {Array.isArray(row.receipt_policy_evidence) && row.receipt_policy_evidence.length ? (
                 <section className="card">
-                  <h2>Policy saat posting</h2>
-                  <p>Snapshot historis; perubahan policy sekarang tidak mengubah penerimaan ini.</p>
+                  <h2>{purchase.postingPolicy}</h2>
+                  <p>{purchase.policySnapshot}</p>
                   <ul>
                     {(row.receipt_policy_evidence as PurchasingRow[]).map((evidence) => (
                       <li key={evidence.id}>
-                        Baris GR {purchasingText(evidence.goods_receipt_item_id)} · Policy{' '}
-                        {purchasingText(evidence.policy_id)} v
-                        {purchasingText(evidence.policy_version_no)} · Batch wajib{' '}
-                        {purchasingText(evidence.batch_required)} · Kedaluwarsa wajib{' '}
-                        {purchasingText(evidence.expiry_required)} · Dievaluasi{' '}
+                        {purchase.grLine} {purchasingText(evidence.goods_receipt_item_id)} ·{' '}
+                        {purchase.policy} {purchasingText(evidence.policy_id)} v
+                        {purchasingText(evidence.policy_version_no)} · {purchase.batchRequired}{' '}
+                        {purchasingText(evidence.batch_required)} · {purchase.expiryRequired}{' '}
+                        {purchasingText(evidence.expiry_required)} · {purchase.evaluated}{' '}
                         {purchasingText(evidence.evaluated_at)}
                       </li>
                     ))}
@@ -699,7 +713,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               ) : null}
               {canEdit ? (
                 <button disabled={command.isPending} onClick={() => setEditing(true)}>
-                  Edit draft
+                  {text.edit}
                 </button>
               ) : null}
               {editing && context && canEdit ? (
@@ -720,18 +734,18 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                 />
               ) : null}
               <fieldset disabled={command.isPending}>
-                <legend>Tindakan dokumen</legend>
+                <legend>{text.actions}</legend>
                 {kind === 'orders' &&
                 ['DRAFT', 'RETURNED'].includes(row.status ?? '') &&
                 can('purchase.order.submit') ? (
                   <button onClick={() => act('submit')}>
-                    {row.status === 'RETURNED' ? 'Kirim ulang' : 'Ajukan approval'}
+                    {row.status === 'RETURNED' ? purchase.resubmit : purchase.submitApproval}
                   </button>
                 ) : null}
                 {kind === 'orders' && row.status === 'APPROVED' && can('purchase.order.send') ? (
                   <>
                     <label className="field">
-                      Referensi pengiriman
+                      {purchase.sendReference}
                       <input
                         value={reference}
                         onChange={(event) => setReference(event.target.value)}
@@ -740,25 +754,25 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                     <button
                       onClick={() => act('mark-sent', { reference: reference || null, note: null })}
                     >
-                      Catat dikirim ke pemasok
+                      {purchase.markSent}
                     </button>
                   </>
                 ) : null}
                 {kind === 'orders' &&
                 ['APPROVED', 'PARTIAL_RECEIVED'].includes(row.status ?? '') &&
                 can('purchase.receipt.create') ? (
-                  <button onClick={() => setReceiving(true)}>Buat penerimaan</button>
+                  <button onClick={() => setReceiving(true)}>{purchase.createReceipt}</button>
                 ) : null}
                 {kind === 'receipts' &&
                 (row.status === 'DRAFT' ||
                   (row.status === 'PENDING_APPROVAL' && row.approval_status === 'APPROVED')) &&
                 can('purchase.receipt.post') ? (
-                  <button onClick={() => act('post')}>Posting penerimaan / ajukan exception</button>
+                  <button onClick={() => act('post')}>{purchase.postReceipt}</button>
                 ) : null}
                 {kind === 'suppliers' &&
                 row.active !== false &&
                 can('master.supplier.deactivate') ? (
-                  <button onClick={() => act('deactivate')}>Nonaktifkan pemasok</button>
+                  <button onClick={() => act('deactivate')}>{text.deactivate}</button>
                 ) : null}
                 {kind === 'orders' &&
                 ((['DRAFT', 'REQUESTED', 'RETURNED', 'APPROVED'].includes(row.status ?? '') &&
@@ -767,19 +781,19 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                     can('purchase.order.close'))) ? (
                   <>
                     <label className="field">
-                      Alasan wajib
+                      {purchase.reasonRequired}
                       <input value={reason} onChange={(event) => setReason(event.target.value)} />
                     </label>
                     {['DRAFT', 'REQUESTED', 'RETURNED', 'APPROVED'].includes(row.status ?? '') &&
                     can('purchase.order.cancel') ? (
                       <button disabled={!reason.trim()} onClick={() => act('cancel', { reason })}>
-                        Batalkan PO
+                        {purchase.cancelPO}
                       </button>
                     ) : null}
                     {['PARTIAL_RECEIVED', 'RECEIVED'].includes(row.status ?? '') &&
                     can('purchase.order.close') ? (
                       <button disabled={!reason.trim()} onClick={() => act('close', { reason })}>
-                        Tutup PO
+                        {purchase.closePO}
                       </button>
                     ) : null}
                   </>
@@ -791,7 +805,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               ['APPROVED', 'PARTIAL_RECEIVED'].includes(row.status ?? '') &&
               can('purchase.receipt.create') ? (
                 <section className="card">
-                  <h2>Penerimaan untuk PO ini</h2>
+                  <h2>{purchase.receiptForPO}</h2>
                   <PurchasingEditor
                     kind="receipts"
                     context={context}
@@ -819,10 +833,10 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                   }}
                 >
                   <fieldset disabled={command.isPending}>
-                    <legend>Ajukan pembalikan parsial</legend>
-                    <p>GR asli tetap tersimpan. Stok baru berkurang setelah persetujuan checker.</p>
+                    <legend>{purchase.partialReversal}</legend>
+                    <p>{purchase.reversalNotice}</p>
                     <label className="field">
-                      Alasan wajib
+                      {purchase.reasonRequired}
                       <input
                         required
                         value={reason}
@@ -830,18 +844,18 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                       />
                     </label>
                     <label className="field">
-                      Kode alasan Purchasing
+                      {purchase.reasonCode}
                       <select
                         required
                         value={reference}
                         onChange={(event) => setReference(event.target.value)}
                       >
-                        <option value="">Pilih alasan</option>
+                        <option value="">{purchase.chooseReason}</option>
                         {options.data?.reasons.map((reason) => (
                           <option key={reason.id} value={reason.id}>
                             {reason.name}
-                            {reason.requires_note ? ' | catatan wajib' : ''}
-                            {reason.requires_attachment ? ' | lampiran terverifikasi wajib' : ''}
+                            {reason.requires_note ? ` | ${purchase.noteRequired}` : ''}
+                            {reason.requires_attachment ? ` | ${purchase.attachmentRequired}` : ''}
                           </option>
                         ))}
                       </select>
@@ -850,8 +864,8 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                       ?.filter((line) => purchasingText(line.remaining_reversible_qty) !== '0.0000')
                       .map((line) => (
                         <label className="field" key={line.id}>
-                          Qty dasar dibalik · {purchasingText(line.sku_id)} · sisa{' '}
-                          {purchasingText(line.remaining_reversible_qty)}
+                          {purchase.reverseQty} · {purchasingText(line.sku_id)} ·{' '}
+                          {purchase.remaining} {purchasingText(line.remaining_reversible_qty)}
                           <input
                             inputMode="decimal"
                             value={quantities[line.id] ?? ''}
@@ -868,14 +882,14 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                       type="submit"
                       disabled={!Object.values(quantities).some((value) => value.trim())}
                     >
-                      Ajukan reversal
+                      {purchase.submitReversal}
                     </button>
                   </fieldset>
                 </form>
               ) : null}
               {Array.isArray(row.sent_evidence) ? (
                 <section className="card">
-                  <h2>Riwayat dikirim</h2>
+                  <h2>{purchase.sentHistory}</h2>
                   <ul>
                     {(row.sent_evidence as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
@@ -888,7 +902,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               ) : null}
               {Array.isArray(row.discrepancies) ? (
                 <section className="card">
-                  <h2>Discrepancy</h2>
+                  <h2>{purchase.discrepancy}</h2>
                   <ul>
                     {(row.discrepancies as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
@@ -901,7 +915,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               ) : null}
               {Array.isArray(row.receipt_history) ? (
                 <section className="card">
-                  <h2>Riwayat penerimaan</h2>
+                  <h2>{purchase.receiptHistory}</h2>
                   <ul>
                     {(row.receipt_history as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
@@ -916,7 +930,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               ) : null}
               {Array.isArray(row.reversal_history) ? (
                 <section className="card">
-                  <h2>Riwayat pembalikan</h2>
+                  <h2>{purchase.reversalHistory}</h2>
                   <ul>
                     {(row.reversal_history as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
@@ -927,7 +941,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                           <Link
                             href={`/approvals/${purchasingText(item.approval_request_id)}` as Route}
                           >
-                            Lihat approval reversal
+                            {purchase.viewReversalApproval}
                           </Link>
                         ) : null}
                       </li>

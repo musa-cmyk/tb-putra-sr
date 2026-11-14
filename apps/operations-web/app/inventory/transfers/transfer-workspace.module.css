@@ -117,7 +117,7 @@
 }
 .rail li[aria-current='step'] {
   background: var(--wash);
-  color: var(--brand-dark);
+  color: var(--strong);
   box-shadow: inset 0 -3px var(--brand);
   font-weight: 750;
 }
@@ -145,10 +145,10 @@
 .checklist strong {
   white-space: nowrap;
   font-size: 0.85rem;
-  color: var(--brand-dark);
+  color: var(--strong);
 }
 .checklist strong[data-result='waiting'] {
-  color: #8b5b10;
+  color: var(--waiting-ink);
 }
 .checklist strong[data-result='unknown'] {
   color: var(--muted);

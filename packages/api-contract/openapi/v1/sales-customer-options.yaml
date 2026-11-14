@@ -1,0 +1,64 @@
+openapi: 3.1.0
+info:
+  title: Pilihan pelanggan untuk draf penjualan sintetis
+  version: 0.1.0-local025-p5
+paths:
+  /api/v1/sales-orders/{orderId}/customer-options:
+    get:
+      tags: [Sales]
+      operationId: SAL-CUSTOMER-OPTIONS
+      summary: Cari pelanggan aktif untuk draf dalam konteks POS yang sah
+      description: Hanya draf sintetis DRAFT. Memerlukan read/update dan seluruh scope POS saat ini. Proyeksi terbatas tanpa kontak, saldo, harga minimum atau izin master. Maksimal 25 hasil; wildcard diperlakukan sebagai teks.
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.update
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Branch-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: X-Warehouse-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: X-Counter-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: q,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 2, maxLength: 100 },
+          }
+      responses:
+        '200':
+          description: Pilihan aktif dalam perusahaan yang sama
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    maxItems: 25
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, customer_no, name]
+                      properties:
+                        id: { type: string, format: uuid }
+                        customer_no: { type: string }
+                        name: { type: string }
+                  meta:
+                    $ref: ./sales-draft.yaml#/components/schemas/SalesDraftEnvelope/properties/meta
+        default:
+          description: Query, izin, scope atau status tidak sah
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

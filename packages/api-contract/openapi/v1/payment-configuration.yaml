@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: Inactive first cash configuration approval proposals
+  version: 0.1.0
+paths:
+  /api/v1/document-sequences/creation-requests:
+    post:
+      operationId: proposeReceiptSequenceConfiguration
+      x-required-permission: admin.document_sequence.create
+      security:
+        - bearerAuth: []
+      description: Nonactive source-only first-configuration proposal. No operative
+        configuration before existing F0-B final approval. Current
+        scope/permission required; missing policy/checker/approval numbering
+        fails closed. No seed, grant or default template. Numbering requires
+        independent maker/checker; cash context follows the matched policy.
+      parameters:
+        - &a2
+          name: X-Company-Id
+          in: header
+          required: true
+          schema: &a3
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptSequenceConfiguration'
+      responses:
+        '201':
+          description: Original immutable pending proposal receipt after commit, not
+            current approval authority
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PaymentConfigurationQueued'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        '401': &a1
+          $ref: ./openapi.yaml#/components/responses/Error
+        '403': *a1
+        '404': *a1
+        '409': *a1
+        '422': *a1
+        '503': *a1
+  /api/v1/payment-methods/{methodId}/contexts/creation-requests:
+    post:
+      operationId: proposeCashContextConfiguration
+      x-required-permission: master.payment_method.update
+      security:
+        - bearerAuth: []
+      description: Nonactive source-only first-configuration proposal. No operative
+        configuration before existing F0-B final approval. Current
+        scope/permission required; missing policy/checker/approval numbering
+        fails closed. No seed, grant or default template. Numbering requires
+        independent maker/checker; cash context follows the matched policy.
+      parameters:
+        - *a2
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: methodId
+          in: path
+          required: true
+          schema: *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashContextConfiguration'
+      responses:
+        '201':
+          description: Original immutable pending proposal receipt after commit, not
+            current approval authority
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PaymentConfigurationQueued'
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+        '401': *a1
+        '403': *a1
+        '404': *a1
+        '409': *a1
+        '422': *a1
+        '503': *a1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ReceiptSequenceConfiguration:
+      type: object
+      additionalProperties: false
+      required:
+        - branch_id
+        - prefix_template
+        - period_pattern
+        - effective_from
+        - effective_to
+      properties:
+        branch_id: *a3
+        prefix_template:
+          type: string
+          minLength: 1
+          maxLength: 64
+        period_pattern:
+          type: string
+          enum:
+            - NONE
+            - YYYY
+            - YYYYMM
+        effective_from: &a4
+          type: string
+          format: date-time
+        effective_to: &a5
+          type:
+            - string
+            - 'null'
+          format: date-time
+    CashContextConfiguration:
+      type: object
+      additionalProperties: false
+      required:
+        - counter_id
+        - expected_method_version
+        - effective_from
+        - effective_to
+      properties:
+        counter_id: *a3
+        expected_method_version:
+          type: integer
+          minimum: 1
+        effective_from: *a4
+        effective_to: *a5
+    PaymentConfigurationQueued:
+      type: object
+      additionalProperties: false
+      required:
+        - configuration_id
+        - approval_request_id
+        - document_no
+        - status
+        - version_no
+      properties:
+        configuration_id: *a3
+        approval_request_id: *a3
+        document_no:
+          type: string
+          minLength: 1
+          maxLength: 96
+        status:
+          const: PENDING
+          type: string
+        version_no:
+          const: 1
+          type: integer

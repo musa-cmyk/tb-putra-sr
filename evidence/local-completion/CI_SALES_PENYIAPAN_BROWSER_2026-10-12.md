@@ -1,0 +1,13 @@
+# Penyiapan browser CI Sales
+
+12 Oktober 2026. Basis `156a23641400214a0f5d09285a357dc6ba7ede45`, branch kerja `feat/pricing-foundation`.
+
+[Run 38260505412](https://github.com/musa-cmyk/tb-putra-sr/actions/runs/38260505412) dibatalkan otomatis. Anotasi GitHub pada job 114849464314 menyatakan `The job has exceeded the maximum execution time of 30m0s`; log akhir menyatakan operasi dibatalkan. Ini bukan CI hijau. E2E menyelesaikan 96 kasus sebelum terhenti; 22 kasus sisanya tidak boleh dianggap lulus.
+
+Bagian yang telah selesai: PostgreSQL 340 PASS, coverage 979 PASS/505 opt-in SKIP, format/lint/typecheck/OpenAPI/audit/build PASS, isolasi 13 PASS, publikasi 118 PASS, runtime 130 PASS dan Sales 13 PASS. Sepuluh pemulihan gabungan masing-masing 80 tabel/31 migrasi cocok. Bukti native Sales lokal final tetap run `2026-10-12T14-02-05-814Z-b2e465dee9`; kode aplikasi/test tidak berubah oleh perbaikan CI ini.
+
+Metadata waktu: coverage 424 detik, build 66 detik, penyiapan Chromium dengan dependensi sistem 348 detik, batch sintetis 161 detik. Run basis SEO sebelumnya menyiapkan Chromium dalam 23 detik. Log penyiapan menunjukkan pustaka inti seperti libasound/libatk/libcairo/libcups/libgbm/libglib/libnss/libpango/libxcb/libxcomposite/libxdamage/libxfixes/libxkbcommon/libxrandr serta font Liberation telah tersedia; proses apt mengunduh tambahan font dan pembaruan X11/freetype selama lebih dari lima menit. Keterlambatan ini memakai waktu dari batas job yang sama; tidak membuktikan bahwa seluruh E2E yang terhenti bebas masalah.
+
+Perbaikan dibatasi pada workflow: pin `ubuntu-24.04`, sama dengan OS run yang telah diperiksa, lalu pasang browser Chromium sesuai versi Playwright terkunci tanpa mengulang pemasangan dependensi sistem. Launch/close headless dilakukan segera; bila pustaka ternyata tidak tersedia, gate gagal sebelum browser test sehingga kekurangan tidak disembunyikan. Ubuntu 24.04 didukung oleh [Playwright](https://playwright.dev/docs/intro#system-requirements) dan tersedia sebagai [runner GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). [Perintah instalasi browser](https://playwright.dev/docs/browsers) terpisah dari instalasi dependensi sistem.
+
+Seluruh pemeriksaan dan data sintetis tetap sama: satu worker, build berurutan, batas 30 menit, akses read-only CI, branch trigger dan concurrency group tetap. Tidak mengganti browser ke Chrome sistem, menambah cache/action/dependency, meningkatkan runner berbayar, mengubah izin, atau memotong tes. Mesin Windows pengguna, UAT, main dan relay tidak diubah. Tidak mengulang native lokal yang kode runtimenya tetap sama. CI exact-SHA perbaikan masih perlu selesai sebelum tahap aplikasi berikutnya.

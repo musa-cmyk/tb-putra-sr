@@ -84,7 +84,9 @@ const reservationQuery = z
     location_id: uuid.optional(),
     sku_id: uuid.optional(),
     transfer_id: uuid.optional(),
-    status: z.enum(['ACTIVE', 'PARTIAL', 'CONSUMED', 'RELEASED', 'CANCELLED']).optional(),
+    status: z
+      .enum(['ACTIVE', 'PARTIAL', 'CONSUMED', 'RELEASED', 'CANCELLED', 'EXPIRED'])
+      .optional(),
   })
   .strict();
 

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../app/lib/i18n';
 import { ProductDetailContent } from '../app/master/products/[productId]/product-detail';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const companyId = '72000000-0000-4000-8000-000000000001';
 const productId = '72000000-0000-4000-8000-000000000002';
@@ -183,7 +184,10 @@ function json(data: unknown, status = 200) {
   );
 }
 function url(input: RequestInfo | URL) {
-  return input instanceof Request ? input.url : String(input);
+  return input instanceof Request ? input.url : new URL(String(input), 'http://localhost').href;
+}
+function requestSnapshot(input: RequestInfo | URL, init?: RequestInit) {
+  return input instanceof Request ? input : new Request(url(input), init);
 }
 function method(input: RequestInfo | URL, init?: RequestInit) {
   return input instanceof Request ? input.method : (init?.method ?? 'GET');
@@ -198,7 +202,9 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('F1-A.7 product detail UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     productPatchConflict = false;
     barcodeConflict = false;
     conversionPolicyMissing = false;
@@ -271,6 +277,7 @@ describe('F1-A.7 product detail UI', () => {
   });
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 
@@ -335,13 +342,14 @@ describe('F1-A.7 product detail UI', () => {
           ),
       ).toBe(true),
     );
-    const createRequest = vi
+    const createCall = vi
       .mocked(globalThis.fetch)
       .mock.calls.find(
         ([input, init]) =>
           method(input, init) === 'POST' &&
           new URL(url(input)).pathname.endsWith(`/products/${productId}/skus`),
-      )?.[0];
+      );
+    const createRequest = createCall ? requestSnapshot(...createCall) : null;
     await expect(
       createRequest instanceof Request ? createRequest.clone().json() : undefined,
     ).resolves.toMatchObject({ sku: 'SKU-NEW', base_unit_id: unitId });
@@ -427,14 +435,15 @@ describe('F1-A.7 product detail UI', () => {
           ),
       ).toBe(true),
     );
-    const patchRequest = vi
+    const patchCall = vi
       .mocked(globalThis.fetch)
       .mock.calls.find(
         ([input, init]) =>
           method(input, init) === 'PATCH' &&
           new URL(url(input)).pathname.endsWith(`/products/${productId}`),
-      )?.[0];
-    expect(patchRequest instanceof Request ? patchRequest.headers.get('If-Match') : null).toBe('2');
+      );
+    const patchRequest = patchCall ? requestSnapshot(...patchCall) : null;
+    expect(patchRequest?.headers.get('If-Match')).toBe('"v2"');
     await user.click(await screen.findByRole('button', { name: 'Nonaktifkan' }));
     await waitFor(() =>
       expect(
@@ -471,12 +480,12 @@ describe('F1-A.7 product detail UI', () => {
         ([input, init]) =>
           method(input, init) === 'POST' && new URL(url(input)).pathname.endsWith('/barcode'),
       );
-    const request = call?.[0] instanceof Request ? call[0] : null;
+    const request = call ? requestSnapshot(...call) : null;
     await expect(request?.clone().json()).resolves.toMatchObject({
       barcode: '001234',
       expected_version: 3,
     });
-    expect(request?.headers.get('If-Match')).toBe('3');
+    expect(request?.headers.get('If-Match')).toBe('"v3"');
   });
 
   it('looks up a barcode without dropping leading zeroes', async () => {
@@ -514,6 +523,10 @@ describe('F1-A.7 product detail UI', () => {
     await user.type(screen.getAllByLabelText('Barcode').at(-1)!, '000777');
     fireEvent.submit(screen.getAllByLabelText('Barcode').at(-1)!.closest('form')!);
     expect(await screen.findByText(/BARCODE_ALREADY_CLAIMED/)).toBeVisible();
-    expect(screen.getByText(/tidak dapat digunakan ulang/)).toBeVisible();
+    expect(
+      within(screen.getAllByLabelText('Barcode').at(-1)!.closest('form')!).getByText(
+        /tidak dapat digunakan ulang/,
+      ),
+    ).toBeVisible();
   });
 });

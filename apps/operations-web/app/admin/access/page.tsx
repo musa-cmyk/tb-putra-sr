@@ -8,6 +8,8 @@ import { Protected } from '../../components/protected';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { withErrorTrace } from '../../lib/error-feedback';
+import { useAccessText } from './access-i18n';
 
 interface UserRow {
   id: string;
@@ -75,6 +77,7 @@ function RolePermissionEditor({
   busy: boolean;
   onSave: (assignments: Array<{ permission_id: string; effect: PermissionEffect }>) => void;
 }) {
+  const a = useAccessText();
   const [draft, setDraft] = useState<Record<string, PermissionEffect | undefined>>(() =>
     Object.fromEntries(
       role.permissions.map((assignment) => [assignment.permission_id, assignment.effect]),
@@ -91,7 +94,7 @@ function RolePermissionEditor({
 
   return (
     <div className="stack">
-      <Notice>{`Saving replaces the complete ${role.code} permission set and revokes affected sessions. Affected users must sign in again.`}</Notice>
+      <Notice>{a('replaceWarning').replace('{role}', () => role.code)}</Notice>
       <div className="permission-tree">
         {[...modules.entries()].map(([module, modulePermissions]) => (
           <fieldset className="stack" key={module}>
@@ -136,19 +139,41 @@ function RolePermissionEditor({
           )
         }
       >
-        Save complete permission set
+        {a('savePermissions')}
       </Button>
     </div>
   );
 }
 
 export default function AccessAdministrationPage() {
+  const { accessToken, profile } = useSession();
+  const scope = JSON.stringify([
+    Boolean(accessToken),
+    profile?.user?.id,
+    profile?.session.id,
+    profile?.session.context,
+    profile?.permissions,
+    profile?.roles,
+  ]);
+  return (
+    <Protected permission="admin.user.read">
+      <AccessAdministrationWorkspace key={scope} scope={scope} />
+    </Protected>
+  );
+}
+
+function AccessAdministrationWorkspace({ scope }: { scope: string }) {
+  const a = useAccessText();
   const { accessToken, profile, logout } = useSession();
   const { t, formatDateTime } = useLocale();
   const companyId = profile?.session.context.company_id;
   const queryClient = useQueryClient();
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState('');
+  const [userCursors, setUserCursors] = useState<string[]>([]);
+  const [roleCursors, setRoleCursors] = useState<string[]>([]);
+  const userCursor = userCursors.at(-1);
+  const roleCursor = roleCursors.at(-1);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [roleCode, setRoleCode] = useState('');
@@ -162,9 +187,12 @@ export default function AccessAdministrationPage() {
   const [scopeId, setScopeId] = useState('');
   const [scopeEffect, setScopeEffect] = useState<PermissionEffect>('ALLOW');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  const [message, setMessage] = useState<
+    { kind: 'success' } | { kind: 'error'; error: unknown } | null
+  >(null);
   const common = { accessToken: accessToken!, companyId: companyId! };
   const hasPermission = (permission: string) => Boolean(profile?.permissions.includes(permission));
+  const canReadUsers = hasPermission('admin.user.read');
   const canReadRoles = hasPermission('admin.role.read');
   const canReadPermissions = hasPermission('admin.permission.read');
   const canReadAssignments =
@@ -172,22 +200,32 @@ export default function AccessAdministrationPage() {
   const canReadAudit = hasPermission('audit.read');
 
   const users = useQuery({
-    queryKey: ['users', companyId],
-    enabled: Boolean(accessToken && companyId),
-    queryFn: async () => (await apiRequest<UserRow[]>('/api/v1/users', common)).data,
+    queryKey: ['users', companyId, scope, userCursor],
+    enabled: Boolean(accessToken && companyId && canReadUsers),
+    queryFn: async () => {
+      const params = new URLSearchParams({ limit: '50' });
+      if (userCursor) params.set('cursor', userCursor);
+      const response = await apiRequest<UserRow[]>(`/api/v1/users?${params}`, common);
+      return { items: response.data, nextCursor: response.meta.next_cursor ?? null };
+    },
   });
   const roles = useQuery({
-    queryKey: ['roles', companyId],
+    queryKey: ['roles', companyId, scope, roleCursor],
     enabled: Boolean(accessToken && companyId && canReadRoles),
-    queryFn: async () => (await apiRequest<RoleRow[]>('/api/v1/roles', common)).data,
+    queryFn: async () => {
+      const params = new URLSearchParams({ limit: '50' });
+      if (roleCursor) params.set('cursor', roleCursor);
+      const response = await apiRequest<RoleRow[]>(`/api/v1/roles?${params}`, common);
+      return { items: response.data, nextCursor: response.meta.next_cursor ?? null };
+    },
   });
   const permissions = useQuery({
-    queryKey: ['permissions'],
+    queryKey: ['permissions', companyId, scope],
     enabled: Boolean(accessToken && canReadPermissions),
     queryFn: async () => (await apiRequest<PermissionRow[]>('/api/v1/permissions', common)).data,
   });
   const assignments = useQuery({
-    queryKey: ['access-preview', selectedUser],
+    queryKey: ['access-preview', companyId, scope, selectedUser],
     enabled: Boolean(selectedUser && accessToken && companyId && canReadAssignments),
     queryFn: async () => {
       const [userRoles, userScopes] = await Promise.all([
@@ -198,7 +236,7 @@ export default function AccessAdministrationPage() {
     },
   });
   const audit = useQuery({
-    queryKey: ['access-audit', selectedUser],
+    queryKey: ['access-audit', companyId, scope, selectedUser],
     enabled: Boolean(selectedUser && accessToken && companyId && canReadAudit),
     queryFn: async () =>
       (
@@ -209,12 +247,21 @@ export default function AccessAdministrationPage() {
       ).data,
   });
   const roleDetail = useQuery({
-    queryKey: ['role-detail', selectedRole],
+    queryKey: ['role-detail', companyId, scope, selectedRole],
     enabled: Boolean(selectedRole && accessToken && companyId && canReadRoles),
     queryFn: async () =>
       (await apiRequest<RoleDetail>(`/api/v1/roles/${selectedRole}`, common)).data,
   });
-  const selectedUserRow = users.data?.find((user) => user.id === selectedUser);
+  const userDetail = useQuery({
+    queryKey: ['users', companyId, scope, 'detail', selectedUser],
+    enabled: Boolean(selectedUser && accessToken && companyId && canReadUsers),
+    queryFn: async () => (await apiRequest<UserRow>(`/api/v1/users/${selectedUser}`, common)).data,
+  });
+  const userRows = !users.isError && canReadUsers ? (users.data?.items ?? []) : [];
+  const roleRows = !roles.isError && canReadRoles ? (roles.data?.items ?? []) : [];
+  const selectedUserRow = !userDetail.isError && canReadUsers ? userDetail.data : undefined;
+  const currentRole = !roleDetail.isError && canReadRoles ? roleDetail.data : undefined;
+  const permissionRows = !permissions.isError && canReadPermissions ? permissions.data : undefined;
 
   async function command(
     path: string,
@@ -242,18 +289,13 @@ export default function AccessAdministrationPage() {
         await logout();
         return true;
       }
-      setMessage({ kind: 'success', text: t('changeSaved') });
+      setMessage({ kind: 'success' });
       await Promise.all(
         options.invalidations.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
       return true;
     } catch (error) {
-      const apiError =
-        error instanceof ApiError ? error : new ApiError('INTERNAL_ERROR', t('changeFailed'));
-      setMessage({
-        kind: 'error',
-        text: `${apiError.message}${apiError.requestId ? ` Request ID: ${apiError.requestId}` : ''}`,
-      });
+      setMessage({ kind: 'error', error });
       return false;
     } finally {
       setBusy(false);
@@ -277,12 +319,18 @@ export default function AccessAdministrationPage() {
   const canDeactivateUser = hasPermission('admin.user.deactivate');
 
   return (
-    <Protected permission="admin.user.read">
+    <>
       <AppHeader />
       <PageShell eyebrow="ADM-01" title={t('accessAdministration')}>
-        {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
+        {message ? (
+          <Notice kind={message.kind}>
+            {message.kind === 'success'
+              ? t('changeSaved')
+              : accessError(message.error, a, t('changeFailed'))}
+          </Notice>
+        ) : null}
         {canCreateUser || canCreateRole ? (
-          <section className="grid" style={{ marginTop: '1rem' }} aria-label="Administrative setup">
+          <section className="grid" style={{ marginTop: '1rem' }} aria-label={a('setup')}>
             {canCreateUser ? (
               <div className="card stack">
                 <h2>{t('inviteUser')}</h2>
@@ -358,22 +406,36 @@ export default function AccessAdministrationPage() {
 
         <section className="card stack" style={{ marginTop: '1rem' }}>
           <h2>{t('users')}</h2>
-          {users.isLoading ? <p role="status">{t('loadingUsers')}</p> : null}
-          {users.isError ? <Notice kind="error">{t('usersUnavailable')}</Notice> : null}
-          <div className="table-wrap" role="region" aria-label="Users table" tabIndex={0}>
+          {users.isFetching ? <p role="status">{t('loadingUsers')}</p> : null}
+          {users.isError ? (
+            <Notice kind="error">
+              <span>{t('usersUnavailable')}</span>{' '}
+              <Button
+                className="secondary"
+                disabled={users.isFetching}
+                onClick={() => void users.refetch()}
+              >
+                {t('accessRetry')}
+              </Button>
+            </Notice>
+          ) : null}
+          {!users.isPending && !users.isError && userRows.length === 0 ? (
+            <Notice>{t('accessEmpty')}</Notice>
+          ) : null}
+          <div className="table-wrap" role="region" aria-label={a('usersTable')} tabIndex={0}>
             <table>
               <thead>
                 <tr>
                   <th>{t('username')}</th>
                   <th>{t('status')}</th>
-                  <th>Email</th>
+                  <th>{a('email')}</th>
                   <th>
                     <span className="sr-only">{t('action')}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {users.data?.map((user) => (
+                {userRows.map((user) => (
                   <tr key={user.id}>
                     <td>{user.username}</td>
                     <td>
@@ -397,8 +459,34 @@ export default function AccessAdministrationPage() {
               </tbody>
             </table>
           </div>
+          <AccessPagination
+            label={t('users')}
+            previous={userCursors.length > 0}
+            next={Boolean(users.data?.nextCursor) && !users.isError}
+            busy={busy || users.isFetching}
+            onPrevious={() => setUserCursors((current) => current.slice(0, -1))}
+            onNext={() => {
+              const next = users.data?.nextCursor;
+              if (next) setUserCursors((current) => [...current, next]);
+            }}
+          />
         </section>
 
+        {selectedUser && userDetail.isFetching ? (
+          <p role="status">{t('calculatingAccess')}</p>
+        ) : null}
+        {selectedUser && userDetail.isError ? (
+          <Notice kind="error">
+            {t('accessUserUnavailable')}{' '}
+            <Button
+              className="secondary"
+              disabled={userDetail.isFetching}
+              onClick={() => void userDetail.refetch()}
+            >
+              {t('accessRetry')}
+            </Button>
+          </Notice>
+        ) : null}
         {selectedUser && selectedUserRow ? (
           <section className="card stack" style={{ marginTop: '1rem' }}>
             <h2>{t('effectiveAccessPreview')}</h2>
@@ -412,7 +500,7 @@ export default function AccessAdministrationPage() {
                 <dd>{selectedUserRow.account_status}</dd>
               </div>
               <div>
-                <dt>Email</dt>
+                <dt>{a('email')}</dt>
                 <dd>{selectedUserRow.email ?? '—'}</dd>
               </div>
             </dl>
@@ -451,7 +539,7 @@ export default function AccessAdministrationPage() {
                               })
                             }
                           >
-                            Revoke role
+                            {a('revokeRole')}
                           </Button>
                         ) : null}
                       </li>
@@ -484,7 +572,7 @@ export default function AccessAdministrationPage() {
                               )
                             }
                           >
-                            Revoke scope
+                            {a('revokeScope')}
                           </Button>
                         ) : null}
                       </li>
@@ -494,21 +582,24 @@ export default function AccessAdministrationPage() {
               </div>
             ) : null}
 
-            {canAssignRole && roles.data?.length ? (
+            {canAssignRole && canReadRoles && (roleRows.length > 0 || roleToAssign) ? (
               <fieldset className="stack">
                 <legend>
-                  <strong>Schedule role assignment</strong>
+                  <strong>{a('scheduleRole')}</strong>
                 </legend>
                 <div className="grid">
                   <div className="field">
-                    <label htmlFor="assignment-role">Role</label>
+                    <label htmlFor="assignment-role">{a('role')}</label>
                     <select
                       id="assignment-role"
                       value={roleToAssign}
                       onChange={(event) => setRoleToAssign(event.target.value)}
                     >
-                      <option value="">Choose a role</option>
-                      {roles.data
+                      <option value="">{a('chooseRole')}</option>
+                      {roleToAssign && !roleRows.some((role) => role.id === roleToAssign) ? (
+                        <option value={roleToAssign}>{roleToAssign}</option>
+                      ) : null}
+                      {roleRows
                         .filter((role) => role.active)
                         .map((role) => (
                           <option value={role.id} key={role.id}>
@@ -519,26 +610,25 @@ export default function AccessAdministrationPage() {
                   </div>
                   <Field
                     id="effective-from"
-                    label="Effective from"
+                    label={a('effectiveFrom')}
                     type="datetime-local"
                     value={effectiveFrom}
                     onChange={(event) => setEffectiveFrom(event.target.value)}
                   />
                   <Field
                     id="effective-to"
-                    label="Effective to (optional)"
+                    label={a('effectiveTo')}
                     type="datetime-local"
                     value={effectiveTo}
                     onChange={(event) => setEffectiveTo(event.target.value)}
                   />
                 </div>
-                <Notice>
-                  Assigning or revoking access immediately revokes the affected user’s sessions. The
-                  user must sign in again.
-                </Notice>
+                <Notice>{a('accessWarning')}</Notice>
                 <Button
                   type="button"
-                  disabled={busy || !roleToAssign || !effectiveFrom}
+                  disabled={
+                    busy || roles.isFetching || roles.isError || !roleToAssign || !effectiveFrom
+                  }
                   onClick={() =>
                     void command(`/api/v1/users/${selectedUser}/roles`, {
                       body: {
@@ -551,7 +641,7 @@ export default function AccessAdministrationPage() {
                     })
                   }
                 >
-                  Assign scheduled role
+                  {a('assignRole')}
                 </Button>
               </fieldset>
             ) : null}
@@ -559,11 +649,11 @@ export default function AccessAdministrationPage() {
             {canAssignScope ? (
               <fieldset className="stack">
                 <legend>
-                  <strong>Assign explicit scope</strong>
+                  <strong>{a('assignExplicitScope')}</strong>
                 </legend>
                 <div className="three-grid">
                   <div className="field">
-                    <label htmlFor="scope-type">Scope type</label>
+                    <label htmlFor="scope-type">{a('scopeType')}</label>
                     <select
                       id="scope-type"
                       value={scopeType}
@@ -577,12 +667,12 @@ export default function AccessAdministrationPage() {
                   </div>
                   <Field
                     id="scope-id"
-                    label="Scope ID"
+                    label={a('scopeId')}
                     value={scopeId}
                     onChange={(event) => setScopeId(event.target.value)}
                   />
                   <div className="field">
-                    <label htmlFor="scope-effect">Effect</label>
+                    <label htmlFor="scope-effect">{a('effect')}</label>
                     <select
                       id="scope-effect"
                       value={scopeEffect}
@@ -604,23 +694,19 @@ export default function AccessAdministrationPage() {
                     })
                   }
                 >
-                  Assign scope and revoke affected sessions
+                  {a('assignScope')}
                 </Button>
               </fieldset>
             ) : null}
 
             {canDeactivateUser && selectedUserRow.active ? (
               <div className="danger-zone stack">
-                <h3>Deactivate user</h3>
-                <Notice kind="error">
-                  This makes the account unusable and revokes every affected session, refresh token,
-                  and CSRF-bound browser state. The last usable SYSTEM_ADMIN is protected by the
-                  server.
-                </Notice>
+                <h3>{a('deactivate')}</h3>
+                <Notice kind="error">{a('deactivateWarning')}</Notice>
                 <Button
                   className="danger"
                   type="button"
-                  disabled={busy || selectedUser === profile?.user.id}
+                  disabled={busy || userDetail.isFetching || selectedUser === profile?.user.id}
                   onClick={() =>
                     void command(`/api/v1/users/${selectedUser}/deactivate`, {
                       body: { expected_version: selectedUserRow.version_no },
@@ -629,14 +715,14 @@ export default function AccessAdministrationPage() {
                     })
                   }
                 >
-                  Deactivate selected user
+                  {a('deactivateSelected')}
                 </Button>
               </div>
             ) : null}
 
             {canReadAudit ? (
               <div className="stack">
-                <h3>Audit history</h3>
+                <h3>{a('auditHistory')}</h3>
                 {audit.isLoading ? <p role="status">{t('loadingAudit')}</p> : null}
                 {audit.isError ? <Notice kind="error">{t('auditUnavailable')}</Notice> : null}
                 {audit.data?.length === 0 ? <Notice>{t('auditEmpty')}</Notice> : null}
@@ -644,7 +730,7 @@ export default function AccessAdministrationPage() {
                   <div
                     className="table-wrap"
                     role="region"
-                    aria-label="Audit history table"
+                    aria-label={a('auditTable')}
                     tabIndex={0}
                   >
                     <table>
@@ -653,7 +739,7 @@ export default function AccessAdministrationPage() {
                           <th>{t('time')}</th>
                           <th>{t('action')}</th>
                           <th>{t('actor')}</th>
-                          <th>Request ID</th>
+                          <th>{a('requestId')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -678,12 +764,12 @@ export default function AccessAdministrationPage() {
           <section className="card stack" style={{ marginTop: '1rem' }}>
             <h2>{t('permissionCatalog')}</h2>
             <p className="muted">
-              {permissions.data?.length ?? 0} {t('canonicalPermissions')}
+              {permissionRows?.length ?? 0} {t('canonicalPermissions')}
             </p>
             <div
               className="table-wrap"
               role="region"
-              aria-label="Permission catalog table"
+              aria-label={a('permissionTable')}
               tabIndex={0}
             >
               <table>
@@ -695,7 +781,7 @@ export default function AccessAdministrationPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {permissions.data?.map((permission) => (
+                  {permissionRows?.map((permission) => (
                     <tr key={permission.id}>
                       <td>{permission.module}</td>
                       <td className="mono">{permission.code}</td>
@@ -711,48 +797,93 @@ export default function AccessAdministrationPage() {
         {canReadRoles ? (
           <section className="card stack" style={{ marginTop: '1rem' }}>
             <h2>{t('roles')}</h2>
+            {roles.isFetching ? <p role="status">{t('accessLoadingRoles')}</p> : null}
+            {roles.isError ? (
+              <Notice kind="error">
+                {t('accessRolesUnavailable')}{' '}
+                <Button
+                  className="secondary"
+                  disabled={roles.isFetching}
+                  aria-label={`${t('accessRetry')} ${t('roles')}`}
+                  onClick={() => void roles.refetch()}
+                >
+                  {t('accessRetry')}
+                </Button>
+              </Notice>
+            ) : null}
+            {!roles.isPending && !roles.isError && roleRows.length === 0 ? (
+              <Notice>{t('accessEmpty')}</Notice>
+            ) : null}
             <div className="field">
-              <label htmlFor="permission-role">Role permission tree</label>
+              <label htmlFor="permission-role">{a('permissionTree')}</label>
               <select
                 id="permission-role"
                 value={selectedRole}
                 onChange={(event) => setSelectedRole(event.target.value)}
               >
-                <option value="">Choose a role</option>
-                {roles.data?.map((role) => (
+                <option value="">{a('chooseRole')}</option>
+                {selectedRole && !roleRows.some((role) => role.id === selectedRole) ? (
+                  <option value={selectedRole}>
+                    {currentRole ? `${currentRole.code} - ${currentRole.name}` : selectedRole}
+                  </option>
+                ) : null}
+                {roleRows.map((role) => (
                   <option key={role.id} value={role.id}>
                     {role.code} — {role.name}
                   </option>
                 ))}
               </select>
             </div>
-            {roleDetail.data?.system_role && roleDetail.data.code === 'SYSTEM_ADMIN' ? (
-              <Notice>
-                SYSTEM_ADMIN is the protected owner-equivalent role. Its authority cannot be
-                replaced through this generic editor.
+            <AccessPagination
+              label={t('roles')}
+              previous={roleCursors.length > 0}
+              next={Boolean(roles.data?.nextCursor) && !roles.isError}
+              busy={busy || roles.isFetching}
+              onPrevious={() => setRoleCursors((current) => current.slice(0, -1))}
+              onNext={() => {
+                const next = roles.data?.nextCursor;
+                if (next) setRoleCursors((current) => [...current, next]);
+              }}
+            />
+            {selectedRole && roleDetail.isFetching ? (
+              <p role="status">{t('accessLoadingRoles')}</p>
+            ) : null}
+            {selectedRole && roleDetail.isError ? (
+              <Notice kind="error">
+                {t('accessRoleUnavailable')}{' '}
+                <Button
+                  className="secondary"
+                  disabled={roleDetail.isFetching}
+                  onClick={() => void roleDetail.refetch()}
+                >
+                  {t('accessRetry')}
+                </Button>
               </Notice>
             ) : null}
-            {roleDetail.data &&
-            permissions.data &&
+            {currentRole?.system_role && currentRole.code === 'SYSTEM_ADMIN' ? (
+              <Notice>{a('systemAdminWarning')}</Notice>
+            ) : null}
+            {currentRole &&
+            permissionRows &&
             canManagePermissions &&
-            !(roleDetail.data.system_role && roleDetail.data.code === 'SYSTEM_ADMIN') ? (
+            !(currentRole.system_role && currentRole.code === 'SYSTEM_ADMIN') ? (
               <RolePermissionEditor
-                key={`${roleDetail.data.id}:${roleDetail.data.version_no}`}
-                role={roleDetail.data}
-                catalog={permissions.data}
-                busy={busy}
+                key={`${currentRole.id}:${currentRole.version_no}`}
+                role={currentRole}
+                catalog={permissionRows}
+                busy={busy || roleDetail.isFetching}
                 onSave={(permissionAssignments) =>
-                  void command(`/api/v1/roles/${roleDetail.data.id}/permissions`, {
+                  void command(`/api/v1/roles/${currentRole.id}/permissions`, {
                     method: 'PUT',
                     body: {
                       permissions: permissionAssignments,
-                      expected_version: roleDetail.data.version_no,
+                      expected_version: currentRole.version_no,
                     },
-                    expectedVersion: roleDetail.data.version_no,
+                    expectedVersion: currentRole.version_no,
                     invalidations: ['roles', 'role-detail', 'access-preview', 'access-audit'],
                     reauthenticateCurrentUser: requiresCurrentUserReauthentication(
                       undefined,
-                      roleDetail.data.id,
+                      currentRole.id,
                     ),
                   })
                 }
@@ -761,6 +892,61 @@ export default function AccessAdministrationPage() {
           </section>
         ) : null}
       </PageShell>
-    </Protected>
+    </>
+  );
+}
+
+function accessError(error: unknown, a: ReturnType<typeof useAccessText>, fallback: string) {
+  if (!(error instanceof ApiError)) return fallback;
+  let message = fallback;
+  if (error.status === 403) message = a('forbidden');
+  else if (
+    error.status === 401 ||
+    ['AUTH_SESSION_CHANGED', 'AUTH_CSRF_FAILED'].includes(error.code)
+  )
+    message = a('sessionExpired');
+  else if (error.status === 409) message = a('conflict');
+  else if (error.status === 422) message = a('validation');
+  else if (error.status === 404) message = a('unavailable');
+  return withErrorTrace(message, error);
+}
+
+function AccessPagination({
+  label,
+  previous,
+  next,
+  busy,
+  onPrevious,
+  onNext,
+}: {
+  label: string;
+  previous: boolean;
+  next: boolean;
+  busy: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <div className="page-actions">
+      <Button
+        className="secondary"
+        type="button"
+        aria-label={`${t('accessPrevious')} ${label}`}
+        disabled={busy || !previous}
+        onClick={onPrevious}
+      >
+        {t('accessPrevious')}
+      </Button>
+      <Button
+        className="secondary"
+        type="button"
+        aria-label={`${t('accessNext')} ${label}`}
+        disabled={busy || !next}
+        onClick={onNext}
+      >
+        {t('accessNext')}
+      </Button>
+    </div>
   );
 }

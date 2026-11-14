@@ -1,0 +1,78 @@
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+.form {
+  display: grid;
+  gap: 0.65rem;
+}
+.form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+.form input,
+.form select,
+.form textarea {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+.form label {
+  font-weight: 650;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+.card {
+  border: 1px solid #8b9c93;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.4rem 1rem;
+}
+.facts dt {
+  font-weight: 650;
+}
+.facts dd {
+  margin: 0;
+}
+.badge {
+  font-weight: 700;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+  display: inline-block;
+}
+.preview {
+  border-left: 4px solid #38745c;
+  padding: 1rem;
+}
+@media (min-width: 1024px) {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+}
+@media (max-width: 480px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+  .facts dd {
+    margin-bottom: 0.6rem;
+  }
+}

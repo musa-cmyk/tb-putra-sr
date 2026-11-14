@@ -126,10 +126,15 @@ export class ProductSkuService {
     return this.serialize(result.rows[0]);
   }
 
-  async createProduct(actor: ActorContext, key: string, input: ProductInput): Promise<MasterRow> {
+  async createProduct(
+    actor: ActorContext,
+    key: string,
+    input: ProductInput,
+    transaction?: Transaction<DatabaseSchema>,
+  ): Promise<MasterRow> {
     const value = this.canonicalProduct(input);
     const requestHash = this.idempotency.requestHash(value);
-    return this.db.transaction().execute(async (trx) => {
+    const execute = async (trx: Transaction<DatabaseSchema>) => {
       const claim = await this.claim(trx, actor, 'master.product.create', key, requestHash);
       if (claim.replay) return claim.responseJson as MasterRow;
       await this.assertProductReferences(
@@ -149,7 +154,8 @@ export class ProductSkuService {
       const response = this.serialize(result.rows[0]!);
       await this.record(trx, actor, claim.id, 201, 'product', id, 'CREATED', null, response);
       return response;
-    });
+    };
+    return transaction ? execute(transaction) : this.db.transaction().execute(execute);
   }
 
   async updateProduct(
@@ -291,6 +297,7 @@ export class ProductSkuService {
     key: string,
     productId: string,
     input: SkuInput,
+    transaction?: Transaction<DatabaseSchema>,
   ): Promise<MasterRow> {
     const value: Required<SkuInput> = {
       sku: normalizeCode(input.sku),
@@ -299,7 +306,7 @@ export class ProductSkuService {
       sales_enabled: input.sales_enabled ?? true,
     };
     const requestHash = this.idempotency.requestHash({ productId, ...value });
-    return this.db.transaction().execute(async (trx) => {
+    const execute = async (trx: Transaction<DatabaseSchema>) => {
       const claim = await this.claim(trx, actor, 'master.sku.create', key, requestHash);
       if (claim.replay) return claim.responseJson as MasterRow;
       await this.assertSkuReferences(trx, actor.companyId, productId, value.base_unit_id);
@@ -344,7 +351,8 @@ export class ProductSkuService {
       });
       await this.record(trx, actor, claim.id, 201, 'sku', skuId, 'CREATED', null, response);
       return response;
-    });
+    };
+    return transaction ? execute(transaction) : this.db.transaction().execute(execute);
   }
 
   async updateSku(

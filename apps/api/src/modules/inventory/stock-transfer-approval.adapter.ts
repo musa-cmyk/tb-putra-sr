@@ -237,15 +237,60 @@ export class StockTransferApprovalAdapter implements ApprovalSubjectAdapter, OnM
       version,
     );
     const lines = proposal(value).lines;
-    const keys = lines
-      .map(
-        (line) =>
-          `inventory-balance:${context.actor.companyId}:${line.source_stock_location_id}:${line.sku_id}`,
-      )
-      .sort();
+    const keys = [
+      ...new Set(
+        lines.map(
+          (line) =>
+            `inventory-balance:${context.actor.companyId}:${line.source_stock_location_id}:${line.sku_id}`,
+        ),
+      ),
+    ].sort();
     for (const key of keys)
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${key},0))`.execute(
         context.transaction,
+      );
+    // Same balance -> ordered warehouse barrier protocol as inventory posting.
+    // Organization deactivation takes these barriers before locking master rows.
+    const warehouseIds = [
+      ...new Set([before.source_warehouse_id, before.destination_warehouse_id]),
+    ].sort();
+    for (const warehouseId of warehouseIds)
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`inventory-warehouse:${context.actor.companyId}:${warehouseId}`},0))`.execute(
+        context.transaction,
+      );
+    const currentContext = { ...context, subject: { ...context.subject, data: before } };
+    await this.validateProposal(currentContext, value, version);
+    if (!(await this.authorizeSubjectRead(currentContext)))
+      throw new AppError(403, 'SCOPE_FORBIDDEN', 'Transfer warehouses are outside current scope');
+    const parents = await sql<{ id: string }>`SELECT warehouse.id FROM warehouses warehouse
+      JOIN branches branch ON branch.company_id=warehouse.company_id AND branch.id=warehouse.branch_id
+      WHERE warehouse.company_id=${context.actor.companyId}
+        AND ((warehouse.id=${before.source_warehouse_id} AND warehouse.branch_id=${before.source_branch_id})
+          OR (warehouse.id=${before.destination_warehouse_id} AND warehouse.branch_id=${before.destination_branch_id}))
+        AND warehouse.active=true AND warehouse.deleted_at IS NULL AND branch.active=true AND branch.deleted_at IS NULL
+      ORDER BY warehouse.id FOR SHARE OF warehouse,branch`.execute(context.transaction);
+    if (parents.rows.length !== warehouseIds.length)
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Active transfer warehouse references are unavailable',
+      );
+    const locations = await sql<{
+      line_id: string;
+    }>`SELECT item.id AS line_id FROM stock_transfer_items item
+      JOIN stock_locations source ON source.company_id=item.company_id AND source.id=item.source_stock_location_id
+      JOIN stock_locations destination ON destination.company_id=item.company_id AND destination.id=item.destination_stock_location_id
+      WHERE item.company_id=${context.actor.companyId} AND item.stock_transfer_id=${before.id}
+        AND source.branch_id=${before.source_branch_id} AND source.warehouse_id=${before.source_warehouse_id}
+        AND destination.branch_id=${before.destination_branch_id} AND destination.warehouse_id=${before.destination_warehouse_id}
+        AND source.location_type='WAREHOUSE' AND destination.location_type='WAREHOUSE'
+        AND source.active=true AND source.deleted_at IS NULL AND destination.active=true AND destination.deleted_at IS NULL
+      ORDER BY item.line_no FOR SHARE OF source,destination`.execute(context.transaction);
+    if (locations.rows.length !== lines.length)
+      throw new AppError(
+        409,
+        'STATE_CONFLICT',
+        'Active transfer location references are unavailable',
       );
     for (const line of lines) {
       const balance = await sql<{

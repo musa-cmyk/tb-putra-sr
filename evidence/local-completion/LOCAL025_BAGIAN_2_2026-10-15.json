@@ -1,0 +1,69 @@
+{
+  "at": "2026-10-15T15:11:22.981Z",
+  "state": "BAGIAN_MANUAL_SELESAI_DIUJI_LOKAL",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "delta": 0,
+  "packageAccepted": false,
+  "fraction": 0,
+  "weight": 5,
+  "runs": {
+    "native": "20261015143423034_ee50f6",
+    "http": "20261015143919102_c0ff3a",
+    "recovery": "20261015145011232_d50248",
+    "file": "20261015150002382_f909c0",
+    "browser": "20261015150628064_fd2edd"
+  },
+  "schema": {
+    "migrations": 41,
+    "tables": 92
+  },
+  "tests": {
+    "native": 14,
+    "httpNew": 4,
+    "httpRegression": 7,
+    "recoveryStories": 1,
+    "recoveryCheckpoints": 5,
+    "fileVitestPhases": 2,
+    "scanWorkers": 1,
+    "fileCheckpoints": 3,
+    "browserStories": 1,
+    "browserCheckpoints": 6,
+    "axe": 5,
+    "axeViolations": 0,
+    "overflow": 5,
+    "screenshots": 5,
+    "contract": 15,
+    "staticChecks": 10
+  },
+  "browserFixtureLimitation": "Harga manual pertama via UI. Gabungan dan bawah minimum setup service canonical dengan sesi browser aktif; confirm/readback via UI.",
+  "financialTablesObserved": [],
+  "financialPositiveFlowTested": false,
+  "recoveryLimit": "Kill worker command nyata sebelum commit dan setelah commit sebelum response; replay proses baru. Bukan socket HTTP fault, OS crash atau restore backup.",
+  "failedBrowserAttempts": [
+    "20261015150258955_26fde6",
+    "20261015150453552_8a087e"
+  ],
+  "failedAttemptsRetained": true,
+  "productionChangedForFailedAttempts": false,
+  "build": ".local/pos-operations-build/20261015150859027/result.json",
+  "static": ".local/LOCAL025_PART2_STATIC_CHECKS_2026-10-15.json",
+  "gallery": ".local/REVIEW_KONFIRMASI_MANUAL_2026-10-15.html",
+  "runbook": "09-runbooks/REVIEW_KONFIRMASI_HARGA_MANUAL_LOKAL.md",
+  "ownerDecision": "00-governance/LOCAL025_RESERVATION_INTENT_OWNER_DECISION_2026-10-15.md",
+  "ownerDecisionImplemented": false,
+  "pending": [
+    "Implementasi intent tunai/kredit tersimpan dan evaluasi ulang perubahan",
+    "Reservasi delivery ON_CONFIRM kompatibel transfer; konfigurasi wajib belum lengkap tetap menolak",
+    "Pelanggan/profil/exposure/overdue/override kredit canonical belum lengkap",
+    "RETURNED positif, multi-lokasi dan race harga/stok belum dibuktikan oleh bagian ini",
+    "POST/invoice/uang/stock issue LOCAL026; restore backup menyeluruh LOCAL041"
+  ],
+  "uatChanged": false,
+  "businessGrantsChanged": false,
+  "published": false,
+  "hosting": false,
+  "relayTouched": false,
+  "progressFile": "evidence/local-completion/progress-weighted-2026-10-15-local025-part2.json"
+}

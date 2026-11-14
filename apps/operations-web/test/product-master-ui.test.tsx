@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../app/lib/i18n';
 import { canonicalBarcode, canonicalCode, canonicalName } from '../app/master/master-api';
-import { ProductListContent } from '../app/master/products/page';
+import { ProductListContent } from '../app/master/products/product-list-workspace';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const companyId = '70000000-0000-4000-8000-000000000001';
 const categoryId = '70000000-0000-4000-8000-000000000002';
@@ -51,6 +52,12 @@ function requestUrl(input: RequestInfo | URL) {
 
 function requestMethod(input: RequestInfo | URL, init?: RequestInit) {
   return input instanceof Request ? input.method : (init?.method ?? 'GET');
+}
+
+function requestSnapshot(input: RequestInfo | URL, init?: RequestInit) {
+  return input instanceof Request
+    ? input
+    : new Request(new URL(String(input), 'http://localhost'), init);
 }
 
 function Wrapper({ children }: { children: ReactNode }) {
@@ -98,7 +105,9 @@ const product = {
 };
 
 describe('F1-A.7 product master UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     sessionState.profile.permissions = ['master.product.read', 'master.product.create'];
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = requestUrl(input);
@@ -113,6 +122,7 @@ describe('F1-A.7 product master UI', () => {
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 
@@ -156,7 +166,7 @@ describe('F1-A.7 product master UI', () => {
       .mocked(globalThis.fetch)
       .mock.calls.find(([input, init]) => requestMethod(input, init) === 'POST');
     expect(call).toBeDefined();
-    const request = call?.[0] instanceof Request ? call[0] : null;
+    const request = call ? requestSnapshot(...call) : null;
     expect(request?.headers.get('X-Company-Id')).toBe(companyId);
     expect(request?.headers.get('Idempotency-Key')).toBeTruthy();
     await expect(request?.clone().json()).resolves.toMatchObject({

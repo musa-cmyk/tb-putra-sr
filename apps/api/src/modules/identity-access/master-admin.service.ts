@@ -387,7 +387,7 @@ export class MasterAdminService {
     const work = async (trx: Transaction<DatabaseSchema>) => {
       const claim = await this.claim(trx, actor, 'admin.approval_policy.create', key, requestHash);
       if (claim.replay) return claim.responseJson as Record<string, JsonValue>;
-      await this.assertPolicyScope(trx, actor.companyId, input.scope_type, input.scope_id ?? null);
+      await this.assertPolicyScope(trx, actor, input.scope_type, input.scope_id ?? null);
       const id = randomUUID();
       const response = this.serializeDates(
         (
@@ -433,7 +433,7 @@ export class MasterAdminService {
       const scopeType = (input.scope_type ?? before.scope_type) as ApprovalInput['scope_type'];
       const scopeId =
         input.scope_id === undefined ? (before.scope_id as string | null) : input.scope_id;
-      await this.assertPolicyScope(trx, actor.companyId, scopeType, scopeId ?? null);
+      await this.assertPolicyScope(trx, actor, scopeType, scopeId ?? null);
       const response = this.serializeDates(
         (
           await sql<Record<string, JsonValue>>`
@@ -719,10 +719,11 @@ export class MasterAdminService {
 
   private async assertPolicyScope(
     trx: Transaction<DatabaseSchema>,
-    companyId: string,
+    actor: ActorContext,
     type: ApprovalInput['scope_type'],
     id: string | null,
   ): Promise<void> {
+    const companyId = actor.companyId;
     if (type === 'COMPANY') {
       if (id !== null && id !== companyId)
         throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
@@ -731,12 +732,29 @@ export class MasterAdminService {
     if (!id)
       throw AppError.validation('scope_id', 'REQUIRED', 'scope_id is required for this scope type');
     const table = type === 'BRANCH' ? 'branches' : type === 'WAREHOUSE' ? 'warehouses' : 'counters';
-    const result = await sql<{
-      valid: boolean;
-    }>`SELECT EXISTS(SELECT 1 FROM ${sql.table(table)} WHERE id=${id} AND company_id=${companyId} AND active=true AND deleted_at IS NULL) AS valid`.execute(
-      trx,
-    );
-    if (!result.rows[0]?.valid) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+    try {
+      // Deactivation holds its actor row before the organization row. Take the
+      // identity FK lock first, without waiting, so later audit/actor FKs cannot
+      // invert that order after we have acquired an organization reference.
+      const identity = await sql<{ id: string }>`SELECT id FROM users
+        WHERE company_id=${companyId} AND id=${actor.userId} AND active=true
+          AND account_status='ACTIVE' AND deleted_at IS NULL FOR KEY SHARE NOWAIT`.execute(trx);
+      if (!identity.rows[0])
+        throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Actor is no longer active');
+      const result = await sql<{
+        valid: boolean;
+      }>`SELECT true AS valid FROM ${sql.table(table)} WHERE id=${id} AND company_id=${companyId} AND active=true AND deleted_at IS NULL FOR SHARE NOWAIT`.execute(
+        trx,
+      );
+      if (!result.rows[0]?.valid)
+        throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
+    } catch (error) {
+      // An update can already hold a policy row needed by deactivation. Do not
+      // wait for its organization row; abort the whole policy command instead.
+      if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+        throw new AppError(409, 'STATE_CONFLICT', 'Approval policy references are busy', false);
+      throw error;
+    }
   }
 
   private async deactivateSimple(

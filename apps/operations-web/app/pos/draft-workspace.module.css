@@ -1,0 +1,102 @@
+.workspace {
+  max-width: 64rem;
+  margin: auto;
+  padding: 1rem;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color: #172b29;
+  background: #fff;
+}
+.workspace * {
+  box-sizing: border-box;
+}
+.workspace button,
+.workspace input,
+.workspace select {
+  font: inherit;
+  padding: 0.6rem;
+  min-height: 44px;
+  max-width: 100%;
+}
+.workspace button {
+  border: 1px solid #296157;
+  border-radius: 0.3rem;
+  background: #edf5f2;
+  color: #172b29;
+  cursor: pointer;
+}
+.workspace button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.workspace input,
+.workspace select {
+  border: 1px solid #758d88;
+  border-radius: 0.3rem;
+  width: 100%;
+}
+.workspace :focus-visible {
+  outline: 3px solid #174a9b;
+  outline-offset: 2px;
+}
+.banner {
+  padding: 0.8rem;
+  background: #e4f1eb;
+  border-left: 4px solid #296157;
+}
+.inputs {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table td,
+.table th {
+  border-bottom: 1px solid #d0dfd9;
+  padding: 0.4rem;
+  text-align: left;
+}
+.table td input {
+  min-width: 6rem;
+}
+.table button {
+  display: block;
+  margin: 0.2rem 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.contextDialog {
+  max-width: min(32rem, calc(100% - 2rem));
+  border: 1px solid #296157;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  color: #172b29;
+  background: #fff;
+}
+.contextDialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.workspace dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #e0e9e5;
+}
+.workspace dd {
+  margin: 0;
+}
+.workspace [data-testid='draft-id'] {
+  overflow-wrap: anywhere;
+}

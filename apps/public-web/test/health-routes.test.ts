@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import PublicBoundaryPage from '../app/page';
 import { GET as live } from '../app/health/live/route';
 import { GET as ready } from '../app/health/ready/route';
 
 const forbiddenDetails =
   /company|tenant|product|sku|database|postgres|credential|secret|token|internal|filesystem|stack/i;
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve(new Headers({ host: 'unknown.localhost' })),
+}));
+afterEach(() => vi.unstubAllEnvs());
 
 describe('STG-4C public-web health boundary', () => {
   it.each([
@@ -21,7 +25,8 @@ describe('STG-4C public-web health boundary', () => {
     expect(body).not.toMatch(forbiddenDetails);
   });
 
-  it('keeps the public root fail-closed', () => {
-    expect(() => PublicBoundaryPage()).toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+  it('keeps the public root fail-closed without configured canonical API', async () => {
+    vi.stubEnv('INTERNAL_API_BASE', undefined);
+    await expect(PublicBoundaryPage()).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
   });
 });

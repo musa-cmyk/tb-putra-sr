@@ -1,0 +1,182 @@
+'use client';
+import { useQuery } from '@tanstack/react-query';
+import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
+import { AppHeader } from '../../components/app-header';
+import { Protected } from '../../components/protected';
+import { ApiError, apiRequest } from '../../lib/api';
+import { useLocale } from '../../lib/i18n';
+import { useSession } from '../../providers';
+import { deliveryMessages, deliveryStatusLabels, type DeliveryDetail } from '../delivery-read';
+
+export function DeliveryDetailView({ id }: { id: string }) {
+  const { accessToken, profile } = useSession();
+  const { locale, formatDateTime } = useLocale();
+  const text = deliveryMessages[locale];
+  const companyId = profile?.session.context.company_id;
+  const enabled = Boolean(
+    accessToken && companyId && profile?.permissions.includes('delivery.order.read'),
+  );
+  const boundary = JSON.stringify([
+    profile?.user.id,
+    profile?.session,
+    profile?.permissions,
+    profile?.roles,
+    profile?.effective_scopes,
+  ]);
+  const valid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+    id,
+  );
+  const query = useQuery({
+    queryKey: ['delivery-detail', boundary, companyId, id],
+    enabled: enabled && valid,
+    retry: false,
+    queryFn: () =>
+      apiRequest<DeliveryDetail>(`/api/v1/delivery-orders/${encodeURIComponent(id)}`, {
+        accessToken: accessToken!,
+        companyId: companyId!,
+      }),
+  });
+  const data = enabled && !query.isError && valid ? query.data?.data : undefined;
+  const denied =
+    query.error instanceof ApiError && ['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(query.error.code);
+  const missing = !valid || (query.error instanceof ApiError && query.error.status === 404);
+  const time = (value: string | null) => (value ? formatDateTime(value, 'medium') : '—');
+  return (
+    <Protected permission="delivery.order.read">
+      <AppHeader />
+      <PageShell eyebrow="DLV-03" title={text.detail}>
+        <a href="/delivery">{text.back}</a>
+        <Notice>{text.notice}</Notice>
+        {query.isFetching ? <p role="status">{text.loading}</p> : null}
+        {missing ? (
+          <Notice>{text.missing}</Notice>
+        ) : query.isError ? (
+          <Notice kind="error">
+            {denied ? text.forbidden : text.error}
+            {!denied ? (
+              <button
+                className="secondary"
+                disabled={query.isFetching}
+                type="button"
+                onClick={() => void query.refetch()}
+              >
+                {text.retry}
+              </button>
+            ) : null}
+          </Notice>
+        ) : null}
+        {data ? (
+          <>
+            <section className="card">
+              <h2>{data.document_no}</h2>
+              <StatusBadge>{deliveryStatusLabels[locale][data.status]}</StatusBadge>
+              <dl>
+                <dt>{text.schedule}</dt>
+                <dd>{data.scheduled_date ?? text.unscheduled}</dd>
+                <dt>{text.warehouse}</dt>
+                <dd>
+                  {data.warehouse_code} — {data.warehouse_name}
+                </dd>
+                <dt>{text.sale}</dt>
+                <dd className="mono">{data.sales_order_id}</dd>
+              </dl>
+            </section>
+            <section aria-labelledby="delivery-items">
+              <h2 id="delivery-items">{text.items}</h2>
+              <p>{text.quantityNote}</p>
+              {data.items.length ? (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{text.number}</th>
+                        <th>{text.sku}</th>
+                        <th>{text.planned}</th>
+                        <th>{text.dispatched}</th>
+                        <th>{text.delivered}</th>
+                        <th>{text.returned}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((item) => (
+                        <tr key={item.id}>
+                          <td>{item.line_no}</td>
+                          <td className="mono">{item.sku_id}</td>
+                          <td>{item.planned_qty_base}</td>
+                          <td>{item.dispatched_qty_base}</td>
+                          <td>{item.delivered_qty_base}</td>
+                          <td>{item.returned_qty_base}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <Notice>{text.noHistory}</Notice>
+              )}
+            </section>
+            <section aria-labelledby="delivery-assignments">
+              <h2 id="delivery-assignments">{text.assignments}</h2>
+              {data.assignments.length ? (
+                <ul className="stack">
+                  {data.assignments.map((a) => (
+                    <li className="card" key={a.id}>
+                      <dl>
+                        <dt>{text.time}</dt>
+                        <dd>{time(a.occurred_at)}</dd>
+                        <dt>{text.driver}</dt>
+                        <dd className="mono">{a.driver_employee_id}</dd>
+                        <dt>{text.vehicle}</dt>
+                        <dd>{a.vehicle_reference ?? '—'}</dd>
+                        <dt>{text.status}</dt>
+                        <dd>
+                          {a.unassigned_at
+                            ? `${text.ended}: ${time(a.unassigned_at)}`
+                            : text.active}
+                        </dd>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Notice>{text.noHistory}</Notice>
+              )}
+            </section>
+            <section aria-labelledby="delivery-attempts">
+              <h2 id="delivery-attempts">{text.attempts}</h2>
+              <p>{text.podNote}</p>
+              {data.attempts.length ? (
+                <ol className="stack">
+                  {data.attempts.map((a) => (
+                    <li className="card" key={a.id}>
+                      <h3>
+                        {text.number} {a.attempt_no}
+                      </h3>
+                      <dl>
+                        <dt>{text.outcome}</dt>
+                        <dd>{a.outcome}</dd>
+                        <dt>{text.dispatched}</dt>
+                        <dd>{time(a.dispatch_at)}</dd>
+                        <dt>{text.completed}</dt>
+                        <dd>{time(a.completed_at)}</dd>
+                        <dt>{text.pod}</dt>
+                        <dd>{a.has_pod ? text.recorded : text.notRecorded}</dd>
+                      </dl>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <Notice>{text.noHistory}</Notice>
+              )}
+            </section>
+            {query.data?.meta.data_as_of ? (
+              <p className="muted">
+                {text.captured}: {formatDateTime(query.data.meta.data_as_of, 'medium')}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </PageShell>
+    </Protected>
+  );
+}

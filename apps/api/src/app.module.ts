@@ -13,6 +13,14 @@ import { OrganizationContextModule } from './modules/organization-context/organi
 import { ReferenceMasterModule } from './modules/reference-master/reference-master.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
 import { CustomerMasterModule } from './modules/customer-master/customer.module.js';
+import { PricingModule } from './modules/pricing/pricing.module.js';
+import { PublicCatalogModule } from './modules/public-catalog/public-catalog.module.js';
+import { SalesModule } from './modules/sales/sales.module.js';
+import { FilesReportingModule } from './modules/files-reporting/files-reporting.module.js';
+import { MigrationDemoModule } from './modules/migration-demo/migration.module.js';
+import { DeliveryModule } from './modules/delivery/delivery.module.js';
+import { EmployeesModule } from './modules/employees/employees.module.js';
+import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js';
 
 @Module({
   imports: [
@@ -26,6 +34,14 @@ import { CustomerMasterModule } from './modules/customer-master/customer.module.
     InventoryModule,
     PurchasingModule,
     CustomerMasterModule,
+    PricingModule,
+    PublicCatalogModule,
+    SalesModule,
+    FilesReportingModule,
+    MigrationDemoModule,
+    DeliveryModule,
+    EmployeesModule,
+    ReasonCodesModule,
     AuditModule,
     HealthModule,
   ],

@@ -209,6 +209,19 @@ test('AC-ADM-01-01/06 exercises authorized access, semantic controls, audit, imp
           },
         ]),
       );
+    } else if (path === `/api/v1/users/${clerkId}` && request.method() === 'GET') {
+      // ADM-01 detail is read fresh from the canonical user resource.
+      await json(
+        route,
+        envelope({
+          id: clerkId,
+          username: 'clerk',
+          email: 'clerk@example.test',
+          account_status: 'ACTIVE',
+          active: true,
+          version_no: 3,
+        }),
+      );
     } else if (path === '/api/v1/roles' && request.method() === 'GET') {
       await json(
         route,
@@ -345,27 +358,28 @@ test('AC-ADM-01-01/06 exercises authorized access, semantic controls, audit, imp
   await expect(page.getByText(/CASHIER|Cashier/).first()).toBeVisible();
   await expect(page.getByText(/ALLOW COMPANY/)).toBeVisible();
   await expect(page.getByText(/DENY WAREHOUSE/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Audit history' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Riwayat audit' })).toBeVisible();
   await expect(page.getByText('iam.user_scope.assigned')).toBeVisible();
-  await expect(page.getByText(/revokes every affected session/)).toBeVisible();
+  await expect(page.getByText(/mencabut seluruh sesi/)).toBeVisible();
 
-  await page.getByLabel('Role', { exact: true }).selectOption(cashierRoleId);
-  await page.getByLabel('Effective from').fill('2026-09-14T08:00');
-  await page.getByRole('button', { name: 'Assign scheduled role' }).click();
+  await page.getByLabel('Peran', { exact: true }).selectOption(cashierRoleId);
+  await page.getByLabel('Berlaku mulai').fill('2026-09-14T08:00');
+  await page.getByRole('button', { name: 'Tetapkan peran terjadwal' }).click();
   await expect(page.getByText('Perubahan tersimpan dan dicatat dalam audit.')).toBeVisible();
 
-  await page.getByLabel('Role permission tree').selectOption(cashierRoleId);
+  await page.getByLabel('Pohon izin peran').selectOption(cashierRoleId);
   const allowRead = page.getByRole('checkbox', { name: 'ALLOW' }).first();
   const denyRead = page.getByRole('checkbox', { name: 'DENY' }).first();
   await expect(allowRead).toBeChecked();
   await denyRead.check();
   await expect(allowRead).not.toBeChecked();
-  await page.getByRole('button', { name: 'Save complete permission set' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Role changed' })).toContainText(
-    'Role changed; review and retry.',
-  );
+  await page.getByRole('button', { name: 'Simpan seluruh set izin' }).click();
+  // The UI shows its own localized conflict text (not the raw server message) plus the code.
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Data atau versi akses berubah' }),
+  ).toContainText('VERSION_CONFLICT');
   await expect(denyRead).toBeChecked();
-  await page.getByRole('button', { name: 'Save complete permission set' }).click();
+  await page.getByRole('button', { name: 'Simpan seluruh set izin' }).click();
   await expect(page.getByText('Perubahan tersimpan dan dicatat dalam audit.')).toBeVisible();
 
   await expectNoDocumentOverflow(page);
@@ -429,8 +443,8 @@ test('AC-ADM-01-02 hides unauthorized actions and direct API mutation fails clos
   await expect(page.getByText('Undang pengguna')).toHaveCount(0);
   await expect(page.getByText('Buat peran')).toHaveCount(0);
   await expect(page.getByText('Katalog izin')).toHaveCount(0);
-  await expect(page.getByLabel('Role permission tree')).toHaveCount(0);
-  await expect(page.getByText('Audit history')).toHaveCount(0);
+  await expect(page.getByLabel('Pohon izin peran')).toHaveCount(0);
+  await expect(page.getByText('Riwayat audit')).toHaveCount(0);
   expect(unauthorizedReads).toBe(0);
   expect(writeAttempts).toBe(0);
 

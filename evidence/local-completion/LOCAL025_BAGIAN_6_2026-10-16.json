@@ -1,0 +1,65 @@
+{
+  "at": "2026-10-16T02:29:05.113Z",
+  "state": "SUMBER_BERSAMAAN_DIUJI_WORKFLOW_MENUNGGU_G2",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "packageAccepted": false,
+  "sourceCases": 8,
+  "uomCases": 1,
+  "sourceChecks": [
+    "CUSTOMER_BEFORE_CONFIRM_VERSION_CONFLICT_NO_SALES_EFFECT",
+    "CONFIRM_FIRST_CUSTOMER_LOCK_SNAPSHOT_AND_EXACT_REPLAY",
+    "CUSTOMER_TYPE_CONCURRENT_VERSION_CONFLICT",
+    "CANONICAL_UNIT_LIFECYCLE_GUARD_AND_ADVERSARIAL_RACE_FAIL_CLOSED",
+    "CANONICAL_PRICE_SUPERSESSION_CONCURRENT_CONFLICT",
+    "POLICY_DEACTIVATION_FIRST_NO_PARTIAL_RESERVATION",
+    "CONFIRM_FIRST_POLICY_SERIALIZATION_CANCEL_RELEASE",
+    "APPROVED_REQUEST_REPLAY_DURING_CONFIRM_NO_LOCK_INVERSION"
+  ],
+  "uomChecks": [
+    "ALTERNATE_UNIT_AND_PRICE_CANONICAL_INDEPENDENT_APPROVAL",
+    "UOM_SUPERSESSION_CONCURRENT_CONFIRM_CONFLICT_NO_PARTIAL_EFFECT",
+    "EFFECTIVE_REVISION_CHANGES_WITHOUT_REWRITING_OLD_ORDER"
+  ],
+  "statics": {
+    "eslint": 0,
+    "typecheck": 0,
+    "prettier": 0
+  },
+  "runs": {
+    "source": "20261016021626001_64cb62",
+    "uom": "20261016022145147_d48449"
+  },
+  "baselineArchives": 345,
+  "original296Retained": true,
+  "part5Sources31AndEvidence63Unchanged": true,
+  "businessSourceChanged": false,
+  "coreF0BChanged": false,
+  "migrationAdded": false,
+  "workflowPendingStarted": false,
+  "g2Requested": true,
+  "g2Approved": false,
+  "g2Proposal": ".local/USULAN_G2_PEMULIHAN_ORDER_APPROVAL_2026-10-16.md",
+  "runtime": {
+    "growthDGiB": 6.3425140380859375,
+    "freeD": 12656529408,
+    "g2Approved": false,
+    "utc": "2026-10-16T02:27:45.6164507Z",
+    "activeContainers": 0,
+    "limit": 33740480512,
+    "freeC": 26074894336,
+    "available": 9214795776,
+    "ownedCampaignNodes": 0,
+    "budgetDGiB": 7,
+    "workflowPendingStarted": false,
+    "committed": 8898101248
+  },
+  "quota": {
+    "weeklyUsedPercent": 32,
+    "weeklyRemainingPercent": 68,
+    "windowDurationMins": 10080,
+    "resetsAt": 1792650797,
+    "sharedAccountNotStageCost": true
+  }
+}

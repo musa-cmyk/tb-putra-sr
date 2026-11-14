@@ -1,0 +1,61 @@
+{
+  "at": "2026-10-15T14:10:56.774Z",
+  "decision": "BAGIAN_PICKUP_STANDAR_SELESAI_DIUJI_LOKAL",
+  "package": "LOCAL-025",
+  "packageAccepted": false,
+  "packageState": "SEDANG_DIKERJAKAN",
+  "progress": 53,
+  "delta": 0,
+  "weight": 5,
+  "fraction": 0,
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "migration": "000040_sales_demo_pickup_confirm.sql",
+  "syntheticSchema": {
+    "migrations": 40,
+    "tables": 92
+  },
+  "tests": {
+    "native": 13,
+    "http": 7,
+    "browserStories": 1,
+    "browserCheckpoints": 5,
+    "axeChecks": 3,
+    "axeViolations": 0,
+    "overflowChecks": 3,
+    "screenshots": 4,
+    "existingContractRegression": 15
+  },
+  "runs": {
+    "native": "20261015140558798_f15071",
+    "http": "20261015135832159_8dde08",
+    "browser": "20261015135921910_1c5258"
+  },
+  "durability": ".local/LOCAL025_DURABILITY_RECONCILIATION_2026-10-15.json",
+  "staticChecks": ".local/LOCAL025_STATIC_CHECKS_2026-10-15.json",
+  "webBuild": ".local/pos-operations-build/20261015140400239/result.json",
+  "preservation": ".local/LOCAL025_FINAL_PRESERVATION_2026-10-15.json",
+  "progressFile": "evidence/local-completion/progress-weighted-2026-10-15-local025-part1.json",
+  "review": ".local/REVIEW_KONFIRMASI_PICKUP_2026-10-15.html",
+  "pending": [
+    "Adapter revalidasi pengajuan/penerapan harga manual saat confirm; aturan SB sudah disetujui",
+    "Kontrak timing/default/expiry dan struktur kompatibel reservasi delivery",
+    "Intent/profile/exposure/overdue/override kredit canonical",
+    "RETURNED positif/multi-lokasi/race stok-harga/crash tepat commit/restore backup schema40 belum diuji",
+    "POST/invoice pada LOCAL026"
+  ],
+  "uatChanged": false,
+  "actualBusinessGrantsChanged": false,
+  "published": false,
+  "hosting": false,
+  "relayTouched": false,
+  "quota": {
+    "usedWeeklyPercent": 10,
+    "remainingWeeklyPercent": 90,
+    "secondaryAvailable": false
+  },
+  "finalRuntime": ".local/LOCAL025_FINAL_RUNTIME_2026-10-15.json",
+  "gitDiffCheck": ".local/LOCAL025_GIT_DIFF_CHECK.log",
+  "ownedRunningContainers": 0,
+  "ownedNodeProcesses": 0
+}

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { createTestDatabase } from '@tbpsr/testing';
 import { sql, type Transaction } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ActorContext } from '../../src/common/contracts.js';
 import { ApprovalRequestService } from '../../src/modules/approvals/approval-request.service.js';
 import { ApprovalSubjectAdapterRegistry } from '../../src/modules/approvals/approval-subject-adapter.js';
@@ -322,7 +322,26 @@ describe('F2-A.4 stock opname workflow', () => {
       (SELECT count(*)::int FROM outbox_events WHERE event_type='inventory.opname.approved'
         AND aggregate_id=${draft.id}) AS approved`.execute(db);
     expect(beforePost.rows[0]).toEqual({ ledger: 0, approved: 1 });
-    const posted = await service.post(actor, 'opname-post', draft.id, approved.version_no);
+    // Waktu tetap bergerak ketika batch disusun: semua baris wajib memakai
+    // satu header meskipun jam melintasi batas milidetik pada tiap pembacaan.
+    const BaseDate = Date;
+    let advancingMillis = BaseDate.now();
+    class AdvancingDate extends BaseDate {
+      constructor(value?: string | number) {
+        super(arguments.length === 0 ? advancingMillis++ : value!);
+      }
+      static override now() {
+        return advancingMillis++;
+      }
+    }
+    const posted = await (async () => {
+      vi.stubGlobal('Date', AdvancingDate);
+      try {
+        return await service.post(actor, 'opname-post', draft.id, approved.version_no);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    })();
     expect(posted).toMatchObject({ status: 'POSTED', version_no: 5 });
     expect(posted.lines.filter((line) => line.inventory_ledger_id !== null)).toHaveLength(2);
     const evidence = await sql<{ ledger: number; posted: number; one: string; two: string }>`SELECT

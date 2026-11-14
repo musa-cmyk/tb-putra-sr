@@ -3,10 +3,12 @@
 | Attribute | Value |
 |---|---|
 | Scope | Staging database release failures only |
-| Status | ACTIVE OPERATIONAL RUNBOOK |
+| Status | ACTIVE PROCEDURE; execution requires the approved target and release/recovery authority |
 | Applies to | `pnpm db:release` and `pnpm db:verify` |
 | Database contract | PostgreSQL 17 baseline; immutable SQL-first forward-only migrations |
-| Provider dependency | None; backup and restore implementation remains CONFIG/TBD |
+| Provider dependency | Future GCP/Cloud SQL staging design is approved; NOT PROVISIONED. Provider restore procedure and runtime evidence remain required |
+
+**Configuration reconciliation (2026-11-01):** [STG-7D](../00-governance/STAGING_CONFIGURATION_DECISION_PACK_v1.0.md#3-backup-pitr-rpo-rto-and-restore-drill) closes the former staging backup/PITR/RPO/RTO CONFIG entries. Its values are approved future staging defaults, not evidence of provisioned resources or a successful recovery. [ADR-0002](../00-governance/ADR-0002_STAGING_INFRASTRUCTURE.md) and the [zero-cost local policy](../00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md) remain authoritative. Production decisions are separate. No execution, credential, account, grant or provisioning approval is created by this documentation update; historical logs/manifests keep their original status.
 
 ## 1. Purpose and safety boundary
 
@@ -70,7 +72,7 @@ All boxes must be complete before invoking `pnpm db:release`:
 - [ ] Application rollout is paused and cannot begin before database release success.
 - [ ] No concurrent manual migration or schema-changing maintenance is authorized.
 
-The repository cannot validate whether a provider backup exists, is complete, or is restorable. Until backup technology is selected, backup evidence is a mandatory external gate owned by the release/recovery approvers. Missing or uncertain evidence blocks the release.
+The repository cannot validate whether a provider backup exists, is complete, or is restorable. The future staging technology and design targets have been selected by STG-7D; provisioning, exact target binding, the provider-specific procedure and its execution evidence remain separate gates. A completed backup reference is mandatory external evidence owned by the release/recovery approvers. Missing or uncertain evidence blocks the release.
 
 ## 5. Normal release procedure
 
@@ -174,7 +176,7 @@ Use only when the responsible owners determine that the current database state i
 
 ### 7.2 RESTORE
 
-Use only after the provider/backup technology and restore procedure are explicitly approved and the chosen pre-release restore point is verified.
+Use only after the approved future staging design has an authorized actual target, the provider-specific restore procedure is approved, and the chosen pre-release restore point is verified. The approved defaults in section 10 do not establish any of these runtime facts.
 
 1. Stop release activity and prevent application writes to the affected target.
 2. Record the approved backup/snapshot reference and restore decision.
@@ -183,6 +185,8 @@ Use only after the provider/backup technology and restore procedure are explicit
 5. Verify target identity, backup timestamp, migration metadata, and required data/reconciliation evidence.
 6. Run `pnpm db:verify` from the repository revision that matches the restored migration state. A verifier result from a mismatched revision is not valid restore evidence.
 7. Before any new application rollout, approve the intended release revision, run `pnpm db:release`, and require a final `pnpm db:verify` PASS against the actual rollout target.
+
+For future Cloud SQL staging, the [STG-7D-REC-06 drill acceptance](../00-governance/STAGING_CONFIGURATION_DECISION_PACK_v1.0.md#3-backup-pitr-rpo-rto-and-restore-drill) additionally requires both backup restore and PITR to isolated temporary targets, measured recovery age/elapsed time, PostgreSQL/migration/tenant and reconciliation checks, isolated application readiness, and retained evidence. Temporary-target removal requires the recorded owner sign-off and its authorized cleanup; it is not an instruction to delete local lab evidence. Until exercised, the staging RPO/RTO are targets, not measured achievements.
 
 If backup evidence, restore-point identity, or restore procedure is missing or uncertain, RESTORE is unavailable. Escalate and keep rollout blocked.
 
@@ -225,24 +229,36 @@ Store the following in the approved release/incident evidence location:
 - final `pnpm db:verify` output and exit code;
 - final rollout authorization or continued-block decision.
 
+For backup/restore/PITR acceptance, also record the recovery method, approved source backup or PITR timestamp, encryption/key-access verification without secret material, isolation of the recovered database and dependent private files/objects where applicable, source cutoff and recovered data timestamps, measured data-loss age and recovery elapsed time, approved target RPO/RTO comparison, and process/access/resource cleanup outcome. A missing measurement is UNKNOWN, not PASS. The record must distinguish source review, synthetic/local tests, actual local recovery and future provider-specific acceptance.
+
 Never store `DATABASE_URL`, passwords, certificates, tokens, secret-manager payloads, raw environment dumps, or unredacted infrastructure stack traces in this evidence.
 
-## 10. CONFIG/TBD register
+## 10. Approved future staging defaults and remaining gates
 
-The following remain unresolved until infrastructure selection and explicit approval:
+Values below are read from [STG-7D section 3](../00-governance/STAGING_CONFIGURATION_DECISION_PACK_v1.0.md#3-backup-pitr-rpo-rto-and-restore-drill), subordinate to ADR-0002. They are **APPROVED / LOCKED - FUTURE CLOUD STAGING - NOT PROVISIONED**. They do not authorize a cloud resource, paid operation, local backup/restore attempt or access to a sealed lab. Do not ask the owner to decide these already-approved staging values again.
 
 | Item | Status |
 |---|---|
-| Backup technology/provider | CONFIG/TBD |
-| Backup retention and deletion policy | CONFIG/TBD |
-| PITR capability and recovery window | CONFIG/TBD |
-| Staging and production RPO | CONFIG/TBD |
-| Staging and production RTO | CONFIG/TBD |
-| Provider-specific restore command/procedure | CONFIG/TBD |
-| Backup/snapshot artifact identifier format | CONFIG/TBD |
-| Database recovery owner beyond the locked Technical Owner escalation boundary | CONFIG/TBD before staging release |
+| Staging provider/technology | Accepted future GCP Cloud SQL PostgreSQL 17.x design; NOT PROVISIONED (ADR-0002) |
+| Automated staging backup | Daily standard backup; retain latest 14 successful backups (STG-7D-REC-01) |
+| Staging PITR | Enable at instance creation; transaction-log retention 7 days (STG-7D-REC-02) |
+| Staging RPO | 15 minutes operational target; not a provider SLA or production promise (STG-7D-REC-03) |
+| Staging RTO | 4 hours operational target; not measured acceptance (STG-7D-REC-04) |
+| Pre-release backup | Completed on-demand backup before every database release; immutable reference, retained at least 30 days after successful release (STG-7D-REC-05) |
+| Staging restore drill | Before first client UAT, after material database/restore configuration changes, and at least every 90 days while staging is active (STG-7D-REC-06) |
+| Provider-specific restore command/procedure | Still required and must be approved/exercised before readiness; no placeholder command supplied |
+| Actual project/target, backup/PITR reference, artifact identifier binding and runtime evidence | NOT ESTABLISHED by this runbook; supply and verify under separate authorized execution |
+| Recovery operator/owner assignments beyond existing governance | Record named accountable identities before release; no extra delegation assumed |
+| Production backup technology, retention/deletion, PITR, RPO/RTO, DR and staffing | CAN DEFER / separate client and go-live decisions; staging values do not apply automatically |
 
-These values cannot be inferred from this runbook. Until resolved, no operator may claim backup validation, PITR readiness, or restore readiness.
+### 10.1 Evidence is scoped to the operation actually performed
+
+- Source review, unit/mock checks and `db:verify` can support their own contracts; they do not create or validate an encrypted backup, private-file recovery, PITR or RPO/RTO.
+- A retained-volume or LOCAL041 draft restart demonstrates only the recorded restart/draft behavior. It does not close full recovery, encrypted backup, point-in-time recovery, reconciled DB-plus-file restoration or measured RPO/RTO. Do not promote that evidence to full LOCAL041 or NFR-06 acceptance.
+- An authorized local recovery drill may establish only the local PostgreSQL/data/file results actually exercised. Under the [local pre-UAT policy](../00-governance/ZERO_COST_LOCAL_PRE_UAT_POLICY_v1.0.md#5-verification-and-evidence-boundary), local simulation cannot establish Cloud SQL managed backup/PITR or provider IAM/networking guarantees.
+- Keep historical evidence unchanged. Append the target/revision, operation, actual result and remaining gap; mark unexecuted, unknown or blocked controls explicitly. The current documentation reconciliation performs no recovery and establishes no runtime acceptance.
+
+Command references were reviewed against [package.json](../package.json), [database CLI](../packages/database/src/cli.ts), [release sequence](../packages/database/src/release.ts), [safe release output](../packages/database/src/release-cli.ts) and [migration/verification implementation](../packages/database/src/migrate.ts). This was static review only; neither `pnpm db:release`, `pnpm db:verify` nor the diagnostic SQL in section 6 was run. Actual restore syntax remains absent until the provider procedure is approved; no bypass or security-setting change is implied.
 
 ## 11. Closeout checklist
 

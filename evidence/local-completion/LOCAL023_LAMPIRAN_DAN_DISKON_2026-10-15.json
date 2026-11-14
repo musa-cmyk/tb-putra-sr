@@ -1,0 +1,85 @@
+{
+  "filePolicy": {
+    "scanOrUpdaterRun": false,
+    "proposal": "ATT-SALES-DEMO-01",
+    "currentDefinitionFreshness": "NOT_VERIFIED",
+    "sb04": "ALREADY_APPROVED_NOT_REOPENED",
+    "existingScannerVolumeAvailable": true,
+    "existingScannerImageAvailable": true,
+    "state": "PROPOSED_NOT_IMPLEMENTED",
+    "newScannerInstalled": false
+  },
+  "externalAccessOpened": false,
+  "status": "PARTIAL_BLOCKED_CAPACITY_AND_FILE_CONFIGURATION",
+  "pending": [
+    "Kapasitas untuk browser beberapa baris dengan cadangan RAM 6 GiB",
+    "Keputusan konfigurasi/purpose lampiran Sales demo ATT-SALES-DEMO-01"
+  ],
+  "businessDataOrGrantMutations": false,
+  "gitPublicationOrCI": false,
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "denominator": "LOCAL-DENOMINATOR-v1",
+  "applicationSourceChanged": false,
+  "at": "2026-10-15T09:25:47.0809305Z",
+  "newMigrations": 0,
+  "laterDependencies": [
+    "LOCAL025: harga/otoritas/approval dievaluasi ulang saat confirm; belum diimplementasikan pada tahap ini",
+    "LOCAL026: final invoice/stock issue/AR/cash; belum dimulai"
+  ],
+  "protectedExistingFiles": 117,
+  "files": [
+    {
+      "path": "00-governance/LOCAL023_DISCOUNT_BROWSER_TEST_CONTRACT_2026-10-15.md",
+      "sha256": "debe88ce8bc313cae358098065c9c0fcbb6dd803d9933a4e3c0b004510916ba4"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-manual-discount-browser-story.ts",
+      "sha256": "1bc64ce7f616df1263b93c38fc712fbb8ec521cc15d58a498e7218c4b6b78087"
+    },
+    {
+      "path": "apps/api/test/security/sales-manual-discount.browser.integration.test.ts",
+      "sha256": "1ef6022b06aaf7c2cf73aea66fe980e6601e94dbd28cf3594d8ceeed2793675f"
+    },
+    {
+      "path": "tools/local-review/verify-sales-manual-discount-browser.mjs",
+      "sha256": "89cdb32f8772a4af2314b21803c8e7200987d039c931bdd0478250ddb48ce299"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL023_LAMPIRAN_DAN_DISKON_2026-10-15.md",
+      "sha256": "641ce08e739ed98e7a027f70a995ec732f12d2c3337e4b6dddbec7b4fee707da"
+    },
+    {
+      "path": ".local/USULAN_LAMPIRAN_HARGA_DEMO_2026-10-15.md",
+      "sha256": "0e52553da64833dd923d5b2578eacda2126caeedbb34eaf752a6e0db13e60580"
+    },
+    {
+      "path": ".local/tsconfig.sales-manual-discount-tests.json",
+      "sha256": "e91ccd765f28267b3e736056e7cf4fb20b7d244161c8e7c509f0f441a11d51f0"
+    },
+    {
+      "path": ".local/LOCAL023_CLOSURE_RUNTIME_2026-10-15.json",
+      "sha256": "62b5197e37b2cc6aaf8b22a2385bea73dc33616696f57b9b368275880958320b"
+    }
+  ],
+  "uatMutations": false,
+  "stagedCount": 0,
+  "checks": {
+    "browserPreflightAvailableBytes": 8137998336,
+    "newBrowserCasesPrepared": 4,
+    "runnerOverlayEvidence": ".local/sales-manual-discount-browser-overlay-20261015092222510_38967543-ba9d-48d7-a1a7-9d50d8f1748a.json",
+    "newBrowserCasesExecuted": 0,
+    "typescript": "PASS",
+    "browserReserveGiB": 6,
+    "eslint": "PASS",
+    "estimatedAdditionalGiB": 3,
+    "prettier": "PASS",
+    "recovery": "REUSE_VALID_EXISTING_NO_APPLICATION_CHANGE",
+    "gitDiffCheck": "PASS",
+    "browserPreflight": "BLOCKED_CAPACITY",
+    "newBrowser": "NOT_RUN",
+    "nodeSyntax": "PASS"
+  },
+  "progressPercent": 52.25,
+  "protectedMismatches": [],
+  "branch": "feat/pricing-foundation"
+}

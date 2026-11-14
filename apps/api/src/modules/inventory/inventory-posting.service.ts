@@ -174,6 +174,17 @@ export interface WarehouseBalanceResult extends Record<string, JsonValue> {
   }>;
 }
 
+const postingReferenceKeys = [
+  'sku_id',
+  'base_unit_id',
+  'stock_location_id',
+  'branch_id',
+  'warehouse_id',
+  'sku_unit_id',
+  'conversion_to_base',
+  'unit_decimal_scale',
+] as const satisfies readonly (keyof PostingReferenceRow)[];
+
 @Injectable()
 export class InventoryPostingService {
   constructor(
@@ -228,15 +239,21 @@ export class InventoryPostingService {
           ${`inventory-balance:${actor.companyId}:${canonical.stock_location_id}:${canonical.sku_id}`},0
     ))`.execute(transaction);
 
-    const references = await this.resolveReferences(transaction, actor.companyId, canonical);
+    let references = await this.resolveReferences(transaction, actor.companyId, canonical);
     if (references.warehouse_id) {
+      const lockedWarehouseId = references.warehouse_id;
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(
-        ${`inventory-warehouse:${actor.companyId}:${references.warehouse_id}`},0
+        ${`inventory-warehouse:${actor.companyId}:${lockedWarehouseId}`},0
       ))`.execute(transaction);
+      // A warehouse/branch may have changed while this command waited on the barrier.
+      const current = await this.resolveReferences(transaction, actor.companyId, canonical);
+      if (postingReferenceKeys.some((key) => current[key] !== references[key]))
+        throw new AppError(409, 'STATE_CONFLICT', 'Inventory reference binding changed');
+      references = current;
       await this.assertMovementNotFrozen(
         transaction,
         actor.companyId,
-        references.warehouse_id,
+        lockedWarehouseId,
         canonical,
       );
     }
@@ -428,6 +445,10 @@ export class InventoryPostingService {
       ))`.execute(transaction);
     }
     for (const item of resolved) {
+      const current = await this.resolveReferences(transaction, actor.companyId, item.command);
+      if (postingReferenceKeys.some((key) => current[key] !== item.references[key]))
+        throw new AppError(409, 'STATE_CONFLICT', 'Inventory reference binding changed');
+      item.references = current;
       if (item.references.warehouse_id) {
         await this.assertMovementNotFrozen(
           transaction,

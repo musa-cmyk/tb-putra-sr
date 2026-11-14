@@ -1,0 +1,17 @@
+# Checkpoint push dan CI hijau - 12 Oktober 2026
+
+Proyek TB Putra SR. Workspace `D:\Webite\Web TB. Putra Sumber Rejeki\pricing-foundation`, cabang `feat/pricing-foundation`. SHA lokal/remote `c8dabdd6ff67ef927180cbc605de8b74a66d14a5`; main tetap `a65f74356aa2b2abc66d54c45f5b94789ba8907e`.
+
+[CI 38201603994](https://github.com/musa-cmyk/tb-putra-sr/actions/runs/38201603994), job `114656021125`, **completed SUCCESS**: install/checks, migration, PostgreSQL, OpenAPI/client, format, lint, typecheck, coverage, audit, build serial, isolation/publication/runtime serta E2E. CI pertama `38199232514` gagal karena observability belum dibangun; bukti dipertahankan dan diperbaiki pada SHA berikutnya, tanpa menurunkan syarat tes.
+
+Lokal: coverage 952 lulus/0 gagal/449 opt-in skip, E2E 118/118, native pembelian ulang 45/45, publikasi/API/PG/browser nyata 75/75 pada source runtime sama, runtime tambahan 130/130 termasuk seluruh 42 judul target, Pub/Sub emulator 1/1. Seluruh 449 skip terpetakan ke bukti native: 402 existing/publication, empat concurrency native alternatif, 43 tambahan yang kemudian ditutup baru. Angka bertumpang tindih tidak dijumlahkan sebagai persentase versi. Empat database sintetis dipulihkan 77 tabel/30 migration. Semua server/container/volume milik run ditutup/dibersihkan.
+
+Semua publikasi hanya code/reports pada cabang kerja repository privat. Tiga JSON output lokal tetap untracked; `.local`, dump, backup, galeri, screenshot, trace dan kredensial tidak dikirim. Tidak membuat PR/merge/main update, deploy/hosting/domain/tunnel, perubahan firewall/sistem atau mutasi UAT. Auth Git existing hanya ditangani dalam proses; tidak ditampilkan/disimpan, tidak dibuat token/akses baru. Tidak ada penolakan keamanan yang dibypass. Sandbox API OS ditangani melalui automatic approval review untuk tes yang tetap terisolasi.
+
+Kuota resmi terbaru: 83% tersisa, jendela mingguan; kredit tambahan 0. Biaya per bagian tidak tersedia. Stop saat sisa kurang dari atau sama dengan 1% atau sebelum menghabiskan cadangan. Laptop sempat panas/mati; seluruh beban lokal berikutnya berurutan, satu worker, memakai build yang tersedia bila valid. Tidak mengubah daya/kipas.
+
+Milestone fondasi harga dan publikasi teks/visibilitas produk/SKU/cabang sudah tersimpan dan terverifikasi. Seluruh versi lokal belum selesai: admin pengaturan situs, gambar canonical accepted/clean, SHOW_PRICE/promo/analytics/sitemap lengkap, demo penyiapan bisnis/keuangan, Sales/POS/pembayaran/piutang/utang/kas/delivery/retur/laporan serta penerimaan keseluruhan/cutover masih perlu dituntaskan. Nilai usaha nyata belum diberikan; tidak mengarang nominal/pajak/rekening/saldo/pihak penyetuju. Demo tetap Data contoh/Simulasi dan kontak/jam/alamat yang disetujui owner.
+
+Tahap berikut: admin situs PUB-ADM-001..004 menurut addendum; mulai protected read/nonpersistent preview, kemudian publish/unpublish versioned settings dengan permission, tenant, OCC/idempotency, audit/outbox serta negatif/rollback/browser. Gunakan CompanySettings canonical dan shared public projection. Tidak mengulang gate yang sudah valid. Perubahan tahap baru diuji sebelum commit/push berikutnya.
+
+Galeri mandiri tetap `.local/review-klien-mandiri.html`, dapat dibuka langsung dari Explorer. Runner `node tools/local-review/verify-local.mjs --publication` atau `--runtime` hanya lingkungan sintetis baru dan menutup sumber dayanya; tidak mengarahkan command ke UAT yang dipertahankan.

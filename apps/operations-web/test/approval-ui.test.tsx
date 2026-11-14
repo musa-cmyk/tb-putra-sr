@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApprovalDetailContent } from '../app/approvals/[approvalId]/page';
-import { ApprovalInboxContent } from '../app/approvals/page';
+import { ApprovalDetailContent } from '../app/approvals/[approvalId]/approval-detail-workspace';
+import { ApprovalInboxContent } from '../app/approvals/approval-inbox-workspace';
 import type {
   ApprovalAction,
   ApprovalDetail,
@@ -298,7 +298,14 @@ describe('APR-01 approval UI', () => {
     await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
 
     expect(await screen.findByText(/VERSION_CONFLICT/)).toBeVisible();
-    expect(screen.getAllByText(/v4/)[0]).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          (_text, element) =>
+            element?.tagName === 'DD' && Boolean(element.textContent?.startsWith('v4')),
+        ),
+      ).toBeVisible(),
+    );
     expect(posts).toHaveLength(1);
   });
 
@@ -433,5 +440,187 @@ describe('APR-01 approval UI', () => {
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('AC-APR guard: closes an existing confirmation when action permission is removed', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(envelope(makeDetail())));
+    const user = userEvent.setup();
+    const view = render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Setujui' }));
+    expect(screen.getByRole('button', { name: 'Konfirmasi tindakan' })).toBeEnabled();
+    sessionState.profile.permissions = ['approval.request.read'];
+    view.rerender(<ApprovalDetailContent approvalId={approvalId} />);
+    await screen.findByText(
+      'Anda memiliki akses baca, tetapi tidak memiliki izin membuat tindakan.',
+    );
+    expect(screen.queryByRole('button', { name: 'Konfirmasi tindakan' })).not.toBeInTheDocument();
+  });
+
+  it.each(['VERSION_CONFLICT', 'STATE_CONFLICT'])(
+    'AC-APR guard: %s cancels the stale confirmation after actions become unavailable',
+    async (code) => {
+      let reads = 0;
+      const posts: unknown[] = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+        if (init?.method === 'POST') {
+          posts.push(requestBody(init));
+          return json(
+            { error: { code, message: 'conflict' }, meta: { request_id: 'synthetic' } },
+            409,
+          );
+        }
+        return json(
+          envelope(
+            makeDetail(
+              ++reads > 1
+                ? {
+                    version_no: 4,
+                    is_actionable: false,
+                    permitted_actions: [],
+                  }
+                : {},
+            ),
+          ),
+        );
+      });
+      const user = userEvent.setup();
+      render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
+      await user.click(await screen.findByRole('button', { name: 'Setujui' }));
+      await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
+      await screen.findByText(new RegExp(code));
+      await waitFor(() => expect(screen.getAllByText(/v4/)[0]).toBeVisible());
+      expect(screen.queryByRole('button', { name: 'Konfirmasi tindakan' })).not.toBeInTheDocument();
+      expect(posts).toHaveLength(1);
+    },
+  );
+
+  it('AC-APR guard: background version change invalidates a confirmation even if the action remains permitted', async () => {
+    let version = 3;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LocaleProvider>
+    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      json(envelope(makeDetail({ version_no: version }))),
+    );
+    const user = userEvent.setup();
+    render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Setujui' }));
+    version = 4;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['approval-request'] });
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          (_text, element) =>
+            element?.tagName === 'DD' && Boolean(element.textContent?.startsWith('v4')),
+        ),
+      ).toBeVisible(),
+    );
+    expect(screen.queryByRole('button', { name: 'Konfirmasi tindakan' })).not.toBeInTheDocument();
+  });
+
+  it('AC-APR guard: unknown-result replay retains the original body, version and idempotency intent', async () => {
+    let version = 3;
+    const posts: Array<{ body: unknown; key: string | null }> = [];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LocaleProvider>
+    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+      if (init?.method === 'POST') {
+        posts.push({
+          body: requestBody(init),
+          key: new Headers(init.headers).get('Idempotency-Key'),
+        });
+        if (posts.length === 1) return Promise.reject(new Error('synthetic connection reset'));
+        return json(
+          envelope({
+            action: { id: 'synthetic-action' },
+            approval: { id: approvalId, status: 'REJECTED', version_no: 4 },
+            subject: {},
+            correlation_id: 'synthetic',
+          }),
+          201,
+        );
+      }
+      return json(envelope(makeDetail({ version_no: version })));
+    });
+    const user = userEvent.setup();
+    render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Tolak' }));
+    await user.type(screen.getByLabelText('Komentar keputusan'), 'Alasan asli');
+    await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
+    await screen.findByText(/Hasil jaringan belum diketahui/);
+    version = 4;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['approval-request'] });
+    });
+    await user.click(screen.getByRole('button', { name: 'Ulangi tindakan yang sama' }));
+    await screen.findByText('Tindakan persetujuan berhasil dicatat.');
+    expect(posts).toHaveLength(2);
+    expect(posts[1]?.body).toEqual(posts[0]?.body);
+    expect(posts[1]?.key).toBe(posts[0]?.key);
+  });
+
+  it('AC-APR guard: an in-flight decision locks other choices and the submitted comment', async () => {
+    let finishPost: (() => void) | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+      if (init?.method === 'POST')
+        return new Promise<Response>((accept) => {
+          finishPost = () =>
+            accept(
+              new Response(
+                JSON.stringify(
+                  envelope({
+                    action: { id: 'synthetic' },
+                    approval: { id: approvalId, status: 'REJECTED', version_no: 4 },
+                    subject: {},
+                    correlation_id: 'synthetic',
+                  }),
+                ),
+                { status: 201, headers: { 'content-type': 'application/json' } },
+              ),
+            );
+        });
+      return json(envelope(makeDetail()));
+    });
+    const user = userEvent.setup();
+    render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Tolak' }));
+    await user.type(screen.getByLabelText('Komentar keputusan'), 'Alasan asli');
+    await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
+    try {
+      expect(screen.getByRole('button', { name: 'Setujui' })).toBeDisabled();
+      expect(screen.getByLabelText('Komentar keputusan')).toBeDisabled();
+    } finally {
+      await act(async () => {
+        finishPost?.();
+      });
+    }
+  });
+
+  it('AC-APR guard: changing the approval resource drops the previous confirmation', async () => {
+    const otherId = '40000000-0000-4000-8000-000000000099';
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      json(
+        envelope(
+          requestUrl(input).includes(otherId)
+            ? makeDetail({ id: otherId, document_no: 'APR-2026-0002' })
+            : makeDetail(),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    const view = render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
+    await user.click(await screen.findByRole('button', { name: 'Setujui' }));
+    view.rerender(<ApprovalDetailContent approvalId={otherId} />);
+    await screen.findByRole('heading', { name: 'APR-2026-0002' });
+    expect(screen.queryByRole('button', { name: 'Konfirmasi tindakan' })).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,232 @@
+openapi: 3.1.0
+info:
+  title: Organization directory, name editing and creation proposals (ADM-02)
+  version: 0.1.0
+  description: Canonical organization directory, name-only metadata updates and nonoperational creation proposals. Creation becomes operational only on final independent F0-B approval. No grant or policy assignment.
+paths:
+  /api/v1/branches:
+    post:
+      $ref: './organization-creation.yaml#/paths/~1api~1v1~1branches/post'
+    get: &branchList
+      operationId: listBranches
+      tags: [Administration]
+      summary: List scoped canonical branches
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.branch.read
+      parameters: &listParameters
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 2048 } }
+        - { name: search, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+      responses: &listResponses
+        '200':
+          description: Scoped directory with context-bound keyset cursor
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/OrganizationDirectoryPage' } },
+            }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+  /api/v1/warehouses:
+    post:
+      $ref: './organization-creation.yaml#/paths/~1api~1v1~1warehouses/post'
+    get:
+      <<: *branchList
+      operationId: listWarehouses
+      summary: List scoped canonical warehouses
+      x-required-permission: admin.warehouse.read
+  /api/v1/counters:
+    post:
+      $ref: './organization-creation.yaml#/paths/~1api~1v1~1counters/post'
+    get:
+      <<: *branchList
+      operationId: listCounters
+      summary: List scoped canonical counters
+      x-required-permission: admin.counter.read
+  /api/v1/branches/{id}:
+    get: &branchDetail
+      operationId: getBranch
+      tags: [Administration]
+      summary: Read scoped branch directory entry
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.branch.read
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Exact scoped entry; hidden and absent IDs both return 404
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/OrganizationDirectoryDetail' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+    patch: &rename
+      operationId: updateBranchName
+      tags: [Administration]
+      summary: Edit nonstructural branch display name
+      description: Name-only low-risk metadata edit (Master/Admin section 21). No code, parent, policy, flag or activation change. Already published branch names are deferred to their controlled workflow. Matching configured update approval policy blocks the write; it is not evaluated or bypassed here. Current authority and visibility are required even for idempotent receipt replay.
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.branch.update
+      x-effects:
+        [name, optimistic-version, immutable-audit, transactional-outbox, idempotent-receipt]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: If-Match,
+            in: header,
+            required: true,
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationNameEditRequest' } },
+          }
+      responses:
+        '200':
+          description: Committed name change or original idempotent receipt, never a provisional response
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/OrganizationNameChangeEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+  /api/v1/warehouses/{id}:
+    get:
+      <<: *branchDetail
+      operationId: getWarehouse
+      summary: Read scoped warehouse directory entry
+      x-required-permission: admin.warehouse.read
+    patch:
+      <<: *rename
+      operationId: updateWarehouseName
+      summary: Edit nonstructural warehouse display name
+      x-required-permission: admin.warehouse.update
+  /api/v1/counters/{id}:
+    get:
+      <<: *branchDetail
+      operationId: getCounter
+      summary: Read scoped counter directory entry
+      x-required-permission: admin.counter.read
+    patch:
+      <<: *rename
+      operationId: updateCounterName
+      summary: Edit nonstructural counter display name
+      x-required-permission: admin.counter.update
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CounterNameEditRequest' } } }
+components:
+  schemas:
+    OrganizationNameEditRequest:
+      type: object
+      additionalProperties: false
+      required: [name, comment]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 160 }
+        comment: { type: string, minLength: 1, maxLength: 2000 }
+        expected_version: { type: integer, minimum: 1, maximum: 2147483647 }
+    CounterNameEditRequest:
+      allOf:
+        - { $ref: '#/components/schemas/OrganizationNameEditRequest' }
+        - { type: object, properties: { name: { type: string, minLength: 1, maxLength: 96 } } }
+    OrganizationNameChangeRecord:
+      type: object
+      additionalProperties: false
+      required: [id, name, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        version_no: { type: integer, minimum: 1 }
+    OrganizationNameChangeEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/OrganizationNameChangeRecord' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    OrganizationDirectoryRecord:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          name,
+          active,
+          version_no,
+          branch_id,
+          branch_code,
+          branch_name,
+          default_warehouse_id,
+          warehouse_code,
+          warehouse_name,
+          allow_sales_issue,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+        branch_id: { type: [string, 'null'], format: uuid }
+        branch_code: { type: [string, 'null'] }
+        branch_name: { type: [string, 'null'] }
+        default_warehouse_id: { type: [string, 'null'], format: uuid }
+        warehouse_code: { type: [string, 'null'] }
+        warehouse_name: { type: [string, 'null'] }
+        allow_sales_issue: { type: [boolean, 'null'] }
+    OrganizationDirectoryPage:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          {
+            type: array,
+            maxItems: 100,
+            items: { $ref: '#/components/schemas/OrganizationDirectoryRecord' },
+          }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    OrganizationDirectoryDetail:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/OrganizationDirectoryRecord' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }

@@ -1,0 +1,882 @@
+{
+  "schema_version": 1,
+  "at": "2026-10-14T15:40:55.132Z",
+  "base": "80353fa7c691a208106317676aa8fc81b237b14e",
+  "branch": "feat/pricing-foundation",
+  "scope": "LOCAL024 DEMO terbatas dan refactor ekspor build; belum penerimaan penuh",
+  "inspection_only": false,
+  "new_campaigns": {
+    "unit_guard": 1,
+    "browser_guard": 1,
+    "production_build_guard": 1
+  },
+  "publication_authorized": true,
+  "progress_baseline_unchanged": 49.25,
+  "known_acceptance_gap": "Native writer alternate-UOM pecahan dengan qty_base inexact serta closure precision/dependency penuh belum dibuktikan; paket final/payment/delivery terpisah.",
+  "candidate_count": 112,
+  "groups": {
+    "LOCAL024": 74,
+    "BUILD_REFACTOR": 38
+  },
+  "manifest_self_excluded": true,
+  "candidates": [
+    {
+      "path": "apps/operations-web/app/pos/cart-state.ts",
+      "sha256": "dfa10d48176a06f3de31023429e18039dfeb480b57dfcf6100f00636c08843dc",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/pos/cart-editor.tsx",
+      "sha256": "a2e69ad6fdfecad992a9a59f1a24d2ef99987e7f450f27577c0265f00bf8cc4b",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/pos/cart-editor.module.css",
+      "sha256": "4b144423913f6d93b6cecbdaac36a6e6cd2285c3a766e143cdf80cd1cc7c0c01",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/helpers/pos-cart-fixture.ts",
+      "sha256": "329a16371f05199f05647d983270f3b55efa77545d03c50211dc8dbb64d5c0b1",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/pos-cart-state.test.ts",
+      "sha256": "6d7245497995d128daeacf52a832191b0cc4a30990bb8c16947ad8b05323a811",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/pos-cart-editor.test.tsx",
+      "sha256": "307feb3a1baf43a32ce5661fb640e96f09da8b88f6ab7b051971b3c3bed18701",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "tools/local-review/verify-temporary-sales-cart.mjs",
+      "sha256": "5c4a9885cc547ddb6b327898cc3892dfd0468a3b89c27cbab3adbd425a39dbb8",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "09-runbooks/REVIEW_KERANJANG_SEMENTARA_LOCAL024.md",
+      "sha256": "5889c2f2674b88adcd822e01b2a24b8e87fe544edbc550a430dc11796ef31bdd",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_KERANJANG_SEMENTARA_2026-10-14.md",
+      "sha256": "35ad8874952dffd030e3dc41483973f612bb476bd489035608bd4ca0701ac18d",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-input.ts",
+      "sha256": "33f48e33d80efd90b41fa959c931c60a2d9cf94fd1c4121648da5ef44810585c",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-input.schema.test.ts",
+      "sha256": "9beabcafae568b06026f968cdd9a2b531a98e13861950dbd3e9af21528b8c49a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_TOTAL_LENGKAP_PRD_2026-10-14.md",
+      "sha256": "9c5dc9434bed680afedbf1c6e6974490b7289d8970af80b7b773e4775be58be5",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-demo-calculation.ts",
+      "sha256": "17463eaf86769b52721c8c754c442de233f334a76290f19ecbf96268743de1e3",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-demo-number.ts",
+      "sha256": "2ef589caf98e3a06d573dbcdb81fbff6a310cdc9264f16915540471a5bbeecad",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-demo-calculation.test.ts",
+      "sha256": "2043518dda416558b933c1df6e609ad2b2cecbeb7bc1d4da9909b9394bb2ed8a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-demo-number.test.ts",
+      "sha256": "34918a1a83087697aac2d04f0601746fef2acd12d6c068480a46f8bb01f52330",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_PROFIL_DEMO_CALCULATION_2026-10-14.md",
+      "sha256": "77ccfb0c743dd1a643e71fde84140cad2608a9f4e2446a194b24fef13c9b9f6f",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/purchasing/document-number.service.ts",
+      "sha256": "ce6611a06ccf8fadc01357137b8f7dbaccb8ec36024fd539da57a00699d4795b",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-read.service.ts",
+      "sha256": "76900f881de3afc7f95fad5b352a788c11a16f02d93e109a8642feb11ea959fa",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-read.postgres.integration.test.ts",
+      "sha256": "ea78fc1a6e53b6d9e22458678e3d05cd5cd427a326e3da680d2761788a9fffaa",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/database/src/sales-types.ts",
+      "sha256": "fdf90a8d19405053d4066dccf5004ff6d5808c459c4e67501fe39d4f4f04d01f",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/database/test/migrations.test.ts",
+      "sha256": "7c1543aa79d0bf681dfd036c1a27421adf973d169262b78a9feefece74b21a43",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "00-governance/LOCAL024_DRAFT_WRITER_OWNER_DECISION_2026-10-14.md",
+      "sha256": "402ddace195241becb1df0e2843cf53eefe4c1744eec99a520570fc2e07d4e9b",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "09-runbooks/REVIEW_DRAFT_TERSIMPAN_LOCAL024.md",
+      "sha256": "f6eed2fc616758ce1b2611acffa123e5df8ac2085e05e36e3075ae001ac26345",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-calculation.ts",
+      "sha256": "bfe25aac736460d473edc13c6f99a6a8aa4c93285fd285e954e25df894b111cf",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-runtime.ts",
+      "sha256": "31fb078856889e390cd8da0773c5e8a742502bde3d4a7831990842813a2dd47d",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft.controller.ts",
+      "sha256": "c5fa074c01746e76ec16f54d1c8eecd1a4deb94a3413443a07bb71b04f3d0ae6",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/helpers/local024-postgres.ts",
+      "sha256": "5653f6edc7ccedef4a95be0d50868ca9fe7e16a03db5f4e312939116091c7c61",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/helpers/sales-draft.fixture.ts",
+      "sha256": "9347e83f509f6c79e66891bf1b7846c7ee26cb12016b385b03e28b299324b166",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-calculation.test.ts",
+      "sha256": "83655c6b89eba95f514d80fcbf337a599ac87ff5fd87d3303f3b13b6aaf37508",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-recovery.postgres.integration.test.ts",
+      "sha256": "1820d2feeb8a66060d53f7bd9d0763bcbed360375d0d3e39ad24bd5ec01d2c01",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-draft.browser.integration.test.ts",
+      "sha256": "4ad2a9780b9e19091aa1a440ac6e029007c5f0aec41d59f30696801ce94996ab",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-draft.postgres.integration.test.ts",
+      "sha256": "1da095ad99069d94783a458a56f04a2be2b2d9517457ca39562ba9366d967e75",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-rounding.postgres.integration.test.ts",
+      "sha256": "1967676166bca60a3143d31fb02d45d6d8eb05b67e82aaeed08ec288ed4b039a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/pos/draft-workspace.module.css",
+      "sha256": "97bb965d86fdde008d2e5bc284c24d512aba7470f1fd2dc79ebe5228145e6be7",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_WRITER_AWAL_2026-10-14.md",
+      "sha256": "b4e3401d3aff555a4255e1286cdff77e4b8e8199b32f5ad8401ca8d5b6fa7b3d",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-draft.yaml",
+      "sha256": "ceb3bbaa6e42b019f7ded84a70bf1de7f50b663049d9e47192b9485e30fe7f9f",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/database/migrations/000035_sales_rounding_adjustment.sql",
+      "sha256": "5a164345698480a722a96adf36267128f36e972df58e73d491eba67c99725cb0",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "00-governance/LOCAL024_POS_LOOKUP_OWNER_DECISION_2026-10-14.md",
+      "sha256": "da76eabdb39c67036c6d3da6cfefbc3acdb6a9108d4bd3ddb3fc8ecc4bc962ee",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "09-runbooks/REVIEW_KASIR_OPERATIONS_LOCAL024.md",
+      "sha256": "3a7b13014acf4bd573732d9adb8bbe39012174b3053b9b60876160d55ad87e77",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "AI_CONTEXT.md",
+      "sha256": "59cfcaaf7a399f35f68e7c61c4eca352b4dc9d8917e61805faec9e48ab0f1f01",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/pricing/pricing-resolver.service.ts",
+      "sha256": "271999dd49a3b140320bd0fc75fc57a7e307c56095f9c354ffb402248ab800e2",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-authority.ts",
+      "sha256": "6d198d058487cc9af4fe44cb5dee4a41c460e67fe3868f1b902d277a7460e7ee",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-pos-lookup.service.ts",
+      "sha256": "095cee89d762aaa419dcd10d0df4851018c9895eac15399813cff6b7547db022",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-pos-lookup.controller.ts",
+      "sha256": "5ea6df55584837f839c4db6852dce6aa71034b7196ceb3bb5d8712d6c838704d",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-write.service.ts",
+      "sha256": "39a974494bb4bc3ad621da90da9e6d47ef54726499542ec419e18bf48791be5a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "sha256": "9c0ab5b48ac722f598360092da0de360baa0c568d6c6d1ce3fa9da199a24db63",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/helpers/sales-draft-http.fixture.ts",
+      "sha256": "211e476527a59aad4132ffa5f543bc5e5dacddbc5026aed8ba81d3194a71d931",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/helpers/sales-only.fixture.ts",
+      "sha256": "475c4ca68dd7f56f66be25ed85ad820b28909861c0621f5174580513c7fdb7b7",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-pos-lookup.postgres.integration.test.ts",
+      "sha256": "0451e55baef835bdfdfd26d0bf12c68f99cd1da9decf1a8484692c571d7aad50",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/security/sales-pos-operations.browser.integration.test.ts",
+      "sha256": "fbaf63bd96454ba58fb106e0af9a9d17ee8d20d57f4ecc918c1d078cda46dd36",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/lib/api.ts",
+      "sha256": "1d95e441c3103c05dcc4282f84a8e48bb1db92f3fe4d99a41fe0d0daada06675",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/pos/page.tsx",
+      "sha256": "68684573eabd1be4b3eadfaff59ee4912acf3bb1a704caddcf64e7783dedb5b9",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/pos/operations-pos-workspace.tsx",
+      "sha256": "91e7be173000d781b017a0c12b03237e35cf3bc6c4d10f76aaa31d9e81932871",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/pos/draft-workspace.tsx",
+      "sha256": "e6cddc9a34c46fe82933f06d33ac308f086bcc9e6e7daf6d72a6fd60fc3a5780",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/sales/orders/sales-workspace.tsx",
+      "sha256": "97c4fcf06e38ca874a9aeef69001f10bf04bb24d90e46e82d312da8d7ee9b78c",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/operations-pos-boundary.test.tsx",
+      "sha256": "70ec04bc574ff20c18639481f184200fa82f55df47c2011a52ea8084df972370",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/pos-lookup.yaml",
+      "sha256": "c24c0d61a2e70a4c770c2181cec5e3c9f24717fb63f4f0e2b94a8531b12a2b72",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "sha256": "28eee44719939e61f7abbe1e5fb4c2a8d50c60bd8cfa6e942de3de82342c1b3a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-read.yaml",
+      "sha256": "8c4e74e9736f900b169b4f6b5e1a276dd396c0c874a6169acfe444013a4bce31",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-contract/test/pos-lookup-contract.test.ts",
+      "sha256": "a1929a5b290b33f36acf4f0fe46652b2685043dd2d8e1ac6ec2467a4ba051db6",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-contract/test/sales-read-contract.test.ts",
+      "sha256": "4cc1fcf8a174e951b7010a03ef4538c269c91d8152a8e81917b259391edbc4be",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "85d61bdb46b80f2c2d02b5311a6fb8dc7b6e33146f1cf73d27c21ea221118980",
+      "group": "LOCAL024",
+      "generated": true
+    },
+    {
+      "path": "tools/local-review/prepare-pos-operations.mjs",
+      "sha256": "f7c74b1b86ef2ee9b7b9981b68899374f0e61dfe2f89fedf1dff8d0faf8d03e4",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "tools/local-review/verify-sales-draft.mjs",
+      "sha256": "ea4d5789d78cbd7525317d019927058ec60221967136c23eeb1b70dc28b49243",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_LOOKUP_OPERATIONS_2026-10-14.md",
+      "sha256": "2cacac748d8355ed57e4a2e4c17a034144ac551ae185b3323a5ef5f19d66059a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/approvals/[approvalId]/approval-detail-workspace.tsx",
+      "sha256": "7c2ae237a14b6cb5f466591707b848bd50775a6a0f4da19d6a8f4532a89450d9",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/approvals/[approvalId]/page.tsx",
+      "sha256": "cc04878b5a3a99cd08809e61129305577c377b704136499cefb34ee883db4265",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/approvals/approval-inbox-workspace.tsx",
+      "sha256": "54ddc9c95d71cbf1d9d39d40064cc5df4068e474d2d7c5196ff23b306b3501ed",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/approvals/page.tsx",
+      "sha256": "3d310581bf88ae3cac34f538eba93e65f02210f9d9f0c2120be4581c9559e8ef",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/adjustments/[adjustmentId]/adjustment-detail-workspace.tsx",
+      "sha256": "7bc575d647d29e7f13762f86d23236f32f2de141eb7f4fe7e9f61d5a8243060a",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/adjustments/[adjustmentId]/page.tsx",
+      "sha256": "6cc409c55d4dc2cc1548051d25ac9560d3713c4bda5e86629e858ce2f21f871f",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/adjustments/adjustment-list-workspace.tsx",
+      "sha256": "a9083d442948037da75aa00a8ed048608c1e6750e284fb69cc8504ebdbf5ecbd",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/adjustments/page.tsx",
+      "sha256": "c410bac1545c2ef40e27e08945f65ceb1c264836096dd5cf56a63cf3dfc86668",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/ledger/ledger-workspace.tsx",
+      "sha256": "1c1d42e2ac168c8329631230ae698fedd45ca02505efd600d7b510d689f9f516",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/ledger/page.tsx",
+      "sha256": "40d7a4fbd575a0fcac82df9b6f0421f070013b25f7969fd7c9cdbee8f7ea0846",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/opname/[opnameId]/opname-detail-workspace.tsx",
+      "sha256": "14c2db39bc0e7832a0d2c3a4b5f07506d8c06ae64db99a3431b4d614d4fa4bb0",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/opname/[opnameId]/page.tsx",
+      "sha256": "d6fa5a374025e74337a500819c338121bc8c4a8aa7339c1eb24e04bebf5ef051",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/opname/opname-list-workspace.tsx",
+      "sha256": "b40bc1d883506328b313cf3bc07f98b5382e23c71ac75596e79b2fea7864402e",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/opname/page.tsx",
+      "sha256": "f75fe3f5b36cacfcc91210d54b2cb7bbabd7d26999ff4b01643165e432605e37",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/stock/stock-workspace.tsx",
+      "sha256": "a986aca7d45b33d24c807dc0121ee98461e93f4b7d0da5d3ed72d0fd4ee381df",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/stock/page.tsx",
+      "sha256": "aa3a96e5291743469f45e4929d3e5c4a3273860add56b079ce8ec9d912b3a25f",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/[transferId]/transfer-detail-workspace.tsx",
+      "sha256": "b3be75a55bcb16903fd1a3528ad0b77fa044127e9e1a9cbf568e0be920ebb5d8",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/[transferId]/page.tsx",
+      "sha256": "98a5608e52e0d4792a76a17d0dc9a8a6ee6c0da04f6b899070ca8e65d1009b8f",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/transfer-list-workspace.tsx",
+      "sha256": "aa18490c04da0de7270e8fe5e1055084d74bdab41fcd83ebbb778c9234698fbe",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/page.tsx",
+      "sha256": "d95504f30a819a584875fdc53c1834bb71e7ad27ab4e229f6f47aa5bce9b8118",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/master/products/product-list-workspace.tsx",
+      "sha256": "be8366daecb746aaaf5b28583869f9b32ca0eaeaac58c18e16be34c117f2b29f",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/master/products/page.tsx",
+      "sha256": "5da08416cd2a0b4f3158b128798003746ddb5378b81adc7ae1d84b4e194241dd",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/master/reference/reference-workspace.tsx",
+      "sha256": "ef35b12c4bfdeb463d2c8861078a3a4fa939fab92824e074fe252bde29cced82",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/master/reference/page.tsx",
+      "sha256": "19df0e0a79872eb32f5437d643032dd83b13da904c43b7085bdadfd145e32ec0",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/[transferId]/complete/page.tsx",
+      "sha256": "720319772ba912fca019afb707080f8f4d662ce026e0629c0c78845b005a4eb5",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/[transferId]/discrepancy/page.tsx",
+      "sha256": "635a6209a90092091cd7a551eb67608dbbe7a1df82dafa2267aac0abfc6c7db2",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/[transferId]/dispatch/page.tsx",
+      "sha256": "9e65b8b4af27303056c573035c7275e3fc82cd69f2e7167278ff6de6cb2f35d7",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/inventory/transfers/[transferId]/receive/page.tsx",
+      "sha256": "3dd9afb35a00dee12e01bcb41126321ef44ed2d8ae77b8f0d56e125bd19f59e2",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/approval-ui.test.tsx",
+      "sha256": "e603520d93e8e3a2dec62612d967fd52c558f11c58a4760441ee6bb7c9648af3",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/inventory-adjustment-ui.test.tsx",
+      "sha256": "34ff1ba51616bae4225a88fdcfce116de3278912275df38066dc54a27d357732",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/inventory-ledger-ui.test.tsx",
+      "sha256": "239ad7c19ea25a24e64ec4f7268f4f6191831524f4796bb7d8558de92efe7d94",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/inventory-opname-ui.test.tsx",
+      "sha256": "dfd7f6385a5ef1863a180e50f977253316e1fa46ecda72e0d2ffaa13a482aeac",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/inventory-stock-ui.test.tsx",
+      "sha256": "29ee665bf36aa455e059121d3e7bc1be0bde2d618a8dc21b8397933d8de76949",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/inventory-transfer-ui.test.tsx",
+      "sha256": "9b6997aa69cc617d29ebc2659d0fe9f6bbc8a612c0ca5808544cad96c4b52dea",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/inventory-workspaces-ui.test.tsx",
+      "sha256": "a1407578e4603e06579679d834ceb3166701f99958f2c95051235c4ad9ac4d8b",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/product-master-ui.test.tsx",
+      "sha256": "248fb1ff0f415b137d9fa28deccdd33a96d5d723a292cec729d316ba908bf951",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/reference-master-ui.test.tsx",
+      "sha256": "347952924a2bcb92e82b4e6a64c75dd9fa00b88a7fa6551253fa7993dd04e6de",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/OPERATIONS_BUILD_PAGE_EXPORTS_2026-10-14.md",
+      "sha256": "883f0322a12e2b59cb22eadc0eec4d73923742221371ece6b66a2069ac3f779c",
+      "group": "BUILD_REFACTOR",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/app/components/app-header.tsx",
+      "sha256": "f68d613119547ad07ccd854fe0d09eec0ced28dfe260e973f71b6e76532443d3",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_POS_KERANGKA_DAN_LOOKUP_2026-10-14.md",
+      "sha256": "c521d1bccfddd163dbf704e9fd7969e7676b4ef6354e246f63a898baf9650777",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_REKONSILIASI_DAN_CALON_PUBLIKASI_2026-10-14.md",
+      "sha256": "8c1355f1ff89e23a069daa4e8e92e0da131905a9a7985a170507b14be75faefd",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_PUBLICATION_CANDIDATES_2026-10-14.json",
+      "sha256": null,
+      "group": "LOCAL024",
+      "generated": true,
+      "self_excluded_reason": "Metadata ini tidak menghitung SHA dirinya sendiri."
+    },
+    {
+      "path": "apps/operations-web/app/pos/pos-context-control.ts",
+      "sha256": "e4f72796957b6b94b252957b967c2909bbde12e0061539629138e8b746017b21",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/operations-web/test/pos-context-navigation.test.tsx",
+      "sha256": "13cd4eb5f9481e4bcdce2794a3db7bc08f7c3089070be66f775290a648887e5a",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "apps/api/test/helpers/pos-context-browser.ts",
+      "sha256": "bf06a55d992292c8bd2cc751404ec464e139049a8f789a0c8452b6666f073a5e",
+      "group": "LOCAL024",
+      "generated": false
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_CONTEXT_GUARD_2026-10-14.md",
+      "sha256": "8b08ebafa36622aeedf44e837976a0a89571c6f384b555137d19d91943702be1",
+      "group": "LOCAL024",
+      "generated": false
+    }
+  ],
+  "excluded_old_wip": [
+    {
+      "path": "09-runbooks/DEMO_IMPOR_PRODUCT_SKU_LOKAL.md",
+      "sha256": "c5529452b915ba76a2cabe471348306adb410f13dbee39b0fe16edfcbbb46479",
+      "matched": true
+    },
+    {
+      "path": "09-runbooks/LOCAL_CLIENT_REVIEW.md",
+      "sha256": "8bee6ad68aa59971b07c109c21d89294137d8d5b13fc748bd22466a698913e29",
+      "matched": true
+    },
+    {
+      "path": "apps/operations-web/next-env.d.ts",
+      "sha256": "1b59d4c6b83807db275d43f3cf2cc8e9323f465fab764eea091cc5becd5bad37",
+      "matched": true
+    },
+    {
+      "path": "apps/public-web/next-env.d.ts",
+      "sha256": "1b59d4c6b83807db275d43f3cf2cc8e9323f465fab764eea091cc5becd5bad37",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/DEMO_IMPOR_PRODUCT_SKU_2026-10-13.md",
+      "sha256": "b0a1861526d84314373b98c637f1a01047d05412be8967a118da0cb91f7ef721",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/acceptance-inventory.json",
+      "sha256": "c0caf0f135af72df22fd2c199a95e76b104376b330b572069e48fc70e449bf46",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/change-manifest.json",
+      "sha256": "96728502571de7324b04e1ddfadfe877c987f767dabbd291928ec7b8630f12bc",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/verification-summary.json",
+      "sha256": "da699bc905a5755882fe808ef2085315ae730a772a74ac54449e7f8f1d5532d1",
+      "matched": true
+    }
+  ],
+  "excluded_artifacts": [
+    ".local/**",
+    "**/.next/**",
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "*.tsbuildinfo",
+    "*.log",
+    ".env*",
+    "DB dump/volume/SQL data",
+    "raw credential/cookie/token-bearing outputs"
+  ],
+  "conflict_or_credential_like_findings": [],
+  "scan_limit": "Heuristik source terarah; bukan audit keamanan penuh. Isi match tidak disimpan.",
+  "unclassified": [],
+  "staging_empty": true,
+  "unmerged_paths_empty": true,
+  "remote_tip_not_refreshed": true,
+  "evidence": [
+    {
+      "path": ".local/local024-native/20261014134955249_4f6ab6/tests.json",
+      "success": true,
+      "passed": 41,
+      "failed": 0,
+      "sha256": "97edd081790e604a5eb5b4a6db100d524beef4ca2a1a8401f20345a360629d43"
+    },
+    {
+      "path": ".local/local024-lookup-pos-unit.json",
+      "success": true,
+      "passed": 7,
+      "failed": 0,
+      "sha256": "a5b2ec2da3bf0e51894d146cb52c0dd92b7b41c123c0c0117ed6b70cfdc2251d"
+    },
+    {
+      "path": ".local/local024-lookup-contract.json",
+      "success": true,
+      "passed": 46,
+      "failed": 0,
+      "sha256": "70b53736ce2cd45364602ced634bb8b8d3926cbf00ccfd83f51519e52699cfd3"
+    },
+    {
+      "path": ".local/OPERATIONS_BUILD_PAGE_EXPORTS_UI_TESTS_2026-10-14.json",
+      "success": true,
+      "passed": 90,
+      "failed": 0,
+      "sha256": "bf8427a37ef17c46d34caef8daffd4182b9e1d0baac87cd32e4ce1913e762c73"
+    },
+    {
+      "path": ".local/local024-native/20261014135429678_222ed2/operations-pos-proof.json",
+      "result": "PASS",
+      "sha256": "ccf1b810f6f41675b240cd4fd909be18acfe3dcc9be40c6d5e7a68101ffbebc3"
+    },
+    {
+      "path": ".local/local024-native/20261014104032580_1fd63a/recovery-proof.json",
+      "result": "PASS",
+      "sha256": "be0d6c20bfbc542de7b79b4dd60e4bc1be859e782a8534a981e458bcf83f0a7e"
+    },
+    {
+      "path": ".local/pos-operations-build/20261014141604096/result.json",
+      "result": "PASS",
+      "sha256": "4eac35f2a733a413ecd688986f9089006d5879237cbec370e164231fb1198985"
+    },
+    {
+      "path": ".local/local024-context-unit.json",
+      "result": "PASS",
+      "sha256": "5a6c24a596aea8b3f30fa56a7f575e343dad1bf2c61f3d5935ebb4326eae8b45"
+    },
+    {
+      "path": ".local/local024-native/20261014153315657_32a248/operations-pos-proof.json",
+      "result": "PASS",
+      "sha256": "ebb6a1bf658506ac233af9ef5542bb495e1ccdf0163fde857b4f4421dc8b6cf3"
+    },
+    {
+      "path": ".local/pos-operations-build/20261014153057168/result.json",
+      "result": "PASS",
+      "sha256": "d1b8441bfc6884486d254185c6730275bcdd2a2509e633abd8908bbce769b37e"
+    }
+  ],
+  "ci": {
+    "existing_workflow": ".github/workflows/local-milestone.yml",
+    "branch_push_trigger": true,
+    "new_local024_native_browser_opt_in": true,
+    "combined_ci_not_run": true
+  },
+  "ready_state": "Checkpoint terarah disetujui untuk publikasi; CI gabungan masih menunggu push. Bukan penerimaan penuh LOCAL024.",
+  "guard_scope": "BR-01.03/BR-04.08 implementasi dan QA terarah atas koordinasi; tanpa commit/push",
+  "context_guard": {
+    "result": "PASS",
+    "unit_passed": 8,
+    "browser_groups": 6,
+    "dialog_axe_violations": 0,
+    "old_wip_unchanged": 8,
+    "quota_remaining_weekly": 59
+  },
+  "publication_approval": {
+    "question": "Sentinel_6ea285ee1e4881919e515b4bdc7b7682",
+    "answer": "Sentinel_eadf356b25508191a51d9da4566f4b24",
+    "at": "2026-10-14T23:12:03Z",
+    "scope": "Commit/push 112 berkas checkpoint ke feat/pricing-foundation dan CI existing beserta perbaikan kecil terkait; tanpa merge/deploy."
+  },
+  "publication_formatting": {
+    "at": "2026-10-14T23:16:39.400Z",
+    "changed": [
+      "apps/operations-web/app/approvals/approval-inbox-workspace.tsx",
+      "apps/operations-web/app/approvals/page.tsx",
+      "apps/operations-web/app/inventory/adjustments/[adjustmentId]/adjustment-detail-workspace.tsx",
+      "apps/operations-web/app/inventory/adjustments/[adjustmentId]/page.tsx",
+      "apps/operations-web/app/inventory/adjustments/adjustment-list-workspace.tsx",
+      "apps/operations-web/app/inventory/adjustments/page.tsx",
+      "apps/operations-web/app/inventory/ledger/ledger-workspace.tsx",
+      "apps/operations-web/app/inventory/ledger/page.tsx",
+      "apps/operations-web/app/inventory/opname/[opnameId]/opname-detail-workspace.tsx",
+      "apps/operations-web/app/inventory/opname/[opnameId]/page.tsx",
+      "apps/operations-web/app/inventory/opname/opname-list-workspace.tsx",
+      "apps/operations-web/app/inventory/opname/page.tsx",
+      "apps/operations-web/app/inventory/stock/stock-workspace.tsx",
+      "apps/operations-web/app/inventory/stock/page.tsx",
+      "apps/operations-web/app/inventory/transfers/[transferId]/transfer-detail-workspace.tsx",
+      "apps/operations-web/app/inventory/transfers/[transferId]/page.tsx",
+      "apps/operations-web/app/inventory/transfers/transfer-list-workspace.tsx",
+      "apps/operations-web/app/inventory/transfers/page.tsx",
+      "apps/operations-web/app/master/products/product-list-workspace.tsx",
+      "apps/operations-web/app/master/products/page.tsx",
+      "apps/operations-web/app/master/reference/reference-workspace.tsx",
+      "apps/operations-web/app/master/reference/page.tsx",
+      "apps/operations-web/app/inventory/transfers/[transferId]/complete/page.tsx",
+      "apps/operations-web/app/inventory/transfers/[transferId]/discrepancy/page.tsx",
+      "apps/operations-web/app/inventory/transfers/[transferId]/dispatch/page.tsx",
+      "apps/operations-web/app/inventory/transfers/[transferId]/receive/page.tsx",
+      "apps/operations-web/test/approval-ui.test.tsx",
+      "apps/operations-web/test/inventory-adjustment-ui.test.tsx",
+      "apps/operations-web/test/inventory-ledger-ui.test.tsx",
+      "apps/operations-web/test/inventory-opname-ui.test.tsx",
+      "apps/operations-web/test/inventory-stock-ui.test.tsx",
+      "apps/operations-web/test/inventory-transfer-ui.test.tsx",
+      "apps/operations-web/test/inventory-workspaces-ui.test.tsx",
+      "apps/operations-web/test/product-master-ui.test.tsx",
+      "apps/operations-web/test/reference-master-ui.test.tsx"
+    ],
+    "meaning": "Penyesuaian format untuk format:check; bukti historis tetap menunjuk byte saat kampanye."
+  }
+}

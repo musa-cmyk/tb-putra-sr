@@ -124,6 +124,7 @@ export class SupplierInvoiceService {
             actor,
             await this.receipts.row(trx, actor, origin.id),
           );
+        await this.lockDraftOrganizations(trx, actor, input);
         for (const [index, item] of input.lines.entries()) {
           if (seen.has(item.goods_receipt_item_id)) conflict('Duplicate invoice receipt line');
           seen.add(item.goods_receipt_item_id);
@@ -278,6 +279,51 @@ export class SupplierInvoiceService {
         return result;
       },
     );
+  }
+  private async lockDraftOrganizations(
+    trx: PurchasingTransaction,
+    actor: ActorContext,
+    input: z.infer<typeof invoiceSchema>,
+  ): Promise<void> {
+    // A historical GR is immutable, but reserving its quantity in a NEW invoice
+    // is new master usage. Replay/detail keep current authority without this gate.
+    // Receiving locks precede these parent locks; NOWAIT avoids a reverse wait
+    // with organization deactivation. The command owns the transaction/rollback.
+    const contexts = await sql<{
+      branch_id: string;
+      warehouse_id: string;
+    }>`SELECT DISTINCT r.branch_id,r.warehouse_id
+      FROM goods_receipt_items l JOIN goods_receipts r ON r.company_id=l.company_id AND r.id=l.goods_receipt_id
+      WHERE l.company_id=${actor.companyId} AND l.id=ANY(${input.lines.map((line) => line.goods_receipt_item_id)}::uuid[])
+      ORDER BY r.warehouse_id`.execute(trx);
+    if (!contexts.rows.length) conflict('Invoice receiving context lineage is invalid');
+    for (const context of contexts.rows) {
+      let parent: { branch_id: string } | undefined;
+      try {
+        parent = (
+          await sql<{
+            branch_id: string;
+          }>`SELECT w.branch_id FROM warehouses w JOIN branches b ON b.company_id=w.company_id AND b.id=w.branch_id
+            WHERE w.company_id=${actor.companyId} AND w.id=${context.warehouse_id}
+            AND w.active AND w.deleted_at IS NULL AND b.active AND b.deleted_at IS NULL
+            FOR SHARE OF w,b NOWAIT`.execute(trx)
+        ).rows[0];
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+          throw new AppError(409, 'STATE_CONFLICT', 'Invoice organization is being changed', false);
+        throw error;
+      }
+      if (!parent) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Active warehouse not found');
+      if (parent.branch_id !== context.branch_id || context.branch_id !== input.branch_id)
+        conflict('Invoice receiving context lineage is invalid');
+      await this.kernel.authorize(
+        trx,
+        actor,
+        'payable.invoice.create',
+        context.branch_id,
+        context.warehouse_id,
+      );
+    }
   }
   async post(actor: ActorContext, id: string): Promise<never> {
     await this.kernel.db.transaction().execute(async (trx) => {

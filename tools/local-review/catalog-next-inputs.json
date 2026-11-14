@@ -1,0 +1,12 @@
+{
+  "tools/local-review/catalog-next-profile.json": "9a3e580bb4df2325bff93f332808f06faed722606b69e4607003619400138fcc",
+  "tools/local-review/catalog-next-dispatcher.py": "abb977835d3c85bbbab7a03bca7981f7de63dacd1ace627f008d6853dc8b2b5c",
+  "tools/local-review/windows-catalog-job.py": "8808bbf5912750ef592ebb5ca3b9cc6c77e637299499cb7282858722173758b1",
+  "tools/local-review/catalog-next-child.mjs": "3f309d39303b721791936179b50ce3968c0ec6f5e76ee6acf7a6847444351398",
+  "tools/local-review/catalog-next-entry.mjs": "6ecab3b0bc9b47e7360f34637922458919e67bc64996468b814a1b5e323dd05f",
+  "tools/local-review/catalog-next-network.mjs": "7aad8a630ee3d55b2f7921b2c7d83e288db0420b2d074d80901c06d477585111",
+  "tools/local-review/catalog-next-preparation.mjs": "8e0bb25704bd2a93a318bdcc331dba9eb135baac5584508d47d1bce76454b277",
+  "tools/local-review/public-catalog-review.mjs": "df09aee084667ec5d0408553f993324022d8a2eae62a51863ec05345617c91dc",
+  "tools/local-review/verify-local.mjs": "acc18efd49693e9fba3d449ada677084fa526a14e3bb559928645e33abb3cad6",
+  "apps/public-web/node_modules/next/package.json": "6da8fc4823b66b8f2906d150002618e3f3e0d2446ebf3823b2a2f7efe73a46a4"
+}

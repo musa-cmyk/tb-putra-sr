@@ -240,7 +240,16 @@ export class ApprovalActionService {
         }
 
         const adapter = this.registry.resolve(row.subject_type, row.action_code);
-        const authorized = await this.authorizedSubject(transaction, actor, adapter, row);
+        const staleOutcomeAllowed =
+          (command.action === 'RETURN' || command.action === 'REJECT') &&
+          adapter.staleSubjectOutcomes?.includes(command.action) === true;
+        const authorized = await this.authorizedSubject(
+          transaction,
+          actor,
+          adapter,
+          row,
+          !staleOutcomeAllowed,
+        );
         const domainData = authorized.context.subject.data;
         if (
           domain &&
@@ -391,6 +400,16 @@ export class ApprovalActionService {
           correlation_id: actor.requestId,
         };
         const evidence = this.actionEvidence(row, response);
+        if (
+          staleOutcomeAllowed &&
+          row.subject_version_no !== authorized.context.subject.versionNo
+        ) {
+          evidence.stale_subject_closed = true;
+          evidence.frozen_subject_version_no = row.subject_version_no;
+          evidence.current_subject_version_no = authorized.context.subject.versionNo;
+          evidence.reason_code =
+            command.action === 'RETURN' ? 'STALE_SUBJECT_RETURNED' : 'STALE_SUBJECT_REJECTED';
+        }
         await this.audit.append(transaction, {
           companyId: actor.companyId,
           actorUserId: actor.userId,

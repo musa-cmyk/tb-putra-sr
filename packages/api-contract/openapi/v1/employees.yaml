@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info:
+  title: Employee profiles independent from login accounts
+  version: 0.1.0
+  description: ADM employee directory, profile creation and versioned metadata editing. No login account, role, grant, assignment, branch/status change or deactivate command.
+paths:
+  /api/v1/employees:
+    get:
+      operationId: listEmployees
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.employee.read
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 2048 } }
+        - { name: search, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+        - { name: active, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Scoped read-only directory; cursor bound to actor, filters and effective scope
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/EmployeePage' } } }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+    post:
+      operationId: createEmployeeProfile
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.employee.create
+      description: Creates an employee master profile, never a login account or assignment. Current authority and target branch scope are mandatory. Unassigned profiles require company scope. Applicable approval policy blocks this route until its canonical workflow is available. Employment status is explicit varchar data; no enum or business default is invented. Writes profile, redacted metadata audit, outbox and idempotency receipt in one transaction; response waits for commit. Replay rechecks current resource visibility.
+      parameters:
+        - *company
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/EmployeeCreateRequest' } } }
+      responses:
+        '201':
+          description: Original creation receipt after commit; duplicate retries return this same receipt
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/EmployeeCreatedEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+  /api/v1/employees/{id}:
+    get:
+      operationId: getEmployee
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.employee.read
+      parameters:
+        - *company
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Current scoped employee profile; absent and hidden IDs both return 404
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json: { schema: { $ref: '#/components/schemas/EmployeeDetailEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+    patch:
+      operationId: updateEmployeeMetadata
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.employee.update
+      description: Updates only the four explicitly supplied metadata fields. UUID, branch, active, employment status and login/assignments are excluded. Requires current authority, row scope, strong If-Match and stable idempotency intent. A matching approval policy holds the direct route. Receipt replay precedes OCC after current resource authorization; no new update occurs on replay. Audit/outbox/receipt commit with the new version; private field values are excluded from audit/event payloads.
+      parameters:
+        - *company
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: If-Match,
+            in: header,
+            required: true,
+            description: 'Strong version, maximum v2147483646 before increment.',
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/EmployeeMetadataRequest' } } }
+      responses:
+        '200':
+          description: Original update receipt after commit; load the current profile separately
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/EmployeeMetadataEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+components:
+  schemas:
+    EmployeeMetadataRequest:
+      type: object
+      additionalProperties: false
+      required: [employee_no, full_name, phone, job_title]
+      properties:
+        employee_no: { type: string, minLength: 1, maxLength: 32, pattern: '^[^\u0000]*$' }
+        full_name: { type: string, minLength: 1, maxLength: 160, pattern: '^[^\u0000]*$' }
+        phone: { type: [string, 'null'], maxLength: 32, pattern: '^[^\u0000]*$' }
+        job_title: { type: [string, 'null'], maxLength: 96, pattern: '^[^\u0000]*$' }
+        expected_version: { type: integer, minimum: 1, maximum: 2147483646 }
+    EmployeeMetadataEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/EmployeeCreated' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    EmployeeCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [employee_no, full_name, employment_status]
+      properties:
+        employee_no: { type: string, minLength: 1, maxLength: 32, pattern: '^[^\u0000]*$' }
+        full_name: { type: string, minLength: 1, maxLength: 160, pattern: '^[^\u0000]*$' }
+        employment_status: { type: string, minLength: 1, maxLength: 24, pattern: '^[^\u0000]*$' }
+        branch_id: { type: [string, 'null'], format: uuid }
+        phone: { type: [string, 'null'], maxLength: 32, pattern: '^[^\u0000]*$' }
+        job_title: { type: [string, 'null'], maxLength: 96, pattern: '^[^\u0000]*$' }
+    EmployeeRecord:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          employee_no,
+          full_name,
+          employment_status,
+          branch_id,
+          branch_code,
+          branch_name,
+          phone,
+          job_title,
+          active,
+          version_no,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        employee_no: { type: string }
+        full_name: { type: string }
+        employment_status: { type: string }
+        branch_id: { type: [string, 'null'], format: uuid }
+        branch_code: { type: [string, 'null'] }
+        branch_name: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        job_title: { type: [string, 'null'] }
+        active: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+    EmployeeCreated:
+      type: object
+      additionalProperties: false
+      required: [id, employee_no, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        employee_no: { type: string }
+        version_no: { type: integer, minimum: 1 }
+    EmployeePage:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/EmployeeRecord' } }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    EmployeeDetailEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/EmployeeRecord' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    EmployeeCreatedEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/EmployeeCreated' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }

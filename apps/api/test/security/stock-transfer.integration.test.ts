@@ -120,7 +120,7 @@ describe('F2-A.5 warehouse transfer workflow', () => {
     await sql`INSERT INTO user_roles(company_id,user_id,role_id,effective_from,created_by) VALUES(${ids.company},${ids.user},${ids.makerRole},'2026-01-01Z',${ids.user})`.execute(
       db,
     );
-    await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by) SELECT ${ids.company},${ids.makerRole},id,'ALLOW',${ids.user} FROM permissions WHERE code LIKE 'transfer.%'`.execute(
+    await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by) SELECT ${ids.company},${ids.makerRole},id,'ALLOW',${ids.user} FROM permissions WHERE code LIKE 'transfer.%' OR code='approval.action.create'`.execute(
       db,
     );
     await sql`INSERT INTO user_scopes(company_id,user_id,scope_type,scope_id,effect,created_by) VALUES(${ids.company},${ids.user},'WAREHOUSE',${ids.sourceWarehouse},'ALLOW',${ids.user}),(${ids.company},${ids.user},'WAREHOUSE',${ids.destinationWarehouse},'ALLOW',${ids.user})`.execute(

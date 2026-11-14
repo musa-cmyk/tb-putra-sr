@@ -136,13 +136,39 @@ export class ContextService {
       if (!current) throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Session is no longer active');
       if (current.version_no !== expectedVersion)
         throw new AppError(409, 'VERSION_CONFLICT', 'Session version is stale');
-      await this.assertHierarchy(
-        trx,
-        actor.companyId,
-        input.branch_id,
-        input.warehouse_id,
-        input.counter_id,
-      );
+      if (current.security_epoch !== actor.securityEpoch)
+        throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Session authority has changed');
+      try {
+        // This session is already locked. Avoid waiting for an actor row held by
+        // deactivation, and hold the actor FK before acquiring organization rows.
+        const identity = await sql<{ id: string }>`SELECT id FROM users
+          WHERE company_id=${actor.companyId} AND id=${actor.userId} AND active=true
+            AND account_status='ACTIVE' AND deleted_at IS NULL FOR KEY SHARE NOWAIT`.execute(trx);
+        if (!identity.rows[0])
+          throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Actor is no longer active');
+        await this.assertHierarchy(
+          trx,
+          actor.companyId,
+          input.branch_id,
+          input.warehouse_id,
+          input.counter_id,
+        );
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+          throw new AppError(409, 'STATE_CONFLICT', 'Requested context references are busy', false);
+        throw error;
+      }
+      const currentScopes = await this.access.scopes(actor, trx);
+      if (
+        !this.access.isContextAllowed(
+          currentScopes,
+          input.company_id,
+          input.branch_id,
+          input.warehouse_id,
+          input.counter_id,
+        )
+      )
+        throw new AppError(403, 'AUTH_CONTEXT_INVALID', 'Requested context is not allowed');
       const nextEpoch = current.security_epoch + 1;
       const nextVersion = current.version_no + 1;
       await sql`
@@ -268,19 +294,31 @@ export class ContextService {
     if (counterId && !warehouseId)
       throw new AppError(403, 'AUTH_CONTEXT_INVALID', 'Requested context is not allowed');
     const found = await sql<{ valid: boolean }>`
-      SELECT EXISTS(
-        SELECT 1 FROM companies c
-        LEFT JOIN branches b ON b.id=${branchId ?? null} AND b.company_id=c.id AND b.active=true AND b.deleted_at IS NULL
-        LEFT JOIN warehouses w ON w.id=${warehouseId ?? null} AND w.company_id=c.id AND w.branch_id=b.id AND w.active=true AND w.deleted_at IS NULL
-        LEFT JOIN counters ctr ON ctr.id=${counterId ?? null} AND ctr.company_id=c.id AND ctr.branch_id=b.id
-          AND ctr.default_warehouse_id=w.id AND ctr.active=true AND ctr.deleted_at IS NULL
-        WHERE c.id=${companyId} AND c.active=true
-          AND (${branchId ?? null}::uuid IS NULL OR b.id IS NOT NULL)
-          AND (${warehouseId ?? null}::uuid IS NULL OR w.id IS NOT NULL)
-          AND (${counterId ?? null}::uuid IS NULL OR ctr.id IS NOT NULL)
-      ) AS valid
+      SELECT EXISTS(SELECT 1 FROM companies WHERE id=${companyId} AND active=true) AS valid
     `.execute(trx);
     if (!found.rows[0]?.valid)
       throw new AppError(403, 'AUTH_CONTEXT_INVALID', 'Requested context is not allowed');
+    // Lock only selected, non-null masters in parent order. A LEFT JOIN cannot
+    // safely row-lock nullable sides; a missing/mismatched active parent is denied.
+    const targets = [
+      branchId
+        ? sql<{
+            valid: boolean;
+          }>`SELECT true AS valid FROM branches WHERE id=${branchId} AND company_id=${companyId} AND active=true AND deleted_at IS NULL FOR SHARE NOWAIT`
+        : null,
+      warehouseId
+        ? sql<{
+            valid: boolean;
+          }>`SELECT true AS valid FROM warehouses WHERE id=${warehouseId} AND company_id=${companyId} AND branch_id=${branchId ?? null} AND active=true AND deleted_at IS NULL FOR SHARE NOWAIT`
+        : null,
+      counterId
+        ? sql<{
+            valid: boolean;
+          }>`SELECT true AS valid FROM counters WHERE id=${counterId} AND company_id=${companyId} AND branch_id=${branchId ?? null} AND default_warehouse_id=${warehouseId ?? null} AND active=true AND deleted_at IS NULL FOR SHARE NOWAIT`
+        : null,
+    ];
+    for (const target of targets)
+      if (target && !(await target.execute(trx)).rows[0]?.valid)
+        throw new AppError(403, 'AUTH_CONTEXT_INVALID', 'Requested context is not allowed');
   }
 }

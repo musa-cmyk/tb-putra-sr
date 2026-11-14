@@ -1,0 +1,123 @@
+.editor {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  color: #172c35;
+  background: #fff;
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+}
+.editor h1 {
+  font-size: 1.8rem;
+  margin: 0 0 1rem;
+}
+.notice {
+  padding: 0.8rem 1rem;
+  background: #fff7de;
+  border-left: 4px solid #a76500;
+  border-radius: 0.3rem;
+}
+.error {
+  padding: 0.8rem 1rem;
+  color: #8b1717;
+  background: #fff0f0;
+  border: 1px solid #8b1717;
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  margin: 1rem 0;
+}
+.form input,
+.form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #677c84;
+  border-radius: 0.3rem;
+  background: #fff;
+  color: #172c35;
+  font: inherit;
+}
+.editor button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #125858;
+  border-radius: 0.3rem;
+  background: #125858;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.editor button:disabled {
+  background: #edf0f1;
+  color: #495b64;
+  border-color: #8c9ba2;
+  cursor: default;
+}
+.editor :focus-visible {
+  outline: 3px solid #a76500;
+  outline-offset: 3px;
+}
+.choices,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.choices {
+  margin: 1rem 0;
+  border: 1px solid #677c84;
+  padding: 1rem;
+}
+.lines {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.line {
+  border: 1px solid #bac8ce;
+  border-radius: 0.6rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.line h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+.line h2 span {
+  font-weight: normal;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pick input {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+@media (min-width: 48rem) {
+  .form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .form label {
+    grid-column: 1 / -1;
+  }
+  .form button {
+    grid-column: auto;
+  }
+}
+@media (max-width: 25rem) {
+  .editor {
+    padding: 0.8rem;
+  }
+  .actions button {
+    width: 100%;
+  }
+}

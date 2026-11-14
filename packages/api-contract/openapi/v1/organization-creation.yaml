@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: Organization creation proposals
+  version: 0.1.0
+  description: Source-only canonical create commands; no direct activation. F0-B final approval is mandatory.
+paths:
+  /api/v1/branches:
+    post:
+      operationId: proposeBranchCreation
+      tags: [Administration]
+      summary: Propose a nonoperational branch for independent approval
+      x-required-permission: admin.branch.create
+      description: Admission reserves the canonical code and returns an original PENDING receipt. No operational master row exists before final F0-B approval. Current authority is required even for replay. REJECTED/CANCELLED release the reservation; RETURNED retains it for linked resubmission. EXPIRED remains held pending an explicit release contract. Missing, ambiguous, unsupported or self-approval policy fails closed.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/BranchCreationRequest' } }
+      responses:
+        '201':
+          description: Committed admission receipt, never proof of current status or activation
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string, const: '"v1"' } }
+          content:
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationCreationEnvelope' } }
+        '401': { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': { $ref: './openapi.yaml#/components/responses/Error' }
+        '404': { $ref: './openapi.yaml#/components/responses/Error' }
+        '409': { $ref: './openapi.yaml#/components/responses/Error' }
+        '422': { $ref: './openapi.yaml#/components/responses/Error' }
+        '503': { $ref: './openapi.yaml#/components/responses/Error' }
+  /api/v1/warehouses:
+    post:
+      operationId: proposeWarehouseCreation
+      tags: [Administration]
+      summary: Propose a nonoperational warehouse for independent approval
+      x-required-permission: admin.warehouse.create
+      description: Admission reserves the canonical code and returns an original PENDING receipt. No operational master row exists before final F0-B approval. Current authority is required even for replay. REJECTED/CANCELLED release the reservation; RETURNED retains it for linked resubmission. EXPIRED remains held pending an explicit release contract. Missing, ambiguous, unsupported or self-approval policy fails closed.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/WarehouseCreationRequest' } }
+      responses:
+        '201':
+          description: Committed admission receipt, never proof of current status or activation
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string, const: '"v1"' } }
+          content:
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationCreationEnvelope' } }
+        '401': { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': { $ref: './openapi.yaml#/components/responses/Error' }
+        '404': { $ref: './openapi.yaml#/components/responses/Error' }
+        '409': { $ref: './openapi.yaml#/components/responses/Error' }
+        '422': { $ref: './openapi.yaml#/components/responses/Error' }
+        '503': { $ref: './openapi.yaml#/components/responses/Error' }
+  /api/v1/counters:
+    post:
+      operationId: proposeCounterCreation
+      tags: [Administration]
+      summary: Propose a nonoperational counter for independent approval
+      x-required-permission: admin.counter.create
+      description: Admission reserves the canonical code and returns an original PENDING receipt. No operational master row exists before final F0-B approval. Current authority is required even for replay. REJECTED/CANCELLED release the reservation; RETURNED retains it for linked resubmission. EXPIRED remains held pending an explicit release contract. Missing, ambiguous, unsupported or self-approval policy fails closed.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/CounterCreationRequest' } }
+      responses:
+        '201':
+          description: Committed admission receipt, never proof of current status or activation
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string, const: '"v1"' } }
+          content:
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationCreationEnvelope' } }
+        '401': { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': { $ref: './openapi.yaml#/components/responses/Error' }
+        '404': { $ref: './openapi.yaml#/components/responses/Error' }
+        '409': { $ref: './openapi.yaml#/components/responses/Error' }
+        '422': { $ref: './openapi.yaml#/components/responses/Error' }
+        '503': { $ref: './openapi.yaml#/components/responses/Error' }
+components:
+  schemas:
+    BranchCreationRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name, address_json]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 32 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+        address_json:
+          type: object
+          additionalProperties: true
+          description: Canonical address object; bounded to 8 KiB and 6 nested container levels, strings at most 2000 characters, arrays at most 100 entries, finite JSON values without NUL. No tax or credential fields are added.
+    WarehouseCreationRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name, address_json, branch_id, allow_sales_issue]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 32 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+        address_json:
+          type: object
+          additionalProperties: true
+          description: Canonical address object; bounded to 8 KiB and 6 nested container levels, strings at most 2000 characters, arrays at most 100 entries, finite JSON values without NUL. No tax or credential fields are added.
+        branch_id: { type: string, format: uuid }
+        allow_sales_issue: { type: boolean }
+    CounterCreationRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name, branch_id, default_warehouse_id]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 32 }
+        name: { type: string, minLength: 1, maxLength: 96 }
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+        branch_id: { type: string, format: uuid }
+        default_warehouse_id: { type: string, format: uuid }
+    OrganizationCreationQueued:
+      type: object
+      additionalProperties: false
+      required: [approval_request_id, document_no, status, version_no, organization_id]
+      properties:
+        approval_request_id: { type: string, format: uuid }
+        document_no: { type: string, minLength: 1, maxLength: 64 }
+        status: { type: string, const: PENDING }
+        version_no: { type: integer, const: 1 }
+        organization_id: { type: string, format: uuid }
+    OrganizationCreationEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/OrganizationCreationQueued' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }

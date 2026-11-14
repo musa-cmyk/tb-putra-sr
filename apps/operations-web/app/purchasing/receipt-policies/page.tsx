@@ -2,6 +2,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice, PageShell } from '@tbpsr/ui';
 import { useState } from 'react';
+import { useLocale } from '../../lib/i18n';
+import { supplierMessages } from '../supplier-messages';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
@@ -19,6 +21,9 @@ import {
 
 function PolicyWorkspace() {
   const { profile, accessToken } = useSession();
+  const { locale } = useLocale();
+  const text = supplierMessages(locale);
+  const purchase = text.purchase;
   const context = {
     accessToken: accessToken ?? '',
     companyId: profile?.session.context.company_id ?? '',
@@ -97,18 +102,11 @@ function PolicyWorkspace() {
   return (
     <Protected permission="master.sku_receipt_policy.read">
       <AppHeader />
-      <PageShell eyebrow="Master" title="Policy batch / kedaluwarsa SKU">
+      <PageShell eyebrow="Master" title={purchase.policyTitle}>
         <div className={styles.workspace}>
-          <PurchasingNavigation />
-          <Notice>
-            Konfigurasi wajib eksplisit. Tidak ada policy bawaan. Masa berlaku memakai waktu
-            posting; histori GR tidak diubah.
-          </Notice>
-          <p>
-            Scope perusahaan mengikuti sesi aktif. Interval berlaku mulai inklusif, sampai
-            eksklusif. Kedua pilihan boleh Tidak; policy tetap harus eksplisit dan tidak tumpang
-            tindih.
-          </p>
+          <PurchasingNavigation locale={locale} />
+          <Notice>{purchase.policyNotice}</Notice>
+          <p>{purchase.policyScope}</p>
           <SkuUnitSelector
             context={context}
             skuOnly
@@ -127,40 +125,43 @@ function PolicyWorkspace() {
             disabled={!sku.sku_id || policies.isFetching || command.isPending}
             onClick={() => void policies.refetch()}
           >
-            Muat ulang policy
+            {purchase.reloadPolicy}
           </button>
           {policies.isSuccess ? (
             <PurchasingMetrics
               items={[
-                { label: 'Policy SKU terpilih', value: policies.data.items.length },
+                { label: purchase.selectedPolicies, value: policies.data.items.length },
                 {
-                  label: 'Efektif menurut server',
+                  label: purchase.serverEffective,
                   value: policies.data.items.filter((policy) => policy.currently_effective).length,
                 },
               ]}
             />
           ) : null}
-          {policies.isLoading ? <p role="status">Memuat policy…</p> : null}
+          {policies.isLoading ? <p role="status">{purchase.loadingPolicy}</p> : null}
           {policies.isError ? (
-            <Notice kind="error">{purchasingError(policies.error)}</Notice>
+            <Notice kind="error">{purchasingError(policies.error, locale)}</Notice>
           ) : null}
-          {command.isError ? <Notice kind="error">{purchasingError(command.error)}</Notice> : null}
+          {command.isError ? (
+            <Notice kind="error">{purchasingError(command.error, locale)}</Notice>
+          ) : null}
           {policies.isSuccess && !policies.data.items.length ? (
-            <Notice>Belum ada policy. Posting GR akan diblokir.</Notice>
+            <Notice>{purchase.emptyPolicy}</Notice>
           ) : null}
           <ul className={styles.records}>
             {policies.isSuccess
               ? policies.data.items.map((policy) => (
                   <li className="card" key={policy.id}>
-                    v{policy.version_no} · batch {purchasingText(policy.batch_required)} · expiry{' '}
+                    v{policy.version_no} · {purchase.batchRequired}{' '}
+                    {purchasingText(policy.batch_required)} · {purchase.expiryRequired}{' '}
                     {purchasingText(policy.expiry_required)} ·{' '}
                     {purchasingText(policy.effective_from)} —{' '}
-                    {purchasingText(policy.effective_to ?? 'tanpa akhir')} ·{' '}
+                    {purchasingText(policy.effective_to ?? purchase.noEnd)} ·{' '}
                     {policy.currently_effective
-                      ? 'efektif'
+                      ? purchase.effective
                       : policy.active
-                        ? 'belum/tidak efektif'
-                        : 'nonaktif'}
+                        ? purchase.notEffective
+                        : text.inactive}
                     {policy.active && can('update') ? (
                       <button
                         type="button"
@@ -173,7 +174,7 @@ function PolicyWorkspace() {
                           setTo(purchasingText(policy.effective_to ?? ''));
                         }}
                       >
-                        Edit policy
+                        {purchase.editPolicy}
                       </button>
                     ) : null}
                     {policy.active && can('deactivate') ? (
@@ -187,7 +188,7 @@ function PolicyWorkspace() {
                           })
                         }
                       >
-                        Nonaktifkan
+                        {purchase.deactivatePolicy}
                       </button>
                     ) : null}
                   </li>
@@ -196,7 +197,7 @@ function PolicyWorkspace() {
           </ul>
           {sku.sku_id && policies.isSuccess && can(editing ? 'update' : 'create') ? (
             <form
-              aria-label="Policy SKU"
+              aria-label={purchase.policyForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 if (![batch, expiry].every((value) => value === 'true' || value === 'false'))
@@ -215,29 +216,31 @@ function PolicyWorkspace() {
               }}
             >
               <fieldset disabled={command.isPending}>
-                <legend>{editing ? 'Ubah' : 'Buat'} policy eksplisit</legend>
+                <legend>
+                  {editing ? purchase.editExplicitPolicy : purchase.createExplicitPolicy}
+                </legend>
                 <label className="field">
-                  Batch wajib
+                  {purchase.batchRequired}
                   <select required value={batch} onChange={(event) => setBatch(event.target.value)}>
-                    <option value="">Pilih keputusan</option>
-                    <option value="true">Ya</option>
-                    <option value="false">Tidak</option>
+                    <option value="">{purchase.chooseDecision}</option>
+                    <option value="true">{purchase.yes}</option>
+                    <option value="false">{purchase.no}</option>
                   </select>
                 </label>
                 <label className="field">
-                  Kedaluwarsa wajib
+                  {purchase.expiryRequired}
                   <select
                     required
                     value={expiry}
                     onChange={(event) => setExpiry(event.target.value)}
                   >
-                    <option value="">Pilih keputusan</option>
-                    <option value="true">Ya</option>
-                    <option value="false">Tidak</option>
+                    <option value="">{purchase.chooseDecision}</option>
+                    <option value="true">{purchase.yes}</option>
+                    <option value="false">{purchase.no}</option>
                   </select>
                 </label>
                 <label className="field">
-                  Berlaku mulai (ISO 8601 dengan zona waktu)
+                  {purchase.effectiveFrom}
                   <input
                     required
                     value={from}
@@ -246,10 +249,10 @@ function PolicyWorkspace() {
                   />
                 </label>
                 <label className="field">
-                  Berlaku sampai (kosong tanpa akhir)
+                  {purchase.effectiveTo}
                   <input value={to} onChange={(event) => setTo(event.target.value)} />
                 </label>
-                <button type="submit">Simpan policy</button>
+                <button type="submit">{purchase.savePolicy}</button>
                 {editing ? (
                   <button
                     type="button"
@@ -262,7 +265,7 @@ function PolicyWorkspace() {
                       setTo('');
                     }}
                   >
-                    Batal edit policy
+                    {purchase.cancelPolicy}
                   </button>
                 ) : null}
               </fieldset>

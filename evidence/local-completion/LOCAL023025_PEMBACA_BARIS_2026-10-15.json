@@ -1,0 +1,83 @@
+{
+  "at": "2026-10-15T00:56:21.2985366Z",
+  "scope": "LOCAL023_025_READ_ONLY_PREREQUISITE",
+  "status": "SELESAI_DIUJI_IRISAN_INTERNAL",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "progressPercent": 52.25,
+  "progressBasis": "LOCAL024_ACCEPTANCE_2026-10-15.md",
+  "denominator": 100,
+  "packageCount": 42,
+  "manualAuthorityAvailable": false,
+  "manualSalesBinding": "UNVERIFIED",
+  "lineVersionMapping": "UNRESOLVED",
+  "native": {
+    "path": ".local/local024-native/20261015005409198_c1be58",
+    "passed": 16,
+    "failed": 0,
+    "databaseCases": 15,
+    "pureSyntaxCases": 1,
+    "unchangedTables": 87,
+    "stopped": true,
+    "checks": [
+      "CANONICAL_READ_ONLY",
+      "FOREIGN_PARENT",
+      "MISSING_LINE",
+      "MISSING_ORDER",
+      "ORDER_VERSION",
+      "OPAQUE_TOKEN",
+      "MATERIAL_RECHECK",
+      "PERMISSION_sales.order.read",
+      "PERMISSION_sales.order.update",
+      "SESSION_RECHECK",
+      "SCOPE_RECHECK",
+      "TENANT_CONTEXT",
+      "DRAFT_PROFILE",
+      "WRITER_CAS",
+      "DEFAULT_UNAVAILABLE",
+      "STRICT_INPUT"
+    ]
+  },
+  "failedAttemptRetained": ".local/local024-native/20261015005230688_bbd979",
+  "static": {
+    "apiTypeScriptNoEmit": "PASS",
+    "scopedEslint": "PASS",
+    "prettier": "PASS"
+  },
+  "integrity": {
+    "protectedFiles": 30,
+    "mismatches": 0,
+    "stagingEmpty": true,
+    "publicationAuthorized": false
+  },
+  "files": [
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-line-read.service.ts",
+      "sha256": "43f3ae69ce2b892f6f86be38f303347dc5250a10847b13e9d5cf108db03a2b39"
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-line-read.postgres.integration.test.ts",
+      "sha256": "dc1bd267cefb01bed4c2179c51f6780dfb3979611b2f5c8b904be6d288e3382e"
+    },
+    {
+      "path": "tools/local-review/verify-sales-line-read.mjs",
+      "sha256": "79b96d0982ad17b48f0ac97a03f119c8968c37ccfe1794da3bdbd17484b92b8a"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL023025_PEMBACA_BARIS_2026-10-15.md",
+      "sha256": "6a16db73c8398fd8101c5c80c4ff443319974f2c657feef41df6d0205ab33f60"
+    }
+  ],
+  "remainingContractGroups": [
+    "mapping izin override/config/checker",
+    "basis dan precedence limit",
+    "reason dan linkage file",
+    "versi aggregate/baris",
+    "alokasi diskon dan payload/subject/action Sales F0-B"
+  ],
+  "notAccepted": [
+    "manual lifecycle LOCAL023/025",
+    "endpoint/UI manual",
+    "non-DRAFT lifecycle",
+    "browser dan pemulihan manual"
+  ]
+}

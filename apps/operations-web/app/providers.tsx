@@ -28,6 +28,7 @@ import {
   type OperationalContext,
 } from './lib/api';
 import { LocaleProvider } from './lib/i18n';
+import { ThemeInitializer } from './lib/theme';
 
 export interface SessionProfile {
   user: { id: string; username: string; account_status: string; mfa_enabled: boolean };
@@ -270,6 +271,7 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   return (
     <LocaleProvider>
+      <ThemeInitializer />
       <QueryClientProvider client={queryClient}>
         <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
       </QueryClientProvider>

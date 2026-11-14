@@ -1,0 +1,90 @@
+{
+  "at": "2026-10-16T04:48:51.056Z",
+  "state": "TERTAHAN_GUARD_SCANNER_TANPA_PERUBAHAN_APLIKASI",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "g2Accepted": true,
+  "local025Accepted": false,
+  "run": "20261016044432332_e77841",
+  "campaigns": 1,
+  "fixturePassed": 1,
+  "scan": "BLOCKED_CAPACITY",
+  "assert": "NOT_RUN",
+  "checkerDownloadAccepted": false,
+  "makerPendingHypothesisVerified": false,
+  "part7Verified": {
+    "sources": 44,
+    "evidence": 303,
+    "manifestSha256": "1789bb7fcc62a8b2ac77b0997f62cb8d71d12722393518469f03c9b505398ed1"
+  },
+  "scanner": {
+    "phase": "capacity",
+    "errorCode": "DEPENDENCY_UNAVAILABLE",
+    "status": 503,
+    "projectMaxGrowthDGiB": 7,
+    "existingScannerMaxGrowthDGiB": 6,
+    "ramMinimumGiB": 6,
+    "guardSourceSha256": "e3ce19bd0891e334020e4628501854c884ffa469fa98883fab39967f13d25f4d",
+    "guardChanged": false,
+    "worker": {
+      "file": "D:\\Webite\\Web TB. Putra Sumber Rejeki\\pricing-foundation\\.local\\sales-scan-worker-build\\20261016044431998\\worker.mjs",
+      "sha256": "70f7c83cfd41025116532e3d9b064dbe0052bceaf1c3a34fd43b97fa338ab73b"
+    }
+  },
+  "resources": {
+    "runtime": {
+      "utc": "2026-10-16T04:46:52.4176031Z",
+      "available": 7282798592,
+      "committed": 10955644928,
+      "limit": 33740480512,
+      "freeC": 23713636352,
+      "freeD": 12397862912,
+      "activeOwned": 0,
+      "ownedNodeBrowser": 0
+    },
+    "minSampleAvailableGiB": 5.840488433837891,
+    "minSampleScanAvailableGiB": 5.862480163574219,
+    "growthDGiB": 6.583415985107422,
+    "remainingDBytes": 447303680,
+    "campaignMaxObservedGrowthBytes": 28672,
+    "peakBudgetMiB": 224,
+    "reserveMiB": 128
+  },
+  "staticChecks": {
+    "at": "2026-10-16T04:48:50.929Z",
+    "types": 0,
+    "eslint": 0,
+    "format": 0,
+    "scope": [
+      "apps/api/test/security/sales-order-approval-file.postgres.integration.test.ts",
+      "tools/local-review/verify-sales-order-approval-file.mjs"
+    ],
+    "applicationSourcesModified": false,
+    "testsRuntime": {
+      "fixturePassed": 1,
+      "scan": "BLOCKED_CAPACITY",
+      "assert": "NOT_RUN"
+    }
+  },
+  "creditPolicyImplemented": false,
+  "creditPacketCopiedToConversation": true,
+  "overrideDisabledFirstDemoIsSequenceOnly": true,
+  "finalOverrideAcceptanceRemoved": false,
+  "pricingOrderAtChanged": false,
+  "pricingProposal": ".local/USULAN_KONSISTENSI_SUMBER_ORDER_AT_2026-10-16.md",
+  "businessSourceChanged": false,
+  "uatChanged": false,
+  "businessGrantsChanged": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "deletedEvidence": false,
+  "remaining": [
+    "Unduhan checker subject baru dan file sesudah G2 belum diuji karena scan tertahan",
+    "Dugaan unduhan pembuat PENDING belum terkonfirmasi",
+    "Makna waktu sumber harga/UOM perlu acuan eksplisit sebelum perubahan",
+    "G1/G3/G4 belum disetujui; override positif tetap acceptance akhir",
+    "Build web628MiB tetap tidak muat; tidak dijalankan"
+  ]
+}

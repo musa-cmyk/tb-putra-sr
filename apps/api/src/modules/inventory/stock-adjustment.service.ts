@@ -216,32 +216,63 @@ export class StockAdjustmentService {
     input: StockAdjustmentCreateInput,
   ): Promise<StockAdjustmentResult> {
     const canonical = this.canonicalCreate(input);
-    return this.db.transaction().execute(async (transaction) => {
-      await this.assertAuthorized(
-        transaction,
-        actor,
-        'inventory.adjustment.create',
-        canonical.warehouse_id,
-      );
-      const claim = await this.claim(
-        transaction,
-        actor,
-        key,
-        'inventory.adjustment.create',
-        canonical,
-      );
-      if (claim.replay) return claim.responseJson as StockAdjustmentResult;
-      const warehouse = await this.warehouse(transaction, actor.companyId, canonical.warehouse_id);
-      await this.reason(transaction, actor.companyId, canonical.reason_code_id);
-      const id = randomUUID();
-      const documentNo = `ADJ-${id.replaceAll('-', '').toUpperCase()}`;
-      const lines = await this.canonicalLines(
-        transaction,
-        actor.companyId,
-        canonical.warehouse_id,
-        canonical.lines,
-      );
-      await sql`INSERT INTO stock_adjustments(
+    return this.db
+      .transaction()
+      .execute(async (transaction) => {
+        const authorized = await this.assertAuthorized(
+          transaction,
+          actor,
+          'inventory.adjustment.create',
+          canonical.warehouse_id,
+        );
+        const claim = await this.claim(
+          transaction,
+          actor,
+          key,
+          'inventory.adjustment.create',
+          canonical,
+        );
+        if (claim.replay) return claim.responseJson as StockAdjustmentResult;
+        // Creation has no balance/ledger locks. Hold the actor FK first, then active
+        // parents/locations; do not apply this order to posting paths.
+        const identity = await sql<{ id: string }>`SELECT id FROM users
+        WHERE company_id=${actor.companyId} AND id=${actor.userId} AND active=true
+          AND account_status='ACTIVE' AND deleted_at IS NULL FOR KEY SHARE NOWAIT`.execute(
+          transaction,
+        );
+        if (!identity.rows[0])
+          throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Actor is no longer active');
+        const warehouse = await this.warehouse(
+          transaction,
+          actor.companyId,
+          canonical.warehouse_id,
+          true,
+        );
+        if (warehouse.branch_id !== authorized.branch_id)
+          throw new AppError(
+            409,
+            'STATE_CONFLICT',
+            'Warehouse organization binding changed',
+            false,
+          );
+        await this.assertAuthorized(
+          transaction,
+          actor,
+          'inventory.adjustment.create',
+          canonical.warehouse_id,
+          warehouse.branch_id,
+        );
+        await this.reason(transaction, actor.companyId, canonical.reason_code_id);
+        const id = randomUUID();
+        const documentNo = `ADJ-${id.replaceAll('-', '').toUpperCase()}`;
+        const lines = await this.canonicalLines(
+          transaction,
+          actor.companyId,
+          canonical.warehouse_id,
+          canonical.lines,
+          true,
+        );
+        await sql`INSERT INTO stock_adjustments(
         id,company_id,branch_id,warehouse_id,document_no,adjustment_type,reason_code_id,
         notes,correlation_id,created_by,updated_by
       ) VALUES (
@@ -249,14 +280,19 @@ export class StockAdjustmentService {
         ${canonical.adjustment_type},${canonical.reason_code_id},${canonical.notes},${actor.requestId},
         ${actor.userId},${actor.userId}
       )`.execute(transaction);
-      await this.replaceLines(transaction, actor, id, lines);
-      const response = await this.hydrate(
-        await this.lock(transaction, actor.companyId, id),
-        transaction,
-      );
-      await this.recordMutation(transaction, actor, claim.id, 201, 'created', null, response);
-      return response;
-    });
+        await this.replaceLines(transaction, actor, id, lines);
+        const response = await this.hydrate(
+          await this.lock(transaction, actor.companyId, id),
+          transaction,
+        );
+        await this.recordMutation(transaction, actor, claim.id, 201, 'created', null, response);
+        return response;
+      })
+      .catch((error: unknown) => {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+          throw new AppError(409, 'STATE_CONFLICT', 'Adjustment references are busy', false);
+        throw error;
+      });
   }
 
   async update(
@@ -571,6 +607,7 @@ export class StockAdjustmentService {
     companyId: string,
     warehouseId: string,
     input: StockAdjustmentLineInput[],
+    lockLocations = false,
   ): Promise<Array<StockAdjustmentLineInput & { qty_delta_base: string }>> {
     if (input.length === 0 || input.length > 200) {
       throw AppError.validation('lines', 'ITEM_COUNT', 'Adjustment must contain 1 to 200 lines');
@@ -598,7 +635,9 @@ export class StockAdjustmentService {
           AND sku_unit.active=true AND sku_unit.deleted_at IS NULL
           AND sku_unit.effective_from<=now()
           AND (sku_unit.effective_to IS NULL OR sku_unit.effective_to>now())
-          AND unit.active=true AND unit.deleted_at IS NULL`.execute(transaction);
+          AND unit.active=true AND unit.deleted_at IS NULL${lockLocations ? sql` FOR SHARE OF location NOWAIT` : sql``}`.execute(
+        transaction,
+      );
       const row = reference.rows[0];
       if (!row)
         throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Adjustment line reference not found');
@@ -668,6 +707,7 @@ export class StockAdjustmentService {
     transaction: Transaction<DatabaseSchema>,
     companyId: string,
     warehouseId: string,
+    lock = false,
   ): Promise<{ branch_id: string }> {
     const result = await sql<{
       branch_id: string;
@@ -675,7 +715,9 @@ export class StockAdjustmentService {
       JOIN branches branch ON branch.company_id=warehouse.company_id AND branch.id=warehouse.branch_id
       WHERE warehouse.company_id=${companyId} AND warehouse.id=${warehouseId}
         AND warehouse.active=true AND warehouse.deleted_at IS NULL
-        AND branch.active=true AND branch.deleted_at IS NULL`.execute(transaction);
+        AND branch.active=true AND branch.deleted_at IS NULL${lock ? sql` FOR SHARE OF warehouse,branch NOWAIT` : sql``}`.execute(
+      transaction,
+    );
     if (!result.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Warehouse not found');
     return result.rows[0];
   }
@@ -843,7 +885,7 @@ export class StockAdjustmentService {
     permission: string,
     warehouseId: string,
     branchId?: string,
-  ): Promise<void> {
+  ): Promise<{ branch_id: string }> {
     if (!(await this.access.hasPermission(actor, permission, transaction))) {
       throw new AppError(403, 'FORBIDDEN', 'Operation is not permitted');
     }
@@ -854,6 +896,7 @@ export class StockAdjustmentService {
     if (!this.access.isContextAllowed(scopes, actor.companyId, warehouse.branch_id, warehouseId)) {
       throw new AppError(403, 'SCOPE_FORBIDDEN', 'Warehouse scope is not permitted');
     }
+    return warehouse;
   }
 
   private claim(

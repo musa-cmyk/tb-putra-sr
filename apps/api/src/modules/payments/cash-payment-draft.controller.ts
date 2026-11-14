@@ -1,0 +1,33 @@
+import { Body, Controller, Get, Headers, Param, Post, Req, Res } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
+import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
+import { success, type AuthenticatedRequest } from '../../common/contracts.js';
+import { CashPaymentDraftService } from './cash-payment-draft.service.js';
+@Controller('payment-receipts')
+@RequireCompanyContext()
+export class CashPaymentDraftController {
+  constructor(private readonly service: CashPaymentDraftService) {}
+  @Post()
+  @RequirePermission('payment.receipt.create')
+  async create(
+    @Req() r: AuthenticatedRequest,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) s: FastifyReply,
+  ) {
+    const value = await this.service.create(r.actor, key, body);
+    s.code(201).header('Cache-Control', 'no-store').header('ETag', `"v${value.version_no}"`);
+    return success(r, value);
+  }
+  @Get(':receiptId')
+  @RequirePermission('payment.receipt.read')
+  async read(
+    @Req() r: AuthenticatedRequest,
+    @Param('receiptId') id: string,
+    @Res({ passthrough: true }) s: FastifyReply,
+  ) {
+    const value = await this.service.read(r.actor, id);
+    s.header('Cache-Control', 'no-store').header('ETag', `"v${value.version_no}"`);
+    return success(r, value);
+  }
+}

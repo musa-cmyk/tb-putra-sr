@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "status": "ATT_DEMO_TERUJI_LOCAL023025_TETAP_TERBUKA",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "branch": "feat/pricing-foundation",
+  "ownerApproval": "ATT-SALES-DEMO-01 APPROVED; Sentinel_b3101b9546248191bf9b484fc420d8c9",
+  "progressPercent": 52.25,
+  "denominator": "LOCAL-DENOMINATOR-v1",
+  "nativeUniquePassed": 14,
+  "nativeCampaigns": [
+    {
+      "run": "20261015104712410_53b8bd",
+      "passed": 2,
+      "scope": "tipe/ukuran/hash/capability dan kegagalan scanner tersimulasi"
+    },
+    {
+      "run": "20261015110338153_c880a3",
+      "passed": 3,
+      "scope": "rollback/concurrency, stale parent, cancel dari sesi baru"
+    },
+    {
+      "run": "20261015112527597_e78225",
+      "passed": 3,
+      "scope": "lampiran wajib/unik, replay, HTTP default closed"
+    },
+    {
+      "run": "20261015120634157_e7c8d4",
+      "passed": 6,
+      "scope": "scan PNG nyata, snapshot/F0-B, parent/company, DENY/session/scope, tamper, HTTP privat"
+    }
+  ],
+  "unitContractRuntimeUniquePassed": 31,
+  "browser": {
+    "run": "20261015121321200_788c05",
+    "upload": "PASS",
+    "realClamAV": "PASS",
+    "review": "PASS",
+    "focusedDownloadRecovery": "PASS",
+    "axeViews": 5,
+    "axeViolations": 0,
+    "screenshots": [
+      "sales-file-queued.png",
+      "sales-file-queued-phone.png",
+      "sales-file-price-preview.png",
+      "sales-file-download-recovered-phone.png"
+    ],
+    "consoleErrors": 0
+  },
+  "recovery": {
+    "result": "PASS",
+    "tables": 91,
+    "migrations": 39,
+    "files": 2,
+    "checks": [
+      "DATABASE_ONLY_WITHOUT_BYTES_DENIED",
+      "QUEUED_FILE_EXACT_REPLAY_FROM_FRESH_SERVICES",
+      "ALL_DATABASE_TABLES_MATCH_FRESH_TARGET",
+      "PRIVATE_BYTES_RESTORED_TO_NEW_NAMESPACE",
+      "FRESH_SERVICES_CHECKER_DOWNLOAD_HASH_SNAPSHOT_MATCH",
+      "SOURCE_DATABASE_AND_OBJECTS_RETAINED"
+    ]
+  },
+  "definitions": {
+    "version": 28154,
+    "builtAt": "2026-10-15T06:24:00Z",
+    "maxAgeHoursAtScan": 24,
+    "receipt": "real signed definitions verified at scan; no rescan on authorized read"
+  },
+  "preservation": {
+    "baselineFiles": 132,
+    "unchanged": 121,
+    "integrated": 11,
+    "staged": 0,
+    "uatChanged": false,
+    "businessGrants": 0,
+    "published": false,
+    "scannerGuardUnchanged": true
+  },
+  "acceptance": [
+    {
+      "item": "PNG privat, izin/scope/session, parent/company, replay/concurrency/rollback/hash",
+      "status": "selesai diuji"
+    },
+    {
+      "item": "Browser unggah -> antrean -> scanner nyata -> maker/checker -> harga draf",
+      "status": "selesai diuji"
+    },
+    {
+      "item": "Backup/restore database, bytes privat dan snapshot ke target baru",
+      "status": "selesai diuji"
+    },
+    {
+      "item": "Paket LOCAL023 lintas dependensi confirm",
+      "status": "sedang dikerjakan; belum ditutup"
+    },
+    {
+      "item": "Konfigurasi/akun/harga usaha nyata",
+      "status": "tertahan keputusan dan izin khusus; tidak diperlukan untuk demo sintetis"
+    },
+    {
+      "item": "LOCAL025 confirm dan LOCAL026 POST final",
+      "status": "belum dimulai dalam tahap ini"
+    },
+    {
+      "item": "Recovery proses mati tepat saat SCANNING",
+      "status": "belum dimulai; lease otomatis belum diimplementasikan"
+    }
+  ],
+  "notProven": [
+    "Deteksi malware nyata melalui upload PNG: pengujian kegagalan scanner memakai simulasi eksplisit; bukan bukti malware nyata.",
+    "Crash di tengah SCANNING, restore ke komputer lain, skala produksi dan concurrency produksi belum diuji.",
+    "Sesi demo klien permanen, jaringan lokal lintas komputer, hosting/domain belum disiapkan."
+  ],
+  "checks": {
+    "result": "PASS",
+    "steps": [
+      {
+        "name": "format-new",
+        "code": 0,
+        "log": ".local/att-sales-checks/format-new.log"
+      },
+      {
+        "name": "types-api",
+        "code": 0,
+        "log": ".local/att-sales-checks/types-api.log"
+      },
+      {
+        "name": "types-web",
+        "code": 0,
+        "log": ".local/att-sales-checks/types-web.log"
+      },
+      {
+        "name": "types-att-tests",
+        "code": 0,
+        "log": ".local/att-sales-checks/types-att-tests.log"
+      },
+      {
+        "name": "lint-att",
+        "code": 0,
+        "log": ".local/att-sales-checks/lint-att.log"
+      },
+      {
+        "name": "format-att",
+        "code": 0,
+        "log": ".local/att-sales-checks/format-att.log",
+        "correction": ".local/att-sales-checks/format-yaml-corrected.log",
+        "note": "Hanya YAML baru yang perlu format; semua berkas lain sudah sesuai pada log pemeriksaan awal."
+      },
+      {
+        "name": "scanner-metadata",
+        "code": 0,
+        "log": ".local/demo-sales-files/sales_20261015123419726/scanner-definitions.json",
+        "refreshPerformed": false
+      },
+      {
+        "name": "reject-repeated-pass-review",
+        "code": 0,
+        "log": ".local/att-sales-checks/repeated-review-rejected.log",
+        "expectedProcessExit": 1
+      },
+      {
+        "name": "git-diff-check",
+        "code": 0,
+        "log": ".local/att-sales-checks/git-diff-check.log"
+      }
+    ],
+    "productionBuild": ".local/pos-operations-build/20261015123042478/result.json",
+    "attempts": [
+      {
+        "result": "FAIL",
+        "failedStep": "format-att",
+        "code": 1,
+        "log": ".local/att-sales-checks/format-att.log"
+      }
+    ]
+  },
+  "runbook": "09-runbooks/REVIEW_LAMPIRAN_HARGA_DEMO_LOKAL.md"
+}

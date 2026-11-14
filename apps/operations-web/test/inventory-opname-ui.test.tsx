@@ -6,8 +6,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StockOpnameDetailContent } from '../app/inventory/opname/[opnameId]/page';
-import { StockOpnameListContent } from '../app/inventory/opname/page';
+import { StockOpnameDetailContent } from '../app/inventory/opname/[opnameId]/opname-detail-workspace';
+import { StockOpnameListContent } from '../app/inventory/opname/opname-list-workspace';
 import type { StockOpname } from '../app/inventory/inventory-api';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';

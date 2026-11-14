@@ -1,0 +1,217 @@
+openapi: 3.1.0
+info:
+  title: Nonactive cash session opening and header foundation
+  version: 0.1.0
+  description: CSH-02 manual opening plus CSH-01/03 header source, not registered in AppModule. Explicit opening amount includes zero and is counted once. Applicable opening-approval policies block direct opening until canonical activation exists. No movements, payment posting, reconciliation, close or reopen is implemented.
+paths:
+  /api/v1/cash-sessions:
+    get:
+      operationId: listCashSessionHeaders
+      security: [{ bearerAuth: [] }]
+      x-required-permission: cash.session.read
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, minLength: 1, maxLength: 2048 } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+        - { name: counter_id, in: query, schema: { type: string, format: uuid } }
+        - { name: cashier_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CashSessionStatus' } }
+      responses:
+        '200':
+          description: Current scoped headers with actor/filter/scope-bound cursor; cached amounts are not a reconciled ledger balance
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/CashSessionPage' } } }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+        '503': *error
+    post:
+      operationId: openCashSession
+      x-endpoint-id: CSH-02
+      x-required-permission: cash.session.open
+      security: [{ bearerAuth: [] }]
+      description: Opens only the authenticated cashier's current selected branch/counter. Opening amount is mandatory exact IDR input without a default. Locks identity and active parents, checks current scope, serializes policy changes and rejects an unfinished cashier session. Matching approval configuration fails closed, without creating an active session or fake approval. Allocates only a configured CASH_SESSION number. Session, numbering, opening audit/outbox and idempotency receipt commit together; response waits for commit. Identical replay rechecks current authority/visibility, returns the original opening receipt and creates no new usage. Read current state separately. No cash-in movement duplicates opening float.
+      parameters:
+        - *company
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CashSessionOpenRequest' } } }
+      responses:
+        '201':
+          description: Original opening receipt, returned only after successful commit
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/CashSessionOpenedEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+  /api/v1/cash-sessions/{sessionId}:
+    get:
+      operationId: getCashSessionHeader
+      security: [{ bearerAuth: [] }]
+      x-required-permission: cash.session.read
+      parameters:
+        - *company
+        - { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Historical header under current authority; no fake empty movement/count/handover arrays
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/CashSessionEnvelope' } } }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+        '503': *error
+components:
+  schemas:
+    CashSessionOpenRequest:
+      type: object
+      additionalProperties: false
+      required: [counter_id, opening_amount]
+      properties:
+        counter_id:
+          {
+            type: string,
+            format: uuid,
+            description: Must match current server-side selected counter,
+          }
+        opening_amount:
+          {
+            type: string,
+            pattern: '^(0|[1-9]\d{0,16})\.\d{2}$',
+            example: '0.00',
+            description: Explicit IDR opening cash; no default,
+          }
+    CashSessionOpened:
+      allOf:
+        - { $ref: '#/components/schemas/CashSessionHeader' }
+        - type: object
+          required:
+            [
+              status,
+              version_no,
+              actual_amount_cache,
+              variance_amount_cache,
+              closed_at,
+              closed_by,
+              reopen_count,
+            ]
+          properties:
+            status: { type: string, const: OPEN }
+            version_no: { type: integer, const: 1 }
+            actual_amount_cache: { type: 'null' }
+            variance_amount_cache: { type: 'null' }
+            closed_at: { type: 'null' }
+            closed_by: { type: 'null' }
+            reopen_count: { type: integer, const: 0 }
+    CashSessionOpenedEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/CashSessionOpened' }
+        meta:
+          type: object
+          required: [request_id, server_time]
+          properties:
+            request_id: { type: string }
+            server_time: { type: string, format: date-time }
+    CashSessionStatus:
+      type: string
+      enum: [OPEN, CLOSING, PENDING_APPROVAL, CLOSED, REOPENED]
+    CashSessionHeader:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          branch_id,
+          counter_id,
+          cashier_id,
+          document_no,
+          status,
+          version_no,
+          opened_at,
+          opening_amount,
+          expected_amount_cache,
+          actual_amount_cache,
+          variance_amount_cache,
+          closed_at,
+          closed_by,
+          reopen_count,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        counter_id: { type: string, format: uuid }
+        cashier_id: { type: string, format: uuid }
+        document_no: { type: string, minLength: 1, maxLength: 64 }
+        status: { $ref: '#/components/schemas/CashSessionStatus' }
+        version_no: { type: integer, minimum: 1 }
+        opened_at: { type: string, format: date-time }
+        opening_amount: { type: string, pattern: '^(0|[1-9]\d{0,16})\.\d{2}$' }
+        expected_amount_cache:
+          {
+            type: string,
+            pattern: '^-?(0|[1-9]\d{0,16})\.\d{2}$',
+            description: Stored cache only; reconciliation is unavailable,
+          }
+        actual_amount_cache: { type: [string, 'null'], pattern: '^-?(0|[1-9]\d{0,16})\.\d{2}$' }
+        variance_amount_cache: { type: [string, 'null'], pattern: '^-?(0|[1-9]\d{0,16})\.\d{2}$' }
+        closed_at: { type: [string, 'null'], format: date-time }
+        closed_by: { type: [string, 'null'], format: uuid }
+        reopen_count: { type: integer, minimum: 0 }
+    CashSessionMeta:
+      type: object
+      required: [request_id, data_as_of, freshness_status, coverage, reconciliation_status]
+      properties:
+        request_id: { type: string }
+        data_as_of: { type: string, format: date-time }
+        freshness_status: { type: string, const: CURRENT }
+        coverage: { type: string, const: HEADER_ONLY }
+        reconciliation_status: { type: string, const: UNAVAILABLE }
+        next_cursor: { type: [string, 'null'] }
+        page_size: { type: integer, minimum: 0, maximum: 100 }
+    CashSessionEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/CashSessionHeader' }
+        meta: { $ref: '#/components/schemas/CashSessionMeta' }
+    CashSessionPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CashSessionHeader' } }
+        meta: { $ref: '#/components/schemas/CashSessionMeta' }
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

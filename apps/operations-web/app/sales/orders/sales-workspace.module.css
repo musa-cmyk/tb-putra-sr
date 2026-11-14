@@ -1,0 +1,47 @@
+.view {
+  min-width: 0;
+  overflow-x: auto;
+}
+.cards {
+  display: none;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  gap: 0.75rem;
+}
+.card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.card h3 {
+  margin: 0 0 0.5rem;
+}
+.documentLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+}
+.facts {
+  margin: 0;
+}
+.facts > div {
+  padding: 0.45rem 0;
+}
+.facts dt {
+  font-weight: 700;
+}
+.facts dd {
+  margin: 0.2rem 0 0;
+}
+@media (max-width: 767px) {
+  .table {
+    display: none;
+  }
+  .cards {
+    display: grid;
+  }
+}

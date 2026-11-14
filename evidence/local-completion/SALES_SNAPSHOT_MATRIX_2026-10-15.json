@@ -1,0 +1,99 @@
+{
+  "at": "2026-10-15T03:28:56.6842386Z",
+  "scope": "SALES_SNAPSHOT_INTEGRATION_MATRIX",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "progressPercent": 52.25,
+  "rubric": "LOCAL-DENOMINATOR-v1",
+  "denominator": 100,
+  "packageCount": 42,
+  "progressBasis": "LOCAL024_ACCEPTANCE_2026-10-15.md",
+  "limitComposition": "PENDING",
+  "applicationSourceChanged": false,
+  "newManualPermissionGrants": 0,
+  "persistedProposal": false,
+  "native": {
+    "path": ".local/local024-native/20261015032653472_1e04e1",
+    "passed": 7,
+    "failed": 0,
+    "migrations": 36,
+    "tables": 87,
+    "checks": [
+      {
+        "id": "CONSISTENT_FRAME",
+        "result": "PASS",
+        "unchangedTables": 87
+      },
+      {
+        "id": "OTHER_LINE_ORDER_CAS",
+        "result": "PASS",
+        "unchangedTables": 87
+      },
+      {
+        "id": "REMOVED_LINE_NEW_VERSION",
+        "result": "PASS",
+        "unchangedTables": 87
+      },
+      {
+        "id": "REPLAY_FRAME_STABLE",
+        "result": "PASS",
+        "unchangedTables": 87
+      },
+      {
+        "id": "REVOKED_AFTER_FRAME",
+        "result": "PASS",
+        "unchangedTables": 87
+      },
+      {
+        "id": "WHOLE_ORDER_SCOPE_AFTER_FRAME",
+        "result": "PASS",
+        "unchangedTables": 87
+      },
+      {
+        "id": "RACING_WRITERS_FRAME_WINNER",
+        "result": "PASS",
+        "unchangedTables": 87
+      }
+    ],
+    "containerStopped": true
+  },
+  "previousEvidenceReused": {
+    "unit": 38,
+    "native": 31,
+    "source": "SALES_BINDING_BAGIAN_1_3_2026-10-15.json"
+  },
+  "static": {
+    "typedScopedEslint": "PASS",
+    "prettier": "PASS",
+    "apiBuildAndTypeCheck": "REUSED_NO_APPLICATION_CHANGE",
+    "browser": "NOT_RUN_INTERNAL_TEST_ONLY"
+  },
+  "integrity": {
+    "protectedFiles": 57,
+    "mismatches": 0,
+    "stagingEmpty": true,
+    "publicationAuthorized": false
+  },
+  "files": [
+    {
+      "path": "apps/api/test/security/sales-manual-snapshot-matrix.postgres.integration.test.ts",
+      "sha256": "cbe2c56a38ee60cfcdf480672dd8eb983a909b25061efc31d2695d563181328b"
+    },
+    {
+      "path": "tools/local-review/verify-sales-snapshot-matrix.mjs",
+      "sha256": "00944a8ca85b155c712f1d8c610e28ae438558b1fe5421c4af1483125411e9ce"
+    },
+    {
+      "path": "evidence/local-completion/SALES_SNAPSHOT_MATRIX_2026-10-15.md",
+      "sha256": "bad1e3654e8f72d00a9f8c2090728aeb8938c757b513db6dade3d8778138c8b1"
+    }
+  ],
+  "manifestSelfHashExcluded": true,
+  "next": "Provider konfigurasi/proposal setelah jawaban batas gabungan/terpisah",
+  "notAccepted": [
+    "full LOCAL023/025",
+    "persisted F0-B request/action",
+    "authorized manual apply",
+    "positive manual-role/file native campaign",
+    "browser/recovery full manual lifecycle"
+  ]
+}

@@ -3,6 +3,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice } from '@tbpsr/ui';
 import { useState, type FormEvent } from 'react';
 import { useSession } from '../providers';
+import { PurchasingLookup } from './purchasing-lookup';
+import { useLocale } from '../lib/i18n';
+import { supplierMessages } from './supplier-messages';
 import {
   purchasingRead,
   purchasingText,
@@ -112,24 +115,12 @@ export function SkuUnitSelector({
   locked?: boolean;
 }) {
   const { profile } = useSession();
+  const { locale } = useLocale();
+  const text = supplierMessages(locale).purchase;
   const can = (permission: string) => Boolean(profile?.permissions.includes(permission));
-  const [productId, setProductId] = useState('');
-  const products = useQuery({
-    queryKey: ['purchase-products', context.cacheScope ?? context.companyId],
-    enabled:
-      Boolean(context.accessToken && context.companyId) && can('master.product.read') && !locked,
-    queryFn: () =>
-      purchasingRead<PurchasingRow[]>(context, '/api/v1/master/products?page_size=100&active=true'),
-  });
-  const skus = useQuery({
-    queryKey: ['purchase-skus', context.cacheScope ?? context.companyId, productId],
-    enabled: Boolean(productId) && can('master.sku.read') && !locked,
-    queryFn: () =>
-      purchasingRead<PurchasingRow[]>(
-        context,
-        `/api/v1/master/products/${productId}/skus?page_size=100&active=true`,
-      ),
-  });
+  const scope = `${context.companyId}:${context.cacheScope ?? ''}`;
+  const [product, setProduct] = useState({ scope, id: '' });
+  const productId = product.scope === scope ? product.id : '';
   const units = useQuery({
     queryKey: ['purchase-units', context.cacheScope ?? context.companyId, value.sku_id],
     enabled: Boolean(value.sku_id) && !skuOnly && can('master.sku_unit.read'),
@@ -144,8 +135,6 @@ export function SkuUnitSelector({
         }>;
       }>(context, `/api/v1/master/skus/${value.sku_id}/units`),
   });
-  const productItems = products.isSuccess && can('master.product.read') ? products.data : [];
-  const skuItems = skus.isSuccess && can('master.sku.read') ? skus.data : [];
   const unitItems = units.isSuccess && can('master.sku_unit.read') ? units.data.revisions : [];
   const [barcode, setBarcode] = useState('');
   const scan = useMutation({
@@ -173,7 +162,7 @@ export function SkuUnitSelector({
   return (
     <>
       <label className="field">
-        Scan barcode
+        {text.scanBarcode}
         <input
           value={barcode}
           onChange={(event) => setBarcode(event.target.value)}
@@ -190,70 +179,56 @@ export function SkuUnitSelector({
         disabled={!barcode.trim() || scan.isPending || !can('master.sku.read')}
         onClick={() => scan.mutate()}
       >
-        Cari barcode
+        {text.findBarcode}
       </button>
-      {scan.isError ? <Notice kind="error">{purchasingError(scan.error)}</Notice> : null}
+      {scan.isError ? <Notice kind="error">{purchasingError(scan.error, locale)}</Notice> : null}
       {scan.data?.association_state === 'HISTORICAL' ? (
-        <Notice kind="error">Barcode historis tidak dapat dipakai untuk pembelian baru.</Notice>
+        <Notice kind="error">{text.historicalBarcode}</Notice>
       ) : null}
       {scan.data &&
       ((locked && scan.data.target_type === 'SKU' && scan.data.target_id !== value.sku_id) ||
         (scan.data.target_type === 'SKU_UNIT' && scan.data.target_id !== value.sku_unit_id)) ? (
-        <Notice>
-          Pilih SKU/satuan efektif yang sesuai barcode. Barcode tidak mengganti lineage PO.
-        </Notice>
+        <Notice>{text.barcodeLineage}</Notice>
       ) : null}
-      <label className="field">
-        Produk
-        <select
-          disabled={locked}
-          value={productId}
-          onChange={(event) => {
-            setProductId(event.target.value);
-            onChange('sku_id', '');
-            onChange('sku_unit_id', '');
-          }}
-        >
-          <option value="">Pilih produk</option>
-          {productItems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {purchasingText(item.name)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        SKU
-        <select
-          required
-          disabled={locked}
-          value={value.sku_id ?? ''}
-          onChange={(event) => {
-            onChange('sku_id', event.target.value);
-            onChange('sku_unit_id', '');
-          }}
-        >
-          <option value="">Pilih SKU</option>
-          {value.sku_id && !skuItems.some((item) => item.id === value.sku_id) ? (
-            <option value={value.sku_id}>{value.sku_id}</option>
-          ) : null}
-          {skuItems.map((item) => (
-            <option key={item.id} value={item.id}>
-              {purchasingText(item.sku)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PurchasingLookup
+        context={context}
+        path="/api/v1/master/products"
+        label={text.product}
+        locale={locale}
+        enabled={can('master.product.read')}
+        disabled={locked}
+        value={productId}
+        onChange={(id) => {
+          setProduct({ scope, id });
+          onChange('sku_id', '');
+          onChange('sku_unit_id', '');
+        }}
+      />
+      <PurchasingLookup
+        context={context}
+        path={`/api/v1/master/products/${productId}/skus`}
+        label="SKU"
+        locale={locale}
+        labelField="sku"
+        required
+        disabled={locked}
+        enabled={Boolean(productId) && can('master.sku.read')}
+        value={value.sku_id ?? ''}
+        onChange={(id) => {
+          onChange('sku_id', id);
+          onChange('sku_unit_id', '');
+        }}
+      />
       {!skuOnly ? (
         <label className="field">
-          Satuan pembelian
+          {text.purchaseUnit}
           <select
             required
             disabled={locked}
             value={value.sku_unit_id ?? ''}
             onChange={(event) => onChange('sku_unit_id', event.target.value)}
           >
-            <option value="">Pilih satuan</option>
+            <option value="">{text.chooseUnit}</option>
             {value.sku_unit_id &&
             !unitItems.some(
               (item) =>
@@ -261,14 +236,14 @@ export function SkuUnitSelector({
             ) ? (
               <option value={value.sku_unit_id}>
                 {unitItems.find((unit) => unit.id === value.sku_unit_id)?.unit_code ??
-                  'Satuan snapshot PO'}
+                  text.snapshotUnit}
               </option>
             ) : null}
             {unitItems
               .filter((unit) => unit.allow_purchase && unit.currently_effective)
               .map((unit) => (
                 <option key={unit.id} value={unit.id}>
-                  {unit.unit_code} · faktor {unit.conversion_to_base}
+                  {unit.unit_code} · {text.factor} {unit.conversion_to_base}
                 </option>
               ))}
           </select>
@@ -278,11 +253,9 @@ export function SkuUnitSelector({
       (!can('master.product.read') ||
         !can('master.sku.read') ||
         (!skuOnly && !can('master.sku_unit.read'))) ? (
-        <Notice>Pemilihan SKU/satuan memerlukan permission baca master yang sesuai.</Notice>
+        <Notice>{text.masterPermission}</Notice>
       ) : null}
-      {products.isError || skus.isError || (!skuOnly && units.isError) ? (
-        <Notice kind="error">Pilihan SKU/satuan belum tersedia.</Notice>
-      ) : null}
+      {!skuOnly && units.isError ? <Notice kind="error">{text.unitsUnavailable}</Notice> : null}
     </>
   );
 }
@@ -302,6 +275,18 @@ export function PurchasingEditor({
   onCancel: () => void;
 }) {
   const { profile } = useSession();
+  const { locale } = useLocale();
+  const text = supplierMessages(locale);
+  const purchase = text.purchase;
+  const headerLabels: Record<string, string> =
+    kind === 'suppliers'
+      ? text.fields
+      : kind === 'invoices'
+        ? text.invoice.fields
+        : purchase.headerFields;
+  const lineLabels: Record<string, string> =
+    kind === 'invoices' ? text.invoice.lineFields : purchase.lineFields;
+  const fieldLabel = (field: Field) => headerLabels[field.key] ?? field.label;
   const [values, setValues] = useState(() => initialValues(kind, initial));
   const [lines, setLines] = useState<Record<string, string>[]>(
     () =>
@@ -318,12 +303,6 @@ export function PurchasingEditor({
   const contexts = useQuery({
     queryKey: ['purchase-contexts', context.cacheScope ?? context.companyId],
     queryFn: () => purchasingRead<{ warehouses: PurchasingRow[] }>(context, '/api/v1/me/contexts'),
-  });
-  const suppliers = useQuery({
-    queryKey: ['purchase-suppliers', context.cacheScope ?? context.companyId],
-    enabled: kind !== 'suppliers' && Boolean(profile?.permissions.includes('master.supplier.read')),
-    queryFn: () =>
-      purchasingRead<{ items: PurchasingRow[] }>(context, '/api/v1/master/suppliers?page_size=100'),
   });
   const options = useQuery({
     queryKey: ['purchase-options', context.cacheScope ?? context.companyId, values.warehouse_id],
@@ -345,10 +324,6 @@ export function PurchasingEditor({
     options.isSuccess && profile?.permissions.includes('purchase.receipt.read')
       ? options.data.locations
       : [];
-  const supplierItems =
-    suppliers.isSuccess && profile?.permissions.includes('master.supplier.read')
-      ? suppliers.data.items
-      : [];
   function selection(
     field: Field,
     value: string,
@@ -369,12 +344,14 @@ export function PurchasingEditor({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">Pilih {field.label.toLowerCase()}</option>
+        <option value="">
+          {purchase.choose} {field.label.toLowerCase()}
+        </option>
         {items.map((item) => (
           <option key={item.id} value={item.id}>
             {purchasingText(item.code)} ? {item.name}
-            {item.requires_note ? ' ? catatan wajib' : ''}
-            {item.requires_attachment ? ' ? lampiran terverifikasi wajib' : ''}
+            {item.requires_note ? ` ? ${purchase.noteRequired}` : ''}
+            {item.requires_attachment ? ` ? ${purchase.attachmentRequired}` : ''}
           </option>
         ))}
       </select>
@@ -413,33 +390,25 @@ export function PurchasingEditor({
     onSubmit(input);
   }
   return (
-    <form onSubmit={submit} aria-label="Form Purchasing">
+    <form onSubmit={submit} aria-label={text.form}>
       <fieldset disabled={pending}>
         <div className="grid">
           {kind !== 'suppliers' ? (
             <>
-              <label className="field">
-                Pemasok
-                <select
-                  required
-                  value={values.supplier_id}
-                  onChange={(event) =>
-                    setValues((previous) => ({ ...previous, supplier_id: event.target.value }))
-                  }
-                >
-                  <option value="">Pilih pemasok</option>
-                  {supplierItems
-                    .filter((item) => item.active !== false)
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <PurchasingLookup
+                context={context}
+                path="/api/v1/master/suppliers"
+                label={purchase.supplier}
+                locale={locale}
+                shape="supplier"
+                enabled={Boolean(profile?.permissions.includes('master.supplier.read'))}
+                required
+                value={values.supplier_id ?? ''}
+                onChange={(id) => setValues((previous) => ({ ...previous, supplier_id: id }))}
+              />
               {kind !== 'invoices' ? (
                 <label className="field">
-                  Gudang tujuan
+                  {purchase.warehouse}
                   <select
                     required
                     value={values.warehouse_id}
@@ -447,7 +416,7 @@ export function PurchasingEditor({
                       setValues((previous) => ({ ...previous, warehouse_id: event.target.value }))
                     }
                   >
-                    <option value="">Pilih gudang</option>
+                    <option value="">{purchase.chooseWarehouse}</option>
                     {contexts.data?.warehouses.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -465,17 +434,19 @@ export function PurchasingEditor({
                 checked={replaceTax}
                 onChange={(event) => setReplaceTax(event.target.checked)}
               />
-              Ganti atau hapus nomor pajak
+              {text.replaceTax}
             </label>
           ) : null}
           {fields[kind]
             .filter((field) => field.key !== 'tax_number' || !initial || replaceTax)
             .map((field) => (
               <label className="field" key={field.key}>
-                {field.label}
+                {fieldLabel(field)}
                 {kind === 'receipts' && field.key === 'reason_code_id' ? (
-                  selection(field, values[field.key] ?? '', (value) =>
-                    setValues((previous) => ({ ...previous, [field.key]: value })),
+                  selection(
+                    { ...field, label: fieldLabel(field) },
+                    values[field.key] ?? '',
+                    (value) => setValues((previous) => ({ ...previous, [field.key]: value })),
                   )
                 ) : (
                   <input
@@ -497,14 +468,17 @@ export function PurchasingEditor({
             ))}
         </div>
         {kind !== 'suppliers' ? (
-          <section aria-label="Baris dokumen">
+          <section aria-label={purchase.lines}>
             {lines.map((line, index) => (
               <fieldset key={line._editorKey}>
-                <legend>Baris {index + 1}</legend>
+                <legend>
+                  {purchase.line} {index + 1}
+                </legend>
                 {kind === 'receipts' && line.purchase_order_item_id ? (
                   <p>
-                    Snapshot PO: {line.description_snapshot ?? line.sku_id} | Faktor ke dasar{' '}
-                    {line.conversion_to_base ?? '-'} | Sisa dasar {line.remaining_qty_base ?? '-'}
+                    {purchase.snapshotPO}: {line.description_snapshot ?? line.sku_id} |{' '}
+                    {purchase.baseFactor} {line.conversion_to_base ?? '-'} |{' '}
+                    {purchase.baseRemaining} {line.remaining_qty_base ?? '-'}
                   </p>
                 ) : null}
                 <div className="grid">
@@ -518,11 +492,11 @@ export function PurchasingEditor({
                   ) : null}
                   {lineFields[kind].map((field) => (
                     <label className="field" key={field.key}>
-                      {field.label}
+                      {lineLabels[field.key] ?? field.label}
                       {kind === 'receipts' &&
                       ['stock_location_id', 'reason_code_id'].includes(field.key) ? (
                         selection(
-                          field,
+                          { ...field, label: lineLabels[field.key] ?? field.label },
                           line[field.key] ?? '',
                           (value) => changeLine(index, field.key, value),
                           line,
@@ -559,13 +533,13 @@ export function PurchasingEditor({
                   ))}
                   {kind === 'receipts' ? (
                     <label className="field">
-                      Kondisi
+                      {purchase.condition}
                       <select
                         value={line.condition ?? 'GOOD'}
                         onChange={(event) => changeLine(index, 'condition', event.target.value)}
                       >
-                        <option value="GOOD">Baik</option>
-                        <option value="DAMAGED">Rusak / karantina</option>
+                        <option value="GOOD">{purchase.good}</option>
+                        <option value="DAMAGED">{purchase.damaged}</option>
                       </select>
                     </label>
                   ) : null}
@@ -577,7 +551,7 @@ export function PurchasingEditor({
                     setLines((previous) => previous.filter((_, current) => current !== index))
                   }
                 >
-                  Hapus baris
+                  {purchase.removeLine}
                 </button>
               </fieldset>
             ))}
@@ -587,15 +561,17 @@ export function PurchasingEditor({
                 setLines((previous) => [...previous, { _editorKey: crypto.randomUUID() }])
               }
             >
-              Tambah baris
+              {purchase.addLine}
             </button>
           </section>
         ) : null}
-        {options.isError ? <Notice kind="error">{purchasingError(options.error)}</Notice> : null}
+        {options.isError ? (
+          <Notice kind="error">{purchasingError(options.error, locale)}</Notice>
+        ) : null}
         <div className="page-actions">
-          <button type="submit">{pending ? 'Menyimpan…' : 'Simpan draft'}</button>
+          <button type="submit">{pending ? text.saving : text.save}</button>
           <button type="button" className="secondary" onClick={onCancel}>
-            Batal
+            {text.cancel}
           </button>
         </div>
       </fieldset>

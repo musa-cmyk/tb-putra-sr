@@ -1,0 +1,193 @@
+{
+  "classification": "LOCAL-SYNTHETIC",
+  "head": "a65f74356aa2b2abc66d54c45f5b94789ba8907e",
+  "public_read": {
+    "run": "2026-10-11T13-42-56-671Z-186ebe6f22",
+    "started_at": "2026-10-11T13:42:56.674Z",
+    "finished_at": "2026-10-11T13:44:03.929Z",
+    "result": "PASS",
+    "native": {
+      "result": "PASS",
+      "exit_code": 0,
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "apps/api/test/security/public-policy.test.ts",
+        "apps/api/test/security/public-catalog.postgres.integration.test.ts"
+      ]
+    },
+    "recovery": [
+      {
+        "source": "tbpsr_test",
+        "target": "review_restore_d13837ecb9_0",
+        "result": "PASS",
+        "table_count": 77,
+        "migration_count": 29,
+        "source_unchanged": true,
+        "archive": "tbpsr_test.dump",
+        "archive_sha256": "04dd24a089132f2f5696aa0d49269ddc25298c6e965432d532c3119c7661ac1c"
+      },
+      {
+        "source": "customer_1a2_d13837ecb9",
+        "target": "review_restore_d13837ecb9_1",
+        "result": "PASS",
+        "table_count": 77,
+        "migration_count": 29,
+        "source_unchanged": true,
+        "archive": "customer_1a2_d13837ecb9.dump",
+        "archive_sha256": "12c7377240076cd4e7eb9e4efba6d9ca27aebea0302099d906b7fe8abf0d6b44"
+      },
+      {
+        "source": "pricing_test_d13837ecb9",
+        "target": "review_restore_d13837ecb9_2",
+        "result": "PASS",
+        "table_count": 77,
+        "migration_count": 29,
+        "source_unchanged": true,
+        "archive": "pricing_test_d13837ecb9.dump",
+        "archive_sha256": "22458cb067bdcb4fdea0807e8e3bceff51622ba99e91c2374c6734f31a6b3179"
+      }
+    ],
+    "source_mismatches": [],
+    "cleanup": {
+      "container_removed": true,
+      "volume_removed": true
+    }
+  },
+  "existing_regression": {
+    "run": "2026-10-11T13-31-04-713Z-ffc1be6337",
+    "started_at": "2026-10-11T13:31:04.715Z",
+    "finished_at": "2026-10-11T13:35:36.758Z",
+    "result": "PASS",
+    "native": {
+      "result": "PASS",
+      "exit_code": 0,
+      "passed": 340,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "apps/api/test/security/postgres-native.integration.test.ts",
+        "apps/api/test/security/inventory-posting.postgres.integration.test.ts",
+        "apps/api/test/security/stock-adjustment.postgres.integration.test.ts",
+        "apps/api/test/security/stock-opname.postgres.integration.test.ts",
+        "apps/api/test/security/stock-transfer.postgres.integration.test.ts",
+        "apps/worker/test/approval-expiration.postgres.integration.test.ts",
+        "packages/database/test/product-master.postgres.integration.test.ts",
+        "packages/database/test/inventory-foundation.postgres.integration.test.ts",
+        "apps/api/test/security/purchasing.postgres.integration.test.ts",
+        "apps/api/test/security/purchasing-completion.postgres.integration.test.ts",
+        "apps/api/test/security/customer-master.postgres.integration.test.ts",
+        "apps/api/test/security/customer-children.postgres.integration.test.ts",
+        "apps/api/test/security/customer-lifecycle.postgres.integration.test.ts",
+        "apps/api/test/security/pricing.postgres.integration.test.ts",
+        "apps/api/test/security/pricing-lifecycle.postgres.integration.test.ts",
+        "apps/api/test/security/pricing-contract.postgres.integration.test.ts",
+        "apps/api/test/contract/pricing.http.integration.test.ts",
+        "apps/api/test/security/pricing-manual.postgres.integration.test.ts"
+      ]
+    },
+    "recovery": [
+      {
+        "source": "tbpsr_test",
+        "target": "review_restore_f20f5c11d6_0",
+        "result": "PASS",
+        "table_count": 77,
+        "migration_count": 29,
+        "source_unchanged": true,
+        "archive": "tbpsr_test.dump",
+        "archive_sha256": "6af4c47d85a02605ff47f83d7bdd9c6d5cffd4d3af2a728cf769a1e5380c54e3"
+      },
+      {
+        "source": "customer_1a2_f20f5c11d6",
+        "target": "review_restore_f20f5c11d6_1",
+        "result": "PASS",
+        "table_count": 77,
+        "migration_count": 29,
+        "source_unchanged": true,
+        "archive": "customer_1a2_f20f5c11d6.dump",
+        "archive_sha256": "2b2920b3dd3b329ee5446ae3775a60fc21b039c5fda60341ffca0eb550871091"
+      },
+      {
+        "source": "pricing_test_f20f5c11d6",
+        "target": "review_restore_f20f5c11d6_2",
+        "result": "PASS",
+        "table_count": 77,
+        "migration_count": 29,
+        "source_unchanged": true,
+        "archive": "pricing_test_f20f5c11d6.dump",
+        "archive_sha256": "31a0ffc44556282bee6bba2582411c930b4370271f7dc630fecee35f07ea8506"
+      }
+    ],
+    "source_mismatches": [],
+    "cleanup": {
+      "container_removed": true,
+      "volume_removed": true
+    }
+  },
+  "initial_wip": {
+    "count": 37,
+    "unchanged": 32,
+    "intentional_changes": [
+      {
+        "path": "apps/api/src/app.module.ts",
+        "before_sha256": "f93de71eca2771e5a2cb221c369e792786f26417e5f769aa08ec8421bb986225",
+        "after_sha256": "82f7c31d903babd2e41e8281a56ef775152823ed9522d9bd8227d6dc4e90a722"
+      },
+      {
+        "path": "packages/api-client/src/generated.ts",
+        "before_sha256": "1eba1913e916a108e705ec5b5d784533438b037122cf5e0d177cb16cdc5eface",
+        "after_sha256": "5ed4967e2c09d7d7f0241470c6ce6fce8a63a355b9aea906ff396b93d9fafc1a"
+      },
+      {
+        "path": "packages/api-contract/openapi/v1/openapi.yaml",
+        "before_sha256": "5db8d9d83ea439a323c8be27286ae972c9383142d678583913731f9239d76637",
+        "after_sha256": "18f65de548599c1549ec37ee8c204fa11c80069bdbd35632c4db6967cd2ef246"
+      },
+      {
+        "path": "packages/database/test/migrations.test.ts",
+        "before_sha256": "ba2fff99b0b035190a328c2e884facc3b38065269babf2fa30947c83e9027a42",
+        "after_sha256": "cd5cf3f3bc988ab1f38d244db00381cb05069dffe18fe0daceca42bcab30d191"
+      },
+      {
+        "path": "apps/api/test/security/pricing.postgres.integration.test.ts",
+        "before_sha256": "63d86dfb97757fcdd76751f2660f1dcedc5fd1b42528f2b71c36a78bec90dce3",
+        "after_sha256": "cf9ad3e2f2fc9392caf72e385c3a5c13866e05403bdb8bc15fbcd2d59d6d5c53"
+      }
+    ]
+  },
+  "whole_version_accepted": false,
+  "uat_changed": false,
+  "publication_done": false,
+  "static_checks": {
+    "result": "PASS",
+    "tests": 48,
+    "failed": 0,
+    "skipped": 0,
+    "report": ".local/local-review/static-checks-2026-10-11.json",
+    "targeted_lint": "PASS",
+    "public_build": "PASS",
+    "typecheck": [
+      "api",
+      "database",
+      "public-web"
+    ],
+    "openapi_lint": "PASS",
+    "isolation_tests": 11
+  },
+  "quota": {
+    "source": "mcp__codex_app__get_usage_limits: rateLimitsByLimitId.codex.primary",
+    "observed_at": "2026-10-11T13:47:00Z",
+    "used_percent": 13,
+    "remaining_percent": 87,
+    "window_minutes": 10080,
+    "reset_at": "2026-10-18T03:58:26Z",
+    "secondary_available": false,
+    "work_parent_equivalence_confirmed": false
+  },
+  "final_cleanup_check": {
+    "observed_at": "2026-10-11T13:47:00Z",
+    "own_test_servers_running": false,
+    "own_disposable_containers_running": false
+  }
+}

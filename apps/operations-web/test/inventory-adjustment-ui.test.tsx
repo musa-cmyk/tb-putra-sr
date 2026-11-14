@@ -5,8 +5,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StockAdjustmentDetailContent } from '../app/inventory/adjustments/[adjustmentId]/page';
-import { StockAdjustmentListContent } from '../app/inventory/adjustments/page';
+import { StockAdjustmentDetailContent } from '../app/inventory/adjustments/[adjustmentId]/adjustment-detail-workspace';
+import { StockAdjustmentListContent } from '../app/inventory/adjustments/adjustment-list-workspace';
 import { LocaleProvider } from '../app/lib/i18n';
 import type { StockAdjustment } from '../app/inventory/inventory-api';
 import { bindAuthenticatedApiSession } from './helpers/api-session';

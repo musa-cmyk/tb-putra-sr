@@ -1,6 +1,7 @@
 'use client';
 
 import { createApiClient, type components } from '@tbpsr/api-client';
+import { ApiError, apiRequest } from '../lib/api';
 
 export type Category = components['schemas']['Category'];
 export type Brand = components['schemas']['Brand'];
@@ -43,12 +44,8 @@ const client = createApiClient(
   (...arguments_) => globalThis.fetch(...arguments_),
 );
 
-function headers(context: MasterContext, mutation = false, version?: number) {
-  return {
-    Authorization: `Bearer ${context.accessToken}`,
-    ...(mutation ? { 'Idempotency-Key': crypto.randomUUID() } : {}),
-    ...(version === undefined ? {} : { 'If-Match': String(version) }),
-  };
+function headers(context: MasterContext) {
+  return { Authorization: `Bearer ${context.accessToken}` };
 }
 
 function unwrap<T>(result: { data?: T; error?: unknown }): T {
@@ -147,17 +144,7 @@ export async function createProduct(
   context: MasterContext,
   body: components['schemas']['ProductCreateRequest'],
 ) {
-  const result = await client.POST('/api/v1/master/products', {
-    headers: headers(context, true),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-      },
-    },
-    body,
-  });
-  return unwrap(result).data;
+  return masterCommand<Product>(context, '/api/v1/master/products', 'POST', body);
 }
 
 export async function updateProduct(
@@ -166,38 +153,23 @@ export async function updateProduct(
   version: number,
   body: components['schemas']['ProductUpdateRequest'],
 ) {
-  const result = await client.PATCH('/api/v1/master/products/{id}', {
-    headers: headers(context, true, version),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(version),
-      },
-      path: { id },
-    },
-    body: { ...body, expected_version: version },
-  });
-  return unwrap(result).data;
+  return masterCommand<Product>(
+    context,
+    `/api/v1/master/products/${encodeURIComponent(id)}`,
+    'PATCH',
+    { ...body, expected_version: version },
+    version,
+  );
 }
 
 export async function setProductActive(context: MasterContext, product: Product, active: boolean) {
-  const path = active
-    ? '/api/v1/master/products/{id}/activate'
-    : '/api/v1/master/products/{id}/deactivate';
-  const result = await client.POST(path, {
-    headers: headers(context, true, product.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(product.version_no),
-      },
-      path: { id: product.id },
-    },
-    body: { expected_version: product.version_no },
-  });
-  return unwrap(result).data;
+  return masterCommand<Product>(
+    context,
+    `/api/v1/master/products/${encodeURIComponent(product.id)}/${active ? 'activate' : 'deactivate'}`,
+    'POST',
+    { expected_version: product.version_no },
+    product.version_no,
+  );
 }
 
 export async function listProductSkus(context: MasterContext, productId: string) {
@@ -217,18 +189,12 @@ export async function createProductSku(
   productId: string,
   body: components['schemas']['ProductSkuCreateRequest'],
 ) {
-  const result = await client.POST('/api/v1/master/products/{productId}/skus', {
-    headers: headers(context, true),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-      },
-      path: { productId },
-    },
+  return masterCommand<ProductSku>(
+    context,
+    `/api/v1/master/products/${encodeURIComponent(productId)}/skus`,
+    'POST',
     body,
-  });
-  return unwrap(result).data;
+  );
 }
 
 export async function updateProductSku(
@@ -236,19 +202,13 @@ export async function updateProductSku(
   sku: ProductSku,
   body: components['schemas']['ProductSkuUpdateRequest'],
 ) {
-  const result = await client.PATCH('/api/v1/master/skus/{id}', {
-    headers: headers(context, true, sku.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(sku.version_no),
-      },
-      path: { id: sku.id },
-    },
-    body: { ...body, expected_version: sku.version_no },
-  });
-  return unwrap(result).data;
+  return masterCommand<ProductSku>(
+    context,
+    `/api/v1/master/skus/${encodeURIComponent(sku.id)}`,
+    'PATCH',
+    { ...body, expected_version: sku.version_no },
+    sku.version_no,
+  );
 }
 
 export async function setProductSkuActive(
@@ -256,20 +216,13 @@ export async function setProductSkuActive(
   sku: ProductSku,
   active: boolean,
 ) {
-  const path = active ? '/api/v1/master/skus/{id}/activate' : '/api/v1/master/skus/{id}/deactivate';
-  const result = await client.POST(path, {
-    headers: headers(context, true, sku.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(sku.version_no),
-      },
-      path: { id: sku.id },
-    },
-    body: { expected_version: sku.version_no },
-  });
-  return unwrap(result).data;
+  return masterCommand<ProductSku>(
+    context,
+    `/api/v1/master/skus/${encodeURIComponent(sku.id)}/${active ? 'activate' : 'deactivate'}`,
+    'POST',
+    { expected_version: sku.version_no },
+    sku.version_no,
+  );
 }
 
 export async function listSkuUnitRevisions(context: MasterContext, skuId: string) {
@@ -285,19 +238,13 @@ export async function proposeAlternateSkuUnit(
   sku: ProductSku,
   body: components['schemas']['SkuUnitCreateProposalRequest'],
 ) {
-  const result = await client.POST('/api/v1/master/skus/{skuId}/units/requests', {
-    headers: headers(context, true, sku.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(sku.version_no),
-      },
-      path: { skuId: sku.id },
-    },
-    body: { ...body, expected_version: sku.version_no },
-  });
-  return unwrap(result).data;
+  return masterCommand<ApprovalRequestCreated>(
+    context,
+    `/api/v1/master/skus/${encodeURIComponent(sku.id)}/units/requests`,
+    'POST',
+    { ...body, expected_version: sku.version_no },
+    sku.version_no,
+  );
 }
 
 export async function proposeSkuUnitChange(
@@ -309,23 +256,14 @@ export async function proposeSkuUnitChange(
     | components['schemas']['SkuUnitSupersedeProposalRequest']
     | components['schemas']['SkuUnitDeactivateProposalRequest'],
 ) {
-  const path =
-    action === 'supersede'
-      ? '/api/v1/master/sku-units/{skuUnitId}/supersede-requests'
-      : '/api/v1/master/sku-units/{skuUnitId}/deactivate-requests';
-  const result = await client.POST(path, {
-    headers: headers(context, true, sku.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(sku.version_no),
-      },
-      path: { skuUnitId },
-    },
-    body: { ...body, expected_version: sku.version_no },
-  });
-  return unwrap(result).data;
+  const path = action === 'supersede' ? 'supersede-requests' : 'deactivate-requests';
+  return masterCommand<ApprovalRequestCreated>(
+    context,
+    `/api/v1/master/sku-units/${encodeURIComponent(skuUnitId)}/${path}`,
+    'POST',
+    { ...body, expected_version: sku.version_no },
+    sku.version_no,
+  );
 }
 
 export async function assignBarcode(
@@ -333,23 +271,14 @@ export async function assignBarcode(
   target: { type: 'SKU' | 'SKU_UNIT'; id: string; version: number },
   barcode: string,
 ) {
-  const common = {
-    headers: headers(context, true, target.version),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(target.version),
-      },
-      path: { id: target.id },
-    },
-    body: { barcode, expected_version: target.version },
-  } as const;
-  const result =
-    target.type === 'SKU'
-      ? await client.POST('/api/v1/master/skus/{id}/barcode', common)
-      : await client.POST('/api/v1/master/sku-units/{id}/barcode', common);
-  return unwrap(result).data;
+  const path = target.type === 'SKU' ? 'skus' : 'sku-units';
+  return masterCommand<BarcodeAssignment>(
+    context,
+    `/api/v1/master/${path}/${encodeURIComponent(target.id)}/barcode`,
+    'POST',
+    { barcode, expected_version: target.version },
+    target.version,
+  );
 }
 
 export async function lookupBarcode(context: MasterContext, barcode: string) {
@@ -365,6 +294,41 @@ export async function lookupBarcode(context: MasterContext, barcode: string) {
 
 export type ReferenceKind = 'category' | 'brand' | 'unit';
 
+const referencePaths = {
+  category: '/api/v1/master/categories',
+  brand: '/api/v1/master/brands',
+  unit: '/api/v1/master/units',
+} as const;
+
+async function masterCommand<T = Category | Brand | Unit>(
+  context: MasterContext,
+  path: string,
+  method: 'POST' | 'PATCH',
+  body: unknown,
+  version?: number,
+) {
+  // Snapshot the JSON wire payload before the async key fingerprint is computed.
+  // Identical retries use the session-bound pending key in the existing transport.
+  const payload = JSON.parse(JSON.stringify(body)) as unknown;
+  try {
+    return (
+      await apiRequest<T>(path, {
+        method,
+        accessToken: context.accessToken,
+        companyId: context.companyId,
+        idempotent: true,
+        renewExpiredToken: false,
+        ...(version === undefined ? {} : { expectedVersion: version }),
+        body: payload,
+      })
+    ).data;
+  } catch (error) {
+    if (error instanceof ApiError)
+      throw new MasterApiError(error.code, error.message, error.requestId);
+    throw error;
+  }
+}
+
 export async function createReference(
   context: MasterContext,
   kind: ReferenceKind,
@@ -373,35 +337,7 @@ export async function createReference(
     | components['schemas']['BrandCreateRequest']
     | components['schemas']['UnitCreateRequest'],
 ) {
-  const common = {
-    headers: headers(context, true),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-      },
-    },
-  } as const;
-  if (kind === 'category')
-    return unwrap(
-      await client.POST('/api/v1/master/categories', {
-        ...common,
-        body,
-      }),
-    ).data;
-  if (kind === 'brand')
-    return unwrap(
-      await client.POST('/api/v1/master/brands', {
-        ...common,
-        body,
-      }),
-    ).data;
-  return unwrap(
-    await client.POST('/api/v1/master/units', {
-      ...common,
-      body: body as components['schemas']['UnitCreateRequest'],
-    }),
-  ).data;
+  return masterCommand(context, referencePaths[kind], 'POST', body);
 }
 
 export async function setReferenceActive(
@@ -410,34 +346,13 @@ export async function setReferenceActive(
   item: Category | Brand | Unit,
   active: boolean,
 ) {
-  const common = {
-    headers: headers(context, true, item.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(item.version_no),
-      },
-      path: { id: item.id },
-    },
-    body: { expected_version: item.version_no },
-  } as const;
-  if (kind === 'category') {
-    const path = active
-      ? '/api/v1/master/categories/{id}/activate'
-      : '/api/v1/master/categories/{id}/deactivate';
-    return unwrap(await client.POST(path, common)).data;
-  }
-  if (kind === 'brand') {
-    const path = active
-      ? '/api/v1/master/brands/{id}/activate'
-      : '/api/v1/master/brands/{id}/deactivate';
-    return unwrap(await client.POST(path, common)).data;
-  }
-  const path = active
-    ? '/api/v1/master/units/{id}/activate'
-    : '/api/v1/master/units/{id}/deactivate';
-  return unwrap(await client.POST(path, common)).data;
+  return masterCommand(
+    context,
+    `${referencePaths[kind]}/${encodeURIComponent(item.id)}/${active ? 'activate' : 'deactivate'}`,
+    'POST',
+    { expected_version: item.version_no },
+    item.version_no,
+  );
 }
 
 export async function updateReference(
@@ -449,46 +364,13 @@ export async function updateReference(
     | components['schemas']['BrandUpdateRequest']
     | components['schemas']['UnitUpdateRequest'],
 ) {
-  const common = {
-    headers: headers(context, true, item.version_no),
-    params: {
-      header: {
-        'X-Company-Id': context.companyId,
-        'Idempotency-Key': crypto.randomUUID(),
-        'If-Match': String(item.version_no),
-      },
-      path: { id: item.id },
-    },
-  } as const;
-  if (kind === 'category')
-    return unwrap(
-      await client.PATCH('/api/v1/master/categories/{id}', {
-        ...common,
-        body: {
-          ...(body as components['schemas']['CategoryUpdateRequest']),
-          expected_version: item.version_no,
-        },
-      }),
-    ).data;
-  if (kind === 'brand')
-    return unwrap(
-      await client.PATCH('/api/v1/master/brands/{id}', {
-        ...common,
-        body: {
-          ...(body as components['schemas']['BrandUpdateRequest']),
-          expected_version: item.version_no,
-        },
-      }),
-    ).data;
-  return unwrap(
-    await client.PATCH('/api/v1/master/units/{id}', {
-      ...common,
-      body: {
-        ...(body as components['schemas']['UnitUpdateRequest']),
-        expected_version: item.version_no,
-      },
-    }),
-  ).data;
+  return masterCommand(
+    context,
+    `${referencePaths[kind]}/${encodeURIComponent(item.id)}`,
+    'PATCH',
+    { ...body, expected_version: item.version_no },
+    item.version_no,
+  );
 }
 
 export function canonicalCode(value: string) {

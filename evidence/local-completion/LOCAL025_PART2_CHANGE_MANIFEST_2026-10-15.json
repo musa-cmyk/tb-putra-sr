@@ -1,0 +1,260 @@
+{
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "baseline": 209,
+  "archivesVerified": true,
+  "files": [
+    {
+      "path": "apps/api/src/modules/sales/sales-confirm-authority.ts",
+      "sha256": "e4d742301040013418a17e9705dd14eb09971304c241e553827cebb89ae71d61",
+      "beforeSha256": "68d8c395d23854a92395f4125d255099564e9b9d9556a4697dd3bfa87949fc89"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-confirm.service.ts",
+      "sha256": "7294c457a296cf23f7a8e0b682c136d5e6d185d726a4dfaddc7df0e02d251a06",
+      "beforeSha256": "85c03ee00e541778d22de3ea86b621818ca51ccc11a136b5fdb3cca647992c70"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-price.service.ts",
+      "sha256": "4f512e6fc1026fd7b16562266e8652367ce3a24b064b1ff99d1d443800bb1dc3",
+      "beforeSha256": "d714adb0a89601b5b5b66cdba209d12b96abc2d3ad0ed554ba78af057f81449c"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "sha256": "301ef7c9cfd281a922fc3c7374a3c3d5aedac541a1dd959961f4b25701823a88",
+      "beforeSha256": "feaedf302771d4a9d3b40d7036a793e07fd49d64688d7c6ae8e39ad33ba08cd5"
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-http.postgres.integration.test.ts",
+      "sha256": "00396dc8e9b717ec3c52f453a9b85ab58b417181ae6993f17f40c25675349758",
+      "beforeSha256": "524f0fcdb8dbeb8b7660fcf431f93546a6735dcab4efda7aa8a92a69e45c5e82"
+    },
+    {
+      "path": "apps/operations-web/app/sales/confirm/workspace.tsx",
+      "sha256": "b1946207ccdd8c84490d5338b3d732ba6ac84ac953ffb93ff188e001f79f301e",
+      "beforeSha256": "33ed2d262988c6d00731ef65dfbe11fc86d805d60058c0ae6054c9bc98c6ec7e"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-confirm.yaml",
+      "sha256": "d47ab48c5c76035a53a17fd1c17aa8c16729fa5a6737019f49c2e86e2459419a",
+      "beforeSha256": "e3b97f26db9a1141c5dc31ca58c6430ba5ccea8ff21ffabb14b176fe31befd73"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "4b34ab72dd6cd8ab795613c1a9547e525e1108a4ec77d7318884f2ec67a2cd99",
+      "beforeSha256": "fa24bd8c4c453e4d1020f16e3c41639725b04b33c6ca5e35bf284c0d89ae28aa"
+    },
+    {
+      "path": "evidence/local-completion/PROGRES_KESELURUHAN_LOKAL_v1.md",
+      "sha256": "6094b050a88108fc82261808c45f30347a2323e7afc9a160e80fd9dd2f886c60",
+      "beforeSha256": "7544a685aec03bf76800d5cef55fc764821048e00ed4a53e6a26f792b5287e41"
+    },
+    {
+      "path": "apps/api/src/modules/identity-access/access-policy.service.ts",
+      "sha256": "d5f77bf386a39a31b267465094105f5106971ec301b84c2049928341814e7f0c",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-confirm-material.ts",
+      "sha256": "1580863ea4f924036032b75a59ef21f299c9463a4d7b7c5bc4f6886c4c4f7c6e",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-confirm.adapter.ts",
+      "sha256": "1b8f65e42bcbf9711b0d9c278be202444e5a28272e5f0e4d71e23021a01218a7",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-confirm-manual.fixture.ts",
+      "sha256": "a4b5f56a8d787cdacf6424eecdddc0e51428b28fa65b15088e7fd6083217f55c",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-confirm-recovery-services.ts",
+      "sha256": "f6f54bce809b61dbdc584a7133538ab1f7aefb2fdcb1157ed6a86a2aea81a502",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-confirm-recovery-worker.ts",
+      "sha256": "ddcb5008b9af9f18ca538c5c575e44247ebda4cadef40b9287555e553e2d4555",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-manual.postgres.integration.test.ts",
+      "sha256": "7befa2ad7e828dc27651179cc71f39cc523a1d98d2242863f377d12b77b0e498",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-manual-http.postgres.integration.test.ts",
+      "sha256": "1368a574835ea538a77df214c50d1a3ed03f43ba1912874521f7b2093aefd80f",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-recovery.postgres.integration.test.ts",
+      "sha256": "244dd037933f00382e3cae4fed52074e284e64fd1372f66bf528a83e9d203d39",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-file.postgres.integration.test.ts",
+      "sha256": "656a69d347eb32f94c4e3f769826ec0f8698cd0d51429899d8162176235eb29a",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-manual.browser.integration.test.ts",
+      "sha256": "b1a5a832f9016cf7f78e4a5843d3905ae9dc4f9f89c41c8de9d9d9a37fc0a2ab",
+      "beforeSha256": null
+    },
+    {
+      "path": "packages/database/migrations/000041_sales_demo_manual_confirm.sql",
+      "sha256": "f029be246a7a9f8643c540ba388a10f2b47a32ee8de4b572d68e2bc275a4a0fd",
+      "beforeSha256": null
+    },
+    {
+      "path": "tools/local-review/verify-sales-confirm-manual.mjs",
+      "sha256": "97c8ee7e4216eb5ba411b32ea03c2701f6895f228d0461bafdd807a8af3dd544",
+      "beforeSha256": null
+    },
+    {
+      "path": "tools/local-review/verify-sales-confirm-file.mjs",
+      "sha256": "99d73ba85bc8de34f7152b629335a56fc0e9956175ff56c9eafe89420ca53258",
+      "beforeSha256": null
+    },
+    {
+      "path": "tools/local-review/prepare-sales-confirm-recovery.mjs",
+      "sha256": "f95006cbf56bb7d2be87f5a25ef0d171ae585a763481e67dbb66fffa3ede12a6",
+      "beforeSha256": null
+    },
+    {
+      "path": "00-governance/LOCAL025_MANUAL_CONFIRM_CONTRACT_2026-10-15.md",
+      "sha256": "55a0739d69d9d11597d7285589f863ea896f20bc02f13079ba0e687542e9f79b",
+      "beforeSha256": null
+    },
+    {
+      "path": "00-governance/LOCAL025_RESERVATION_INTENT_OWNER_DECISION_2026-10-15.md",
+      "sha256": "e2adf5763a5ce80132d97d54cb6954944e92398689b873bc698dba066113a400",
+      "beforeSha256": null
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_2_2026-10-15.json",
+      "sha256": "716327be3422510f66d71b507971ffedf982b76ac5d3eb7167360a5d0911a8b0",
+      "beforeSha256": null
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_2_2026-10-15.md",
+      "sha256": "fa5c963690d5fe571ca66b0ed7f32647c1e0935e11b5c66126f005f1fa4dc6b2",
+      "beforeSha256": null
+    },
+    {
+      "path": "evidence/local-completion/progress-weighted-2026-10-15-local025-part2.json",
+      "sha256": "3cdf40e76700d2859260a9e1ab2eea6923743dee322f0eb6ba0a7e2ddb455062",
+      "beforeSha256": null
+    },
+    {
+      "path": "09-runbooks/REVIEW_KONFIRMASI_HARGA_MANUAL_LOKAL.md",
+      "sha256": "ccb630dc9b8ac915cabf4f79bc1755c7d7926b7d7ddcf9b970a9e3ad90b36a24",
+      "beforeSha256": null
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".local/REVIEW_KONFIRMASI_MANUAL_2026-10-15.html",
+      "sha256": "d543af1de89d0c5d9d63ac553615f94200bb9c5f7d5b404c9b3f1662d68dc9b8"
+    },
+    {
+      "path": ".local/pos-operations-build/20261015150859027/result.json",
+      "sha256": "ecb949994526cc72dfc66194ebe944097131bd49c33eb475b28cdece9d10afd0"
+    },
+    {
+      "path": ".local/LOCAL025_PART2_STATIC_CHECKS_2026-10-15.json",
+      "sha256": "176f0ed3cef2c9ef92777472e764d586e3dc80f20b85f0df8755ad249ea497fb"
+    },
+    {
+      "path": ".local/LOCAL025_PART2_CONTRACT_TESTS_2026-10-15.json",
+      "sha256": "016c7b62b8c31dd99cb58f3c3603f02d4f1d2a455b4edafcf0120e7fac07b0b9"
+    },
+    {
+      "path": ".local/UX01_UX02_CI_DIVERIFIKASI_2026-10-15.json",
+      "sha256": "bf07175f600b1fa5c728be719deb8cc5574c5664413e2ebd53645d923c630a9f"
+    },
+    {
+      "path": ".local/local024-native/20261015143423034_ee50f6/runner.json",
+      "sha256": "7f8f2e504e4a019c058e2196ff5069dc02489ba46bfac33fdbc8fe7007be988c"
+    },
+    {
+      "path": ".local/local024-native/20261015143919102_c0ff3a/runner.json",
+      "sha256": "d3a3849ef4d2805d5048c95b9f1261fd0364ba0e03919b89a897334117a29e4d"
+    },
+    {
+      "path": ".local/local024-native/20261015145011232_d50248/runner.json",
+      "sha256": "aef8eea83585773f2901542015c132e908d33486f2ac698f53b117a8019fedb8"
+    },
+    {
+      "path": ".local/local024-native/20261015150002382_f909c0/runner.json",
+      "sha256": "6255c2cbc00d5b85b9cf33ed92b82c1f9cbadad4ec56eefe22e1d35980915bf8"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/runner.json",
+      "sha256": "831792b4a1979eae6ec9fa47b718a37c4957808500727e9face98c3125a4519f"
+    },
+    {
+      "path": ".local/local024-native/20261015143423034_ee50f6/sales-confirm-manual-proof.json",
+      "sha256": "d06864f35ebde260a1765e2ae8146430f6920c912b5644e924d87b8a8707db3e"
+    },
+    {
+      "path": ".local/local024-native/20261015143919102_c0ff3a/tests.json",
+      "sha256": "266d2cc4fc1836401546f6af583b0646c0c81097d253b0f78a7d3acb3801dbf3"
+    },
+    {
+      "path": ".local/local024-native/20261015143919102_c0ff3a/sales-confirm-manual-http-proof.json",
+      "sha256": "3115a500e798cc0c715382938fd9e38800218695b203c25b4d9cbe8521a337f8"
+    },
+    {
+      "path": ".local/local024-native/20261015143919102_c0ff3a/sales-confirm-http-proof.json",
+      "sha256": "f1b4fe37c8a221c2f39d7e760fe32bfde80634042a7fafac2b74450a02815899"
+    },
+    {
+      "path": ".local/local024-native/20261015145011232_d50248/sales-confirm-recovery-proof.json",
+      "sha256": "96dcd3584ed97768194e0be05c3ceb7f0bd9902525e228f2f51b88ee95e797dc"
+    },
+    {
+      "path": ".local/local024-native/20261015150002382_f909c0/sales-confirm-file-proof.json",
+      "sha256": "32a304fc3ede6c825284351c5551e00b5b16dd99ff0cf0a805c2b4bca18d5511"
+    },
+    {
+      "path": ".local/local024-native/20261015150002382_f909c0/sales-file-worker-proof.json",
+      "sha256": "ff320a2d1619d47aeb60f4c6e0a1f8cb5a6a8eebae176eebf6721771b4226c97"
+    },
+    {
+      "path": ".local/local024-native/20261015150002382_f909c0/sales-clamav-container-proof.json",
+      "sha256": "9e507d7ed5614477c75a5a63e279ff01864b323365f7d4d389e9ac4decde19ae"
+    },
+    {
+      "path": ".local/local024-native/20261015150002382_f909c0/sales-file-scanned-phase.json",
+      "sha256": "cc50c08065a9e2ed5f43ac2fdbff5568104c95b741e7e518f9b980abf776de43"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/sales-confirm-manual-browser-proof.json",
+      "sha256": "49ad146e39d599d6b88de7ea83c91dcbd1e875e924913a42f47f7d8e980d666b"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/confirm-manual-ui-draft.png",
+      "sha256": "9514a34629324417be23eb7ef8892cfa831e06367a3ddf5f2d2b15d5c41269b2"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/confirm-combined-discount-draft.png",
+      "sha256": "0c30e431465517bbd147c586c91a4cec54a7ad361f746556a7e733e93ab2aacd"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/confirm-approved-below-minimum-draft.png",
+      "sha256": "23e9888842ac9cfdef4d1c7a8b41d44ac7e49adaee45575a969d8ec273f46793"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/confirm-manual-success-mobile.png",
+      "sha256": "9d335d28e300a3112a43d2d440d55d558583986e6eb0274f57bd6a8b428b56fb"
+    },
+    {
+      "path": ".local/local024-native/20261015150628064_fd2edd/confirm-manual-permission-rejected-mobile.png",
+      "sha256": "ace99867d1b0b992b346cee17d5f90ba7eecb8142a41314783a9643e1ce2855b"
+    }
+  ]
+}

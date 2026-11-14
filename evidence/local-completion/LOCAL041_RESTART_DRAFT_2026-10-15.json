@@ -1,0 +1,74 @@
+{
+  "at": "2026-10-15T01:04:51.5869008Z",
+  "scope": "LOCAL041_SYNTHETIC_PG_RESTART",
+  "status": "SELESAI_DIUJI_IRISAN_RESTART",
+  "requirements": [
+    "NFR-06 partial",
+    "PRD-SYS-008",
+    "PRD-SYS-011",
+    "MIG-AC-020 database partial"
+  ],
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "progressPercent": 52.25,
+  "progressBasis": "LOCAL024_ACCEPTANCE_2026-10-15.md",
+  "rubric": "LOCAL-DENOMINATOR-v1",
+  "denominator": 100,
+  "packageCount": 42,
+  "native": {
+    "path": ".local/local024-native/20261015010301584_53878a",
+    "passed": 1,
+    "failed": 0,
+    "checkpoints": [
+      "RESTORE_NEW_TARGET_SOURCE_NOT_REPLACED",
+      "ALL_TABLES_AND_MIGRATIONS_MATCH_BEFORE_RESTART",
+      "POSTGRES_PROCESS_RESTART_NEW_POOL_ALL_TABLES_MATCH",
+      "FRESH_SERVICES_READ_AND_EXACT_CREATE_UPDATE_REPLAY_NO_DUPLICATE",
+      "STALE_CHANGED_RETRY_WRONG_TENANT_DENIED_WITHOUT_WRITE",
+      "NEXT_DOCUMENT_SEQUENCE_CONTINUES_WITHOUT_REUSE",
+      "SOURCE_ALL_TABLES_UNCHANGED_AFTER_TARGET_WRITE"
+    ],
+    "tables": 87,
+    "migrations": "35",
+    "sourceUnchanged": true,
+    "poolsClosed": true,
+    "containerStopped": true,
+    "postgresStartBefore": "2026-10-15T01:03:04.925Z",
+    "postgresStartAfter": "2026-10-15T01:03:31.898Z",
+    "restartReadyObservedMs": 8094,
+    "backupSha256": "1bc5c5e865efa48cb50081c74ada34aea08ee6524fb26e67a86b76dbd83a79a3"
+  },
+  "failedAttemptRetained": ".local/local024-native/20261015010131524_c9b6e5",
+  "static": {
+    "typedScopedEslint": "PASS",
+    "prettier": "PASS"
+  },
+  "integrity": {
+    "protectedFiles": 35,
+    "mismatches": 0,
+    "stagingEmpty": true,
+    "publicationAuthorized": false
+  },
+  "files": [
+    {
+      "path": "apps/api/test/security/sales-draft-restart-recovery.postgres.integration.test.ts",
+      "sha256": "266b9675db937389f216a7a820a685a1040816940305ca4815a5cf2bf2b0d699"
+    },
+    {
+      "path": "tools/local-review/verify-sales-restart-recovery.mjs",
+      "sha256": "2f430006fc2757c6bf9850b888f47f0df1e19103ffa22033993038588882ffb2"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL041_RESTART_DRAFT_2026-10-15.md",
+      "sha256": "528c5e3147fd6d577acdf5a34bf1dd615f5fab5cf5ce31e3a94bbd81d93939ce"
+    }
+  ],
+  "notAccepted": [
+    "full LOCAL041 and NFR-06",
+    "encrypted backup/key management",
+    "PITR",
+    "approved RPO/RTO",
+    "host restart/failover",
+    "files/assets/browser full application recovery",
+    "all imported modules MIG-AC-020"
+  ]
+}

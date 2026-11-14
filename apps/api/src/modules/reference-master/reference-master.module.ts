@@ -43,5 +43,6 @@ import { BarcodeService } from './barcode.service.js';
     SkuUnitApprovalAdapter,
     BarcodeService,
   ],
+  exports: [ProductSkuService],
 })
 export class ReferenceMasterModule {}

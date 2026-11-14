@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  title: Canonical payment method read source, inactive module
+  version: 0.1.0
+paths:
+  /api/v1/payment-methods:
+    get:
+      operationId: listCanonicalPaymentMethods
+      x-required-permission: master.payment_method.read
+      security:
+        - bearerAuth: []
+      description: Canonical global payment_methods metadata and its own version_no.
+        Company/current context authority required; no branch-specific master
+        copy, settlement evidence, availability grant, mutation or activation.
+        Paginated live read; cursor never authorizes access.
+      parameters:
+        - &a2
+          name: X-Company-Id
+          in: header
+          required: true
+          schema: &a3
+            type: string
+            format: uuid
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2048
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 160
+        - name: active
+          in: query
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+        - name: method_type
+          in: query
+          schema:
+            type: string
+            enum: &a4
+              - CASH
+              - BANK_TRANSFER
+              - QRIS
+              - CARD
+              - GIRO
+              - DEPOSIT
+              - RECEIVABLE
+              - POINTS
+              - OTHER
+      responses:
+        '200':
+          description: Canonical metadata; no-store; current version ETag on detail
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodPage'
+        '401': &a1
+          $ref: ./openapi.yaml#/components/responses/Error
+        '403': *a1
+        '409': *a1
+        '422': *a1
+        '503': *a1
+  /api/v1/payment-methods/{methodId}:
+    get:
+      operationId: readCanonicalPaymentMethod
+      x-required-permission: master.payment_method.read
+      security:
+        - bearerAuth: []
+      description: Canonical global payment_methods metadata and its own version_no.
+        Company/current context authority required; no branch-specific master
+        copy, settlement evidence, availability grant, mutation or activation.
+        Paginated live read; cursor never authorizes access.
+      parameters:
+        - *a2
+        - name: methodId
+          in: path
+          required: true
+          schema: *a3
+      responses:
+        '200':
+          description: Canonical metadata; no-store; current version ETag on detail
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+                type: string
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodEnvelope'
+        '401': *a1
+        '403': *a1
+        '404': *a1
+        '409': *a1
+        '422': *a1
+        '503': *a1
+    patch:
+      operationId: correctPaymentMethodDisplayName
+      x-required-permission: master.payment_method.update
+      security:
+        - bearerAuth: []
+      description: Inactive source. Same-meaning display name correction only, never code,
+        type, settlement, flags or status. Requires current company/context authority,
+        operator attestation, If-Match and immutable idempotency intent. Effective
+        COMPANY policy candidates block this path until an appropriate canonical
+        approval adapter is available; policy conditions are not guessed. Atomic
+        name/version, audit, outbox and receipt commit. Historical snapshots unchanged.
+      parameters:
+        - *a2
+        - name: methodId
+          in: path
+          required: true
+          schema: *a3
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: '^"v[1-9]\d*"$'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './payment-method-name.yaml#/components/schemas/PaymentMethodNameCorrection'
+      responses:
+        '200':
+          description: Committed correction receipt, not current transaction configuration
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: './payment-method-name.yaml#/components/schemas/PaymentMethodNameEnvelope'
+        '401': *a1
+        '403': *a1
+        '404': *a1
+        '409': *a1
+        '422': *a1
+        '503': *a1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    PaymentMethodRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - company_id
+        - code
+        - name
+        - method_type
+        - requires_reference
+        - creates_receivable
+        - creates_deposit
+        - settlement_account_code
+        - active
+        - version_no
+      properties:
+        id: *a3
+        company_id: *a3
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        name:
+          type: string
+          minLength: 1
+          maxLength: 96
+        method_type:
+          type: string
+          enum: *a4
+        requires_reference:
+          type: boolean
+        creates_receivable:
+          type: boolean
+        creates_deposit:
+          type: boolean
+        settlement_account_code:
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+    PaymentMethodPage:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/PaymentMethodRecord'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    PaymentMethodEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/PaymentMethodRecord'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta

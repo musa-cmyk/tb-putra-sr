@@ -6,6 +6,9 @@ interface SessionRevocationInput {
   actor: { companyId: string; userId: string; requestId: string };
   userId: string;
   reason: string;
+  // Internal transaction policy, never populated from an HTTP body. The default
+  // preserves existing wait behavior; IAM-06 must not wait while holding its target.
+  sessionLock?: 'NOWAIT';
 }
 
 export async function revokeAffectedUserSessions(
@@ -18,7 +21,7 @@ export async function revokeAffectedUserSessions(
     SELECT id, security_epoch, version_no
     FROM user_sessions
     WHERE company_id=${input.actor.companyId} AND user_id=${input.userId} AND status='ACTIVE'
-    FOR UPDATE
+    FOR UPDATE${input.sessionLock === 'NOWAIT' ? sql` NOWAIT` : sql``}
   `.execute(trx);
 
   for (const session of sessions.rows) {
@@ -86,3 +89,11 @@ export async function revokeAffectedUserSessions(
 
   return sessions.rows.map((session) => session.id);
 }
+
+// An older built workspace package silently ignores unknown input fields. Callers
+// requiring NOWAIT must verify this implementation capability before invoking it.
+Object.defineProperty(revokeAffectedUserSessions, 'sessionLockProtocol', {
+  value: 1,
+  writable: false,
+  configurable: false,
+});

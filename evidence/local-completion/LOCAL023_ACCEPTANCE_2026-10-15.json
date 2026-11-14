@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "package": "LOCAL-023",
+  "decision": "DITERIMA_TEKNIS_LOKAL",
+  "scope": "Penerimaan teknis lokal manual harga/diskon pada aggregate Sales tersimpan; bukan seluruh PRD-SAL-004, pilot/UAT atau penjualan final.",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "branch": "feat/pricing-foundation",
+  "cases": [
+    {
+      "id": "LOCAL023-C01",
+      "requirement": "Harga canonical, company, order/UUID baris/versi actual Sales",
+      "refs": [
+        "PRD-SAL-004",
+        "BR-03.01/02",
+        "CMD-01",
+        "SB-01"
+      ],
+      "evidence": [
+        "SALES_BINDING_BAGIAN_1_3_2026-10-15.md",
+        "SALES_SNAPSHOT_MATRIX_2026-10-15.md",
+        "SALES_HARGA_MANUAL_GABUNGAN_2026-10-15.md"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C02",
+      "requirement": "Pemisahan override/pengelola/checker; sesi, epoch, scope, assignment, DENY; tanpa admin bypass",
+      "refs": [
+        "K-PRC-02",
+        "SB-02",
+        "AC-GEN-003/004/005/006"
+      ],
+      "evidence": [
+        "SALES_HARGA_MANUAL_GABUNGAN_2026-10-15.md",
+        "SALES_LIMIT_UI_2026-10-15.md",
+        "ATT_SALES_DEMO_01_2026-10-15.md"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C03",
+      "requirement": "Limit IDR per baris; default nol; terkecil company/branch/role/user; effective dating dan riwayat",
+      "refs": [
+        "BR-03.04",
+        "BR-02.04/05",
+        "SB-03"
+      ],
+      "evidence": [
+        "SALES_HARGA_MANUAL_GABUNGAN_2026-10-15.md",
+        "SALES_LIMIT_UI_2026-10-15.md"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C04",
+      "requirement": "Allowance gabungan, diskon baris lebih dahulu, invoice proporsional/largest remainder/tie nomor baris; floor setelah semua diskon",
+      "refs": [
+        "BR-03.03/05",
+        "SB-05/06"
+      ],
+      "evidence": [
+        "SALES_HARGA_MANUAL_GABUNGAN_2026-10-15.md",
+        "LOCAL023_KOREKSI_RAM_DAN_BROWSER_DISKON_2026-10-15.md",
+        ".local/local024-native/20261015093042650_cc7967/sales-manual-discount-browser-proof.json"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C05",
+      "requirement": "Alasan/catatan canonical; lampiran wajib same company/parent, satu UUID, MIME/size/hash/receipt sebelum usable",
+      "refs": [
+        "BR-04.09",
+        "SB-04",
+        "ATT-SALES-DEMO-01",
+        "AC-GEN-021"
+      ],
+      "evidence": [
+        "ATT_SALES_DEMO_01_2026-10-15.md",
+        ".local/local024-native/20261015120634157_e7c8d4/sales-file-proof.json"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C06",
+      "requirement": "Unduh privat dan pemeriksaan parent/assignment/izin terbaru; key/capability bukan otorisasi",
+      "refs": [
+        "CTL-06",
+        "AC-GEN-022",
+        "SB-02/04"
+      ],
+      "evidence": [
+        "ATT_SALES_DEMO_01_2026-10-15.md",
+        ".local/local024-native/20261015121321200_788c05/sales-file-browser-review-proof.json"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C07",
+      "requirement": "Checker bawah minimum independen selain allowance biasa; reevaluasi perubahan material",
+      "refs": [
+        "BR-03.03",
+        "BR-04.09",
+        "K-PRC-02",
+        "SB-01/02/06",
+        "F0B-ADAPTER-001"
+      ],
+      "evidence": [
+        "SALES_HARGA_MANUAL_GABUNGAN_2026-10-15.md",
+        "SALES_SNAPSHOT_MATRIX_2026-10-15.md",
+        ".local/local024-native/20261015093042650_cc7967/sales-manual-discount-browser-proof.json",
+        ".local/local024-native/20261015121321200_788c05/sales-file-browser-review-proof.json"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C08",
+      "requirement": "Original/proposed/floor/discount/actor/reason/config/approval lineage immutable; OCC/idempotensi/audit/outbox atomik",
+      "refs": [
+        "BR-03.06",
+        "BR-04.09",
+        "AC-GEN-008/009/010/011/014/015"
+      ],
+      "evidence": [
+        "SALES_HARGA_MANUAL_GABUNGAN_2026-10-15.md",
+        "SALES_SNAPSHOT_MATRIX_2026-10-15.md",
+        "ATT_SALES_DEMO_01_2026-10-15.md"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C09",
+      "requirement": "Browser nyata, penolakan, reload, rekonsiliasi dan desktop/ponsel",
+      "refs": [
+        "PRD-SAL-004",
+        "AC-GEN-001/002/004",
+        "LOCAL023_DISCOUNT_BROWSER_TEST_CONTRACT"
+      ],
+      "evidence": [
+        "LOCAL023_KOREKSI_RAM_DAN_BROWSER_DISKON_2026-10-15.md",
+        "ATT_SALES_DEMO_01_2026-10-15.md"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C10",
+      "requirement": "Pemulihan DB+bytes+snapshot; crash SCANNING, stale callback, audit rollback dan retry tanpa duplicate",
+      "refs": [
+        "AC-GEN-009/011/021/027",
+        "ATT-SALES-DEMO-01",
+        "LOCAL023_SCAN_RECOVERY_CONTRACT"
+      ],
+      "evidence": [
+        ".local/local024-native/20261015121321200_788c05/sales-file-recovery-proof.json",
+        ".local/local024-native/20261015125750567_94e44e/sales-file-crash-proof.json",
+        ".local/local024-native/20261015125750567_94e44e/sales-file-crash-snapshot-proof.json"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    },
+    {
+      "id": "LOCAL023-C11",
+      "requirement": "Malware-result gate: fresh CLEAN PNG, safe engine negative existing dan explicit adapter rejection/unavailable",
+      "refs": [
+        "AC-GEN-021/027",
+        "ATT-SALES-DEMO-01"
+      ],
+      "evidence": [
+        "ATT_SALES_DEMO_01_2026-10-15.md",
+        ".local/LOCAL023_SAFE_ANTIVIRUS_EXISTING_PROOF_2026-10-15.json",
+        ".local/local024-native/20261015125750567_94e44e/sales-file-crash-container-proof.json"
+      ],
+      "status": "Selesai diuji",
+      "accepted": true
+    }
+  ],
+  "originalRubric": {
+    "version": "LOCAL-DENOMINATOR-v1",
+    "denominator": 100,
+    "packages": 42,
+    "weight": 1,
+    "oldFraction": 0.25,
+    "newFraction": 1,
+    "delta": 0.75,
+    "oldEstimate": 52.25,
+    "newEstimate": 53,
+    "other41Unchanged": true
+  },
+  "newEvidence": {
+    "crashRun": "20261015125750567_94e44e",
+    "crashUniqueChecks": [
+      "LIVE_WORKER_RECOVERY_DENIED",
+      "ACTUAL_OWNED_NODE_WORKER_KILLED_DURING_SCANNING",
+      "DEAD_WORKER_BUT_RUNNING_SCANNER_RECOVERY_DENIED",
+      "SCANNING_TO_FAILED_ATOMIC_NO_ACCEPTED_ATTACHMENT",
+      "RECOVERY_EXACT_REPLAY_ONE_AUDIT",
+      "FRESH_QUEUE_REAL_RESCAN_CLEAN",
+      "ORIGINAL_BYTES_AND_METADATA_RETAINED"
+    ],
+    "snapshotChecks": [
+      "RECOVERED_FILE_CANONICAL_SNAPSHOT",
+      "BELOW_FLOOR_STILL_REQUIRES_APPROVAL",
+      "REVOKED_SESSION_WRONG_COMPANY_RECOVERY_DENIED",
+      "CLEAN_NOT_RECOVERABLE",
+      "ORDER_VERSION_UNCHANGED",
+      "SIMULATED_LATE_WORKER_CANNOT_ACCEPT_OR_FAIL_NEW_GENERATION",
+      "RECOVERY_AUDIT_FAILURE_ROLLS_BACK_STATUS"
+    ],
+    "safeAntivirusNegative": "Historical EICAR fixture reused; no new dangerous PNG or malware requirement",
+    "safeFixtureProof": ".local/LOCAL023_SAFE_ANTIVIRUS_EXISTING_PROOF_2026-10-15.json",
+    "crashedScannerExit": 137,
+    "rescanExit": 0,
+    "auditOutboxReconciliation": ".local/LOCAL023_V2_RECOVERY_AUDIT_OUTBOX_2026-10-15.json"
+  },
+  "reusedEvidence": {
+    "manualNative": 28,
+    "limitConfigurationNative": 14,
+    "manualHttp": 10,
+    "combinedUnit": 9,
+    "attachmentNativeUnique": 14,
+    "attachmentUnitContractRuntimeUnique": 31,
+    "discountBrowserScenarios": 4,
+    "attachmentAxeViews": 5,
+    "attachmentAxeViolations": 0,
+    "backupTables": 91,
+    "backupMigrations": 39,
+    "backupPrivateObjects": 2
+  },
+  "crossPackage": [
+    {
+      "package": "LOCAL-022",
+      "boundary": "Resolver binding/final snapshot lengkap",
+      "fractionUnchanged": 0.5
+    },
+    {
+      "package": "LOCAL-025",
+      "boundary": "CMD-02 confirm, otorisasi harga final/pajak/reservasi/kredit",
+      "fractionUnchanged": 0
+    },
+    {
+      "package": "LOCAL-026",
+      "boundary": "CMD-03 POST, invoice final, stock issue, kas/AR",
+      "fractionUnchanged": 0
+    },
+    {
+      "package": "LOCAL-041",
+      "boundary": "Rehearsal seluruh aplikasi/mesin, RPO/RTO dan release lintas modul",
+      "fractionUnchanged": 0.25
+    }
+  ],
+  "notClaimed": [
+    "Seluruh PRD-SAL-004 atau semua AC lintas modul selesai.",
+    "Signed operational UAT, release pilot, konfigurasi/grant/akun usaha nyata.",
+    "Load/SLO seluruh toko atau restore mesin lain.",
+    "Malware nyata atau pengujian PNG berbahaya hari ini."
+  ],
+  "preservation": {
+    "snapshotFiles": 161,
+    "latest37Archived": true,
+    "latest37ChangedPaths": [
+      "apps/api/src/modules/sales/sales-file.service.ts",
+      "apps/api/src/modules/sales/sales-files.runtime.ts",
+      "apps/api/test/helpers/sales-file-scan-worker.ts"
+    ],
+    "allOtherWipUnchangedBeforeProgressUpdate": true,
+    "staged": 0,
+    "uatChanged": false,
+    "realGrantsChanged": false,
+    "newMigration": false,
+    "publication": false,
+    "finalProof": ".local/LOCAL023_V2_FINAL_PRESERVATION_2026-10-15.json"
+  },
+  "runbook": "09-runbooks/REVIEW_LOCAL023_DITERIMA_2026-10-15.md",
+  "staticChecks": ".local/LOCAL023_V2_STATIC_CHECKS_2026-10-15.json"
+}

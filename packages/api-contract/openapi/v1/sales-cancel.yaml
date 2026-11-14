@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: Pembatalan pesanan sintetis
+  version: 0.1.0-local025-p4
+  description: 'SAL-08: DRAFT/CONFIRMED sebelum pembayaran/posting/pemenuhan. Alasan canonical
+    sales.cancel wajib. Pelepasan hanya reservasi milik pesanan, atomik bersama
+    receipt/audit/outbox/idempotensi.'
+servers:
+  - url: /
+tags:
+  - name: Sales
+paths:
+  /api/v1/sales-orders/{orderId}/cancel:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-08
+      summary: Batalkan pesanan contoh dan lepaskan reservasinya
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.cancel
+      parameters:
+        - &a1
+          name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &a2
+          name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &a3
+          name: X-Branch-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &a4
+          name: X-Warehouse-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &a5
+          name: X-Counter-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - expected_version
+                - reason_code_id
+              properties:
+                expected_version:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483646
+                reason_code_id:
+                  type: string
+                  format: uuid
+                note:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Pembatalan dan pelepasan telah tersimpan atomik
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SalesCancelReceipt'
+                  meta:
+                    type: object
+        default: &a6
+          description:
+            Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum
+            tersedia
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/sales-orders/{orderId}/cancellation-context:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-CANCEL-CONTEXT
+      summary: Baca pilihan alasan pembatalan aktif dalam scope pesanan
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.cancel
+      parameters:
+        - *a1
+        - *a2
+        - *a3
+        - *a4
+        - *a5
+      responses:
+        '200':
+          description: Alasan canonical; tidak memberi izin cancel atau mengubah pesanan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - requires_note
+                        - requires_attachment
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        requires_note:
+                          type: boolean
+                        requires_attachment:
+                          type: boolean
+                  meta:
+                    type: object
+        default: *a6
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SalesCancelReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - document_no
+        - status
+        - version_no
+        - released_reservation_ids
+        - cancellation_only
+        - synthetic_demo_only
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_no:
+          type: string
+        status:
+          type: string
+          const: CANCELLED
+        version_no:
+          type: integer
+          minimum: 2
+        released_reservation_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        cancellation_only:
+          type: boolean
+          const: true
+        synthetic_demo_only:
+          type: boolean
+          const: true

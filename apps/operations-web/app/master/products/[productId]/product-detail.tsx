@@ -16,12 +16,9 @@ import {
   createProductSku,
   formString,
   getProduct,
-  listBrands,
   lookupBarcode,
-  listCategories,
   listProductSkus,
   listSkuUnitRevisions,
-  listUnits,
   proposeAlternateSkuUnit,
   proposeSkuUnitChange,
   setProductActive,
@@ -37,8 +34,19 @@ import {
 } from '../../master-api';
 import { useMasterText } from '../../master-i18n';
 import { masterErrorMessage } from '../../master-errors';
+import {
+  ReferenceSelect,
+  useProductReferenceScope,
+  useReferenceOptions,
+} from '../../reference-select';
 
 export function ProductDetailContent({ productId }: { productId: string }) {
+  const scope = useProductReferenceScope();
+  return <ProductDetailWorkspace key={`${scope}:${productId}`} productId={productId} />;
+}
+
+function ProductDetailWorkspace({ productId }: { productId: string }) {
+  const scope = useProductReferenceScope();
   const { accessToken, profile } = useSession();
   const t = useMasterText();
   const queryClient = useQueryClient();
@@ -55,24 +63,15 @@ export function ProductDetailContent({ productId }: { productId: string }) {
   const [success, setSuccess] = useState<string>();
 
   const product = useQuery({
-    queryKey: ['master-product', companyId, productId],
+    queryKey: ['master-product', companyId, productId, scope],
     enabled: Boolean(context),
     queryFn: () => getProduct(context!, productId),
   });
-  const references = useQuery({
-    queryKey: ['master-product-detail-references', companyId],
-    enabled: Boolean(context),
-    queryFn: async () => {
-      const [categories, brands, units] = await Promise.all([
-        listCategories(context!),
-        listBrands(context!),
-        listUnits(context!),
-      ]);
-      return { categories: categories.items, brands: brands.items, units: units.items };
-    },
-  });
+  const categories = useReferenceOptions(context, 'category');
+  const brands = useReferenceOptions(context, 'brand');
+  const units = useReferenceOptions(context, 'unit');
   const skus = useQuery({
-    queryKey: ['master-product-skus', companyId, productId],
+    queryKey: ['master-product-skus', companyId, productId, scope],
     enabled: Boolean(context && permissions.includes('master.sku.read')),
     queryFn: () => listProductSkus(context!, productId),
   });
@@ -128,10 +127,8 @@ export function ProductDetailContent({ productId }: { productId: string }) {
 
   const currentError = productMutation.error ?? skuCreate.error;
   const errorText = currentError ? masterErrorMessage(currentError, t('unavailable'), t) : null;
-  const category = references.data?.categories.find(
-    (item) => item.id === product.data?.category_id,
-  );
-  const brand = references.data?.brands.find((item) => item.id === product.data?.brand_id);
+  const category = categories.data?.items.find((item) => item.id === product.data?.category_id);
+  const brand = brands.data?.items.find((item) => item.id === product.data?.brand_id);
   const notFound =
     product.error instanceof MasterApiError && product.error.code === 'RESOURCE_NOT_FOUND';
   const forbidden =
@@ -179,8 +176,7 @@ export function ProductDetailContent({ productId }: { productId: string }) {
               {editing ? (
                 <ProductEditForm
                   product={product.data}
-                  categories={references.data?.categories ?? []}
-                  brands={references.data?.brands ?? []}
+                  context={context}
                   pending={productMutation.isPending}
                   onCancel={() => setEditing(false)}
                   onSubmit={(form) => productMutation.mutate({ kind: 'update', form })}
@@ -251,7 +247,7 @@ export function ProductDetailContent({ productId }: { productId: string }) {
               </div>
               {creatingSku ? (
                 <SkuCreateForm
-                  units={references.data?.units ?? []}
+                  context={context}
                   pending={skuCreate.isPending}
                   onCancel={() => setCreatingSku(false)}
                   onSubmit={(form) => skuCreate.mutate(form)}
@@ -285,7 +281,7 @@ export function ProductDetailContent({ productId }: { productId: string }) {
               <SkuWorkspace
                 context={context!}
                 sku={selectedSku}
-                units={references.data?.units ?? []}
+                units={units.data?.items ?? []}
                 permissions={permissions}
                 onChanged={async () => {
                   setSuccess(t('saved'));
@@ -308,15 +304,13 @@ export function ProductDetailContent({ productId }: { productId: string }) {
 
 function ProductEditForm({
   product,
-  categories,
-  brands,
+  context,
   pending,
   onCancel,
   onSubmit,
 }: {
   product: Product;
-  categories: Array<{ id: string; code: string; name: string; active: boolean }>;
-  brands: Array<{ id: string; code: string; name: string; active: boolean }>;
+  context: MasterContext | null;
   pending: boolean;
   onCancel: () => void;
   onSubmit: (form: FormData) => void;
@@ -344,29 +338,21 @@ function ProductEditForm({
           {t('alias')}
           <input name="alias" defaultValue={product.alias ?? ''} />
         </label>
-        <label className="field">
-          {t('category')}
-          <select name="category" defaultValue={product.category_id} required>
-            {categories.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.code} — {item.name}
-                {item.active ? '' : ` (${t('inactive')})`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          {t('brand')}
-          <select name="brand" defaultValue={product.brand_id ?? ''}>
-            <option value="">{t('none')}</option>
-            {brands.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.code} — {item.name}
-                {item.active ? '' : ` (${t('inactive')})`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ReferenceSelect
+          context={context}
+          kind="category"
+          label={t('category')}
+          name="category"
+          defaultValue={product.category_id}
+          required
+        />
+        <ReferenceSelect
+          context={context}
+          kind="brand"
+          label={t('brand')}
+          name="brand"
+          defaultValue={product.brand_id ?? ''}
+        />
         <label className="field">
           {t('description')}
           <textarea name="description" defaultValue={product.description ?? ''} rows={3} />
@@ -385,12 +371,12 @@ function ProductEditForm({
 }
 
 function SkuCreateForm({
-  units,
+  context,
   pending,
   onCancel,
   onSubmit,
 }: {
-  units: Unit[];
+  context: MasterContext | null;
   pending: boolean;
   onCancel: () => void;
   onSubmit: (form: FormData) => void;
@@ -410,19 +396,14 @@ function SkuCreateForm({
           {t('skuCode')}
           <input name="sku" required autoFocus />
         </label>
-        <label className="field">
-          {t('baseUnit')}
-          <select name="base_unit" required>
-            <option value="">{t('none')}</option>
-            {units
-              .filter((item) => item.active)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <ReferenceSelect
+          context={context}
+          kind="unit"
+          label={t('baseUnit')}
+          name="base_unit"
+          activeOnly
+          required
+        />
         <label className="check-field">
           <input type="checkbox" name="sales_enabled" defaultChecked /> {t('salesEnabled')}
         </label>
@@ -451,7 +432,7 @@ function SkuWorkspace({
 }: {
   context: MasterContext;
   sku: ProductSku;
-  units: Unit[];
+  units: Pick<Unit, 'id' | 'name'>[];
   permissions: string[];
   onChanged: () => Promise<void>;
 }) {
@@ -635,7 +616,7 @@ function SkuWorkspace({
       {proposal ? (
         <ProposalForm
           kind={proposal}
-          units={units}
+          context={context}
           onCancel={() => setProposal(undefined)}
           onSubmit={(form) => mutation.mutate({ kind: 'proposal', form })}
         />
@@ -752,12 +733,12 @@ function BarcodeForm({
 
 function ProposalForm({
   kind,
-  units,
+  context,
   onCancel,
   onSubmit,
 }: {
   kind: 'alternate' | 'supersede' | 'deactivate';
-  units: Unit[];
+  context: MasterContext | null;
   onCancel: () => void;
   onSubmit: (form: FormData) => void;
 }) {
@@ -772,19 +753,15 @@ function ProposalForm({
     >
       <Notice>{t('approvalRequired')}</Notice>
       {kind === 'alternate' ? (
-        <label className="field">
-          {t('unit')}
-          <select name="unit" required autoFocus>
-            <option value="">{t('none')}</option>
-            {units
-              .filter((item) => item.active)
-              .map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <ReferenceSelect
+          context={context}
+          kind="unit"
+          label={t('unit')}
+          name="unit"
+          activeOnly
+          required
+          autoFocus
+        />
       ) : null}
       {kind !== 'deactivate' ? (
         <label className="field">

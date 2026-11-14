@@ -1,0 +1,329 @@
+openapi: 3.1.0
+info:
+  title: Katalog publik TB Putra SR
+  version: 0.1.0-public-read
+  description: Alur baca opt-in canonical. Harga aman CONTACT_FOR_PRICE atau HIDDEN;
+    SHOW_PRICE, gambar, promo, analytics, peta dan kebijakan stok menunggu integrasi publikasi.
+servers: [{ url: / }]
+tags: [{ name: Public Catalog, description: Data publik dari hostname terpercaya }]
+paths:
+  /api/v1/public/site:
+    get:
+      operationId: PUB-API-001
+      tags: [Public Catalog]
+      summary: Identitas dan kontak situs yang telah diterbitkan
+      security: []
+      responses:
+        '200':
+          description: Representasi publik aman tanpa cache
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteEnvelope' }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/v1/public/products:
+    get:
+      operationId: PUB-API-002
+      tags: [Public Catalog]
+      summary: Cari produk yang aktif dan dipublikasikan
+      security: []
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - {
+            name: category,
+            in: query,
+            description: Kode kategori publik,
+            schema: { type: string, minLength: 1, maxLength: 48 },
+          }
+        - {
+            name: branch,
+            in: query,
+            description: Kode cabang yang dipublikasikan,
+            schema: { type: string, minLength: 1, maxLength: 32 },
+          }
+        - {
+            name: sort,
+            in: query,
+            schema:
+              {
+                type: string,
+                enum: [public_sort_order, name, '-name'],
+                default: public_sort_order,
+              },
+          }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - {
+            name: cursor,
+            in: query,
+            description: Cursor bertanda tangan dan terikat pada tenant serta filter,
+            schema: { type: string, maxLength: 1600 },
+          }
+      responses:
+        '200':
+          description: Daftar terurut; tidak mengembalikan jumlah stok atau nominal harga
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductsEnvelope' }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/v1/public/products/{slug}:
+    get:
+      operationId: PUB-API-003
+      tags: [Public Catalog]
+      summary: Detail produk dari slug publik
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            { type: string, minLength: 1, maxLength: 220, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+      responses:
+        '200':
+          description: Detail dengan varian yang memenuhi aturan publikasi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductEnvelope' }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/v1/public/categories:
+    get:
+      operationId: PUB-API-004
+      tags: [Public Catalog]
+      summary: Kategori yang mempunyai produk publik
+      security: []
+      responses:
+        '200':
+          description: Kategori dari produk eligible saja
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NamedEnvelope' }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/v1/public/branches:
+    get:
+      operationId: PUB-API-005
+      tags: [Public Catalog]
+      summary: Cabang aktif yang dipublikasikan
+      security: []
+      responses:
+        '200':
+          description: Alamat publik, kontak dan jadwal tervalidasi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BranchesEnvelope' }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
+components:
+  responses:
+    Hidden:
+      description: Situs/produk tidak ada atau tidak boleh terlihat; tidak mengungkap tenant
+      content:
+        application/json:
+          schema: { $ref: './openapi.yaml#/components/schemas/ErrorEnvelope' }
+    Invalid:
+      description: Filter, context atau cursor tidak sah
+      content:
+        application/json:
+          schema: { $ref: './openapi.yaml#/components/schemas/ErrorEnvelope' }
+    Limited:
+      description: Batas permintaan terlampaui
+      content:
+        application/json:
+          schema: { $ref: './openapi.yaml#/components/schemas/ErrorEnvelope' }
+  schemas:
+    Meta:
+      type: object
+      additionalProperties: false
+      required: [request_id, server_time]
+      properties:
+        request_id: { type: string }
+        server_time: { type: string, format: date-time }
+        page_size: { type: integer }
+        next_cursor: { type: [string, 'null'] }
+    Named:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+    Site:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          name,
+          tagline,
+          about,
+          canonical_url,
+          logo_url,
+          seo,
+          hero,
+          navigation,
+          contact,
+          opening_status,
+          promotion,
+          analytics,
+        ]
+      properties:
+        name: { type: string }
+        tagline: { type: [string, 'null'] }
+        about: { type: [string, 'null'] }
+        canonical_url: { type: string, format: uri }
+        logo_url: { type: 'null' }
+        seo:
+          type: object
+          additionalProperties: false
+          required: [title, description]
+          properties:
+            title: { type: [string, 'null'], maxLength: 160 }
+            description: { type: [string, 'null'], maxLength: 320 }
+        hero:
+          type: object
+          additionalProperties: false
+          required: [title, body]
+          properties:
+            title: { type: [string, 'null'] }
+            body: { type: [string, 'null'] }
+        navigation:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, href]
+            properties:
+              label: { type: string }
+              href: { type: string, enum: ['/', /produk, /tentang, /lokasi, /kontak] }
+        contact:
+          type: object
+          additionalProperties: false
+          required: [phone, email, whatsapp, inquiry_url]
+          properties:
+            phone: { type: [string, 'null'] }
+            email: { type: [string, 'null'] }
+            whatsapp: { type: [string, 'null'] }
+            inquiry_url: { type: [string, 'null'], pattern: '^https://wa\.me/' }
+        opening_status: { type: string, enum: [OPEN, CLOSED, CONTACT_STORE] }
+        promotion: { type: 'null' }
+        analytics: { type: 'null' }
+    Product:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          slug,
+          name,
+          description,
+          category,
+          brand,
+          image_url,
+          variants,
+          price,
+          availability,
+          branches,
+          canonical_url,
+          seo,
+          inquiry_url,
+        ]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        category: { $ref: '#/components/schemas/Named' }
+        brand: { oneOf: [{ $ref: '#/components/schemas/Named' }, { type: 'null' }] }
+        image_url: { type: 'null' }
+        variants:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, unit]
+            properties:
+              label: { type: string }
+              unit: { type: string }
+        price:
+          type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode: { type: string, enum: [CONTACT_FOR_PRICE, HIDDEN] }
+        availability: { type: string, enum: [CONTACT_STORE] }
+        branches:
+          type: array
+          items: { $ref: '#/components/schemas/Named' }
+        canonical_url: { type: string, format: uri }
+        seo:
+          type: object
+          additionalProperties: false
+          required: [title, description]
+          properties:
+            title: { type: [string, 'null'] }
+            description: { type: [string, 'null'] }
+        inquiry_url: { type: [string, 'null'], pattern: '^https://wa\.me/' }
+    Branch:
+      type: object
+      additionalProperties: false
+      required: [code, name, address, phone, whatsapp, map_url, business_hours, opening_status]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        address:
+          type: object
+          additionalProperties: false
+          required: [line1, line2, city, province, postal_code]
+          properties:
+            line1: { type: [string, 'null'] }
+            line2: { type: [string, 'null'] }
+            city: { type: [string, 'null'] }
+            province: { type: [string, 'null'] }
+            postal_code: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        whatsapp: { type: [string, 'null'] }
+        map_url: { type: [string, 'null'], format: uri }
+        business_hours: { type: [object, 'null'], additionalProperties: true }
+        opening_status: { type: string, enum: [OPEN, CLOSED, CONTACT_STORE] }
+    SiteEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/Site' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ProductEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/Product' }
+        meta: { $ref: '#/components/schemas/Meta' }
+    ProductsEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    NamedEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    BranchesEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Branch' } }
+        meta: { $ref: '#/components/schemas/Meta' }

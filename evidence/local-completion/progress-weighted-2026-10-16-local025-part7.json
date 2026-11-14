@@ -1,0 +1,526 @@
+{
+  "version": "LOCAL-DENOMINATOR-v1",
+  "date": "2026-10-16",
+  "scope": "Seluruh PRD/addendum berjalan lokal; tanpa hosting/domain; seluruh acceptance/release lokal tetap wajib",
+  "denominator": 100,
+  "packages": 42,
+  "estimate": 53,
+  "tested_points": 47.5,
+  "partial_weight": 12.5,
+  "remaining_weight": 40,
+  "range": [48.75, 54.75],
+  "module_weights": [
+    {
+      "module": "Keamanan dan persetujuan",
+      "weight": 9
+    },
+    {
+      "module": "Produk dan satuan",
+      "weight": 7
+    },
+    {
+      "module": "Stok dan transfer",
+      "weight": 12
+    },
+    {
+      "module": "Pembelian",
+      "weight": 10
+    },
+    {
+      "module": "Pelanggan",
+      "weight": 5
+    },
+    {
+      "module": "Harga",
+      "weight": 8
+    },
+    {
+      "module": "Penjualan/kasir",
+      "weight": 15
+    },
+    {
+      "module": "Pembayaran, piutang, hutang dan kas",
+      "weight": 14
+    },
+    {
+      "module": "Delivery dan retur",
+      "weight": 8
+    },
+    {
+      "module": "Laporan",
+      "weight": 4
+    },
+    {
+      "module": "Website/katalog tanpa checkout",
+      "weight": 5
+    },
+    {
+      "module": "Backup, pemulihan dan migrasi lokal",
+      "weight": 3
+    }
+  ],
+  "checklist": [
+    {
+      "id": "LOCAL-001",
+      "module": "Keamanan dan persetujuan",
+      "name": "Identitas, auth dan scope",
+      "points": 4,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-CTX/AC-ADM; TECH-AC-AUTH/HOST",
+      "evidence": "Scope UUID diperbaiki: 62/62 targeted native/browser, empat jenis scope; bukti scoped UUID 12 Oktober"
+    },
+    {
+      "id": "LOCAL-002",
+      "module": "Keamanan dan persetujuan",
+      "name": "Persetujuan independen dan state",
+      "points": 3,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-APR; F0B-ADAPTER; TECH-AC-PUB",
+      "evidence": "F0-B/F1/F2/F4/pricing dan runtime 130 lulus"
+    },
+    {
+      "id": "LOCAL-003",
+      "module": "Keamanan dan persetujuan",
+      "name": "Audit/outbox/keamanan lintas seluruh modul",
+      "points": 2,
+      "fraction": 0.5,
+      "status": "Sedang dikerjakan",
+      "ids": "PRD-SYS-003/008/012/013",
+      "evidence": "Foundation+emulator lulus; modul uang/delivery belum tersedia"
+    },
+    {
+      "id": "LOCAL-004",
+      "module": "Produk dan satuan",
+      "name": "Produk/SKU/kategori/brand/UOM/barcode",
+      "points": 5,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-MST-01; F1A addendum",
+      "evidence": "F1-A accepted, native dan E2E"
+    },
+    {
+      "id": "LOCAL-005",
+      "module": "Produk dan satuan",
+      "name": "Lifecycle, immutability dan validasi",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-MST-01; PRD-ADM",
+      "evidence": "Native deny/stale/reference/replay"
+    },
+    {
+      "id": "LOCAL-006",
+      "module": "Produk dan satuan",
+      "name": "Foto/aset canonical dan siklus file aman",
+      "points": 1,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-05; PUB-AC-004; attachment rules",
+      "evidence": "Belum ada pipeline accepted/clean lengkap"
+    },
+    {
+      "id": "LOCAL-007",
+      "module": "Stok dan transfer",
+      "name": "Ledger, saldo dan scope gudang",
+      "points": 3,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-INV-01; PRD-INV-001/002/003",
+      "evidence": "F2-A accepted; native/runtime/E2E"
+    },
+    {
+      "id": "LOCAL-008",
+      "module": "Stok dan transfer",
+      "name": "Adjustment/opname",
+      "points": 3,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-CMD-05; PRD-INV-005/006",
+      "evidence": "Maker/checker/post/rollback native dan browser nyata"
+    },
+    {
+      "id": "LOCAL-009",
+      "module": "Stok dan transfer",
+      "name": "Transfer partial/discrepancy/penutupan",
+      "points": 4,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-TRF; PRD-TRF-001..006",
+      "evidence": "F2A transfer locked, native dan E2E"
+    },
+    {
+      "id": "LOCAL-010",
+      "module": "Stok dan transfer",
+      "name": "Reservasi lintas Sales/Delivery dan kontrol lengkap",
+      "points": 2,
+      "fraction": 0.5,
+      "status": "Sedang dikerjakan",
+      "ids": "PRD-INV-004; BR-06",
+      "evidence": "Transfer/canonical tersedia; sale/delivery belum terhubung"
+    },
+    {
+      "id": "LOCAL-011",
+      "module": "Pembelian",
+      "name": "Supplier/PO/approval/sent",
+      "points": 3,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "PRD-PUR; F4 addendum",
+      "evidence": "F4 accepted dan browser"
+    },
+    {
+      "id": "LOCAL-012",
+      "module": "Pembelian",
+      "name": "GR/partial/koreksi/reversal",
+      "points": 3,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "CMD-08; F4-DEC-011A",
+      "evidence": "45/45 ulang, native/browser/reconcile"
+    },
+    {
+      "id": "LOCAL-013",
+      "module": "Pembelian",
+      "name": "Invoice supplier dan matching",
+      "points": 2,
+      "fraction": 0.5,
+      "status": "Sedang dikerjakan",
+      "ids": "PRD-PUR; Finance boundary",
+      "evidence": "Draft/matching ada; payable posting belum"
+    },
+    {
+      "id": "LOCAL-014",
+      "module": "Pembelian",
+      "name": "Purchase return, hutang/pembayaran dan saldo supplier",
+      "points": 2,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "BR-08; PUR-08/10/12",
+      "evidence": "Belum alur finansial/fisik penuh"
+    },
+    {
+      "id": "LOCAL-015",
+      "module": "Pelanggan",
+      "name": "Master/tipe/alias",
+      "points": 2,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "AC-MST-02; CUS-01..03",
+      "evidence": "Native master+browser"
+    },
+    {
+      "id": "LOCAL-016",
+      "module": "Pelanggan",
+      "name": "Kontak/alamat",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "CUS-04; AC-MST-02",
+      "evidence": "Native concurrency dan E2E"
+    },
+    {
+      "id": "LOCAL-017",
+      "module": "Pelanggan",
+      "name": "Data sensitif/lifecycle/otoritas",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "CUS-05/06; DEC-F0A-OWNER-02",
+      "evidence": "PII/scopes/lifecycle dan reviewer native 34 baru"
+    },
+    {
+      "id": "LOCAL-018",
+      "module": "Pelanggan",
+      "name": "Term/kredit/deposit/riwayat lintas transaksi",
+      "points": 1,
+      "fraction": 0.5,
+      "status": "Sedang dikerjakan",
+      "ids": "CUS-07..11; BR-05",
+      "evidence": "Master term/limit ada; AR/deposit/sale belum"
+    },
+    {
+      "id": "LOCAL-019",
+      "module": "Harga",
+      "name": "Daftar harga jual/minimum",
+      "points": 2,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "BR-03; PRD-SAL-004",
+      "evidence": "Foundation native/HTTP dan UI"
+    },
+    {
+      "id": "LOCAL-020",
+      "module": "Harga",
+      "name": "Versi/approval/penggantian/riwayat",
+      "points": 2,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "F0B-ADAPTER; K-PRC-01",
+      "evidence": "Native lifecycle; immutable snapshot"
+    },
+    {
+      "id": "LOCAL-021",
+      "module": "Harga",
+      "name": "Kontrak pelanggan",
+      "points": 1.5,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "BR-03.01; K-PRC-01",
+      "evidence": "Native kontrak dan E2E"
+    },
+    {
+      "id": "LOCAL-022",
+      "module": "Harga",
+      "name": "Resolver terikat Sales dan snapshot final",
+      "points": 1.5,
+      "fraction": 0.5,
+      "status": "Sedang dikerjakan",
+      "ids": "CMD-01/02; BR-03",
+      "evidence": "Resolver internal diuji; usable_for_sale=false"
+    },
+    {
+      "id": "LOCAL-023",
+      "module": "Harga",
+      "name": "Manual override/discount/below-floor dalam transaksi nyata",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "K-PRC-02; BR-02.04/05; BR-03",
+      "evidence": "LOCAL023_ACCEPTANCE_2026-10-15.md:11 gate manual harga/diskon pada aggregate Sales tersimpan; native/browser/F0-B/lampiran/recovery/crash nyata PASS. Confirm/POST tetap LOCAL025/026."
+    },
+    {
+      "id": "LOCAL-024",
+      "module": "Penjualan/kasir",
+      "name": "Cart/scan/draft/hold",
+      "points": 3,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "PRD-SAL-001/002/003/008",
+      "evidence": "Cart/scan/DRAFT/hold DEMO approved;20 gate sesuai WR/LKP PASS; matriks LOCAL024_ACCEPTANCE_2026-10-15.md. Tidak mencakup confirm/post/payment/delivery."
+    },
+    {
+      "id": "LOCAL-025",
+      "module": "Penjualan/kasir",
+      "name": "Konfirmasi/otorisasi harga/stock/credit",
+      "points": 5,
+      "fraction": 0,
+      "status": "Sedang dikerjakan",
+      "ids": "CMD-01/02; PRD-SAL-004/005",
+      "evidence": "LOCAL025_BAGIAN_7_2026-10-16.md: G2/DEC001/002 lokal sintetis diterima; 17 native + 13 HTTP unik, browser, kill/restart/backup-restore97 dan upgrade45→47. CREDIT serta penerimaan LOCAL025 penuh masih tertahan; faktor tetap0. Bagian6 bukti persaingan sumber tetap berlaku."
+    },
+    {
+      "id": "LOCAL-026",
+      "module": "Penjualan/kasir",
+      "name": "Posting/snapshot/invoice/fulfillment",
+      "points": 5,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "CMD-03; PRD-SAL-006/007",
+      "evidence": "Belum posting nyata"
+    },
+    {
+      "id": "LOCAL-027",
+      "module": "Penjualan/kasir",
+      "name": "Void/reversal/print dan koreksi",
+      "points": 2,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-SYS-002; AC-POS",
+      "evidence": "Belum"
+    },
+    {
+      "id": "LOCAL-028",
+      "module": "Pembayaran, piutang, hutang dan kas",
+      "name": "Metode, verification, allocation dan reversal",
+      "points": 5,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-PAY-001..004/007",
+      "evidence": "Belum"
+    },
+    {
+      "id": "LOCAL-029",
+      "module": "Pembayaran, piutang, hutang dan kas",
+      "name": "AR/credit/deposit/aging",
+      "points": 3,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-PAY-005/006; BR-05",
+      "evidence": "Belum ledger/alokasi"
+    },
+    {
+      "id": "LOCAL-030",
+      "module": "Pembayaran, piutang, hutang dan kas",
+      "name": "AP/supplier payment/reconcile",
+      "points": 3,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-PUR; BR-08",
+      "evidence": "Belum posting"
+    },
+    {
+      "id": "LOCAL-031",
+      "module": "Pembayaran, piutang, hutang dan kas",
+      "name": "Cash session/handover/variance/reconciliation",
+      "points": 3,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "Daily Cash; CMD-13/14",
+      "evidence": "Belum"
+    },
+    {
+      "id": "LOCAL-032",
+      "module": "Delivery dan retur",
+      "name": "Plan/assignment/dispatch/POD/COD",
+      "points": 4,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-DEL; Delivery workflow",
+      "evidence": "Belum alur penuh"
+    },
+    {
+      "id": "LOCAL-033",
+      "module": "Delivery dan retur",
+      "name": "Retur/inspection/disposition/stock/settlement",
+      "points": 4,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-RET; CMD-11/12",
+      "evidence": "GR reversal bukan penerimaan seluruh retur"
+    },
+    {
+      "id": "LOCAL-034",
+      "module": "Laporan",
+      "name": "Stok/transit/lineage scoped",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "RPT-02; PRD-SYS-014",
+      "evidence": "Read/report inventory diuji"
+    },
+    {
+      "id": "LOCAL-035",
+      "module": "Laporan",
+      "name": "Penjualan/uang/laba/konsolidasi/export/drill-down",
+      "points": 3,
+      "fraction": 0,
+      "status": "Belum dimulai/tertahan keputusan",
+      "ids": "PRD-RPT; RPT-01..08",
+      "evidence": "Belum lintas ledger lengkap"
+    },
+    {
+      "id": "LOCAL-036",
+      "module": "Website/katalog tanpa checkout",
+      "name": "Discovery/list/detail/search/category",
+      "points": 2,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "PUB-FR-001..005/007; PUB-AC-002/003/004",
+      "evidence": "Native API/browser 75 pada scope yang tercatat"
+    },
+    {
+      "id": "LOCAL-037",
+      "module": "Website/katalog tanpa checkout",
+      "name": "Kontak/WA/jam/brand/responsif/aksesibilitas",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "PUB-FR-008..011; PUB-AC-009/010/014/015",
+      "evidence": "18 gambar tiga ukuran; API/axe"
+    },
+    {
+      "id": "LOCAL-038",
+      "module": "Website/katalog tanpa checkout",
+      "name": "Admin produk/SKU/cabang dan konten situs",
+      "points": 1,
+      "fraction": 0.5,
+      "status": "Sedang dikerjakan",
+      "ids": "PUB-FR-012; PUB-ADM-001..014",
+      "evidence": "Situs non-price dan produk/SKU/cabang118/118; approval/perubahan harga belum"
+    },
+    {
+      "id": "LOCAL-039",
+      "module": "Website/katalog tanpa checkout",
+      "name": "Aset/harga publik/availability/promo/SEO/sitemap lengkap",
+      "points": 1,
+      "fraction": 0.25,
+      "status": "Sedang dikerjakan",
+      "ids": "PUB-AC-005/006/008/013/016",
+      "evidence": "Metadata/sitemap lokal native/browser 118/118 dan pagination109URL; aset/harga/availability/promo tetap terbuka"
+    },
+    {
+      "id": "LOCAL-040",
+      "module": "Backup, pemulihan dan migrasi lokal",
+      "name": "Backup/restore logis/reconcile",
+      "points": 1,
+      "fraction": 1,
+      "status": "Selesai diuji",
+      "ids": "INT-03; migration/recovery criteria",
+      "evidence": "4 DB sintetis 77 tabel/30 migration cocok"
+    },
+    {
+      "id": "LOCAL-041",
+      "module": "Backup, pemulihan dan migrasi lokal",
+      "name": "Pemulihan aplikasi/mesin, RPO/RTO dan rehearsal keseluruhan",
+      "points": 1,
+      "fraction": 0.25,
+      "status": "Sedang dikerjakan",
+      "ids": "Migration & Cutover addendum; release gates",
+      "evidence": "Runbook/simulasi dasar; seluruh transaksi belum ada"
+    },
+    {
+      "id": "LOCAL-042",
+      "module": "Backup, pemulihan dan migrasi lokal",
+      "name": "Legacy staging/validation/approval/import/cutover",
+      "points": 1,
+      "fraction": 0.25,
+      "status": "Sedang dikerjakan",
+      "ids": "MIG-FR; migration criteria",
+      "evidence": "Rehearsal terbatas DEMO Product/SKU: scan nyata, staging, validasi, checker independen, commit atomic, MATCH, CSV privat, replay, browser dan recovery DB+files lulus. Legacy nyata, jenis entitas lain, opening/cutover belum diterima."
+    }
+  ],
+  "categoryCounts": {
+    "selesaiDiuji": 21,
+    "sedangDikerjakan": 10,
+    "belumDimulaiAtauTertahan": 11
+  },
+  "closureReview": {
+    "date": "2026-10-15",
+    "baseEstimate": 52.25,
+    "delta": 0.75,
+    "completedPackageDelta": 1,
+    "deltaCategory": "Hanya LOCAL023 bobot1 faktor0.25 menjadi1; hapus kredit parsial lama0.25 agar tidak dihitung ganda.",
+    "baseline": "evidence/local-completion/progress-weighted-2026-10-15-local024.json",
+    "baselineSha256": "5f2fe9cfdd902b229ac2335e35183a6f53ae8579a5371aac3517db6e216be487",
+    "matrix": "evidence/local-completion/LOCAL023_ACCEPTANCE_2026-10-15.md",
+    "scope": "Penerimaan teknis lokal manual harga/diskon pada aggregate Sales tersimpan; bukan seluruh PRD-SAL-004, pilot/UAT atau penjualan final.",
+    "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+    "publication": false
+  },
+  "previousClosureReview": {
+    "at": "2026-10-15T00:29:14.326Z",
+    "baseEstimate": 49.25,
+    "delta": 3,
+    "completedPackageDelta": 1,
+    "deltaCategory": "LOCAL024 faktor0 menjadi1; tidak menambah faktor parsial",
+    "baseline": ".local/progress-weighted-2026-10-13-closure.json",
+    "baselineSha256": "29c6d434ad16d0add1a81bd7bd0b6a421223959335868553f70d877faa7fd0ef",
+    "scope": "Paket cart/scan/DRAFT/hold DEMO yang disetujui; seluruh POS/toko belum diterima",
+    "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+    "publicationOfFollowup": false
+  },
+  "latestWorkUpdate": {
+    "at": "2026-10-16T04:28:19.395Z",
+    "package": "LOCAL-025",
+    "state": "G2_DITERIMA_LOKAL_SINTETIS_LOCAL025_BELUM_SELESAI",
+    "estimateDelta": 0,
+    "fraction": 0,
+    "points": 5,
+    "other41Unchanged": true,
+    "all42WeightsAndFractionsUnchanged": true,
+    "previous": "progress-weighted-2026-10-15-local025-part5.json",
+    "matrix": "LOCAL025_BAGIAN_7_2026-10-16.md"
+  }
+}

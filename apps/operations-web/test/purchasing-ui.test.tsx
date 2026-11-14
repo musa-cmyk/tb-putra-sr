@@ -247,6 +247,61 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     expect(await screen.findByRole('button', { name: /Posting penerimaan/ })).toBeVisible();
     expect(commands).toHaveLength(0);
   });
+  it.each([
+    [
+      'orders',
+      'REQUESTED',
+      'EXPIRED',
+      'Permintaan persetujuan kedaluwarsa. Dokumen belum diaktifkan.',
+    ],
+    [
+      'orders',
+      'REQUESTED',
+      'CANCELLED',
+      'Permintaan persetujuan dibatalkan. Dokumen belum diaktifkan.',
+    ],
+    [
+      'receipts',
+      'PENDING_APPROVAL',
+      'EXPIRED',
+      'Permintaan persetujuan kedaluwarsa. Dokumen belum diaktifkan.',
+    ],
+    [
+      'receipts',
+      'PENDING_APPROVAL',
+      'CANCELLED',
+      'Permintaan persetujuan dibatalkan. Dokumen belum diaktifkan.',
+    ],
+  ] as const)(
+    'UX-02 %s approval %s/%s shows terminal guidance without activation',
+    async (kind, status, approval_status, message) => {
+      document = {
+        id,
+        document_no: 'TERMINAL-APPROVAL',
+        status,
+        approval_status,
+        version_no: 2,
+        lines: [],
+      };
+      render(<PurchasingDetail kind={kind} id={id} />, { wrapper: Wrapper });
+      await screen.findByRole('heading', { name: 'TERMINAL-APPROVAL' });
+      expect(screen.getByText(message)).toBeVisible();
+      expect(
+        screen.getByText(
+          approval_status === 'EXPIRED'
+            ? 'Diajukan — persetujuan kedaluwarsa'
+            : 'Diajukan — persetujuan dibatalkan',
+        ),
+      ).toBeVisible();
+      expect(screen.queryByText('Menunggu approval')).not.toBeInTheDocument();
+      expect(screen.queryByText('Menunggu keputusan checker independen.')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Posting penerimaan/ })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Catat dikirim ke pemasok' }),
+      ).not.toBeInTheDocument();
+      expect(commands).toHaveLength(0);
+    },
+  );
   it('P07 supplier contacts require their own read permission and expose canonical contact fields', async () => {
     document = {
       id,
