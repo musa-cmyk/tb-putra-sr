@@ -7,7 +7,12 @@ import { Notice, PageShell } from '@tbpsr/ui';
 import { Protected } from '../components/protected';
 import { AppHeader } from '../components/app-header';
 import { useSession, type SessionProfile } from '../providers';
-import { SalesDraftWorkspace, type DraftReceipt, type DraftPort } from './draft-workspace';
+import {
+  assertDraftReceiptIdentity,
+  SalesDraftWorkspace,
+  type DraftReceipt,
+  type DraftPort,
+} from './draft-workspace';
 import {
   cartContextSchema,
   cartOptionSchema,
@@ -16,6 +21,8 @@ import {
 } from './cart-state';
 import { apiRequest, ApiError } from '../lib/api';
 import type { PosContextControl, RegisterPosContextControl } from './pos-context-control';
+import { PosLookupCatalog } from './pos-lookup-catalog';
+import styles from './operations-pos.module.css';
 
 // Guard tampilan memakai proyeksi sesi existing. Otoritas perintah tetap di server.
 export function hasPosContext(profile: SessionProfile | null): boolean {
@@ -137,6 +144,8 @@ export function OperationsPosWorkspace() {
 
 interface Lookup {
   items: (CartOption & {
+    category_id?: string | null;
+    category_name?: string | null;
     reference_price: string | null;
     price_available: boolean;
     unavailable_reason: string | null;
@@ -158,7 +167,12 @@ function PosLookupSession({
   onSwitchContext: () => void;
 }) {
   const { profile, accessToken } = useSession();
+  const optionPicker = useRef<((optionId: string) => void) | null>(null);
+  const registerOptionPicker = useCallback((pick: ((optionId: string) => void) | null) => {
+    optionPicker.current = pick;
+  }, []);
   const [activeOrderId, setActiveOrderId] = useState(orderId);
+  const lookupRequest = useRef(0);
   const [projection, setProjection] = useState<{
     context: CartContext;
     options: CartOption[];
@@ -188,6 +202,7 @@ function PosLookupSession({
       idempotencyKey?: string;
       expectedVersion?: number;
     } = {},
+    isCurrent: () => boolean = () => true,
   ) =>
     apiRequest<T>(path, {
       ...options,
@@ -195,7 +210,7 @@ function PosLookupSession({
       companyId: context.company_id,
       posContext,
     }).catch((e: unknown) => {
-      handleError(e);
+      if (isCurrent() || isAccessBoundaryError(e)) handleError(e);
       throw e;
     });
   const mapOption = (row: Lookup['items'][number]): CartOption =>
@@ -220,7 +235,7 @@ function PosLookupSession({
       active: row.active,
       sales_enabled: row.sales_enabled,
     });
-  async function load(term: string, existingId = activeOrderId) {
+  async function load(term: string, existingId = activeOrderId, isCurrent = () => true) {
     const params = new URLSearchParams({ page_size: '100' });
     if (term) params.set('search', term);
     if (existingId) params.set('order_id', existingId);
@@ -228,7 +243,8 @@ function PosLookupSession({
     const visible: Lookup['items'] = [];
     let response: Lookup;
     do {
-      response = (await request<Lookup>('/api/v1/pos/items?' + params.toString())).data;
+      response = (await request<Lookup>('/api/v1/pos/items?' + params.toString(), {}, isCurrent))
+        .data;
       rows.push(...response.items.map(mapOption));
       visible.push(...response.items);
       if (response.next_cursor) params.set('cursor', response.next_cursor);
@@ -243,20 +259,26 @@ function PosLookupSession({
     };
   }
   useEffect(() => {
-    let disposed = false;
-    void load('')
+    const requestId = ++lookupRequest.current;
+    const isCurrent = () => requestId === lookupRequest.current;
+    void load('', activeOrderId, isCurrent)
       .then((data) => {
-        if (!disposed) setProjection(data);
+        if (isCurrent()) setProjection(data);
       })
       .catch((e) => {
-        if (!disposed) setError(e instanceof Error ? e.message : 'Pilihan barang belum tersedia.');
+        if (isCurrent()) handleError(e);
       });
     return () => {
-      disposed = true;
+      ++lookupRequest.current;
     };
   }, []); // Sesi/konteks berubah → component key baru dan response lama dibuang.
+  function isAccessBoundaryError(e: unknown) {
+    return e instanceof ApiError && [401, 403, 404].includes(e.status ?? 0);
+  }
   function handleError(e: unknown) {
-    if (e instanceof ApiError && [401, 403, 404].includes(e.status ?? 0)) {
+    if (isAccessBoundaryError(e)) {
+      // Penolakan akses juga membatalkan respons sukses lain yang masih tertunda.
+      ++lookupRequest.current;
       setProjection(null);
       setHistory(null);
     }
@@ -292,6 +314,7 @@ function PosLookupSession({
           }
         >('/api/v1/sales-orders/' + id)
       ).data;
+      assertDraftReceiptIdentity(result, id);
       setHistory(result);
       const sources: CartOption[] = [];
       for (const line of result.items) sources.push(...(await load(line.sku, id)).options);
@@ -303,13 +326,18 @@ function PosLookupSession({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void load(search)
+          const requestId = ++lookupRequest.current;
+          const isCurrent = () => requestId === lookupRequest.current;
+          void load(search, activeOrderId, isCurrent)
             .then((data) => {
+              if (!isCurrent()) return;
               setError(null);
               if (projection && projection.fingerprint !== data.fingerprint) setStale(true);
               setProjection(data);
             })
-            .catch(handleError);
+            .catch((error: unknown) => {
+              if (isCurrent()) handleError(error);
+            });
         }}
       >
         <label htmlFor="pos-search">Cari nama, SKU atau alias produk</label>
@@ -356,63 +384,40 @@ function PosLookupSession({
       {!projection ? (
         <Notice>Pilihan barang belum tersedia untuk sesi ini.</Notice>
       ) : (
-        <>
-          <section aria-label="Harga dan stok pilihan barang">
-            <table>
-              <caption>Hasil lookup barang</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Barang dan satuan</th>
-                  <th scope="col">Harga acuan</th>
-                  <th scope="col">Stok tersedia</th>
-                </tr>
-              </thead>
-              <tbody>
-                {projection.visible.map((row) => (
-                  <tr key={row.option_id}>
-                    <td>
-                      {row.product_name} — {row.unit_code}
-                    </td>
-                    <td>
-                      {row.price_available && row.reference_price !== null
-                        ? row.reference_price
-                        : 'Harga belum tersedia'}
-                    </td>
-                    <td>{row.available_qty}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              Harga dan stok diperiksa kembali saat simpan. Stok ditampilkan dalam satuan dasar.
-            </p>
-          </section>
-          <SalesDraftWorkspace
-            enabled
-            embedded
-            context={projection.context}
-            options={projection.options}
-            port={port}
-            initialOrderId={orderId}
-            canCreate={canCreate}
-            registerContextControl={registerContextControl}
-            onSwitchContext={onSwitchContext}
-            onOrderIdChange={(id) => {
-              setActiveOrderId(id ?? undefined);
-              if (!id) {
-                setHistory(null);
-                setStale(false);
-              }
-            }}
-            scanLookup={async (barcode, id) => {
-              const params = new URLSearchParams({ barcode: barcode.trim(), page_size: '100' });
-              if (id ?? orderId) params.set('order_id', (id ?? orderId)!);
-              return (
-                await request<Lookup>('/api/v1/pos/items?' + params.toString())
-              ).data.items.map(mapOption);
-            }}
+        <div className={styles.layout}>
+          <PosLookupCatalog
+            items={projection.visible}
+            onChoose={(id) => optionPicker.current?.(id)}
           />
-        </>
+          <div className={styles.cartPanel} data-testid="pos-cart-panel">
+            <SalesDraftWorkspace
+              registerOptionPicker={registerOptionPicker}
+              enabled
+              embedded
+              context={projection.context}
+              options={projection.options}
+              port={port}
+              initialOrderId={orderId}
+              canCreate={canCreate}
+              registerContextControl={registerContextControl}
+              onSwitchContext={onSwitchContext}
+              onOrderIdChange={(id) => {
+                setActiveOrderId(id ?? undefined);
+                if (!id) {
+                  setHistory(null);
+                  setStale(false);
+                }
+              }}
+              scanLookup={async (barcode, id) => {
+                const params = new URLSearchParams({ barcode: barcode.trim(), page_size: '100' });
+                if (id ?? orderId) params.set('order_id', (id ?? orderId)!);
+                return (
+                  await request<Lookup>('/api/v1/pos/items?' + params.toString())
+                ).data.items.map(mapOption);
+              }}
+            />
+          </div>
+        </div>
       )}
     </>
   );

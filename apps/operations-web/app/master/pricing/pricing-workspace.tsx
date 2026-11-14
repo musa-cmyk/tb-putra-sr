@@ -9,6 +9,7 @@ import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
 import { useLocale } from '../../lib/i18n';
 import { ApiError, apiRequest, type ApiEnvelope } from '../../lib/api';
+import { withErrorTrace } from '../../lib/error-feedback';
 import styles from './pricing-workspace.module.css';
 type Row = Pick<
   components['schemas']['PriceList'],
@@ -39,6 +40,8 @@ const messages = {
     emptyItems: 'Belum ada item harga.',
     forbidden: 'Anda tidak memiliki izin Pricing.',
     error: 'Data tidak tersedia. Muat ulang.',
+    validation: 'Periksa kembali isian yang ditandai.',
+    duplicate: 'Kode atau identitas bisnis tersebut sudah digunakan. Periksa isian terkait.',
     conflict: 'Versi berubah. Muat ulang dan bandingkan sebelum mengirim kembali.',
     state: 'Konfigurasi atau state tidak mengizinkan aksi ini.',
     expired: 'Sesi berubah atau kedaluwarsa. Silakan masuk kembali.',
@@ -90,6 +93,8 @@ const messages = {
     emptyItems: 'No price items.',
     forbidden: 'Pricing permission is required.',
     error: 'Data unavailable. Reload.',
+    validation: 'Review the marked fields.',
+    duplicate: 'This code or business identifier is already in use. Review the related input.',
     conflict: 'Version changed. Reload and compare before resubmitting.',
     state: 'Configuration or state does not permit this action.',
     expired: 'Session changed or expired. Please sign in again.',
@@ -157,17 +162,42 @@ function ErrorNotice({ error }: { error: unknown }) {
             ? m.expired
             : error.status === 403
               ? m.forbidden
-              : error.message
+              : error.code === 'DUPLICATE_BUSINESS_KEY'
+                ? m.duplicate
+                : error.status === 422 || error.code === 'VALIDATION_FAILED'
+                  ? m.validation
+                  : m.error
       : m.error;
+  const fieldLabels: Record<string, string> = {
+    code: m.code,
+    name: m.name,
+    priority: m.priority,
+    branch_id: m.branch,
+    customer_type_id: m.type,
+    customer_id: m.customer,
+    contract_reference: m.contractRef,
+    effective_from: m.from,
+    effective_to: m.to,
+    sku_id: m.sku,
+    unit_id: m.unit,
+    selling_price: m.selling,
+    minimum_price: m.minimum,
+    reason: m.reason,
+  };
+  const fields =
+    error instanceof ApiError && (error.status === 422 || error.code === 'VALIDATION_FAILED')
+      ? [...new Set(error.fieldErrors.map((field) => field.field))].filter((field) =>
+          Object.hasOwn(fieldLabels, field),
+        )
+      : [];
   return (
     <Notice kind="error">
-      {message}
-      {error instanceof ApiError &&
-        error.fieldErrors.map((f, i) => (
-          <p key={i}>
-            {f.field}: {f.message}
-          </p>
-        ))}
+      {error instanceof ApiError ? withErrorTrace(message, error) : message}
+      {fields.map((field) => (
+        <p key={field}>
+          {fieldLabels[field]}: {m.validation}
+        </p>
+      ))}
     </Notice>
   );
 }

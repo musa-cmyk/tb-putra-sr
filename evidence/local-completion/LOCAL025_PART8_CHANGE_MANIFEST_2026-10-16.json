@@ -1,0 +1,128 @@
+{
+  "at": "2026-10-16T04:48:51.056Z",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "sourceBusinessChanges": 0,
+  "testSources": [
+    {
+      "path": "apps/api/test/security/sales-order-approval-file.postgres.integration.test.ts",
+      "sha256": "543f26310ce56b75a2c82e74f954d4f530b76158b8dbeb1636de8d2af961fe49"
+    },
+    {
+      "path": "tools/local-review/verify-sales-order-approval-file.mjs",
+      "sha256": "fd2c2935a6ab3130fb4ae10a99eca15679cb9db765d271929e679245a0d3e097"
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/executed-source/apps/api/src/modules/migration-demo/demo-resource-guard.ts",
+      "sha256": "e3ce19bd0891e334020e4628501854c884ffa469fa98883fab39967f13d25f4d"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/executed-source/apps/api/test/helpers/sales-file-scan-worker.ts",
+      "sha256": "5c6861401ef843fcf6eac4517350c403762e866993b7cf44ad995736181c4ef0"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/executed-source/apps/api/test/helpers/sales-scan-phase.ts",
+      "sha256": "f0b41871647fa48d0e80a977128d83ef16c98e39d94f8f98fd633ae4aabd9159"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/executed-source/apps/api/test/security/sales-order-approval-file.postgres.integration.test.ts",
+      "sha256": "543f26310ce56b75a2c82e74f954d4f530b76158b8dbeb1636de8d2af961fe49"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/executed-source/tools/local-review/verify-sales-order-approval-file.mjs",
+      "sha256": "fd2c2935a6ab3130fb4ae10a99eca15679cb9db765d271929e679245a0d3e097"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/runner.json",
+      "sha256": "7d8d4166a88e6368c26a71af8110c52210b3b8f90b173f42b7117726b78edf8b"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/sales-file-phase-state.json",
+      "sha256": "4c2a113eba502d69777c55db7961213c30a7eab7a67e20552c75ab9fbca59007"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/sales-file-uploaded-phase.json",
+      "sha256": "9699526a6bc2094326318e461778b3768ac46baaffa0831a39278d16c15b3646"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/sales-file-worker-proof.json",
+      "sha256": "0a1c9b8e37cbcf71b40ed73d211e2c71e4abcfbc848377a26587242a0349b9b7"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/test-output-fixture.txt",
+      "sha256": "d6fe307e1669c85493d9550bf496f2fc7e939472480dd0083db5c964b64beb0c"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/test-output-scan.txt",
+      "sha256": "6969e3942aaca07e9545e82c46ba01103dcc1747a67249db7aec40a46b981d5a"
+    },
+    {
+      "path": ".local/local024-native/20261016044432332_e77841/tests-fixture.json",
+      "sha256": "a1a207eaf95a5f425920badeef60bd0c8d14390ee36a87dc380e877dba685ef0"
+    },
+    {
+      "path": ".local/sales-scan-worker-build/20261016044431998/crash.mjs",
+      "sha256": "79536eb5459ef7acc47ba1ac0f6ab24379ec76fb7c101d387ecd678abf8688a7"
+    },
+    {
+      "path": ".local/sales-scan-worker-build/20261016044431998/manifest.json",
+      "sha256": "b6b43ae27592084b09a9077213ecb42d58e0cb4b79cc1bd7237bc1d80ade764f"
+    },
+    {
+      "path": ".local/sales-scan-worker-build/20261016044431998/worker.mjs",
+      "sha256": "70f7c83cfd41025116532e3d9b064dbe0052bceaf1c3a34fd43b97fa338ab73b"
+    },
+    {
+      "path": ".local/LOCAL025_PART8_BEFORE_CAMPAIGN_2026-10-16.json",
+      "sha256": "3a8c5a91895c27554eabb5ab9331205866eaa4a1558530555a86998663bac283"
+    },
+    {
+      "path": ".local/LOCAL025_PART8_PRE_CAMPAIGN_2026-10-16.json",
+      "sha256": "e31f5a0c165ab9cfa8cd1e16265da49745a291fec0035d504eec76e6cc8544fa"
+    },
+    {
+      "path": ".local/LOCAL025_PART8_FINAL_RUNTIME_2026-10-16.json",
+      "sha256": "f59e5cccfd7e4c113f6a0ea58333f0cc9fd41060478e894b690f397b3db20dd8"
+    },
+    {
+      "path": ".local/LOCAL025_PART8_STATIC_CHECKS_2026-10-16.json",
+      "sha256": "0b2219729e1c370d5573f90fd92bb03d3c65ed2879724a9315410c61a507bca9"
+    },
+    {
+      "path": ".local/LOCAL025_PART8_CHECKPOINT_2026-10-16.json",
+      "sha256": "0c878b0cd18dec719407c88e7642e484e03be89035e78f980e5f0861886ad232"
+    },
+    {
+      "path": ".local/LOCAL025_PART8_FILE_OVERLAY_2026-10-16.json",
+      "sha256": "7906560a0709d6851b3b07735627522da34f9279ce8ca9fdc9bafe2fa5273f7e"
+    },
+    {
+      "path": ".local/PAKET_KEPUTUSAN_KREDIT_G1_G3_G4_2026-10-16.md",
+      "sha256": "ff0aa523b6352e196ad6c701299c111b2f38e3304153d1c59d21d6282f01ee3a"
+    },
+    {
+      "path": ".local/KLARIFIKASI_KREDIT_G1_G3_G4_2026-10-16.md",
+      "sha256": "072b55c3524becf9aaeeba8d24a7cfce675a679737fd91d1e2c588479f7e9464"
+    },
+    {
+      "path": ".local/USULAN_KONSISTENSI_SUMBER_ORDER_AT_2026-10-16.md",
+      "sha256": "d6922b95e752512d55128eef032f545a9e8a999afdb4a55cf6850509a3bef661"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_8_AWAL_2026-10-16.md",
+      "sha256": "4c7220cdc4e75ea010f7b3fe47784d11dbf2c94d3f33e41cc196abfad0e74ddb"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_8_HASIL_2026-10-16.md",
+      "sha256": "db2b6732e6732e0884715f116c92c4c441a869ec36963805f4ce5c4fc609b98d"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_8_HASIL_2026-10-16.json",
+      "sha256": "0c878b0cd18dec719407c88e7642e484e03be89035e78f980e5f0861886ad232"
+    }
+  ],
+  "state": "TERTAHAN_GUARD_SCANNER_TANPA_PERUBAHAN_APLIKASI",
+  "progress": 53
+}

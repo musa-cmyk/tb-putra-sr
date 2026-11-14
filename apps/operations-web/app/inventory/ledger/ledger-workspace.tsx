@@ -219,7 +219,7 @@ export function StockLedgerContent({
     [accessToken, companyId],
   );
   const [draft, setDraft] = useState(() => ({ ...initialFilters, ...initialScope }));
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState(() => ({ ...initialFilters, ...initialScope }));
   const [cursor, setCursor] = useState<string>();
   const [history, setHistory] = useState<string[]>([]);
 

@@ -1,0 +1,275 @@
+{
+  "date": "2026-10-15",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "scope": "Paket cart/scan/DRAFT/hold DEMO yang disetujui; seluruh POS/toko belum diterima",
+  "status": "SELESAI_DIUJI_LOCAL024",
+  "manualReconciliation": true,
+  "authorities": [
+    "00-governance/LOCAL024_DRAFT_WRITER_OWNER_DECISION_2026-10-14.md",
+    "00-governance/LOCAL024_POS_LOOKUP_OWNER_DECISION_2026-10-14.md",
+    "08-prd/PRD_FINAL.md",
+    "evidence/local-completion/PROGRES_KESELURUHAN_LOKAL_v1.md"
+  ],
+  "gates": [
+    {
+      "id": "L024-AC-001",
+      "requirement": "Buat DRAFT dengan UUID/ETag, total server lengkap, selisih pembulatan bertanda dan NOT_STARTED; audit/event/receipt satu transaksi",
+      "status": "PASS",
+      "evidence": ["W", "C", "M", "A", "E"],
+      "boundary": "WR-01..03 mengganti usulan incomplete/null; tidak ada nominal palsu."
+    },
+    {
+      "id": "L024-AC-002",
+      "requirement": "Simpan, hold/tutup dan buka kembali mempertahankan ID/nomor/versi, tanpa status HELD atau reservasi",
+      "status": "PASS",
+      "evidence": ["W", "B", "H", "K"],
+      "boundary": "Hold adalah DRAFT; bukan janji stok/harga."
+    },
+    {
+      "id": "L024-AC-003",
+      "requirement": "Cari nama/SKU/alias; scan mempertahankan nol depan, menerima barcode aktif dan meminta pilihan satuan bila perlu",
+      "status": "PASS",
+      "evidence": ["L", "B", "N", "K", "I"],
+      "boundary": "Namespace barcode canonical; HISTORICAL tidak diarahkan ke successor."
+    },
+    {
+      "id": "L024-AC-004",
+      "requirement": "Scan berulang meminta gabung/baris baru; UUID baris tetap; ID asing, duplikat dan yang sudah dihapus ditolak",
+      "status": "PASS",
+      "evidence": ["W", "I"],
+      "boundary": "Bukti baru mencakup UUID yang benar-benar dihapus, bukan UUID acak saja."
+    },
+    {
+      "id": "L024-AC-005",
+      "requirement": "Jumlah positif sesuai ketelitian satuan; hasil konversi tidak eksak atau terlalu besar ditolak tanpa sisa data",
+      "status": "PASS",
+      "evidence": ["S", "C", "L", "N", "G"],
+      "boundary": "Qty valid menurut syntax tetap divalidasi terhadap unit; seluruh87 tabel dibandingkan pada tambahan native."
+    },
+    {
+      "id": "L024-AC-006",
+      "requirement": "Perusahaan/referensi serta pasangan SKU dan satuan yang salah ditolak",
+      "status": "PASS",
+      "evidence": ["W", "L", "G", "E"],
+      "boundary": "Customer non-walk-in tidak dibuka oleh irisan LKP."
+    },
+    {
+      "id": "L024-AC-007",
+      "requirement": "Izin, sesi, versi keamanan dan DENY terbaru diperiksa; izin baca tidak memberi hak membuat atau mengubah",
+      "status": "PASS",
+      "evidence": ["W", "L", "B", "U"],
+      "boundary": "Persona kasir tetap hanya Sales read/create/update."
+    },
+    {
+      "id": "L024-AC-008",
+      "requirement": "Cakupan seluruh baris diperiksa; satu lokasi tersembunyi menolak seluruh order atau resume",
+      "status": "PASS",
+      "evidence": ["W", "L"],
+      "boundary": "Semantik otorisasi server; bukan filter UI saja."
+    },
+    {
+      "id": "L024-AC-009",
+      "requirement": "Bersihkan/simpan/tutup sebelum pindah; data dari identitas dan konteks lama dibuang",
+      "status": "PASS",
+      "evidence": ["H", "U"],
+      "boundary": "Batal/Escape/busy/failure dan link Beranda tercakup."
+    },
+    {
+      "id": "L024-AC-010",
+      "requirement": "Total, status, aktor, konversi dan field milik server dari pemohon ditolak",
+      "status": "PASS",
+      "evidence": ["S", "W", "A"],
+      "boundary": "Shape strict; nominal hasil tidak diterima sebagai otoritas."
+    },
+    {
+      "id": "L024-AC-011",
+      "requirement": "Percobaan ulang, receipt kedaluwarsa, sesi dicabut dan nomor unik tidak menghasilkan order ganda",
+      "status": "PASS",
+      "evidence": ["W", "L", "E"],
+      "boundary": "Satu resource/event/nomor; tidak menerima transaksi final."
+    },
+    {
+      "id": "L024-AC-012",
+      "requirement": "Dua edit versi sama menghasilkan satu keberhasilan dan satu konflik, tanpa menimpa otomatis",
+      "status": "PASS",
+      "evidence": ["W", "E"],
+      "boundary": "Input konflik dipertahankan di browser; tidak overwrite otomatis."
+    },
+    {
+      "id": "L024-AC-013",
+      "requirement": "Gangguan audit, outbox, idempotensi dan dependency membatalkan header/baris/nomor/receipt",
+      "status": "PASS",
+      "evidence": ["W", "L", "N"],
+      "boundary": "Native fault juga membandingkan sequence; tambahan native memakai seluruh tabel."
+    },
+    {
+      "id": "L024-AC-014",
+      "requirement": "Harga, satuan, sumber, waktu dan histori terikat; sumber berubah diperiksa ulang; data privat tidak ditampilkan",
+      "status": "PASS",
+      "evidence": ["W", "L", "B", "A"],
+      "boundary": "Baru memakai waktu server; resume memakai order_at; usable_for_sale tetap false."
+    },
+    {
+      "id": "L024-AC-015",
+      "requirement": "Nilai belum diketahui tidak menjadi nol; stok kurang diperingatkan, tanpa efek stok/uang/reservasi",
+      "status": "PASS",
+      "evidence": ["W", "L", "B", "T", "V"],
+      "boundary": "Pajak DEMO sudah diputuskan, bukan unknown; harga unknown tetap menolak save."
+    },
+    {
+      "id": "L024-AC-016",
+      "requirement": "Provider default tertutup; alamat/purpose/run salah ditolak; endpoint dan SQL transaksi final tetap tertutup",
+      "status": "PASS",
+      "evidence": ["W", "G", "E"],
+      "boundary": "Marker fault hanya pada database baru owned dan dipulihkan persis."
+    },
+    {
+      "id": "L024-AC-017",
+      "requirement": "Schema, API, klien, daftar/detail menerima total lengkap tanpa NaN atau nol palsu",
+      "status": "PASS",
+      "evidence": ["A", "M", "D", "C"],
+      "boundary": "WR-01..03 mengganti usulan nullable; diskon/fee/override belum dibuka."
+    },
+    {
+      "id": "L024-AC-018",
+      "requirement": "Operations 1024×768: grid/kategori, keranjang melekat, keyboard/scanner/fokus, pemulihan kesalahan, pengumuman total dan Axe",
+      "status": "PASS",
+      "evidence": ["K", "V", "I", "Z"],
+      "boundary": "Tambahan768/390, screenshot diperiksa; bukan screen-reader/hardware scanner fisik atau pay/post penuh."
+    },
+    {
+      "id": "L024-AC-019",
+      "requirement": "Regresi pembaca, privasi, cakupan akses dan bukti tersimpan tetap valid",
+      "status": "PASS",
+      "evidence": ["D", "L", "A", "U", "Z"],
+      "boundary": "Tidak mengulang kampanye reader/recovery yang tidak terdampak schema/model."
+    },
+    {
+      "id": "L024-AC-020",
+      "requirement": "Cadangan DRAFT dipulihkan ke target baru dengan ID/versi/snapshot/receipt/otoritas sama; sumber tetap utuh",
+      "status": "PASS",
+      "evidence": ["R"],
+      "boundary": "Recovery87 tabel tetap valid karena schema/model/API writer tidak berubah; bukan PITR/RPO/RTO mesin."
+    }
+  ],
+  "evidence": {
+    "W": {
+      "path": ".local/local024-native/20261014134955249_4f6ab6/tests.json",
+      "label": "Writer26 + lookup15 native",
+      "sha256": "97edd081790e604a5eb5b4a6db100d524beef4ca2a1a8401f20345a360629d43"
+    },
+    "L": {
+      "path": ".local/local024-native/20261014235033378_befc75/tests.json",
+      "label": "Precision7 + lookup15 native",
+      "sha256": "0ea3ee9a875b175cddbccc262e4444d5d642e05f18f668549a07b9f0f9e9bf09"
+    },
+    "B": {
+      "path": ".local/local024-native/20261014135429678_222ed2/operations-pos-proof.json",
+      "label": "Operations8 kelompok",
+      "sha256": "ccf1b810f6f41675b240cd4fd909be18acfe3dcc9be40c6d5e7a68101ffbebc3"
+    },
+    "H": {
+      "path": ".local/local024-native/20261014153315657_32a248/operations-pos-proof.json",
+      "label": "Context guard6 kelompok",
+      "sha256": "ebb6a1bf658506ac233af9ef5542bb495e1ccdf0163fde857b4f4421dc8b6cf3"
+    },
+    "E": {
+      "path": ".local/local024-native/20261014103541431_f9b4f1/browser-proof.json",
+      "label": "Browser editor/API/PG5 kelompok",
+      "sha256": "3bb7b6cfaa8f6b591a9f561653a39ed596abf571555d99bc04e4d5f2c2111f02"
+    },
+    "R": {
+      "path": ".local/local024-native/20261014104032580_1fd63a/recovery-proof.json",
+      "label": "Recovery DRAFT87 tabel",
+      "sha256": "be0d6c20bfbc542de7b79b4dd60e4bc1be859e782a8534a981e458bcf83f0a7e"
+    },
+    "S": {
+      "path": ".local/local024-cmd01-input-unit.json",
+      "label": "Syntax39",
+      "sha256": "66a6da0ab27a016733ae08f94bff5656f27b9e20165af944ec220d3be507f28f"
+    },
+    "C": {
+      "path": ".local/local024-draft-calculation-approved-unit.json",
+      "label": "Kalkulasi approved23",
+      "sha256": "317e70caea1a6d57fc37f4526dcd20eba53cb45986c08347d9df50cd4c450344"
+    },
+    "A": {
+      "path": ".local/local024-lookup-contract.json",
+      "label": "API46 + generated freshness",
+      "sha256": "70b53736ce2cd45364602ced634bb8b8d3926cbf00ccfd83f51519e52699cfd3"
+    },
+    "D": {
+      "path": ".local/local024-native/20261014105609192_29cf08/tests.json",
+      "label": "Reader15; browser historis excluded",
+      "sha256": "b110026443a79e97058fa9f952b7d70a0711e5edab920f9246d08520ee4a87ed"
+    },
+    "M": {
+      "path": ".local/local024-native/20261014095529418_a583a4/tests.json",
+      "label": "Migration7",
+      "sha256": "dfabdc3a3cedb2744076efc5ad8778f2424f01a08ab4133c7c1525f2dd359713"
+    },
+    "U": {
+      "path": ".local/local024-acceptance-ui-unit.json",
+      "label": "Boundary7 + context8 pada source akhir",
+      "sha256": "56373296a5123de79649a78f59a58fdf2fb80bc18998c743c1639a6f766a0172"
+    },
+    "T": {
+      "path": ".local/local024-stock-warning-unit.json",
+      "label": "Peringatan stok4",
+      "sha256": "86d3bc46d5d3659c2c74db4270ee97db298bb3790204208d6ffc1fbff86f1d10"
+    },
+    "N": {
+      "path": ".local/local024-native/20261015000346361_36058b/acceptance-native-proof.json",
+      "runner": ".local/local024-native/20261015000346361_36058b/runner.json",
+      "sha256": "2b2397c7fed0d031654e741031b81478de8a15f3b619fe1fa4b5c221ba0b105e",
+      "label": "Nama/SKU/alias + overflow3 native"
+    },
+    "G": {
+      "path": ".local/local024-native/20261015001606846_220444/runtime-boundary-proof.json",
+      "runner": ".local/local024-native/20261015001606846_220444/runner.json",
+      "sha256": "ad95db2fd906e290eee871eb661052e877d54acbc5810494126f2fcc6d86e9fc",
+      "label": "Unit + ownership7 native"
+    },
+    "K": {
+      "path": ".local/local024-native/20261015000610091_c8879e/operations-pos-proof.json",
+      "runner": ".local/local024-native/20261015000610091_c8879e/runner.json",
+      "sha256": "4228e13bb2476da62cc4ae8e7124a815612cd535f40090e1bf027e3dbec0c69f",
+      "label": "1024 keyboard/layout4 kelompok + Axe3 viewport"
+    },
+    "V": {
+      "path": ".local/local024-native/20261015001102796_76a139/operations-pos-proof.json",
+      "runner": ".local/local024-native/20261015001102796_76a139/runner.json",
+      "sha256": "386bc6cf5597f09f6d76d2092e5c114b02f4134ea1b73f7b59d96fab80418e15",
+      "label": "Stok/live-total2 kelompok"
+    },
+    "I": {
+      "path": ".local/local024-native/20261015001906194_a60d8c/operations-pos-proof.json",
+      "runner": ".local/local024-native/20261015001906194_a60d8c/runner.json",
+      "sha256": "57187e48703820a2692e7b80a76a411b24967826bb1be3a65b04c26b3ce8e56b",
+      "label": "Scanner/UUID2 kelompok"
+    },
+    "Z": {
+      "path": ".local/pos-operations-build/20261015003434502/result.json",
+      "label": "Build produksi akhir, TypeScript dan prerender36/36",
+      "sha256": "75d87de5a068218a284dd180d9ea91bbbe759ad26af8b741fb948b811fb01d51"
+    }
+  },
+  "excludedPackages": {
+    "LOCAL-022/023/025": "Harga final/manual/diskon/approval/confirm/stock/credit",
+    "LOCAL-026": "POST/invoice/fulfillment",
+    "LOCAL-027": "Void/reversal/print/share receipt final",
+    "LOCAL-028..031": "Payment/AR/AP/cash-session",
+    "LOCAL-032/033": "Delivery/retur",
+    "LOCAL-035": "Laporan keuangan lintas ledger",
+    "LOCAL-041": "Pemulihan mesin/RPO/RTO/PITR"
+  },
+  "wholePosAccepted": false,
+  "wholeStoreAccepted": false,
+  "oldWipUnchanged": 8,
+  "precisionFilesUnchanged": 4,
+  "denominator": 100,
+  "packagePoints": 3,
+  "previousEstimate": 49.25,
+  "currentEstimate": 52.25,
+  "postBuildClarification": "Kalimat stok diperjelas: server memeriksa harga/satuan saat simpan; stok lookup adalah acuan, bukan reservasi. Source build dan source akhir sama setelah normalisasi format; hanya perapian format JSX dilakukan setelah build."
+}

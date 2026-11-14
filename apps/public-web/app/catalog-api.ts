@@ -63,11 +63,19 @@ export async function catalog<T>(path: string) {
       signal: AbortSignal.timeout(5000),
     });
   } catch {
-    notFound();
+    throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
   }
-  if (!response.ok) notFound();
-  const body = (await response.json()) as { data: T; meta: { next_cursor?: string | null } };
-  return body;
+  if (!response.ok) {
+    // Keep client/not-found/denied responses non-enumerating. Transient failures are not 404s.
+    if (response.status >= 400 && response.status < 500 && response.status !== 429) notFound();
+    throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
+  }
+  try {
+    return (await response.json()) as { data: T; meta: { next_cursor?: string | null } };
+  } catch {
+    // Do not forward response bodies, parser errors, upstream URLs or credentials.
+    throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
+  }
 }
 export const statusLabel = {
   OPEN: 'Buka sekarang',

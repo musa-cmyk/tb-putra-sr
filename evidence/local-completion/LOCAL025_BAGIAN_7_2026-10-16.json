@@ -1,0 +1,180 @@
+{
+  "at": "2026-10-16T04:28:19.395Z",
+  "state": "G2_DITERIMA_LOKAL_SINTETIS_LOCAL025_BELUM_SELESAI",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "g2Accepted": true,
+  "local025Accepted": false,
+  "overallPercent": 53,
+  "authority": "L025-APR-REC-01 / Sentinel_ae697b0c76388191a8912d0b5ef5d616",
+  "coreF0BChanged": false,
+  "publication": false,
+  "merge": false,
+  "deployment": false,
+  "uatMutation": false,
+  "businessGrantsChanged": false,
+  "migrations": [
+    "000046_sales_order_approval_recovery.sql",
+    "000047_sales_approved_delivery_reservation.sql"
+  ],
+  "acceptance": {
+    "nativeUnique": 17,
+    "httpUnique": 13,
+    "nativeAccepted": [
+      "LOCAL025-P7 DEC001/002 G2 canonical AC-CMD02-01/04 confirm menyimpan pending/request atomik dan replay tetap sama",
+      "LOCAL025-P7 DEC001/002 G2 canonical AC-CMD14-01 checker independen APPROVE menerapkan harga dan snapshot tanpa pembayaran",
+      "LOCAL025-P7 DEC001/002 G2 canonical DEC002 RETURN atomik, PATCH mempertahankan RETURNED lalu confirm canonical",
+      "LOCAL025-P7 DEC001/002 G2 canonical G2 REJECTED -> REVISE; replay receipt historis sesudah edit",
+      "LOCAL025-P7 DEC001/002 G2 canonical G2 CANCELLED melalui CANCEL canonical lalu pembatalan order beralasan",
+      "LOCAL025-P7 DEC001/002 G2 canonical G2 request terbuka, salah order, stale versi dan alasan invalid tidak mengubah domain",
+      "LOCAL025-P7 DEC001/002 G2 canonical G2 DENY/sesi/epoch/scope juga dievaluasi sebelum replay",
+      "LOCAL025-P7 DEC001/002 G2 canonical G2 gagal audit menggulung witness/status/idempotensi/outbox",
+      "LOCAL025-P7 DEC001/002 G2 canonical APPROVE sesudah perubahan izin maker ditolak, RETURN tetap dapat memperbaiki",
+      "LOCAL025-P7 DEC001/002 G2 canonical Delivery pending tidak reserve; APPROVE reserve, cancel melepas hanya milik order",
+      "LOCAL025-P7 DEC001/002 G2 canonical Delivery RETURN/edit/resubmit membuat attempt baru dan menjaga request lama",
+      "LOCAL025-P7 DEC001/002 G2 canonical APPROVE gagal audit menggulung action, harga, reservasi, cache dan witness",
+      "LOCAL025-P7 DEC001/002 G2 canonical Customer canonical berubah: APPROVE ditolak, RETURN tetap tersedia",
+      "LOCAL025-P7 DEC001/002 G2 canonical Witness SQL UPDATE/DELETE ditolak; aksi command tetap satu kali",
+      "LOCAL025-P7 DEC001/002 G2 canonical Policy delivery dinonaktifkan setelah pending: APPROVE tertutup, RETURN sah",
+      "LOCAL025-P7 DEC001/002 G2 canonical G2 EXPIRED dimaterialisasi core dari waktu nyata, lalu REVISE tanpa SQL status",
+      "LOCAL025-P7 DEC001/002 G2 canonical Dua delivery pending bersaing stok, hanya persetujuan pertama reserve"
+    ],
+    "httpAccepted": [
+      "LOCAL025-P7 HTTP produksi G2 01 confirm/PENDING dan GET memakai kontrak produksi no-store",
+      "LOCAL025-P7 HTTP produksi G2 02 RETURN, PATCH RETURNED dan confirm kembali melalui HTTP",
+      "LOCAL025-P7 HTTP produksi G2 03 REJECTED -> REVISE dan replay/key conflict",
+      "LOCAL025-P7 HTTP produksi G2 04 CANCEL request canonical -> CANCEL order dengan alasan, tanpa stok/uang",
+      "LOCAL025-P7 HTTP produksi G2 05 body/context/izin/scope salah gagal sebelum perubahan",
+      "LOCAL025-P7 HTTP produksi G2 06 delivery APPROVE/replay hanya satu reservasi dan witness",
+      "LOCAL025-P7 HTTP produksi G2 08 checker DENY diperiksa pada aksi dan replay",
+      "LOCAL025-P7 HTTP produksi G2 09 dua recovery bersamaan menghasilkan satu outcome",
+      "LOCAL025-P7 HTTP produksi G2 07 dua checker memenuhi quorum IN_REVIEW -> APPROVED, tanpa reserve dini",
+      "LOCAL025-P7 HTTP produksi G2 10 legacy request terbuka tidak ditinggalkan oleh pengajuan pesanan baru",
+      "LOCAL025-P7 HTTP produksi G2 11 histori legacy immutable tidak menghalangi proposal setelah writer menghitung ulang",
+      "LOCAL025-P7 HTTP produksi G2 12 penugasan role dicabut menutup baca dan replay walaupun izin dasar masih ada",
+      "LOCAL025-P7 HTTP produksi G2 13 producer domain menolak request kedua pada attempt terminal yang sudah terikat"
+    ],
+    "browserSteps": 8,
+    "additionalReadyScreen": 1,
+    "axeChecks": 9,
+    "axeViolations": 0,
+    "recoveryCommands": 5,
+    "actualKills": 10,
+    "workers": 15,
+    "recoveryCheckpoints": 18,
+    "tablesCompared": 97,
+    "actualBackupRestore": true,
+    "sourcePreserved": true,
+    "upgrade": "45→47",
+    "contractTests": 17,
+    "staticChecks": {
+      "FORMAT": 0,
+      "LINT": 0,
+      "API_TYPES": 0,
+      "TEST_TYPES": 0,
+      "WEB_TYPES": 0,
+      "CLIENT_TYPES": 0,
+      "OPENAPI": 0,
+      "CONTRACT": 0,
+      "API_BUILD": 0
+    }
+  },
+  "runs": {
+    "pickup": "20261016025741756_9f3be3",
+    "native": "20261016030542783_cd28d6",
+    "race": "20261016031331602_e783d9",
+    "http": "20261016032038354_3f8980",
+    "quorum": "20261016032352282_789e26",
+    "lineage": "20261016034608288_cd4de9",
+    "assignment": "20261016040346026_cff67b",
+    "recovery": "20261016033921015_d93b82",
+    "recoverySubmit": "20261016035050316_0ef5c4",
+    "upgrade": "20261016034205492_e2b69a",
+    "browser": "20261016041128999_848066",
+    "browserApproved": "20261016041813764_f83053"
+  },
+  "nativeComposite": "16/17 pada run gabungan + hanya 1 kasus persaingan yang diperbaiki; tidak mengubah bukti run awal menjadi PASS.",
+  "httpComposite": "8/9 awal + quorum1 + lineage2 + assignment2 =13 unik. Metadata helper assignment direkonsiliasi terpisah; dua assertion Vitest PASS, bukti mentah FAIL tetap disimpan.",
+  "recoverySourceLineage": "Kampanye lima command memakai bundle historis pertama; sesudah guard legacy, SUBMIT saja diuji ulang dengan bundle kedua. Input42 masing-masing diarsipkan persis. Guard baca/penugasan dan penolakan producer berikutnya diuji HTTP12/13 dan browser. Bundle source terakhir dibangun terpisah untuk reproduksi; bukan klaim kampanye lama dijalankan pada SHA bundle baru.",
+  "archives": [
+    {
+      "manifest": ".local/LOCAL025_PART5_BEFORE_2026-10-15.json",
+      "count": 296,
+      "verified": true
+    },
+    {
+      "manifest": ".local/LOCAL025_PART6_BEFORE_2026-10-16.json",
+      "count": 345,
+      "verified": true
+    },
+    {
+      "manifest": ".local/LOCAL025_PART7_BEFORE_2026-10-16.json",
+      "count": 309,
+      "verified": true
+    }
+  ],
+  "p6Preserved": {
+    "source": 4,
+    "evidence": 19
+  },
+  "unrelatedChanges": [],
+  "historicalWorkers": [
+    {
+      "folder": ".local/sales-approval-recovery-build/20261016033920263",
+      "inputs": 42,
+      "verified": true
+    },
+    {
+      "folder": ".local/sales-approval-recovery-build/20261016035050003",
+      "inputs": 42,
+      "verified": true
+    }
+  ],
+  "currentWorker": ".local/sales-approval-recovery-build/20261016042517985",
+  "webSourceFilesMatched": 141,
+  "backup": {
+    "path": ".local/local024-native/20261016033921015_d93b82/synthetic-g2-backup.dump",
+    "sha256": "0d2bf38d3c58f18d6bb6c716c8641854c6da84a9ec4cc8cf17e342ca66048350",
+    "restoredIntoNewOwnedDatabase": "pricing_test_local024_20261016034129205_3c0aef"
+  },
+  "runtime": {
+    "utc": "2026-10-16T04:25:45.5865826Z",
+    "available": 7710044160,
+    "committed": 10569650176,
+    "limit": 33740480512,
+    "freeC": 23726678016,
+    "freeD": 12399984640,
+    "ownedNodeBrowserCount": 0,
+    "ownedPids": [],
+    "activeOwnedContainers": 0,
+    "editorCount": 0,
+    "growthDGiB": 6.581439971923828,
+    "remainingGrowthDGiB": 0.4185600280761719
+  },
+  "quota": {
+    "at": "2026-10-16T04:24:01Z",
+    "source": "get_usage_limits",
+    "weeklyUsedPercent": 39,
+    "weeklyRemainingPercent": 61,
+    "resetsAt": 1792650797,
+    "secondary": null,
+    "sharedAccount": true,
+    "stageCostUnknown": true,
+    "noResetConsumed": true
+  },
+  "progress": "evidence/local-completion/progress-weighted-2026-10-16-local025-part7.json",
+  "remaining": [
+    "CREDIT: profil/term/limit, exposure dan AR canonical; keputusan G1/G3/G4 untuk hitung exposure tanpa ganda, tunggakan BLOCK/WARN/grace dan credit override belum lengkap.",
+    "Refresh sumber yang berubah efektif (harga/UOM) dengan business order_at yang dipertahankan belum lengkap; perubahan tertentu memerlukan draf baru. PATCH biasa tetap memakai order_at asal.",
+    "Alur legacy dengan aplikasi harga lama memerlukan hitung ulang eksplisit oleh writer sebelum proposal baru; histori lama tidak ditulis ulang.",
+    "SAL-06 endpoint approve Sales langsung belum dibuat; persetujuan diirisan ini melalui aksi canonical F0-B.",
+    "Alasan CANCEL pemulihan yang memerlukan lampiran ditolak aman. Tidak ada kampanye AV baru P7; unduh binary lampiran subject baru belum dibuktikan terpisah lewat browser.",
+    "POST, invoice, pembayaran/piutang, dispatch dan efek keuangan nyata serta penerimaan seluruh PRD belum dicakup irisan G2."
+  ],
+  "deliverables": {
+    "gallery": ".local/REVIEW_PERSETUJUAN_PESANAN_2026-10-16.html",
+    "runbook": "09-runbooks/REVIEW_PERSETUJUAN_PESANAN_LOKAL.md",
+    "report": "evidence/local-completion/LOCAL025_BAGIAN_7_2026-10-16.md",
+    "manifest": "evidence/local-completion/LOCAL025_PART7_CHANGE_MANIFEST_2026-10-16.json"
+  }
+}

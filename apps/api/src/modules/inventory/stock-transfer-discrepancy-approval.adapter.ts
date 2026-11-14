@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { transferTransitQuery } from './stock-transfer-evidence.js';
+import { lockTransferPostingOrganizations } from './stock-transfer-organization-guard.js';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { DatabaseSchema, JsonValue } from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
@@ -191,6 +192,7 @@ export class StockTransferDiscrepancyApprovalAdapter
     );
     const p = parse(value);
     let postingId: string | null = null;
+    const commands: InventoryPostingCommand[] = [];
     if (locked.category === 'SHORT_RECEIPT') {
       const custody = await sql<{
         sufficient: boolean;
@@ -243,11 +245,31 @@ export class StockTransferDiscrepancyApprovalAdapter
         reason_code_id: locked.reason_code_id,
         correlation_id: locked.correlation_id,
       };
+      commands.push(command);
+    }
+    await lockTransferPostingOrganizations(
+      context.transaction,
+      context.actor.companyId,
+      locked,
+      commands,
+    );
+    const currentContext = { ...context, subject: { ...context.subject, data: locked } };
+    if (
+      !(await this.access.hasPermission(
+        context.actor,
+        'approval.action.create',
+        context.transaction,
+      ))
+    )
+      throw new AppError(403, 'FORBIDDEN', 'Operation is not permitted');
+    if (!(await this.authorizeSubjectRead(currentContext)))
+      throw new AppError(403, 'SCOPE_FORBIDDEN', 'Transfer warehouses are outside current scope');
+    if (commands.length > 0) {
       const posted = await this.posting.postBatchWithinTransaction(
         context.transaction,
         context.actor,
         `transfer-discrepancy:${locked.id}`,
-        [command],
+        commands,
       );
       postingId = posted.posting_id;
     }

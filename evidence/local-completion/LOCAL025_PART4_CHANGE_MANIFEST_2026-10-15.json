@@ -1,0 +1,373 @@
+{
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "archives": 250,
+  "cleanBaseFiles": 4,
+  "files": [
+    {
+      "path": "apps/api/src/modules/sales/sales-confirm-authority.ts",
+      "sha256": "c2881d8b6daba65301e4617a251fc1d4f2d023caca09fb278623ab1c6978a1df",
+      "beforeSha256": "e4d742301040013418a17e9705dd14eb09971304c241e553827cebb89ae71d61"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-confirm.service.ts",
+      "sha256": "c26bba99fb337a50a177f69fd9656afd6a7b82386349c9b1f3d9bceab2b43a5b",
+      "beforeSha256": "072ccc5fc947c9552777b7df4d3d6e89f3499932d7c36274e71ab19c0a962e53"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-authority.ts",
+      "sha256": "5fff2b576f8bb6c8674bba4b8b142f2c158bfa5a833791c06e05c900055b56a9",
+      "beforeSha256": "fe3950072cbd8b3e825d37706df4e727a763a0161637038cd5126a295516f242"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-write.service.ts",
+      "sha256": "fa604b0cb4ae654095792f4a718752068860278aa37cd77cb1df5c728e46e1ba",
+      "beforeSha256": "9e1d387cf837308123e11990493fc8c3201f74eae417d2be3a2f449276412cf7"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "sha256": "c53491de412f677c144f6e9fcdb72f2fb815652554da757430b3881a0d7507c5",
+      "beforeSha256": "301ef7c9cfd281a922fc3c7374a3c3d5aedac541a1dd959961f4b25701823a88"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-reservation-policy.service.ts",
+      "sha256": "23d610c4903ead5d0b106de4c5d3aabf45fa7fa694f9d42688635d8bc5103678",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-reservation-policy-approval.adapter.ts",
+      "sha256": "4520637067c335af9a93f874c74d916b2d48c25161962419be6f0ec6ee9e73bf",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-reservation-policy.controller.ts",
+      "sha256": "f60b811d4f38cf5922a685052544cf1eaaa34682d28d00e19aba92308aaea00b",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-stock-reservation.service.ts",
+      "sha256": "515b6c067999e3f27c679e8dca583d4b731decac072481cfafebb3e060b895bb",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-cancel.service.ts",
+      "sha256": "2359f383a44873ad2e7e7fb04707694db1bccc1e28b6e05fceafbf56cf9e0fe2",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-cancel.controller.ts",
+      "sha256": "bc05bb5ad622d6d2ac44686a29c82bab7972b7affe906c77f79ab565c4bebe24",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-reservation.fixture.ts",
+      "sha256": "a708c9b5b3c157c5737a2bac05ac25f3948db58af75d6f284dc4ccc0e1baa190",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-delivery-http.fixture.ts",
+      "sha256": "6db004e1649cea3f273e2c04ddd460a923ad95f2509e4971a039bb83abacf67c",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-delivery-recovery-services.ts",
+      "sha256": "bd399eff942cd137d9831f96b6dc6ae773790104528fd7ec79c15b7e4492beff",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/helpers/sales-delivery-recovery-worker.ts",
+      "sha256": "d6abc43aad68393ed70854c43035d1773bde1f3c52ec745de78ba95b896f4c1e",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-delivery-http.postgres.integration.test.ts",
+      "sha256": "76f39f0f4dee12274f252b606e46337d2630f189a1d33a488df5c2af50f72b74",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-delivery-recovery.postgres.integration.test.ts",
+      "sha256": "f2139084ff56d9dc85da97757d5218f137b13f0f41a5ccc42124f0ff44bdf5c7",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-delivery-reservation.postgres.integration.test.ts",
+      "sha256": "7d629a9fad47f9cb830af5e316a9fd9619076af2063852ef062a7daa42731694",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-delivery.browser.integration.test.ts",
+      "sha256": "db342f74594c416d6f6e6e0e4c1b38b69bf4ce428b99a84bb4ae15d83069baf2",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-reservation-policy.postgres.integration.test.ts",
+      "sha256": "be392b089ca0ef1d1bb50adcbd822c758d952ff1777cd552d844e9ffb6d81a78",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-reservation-upgrade-race.postgres.integration.test.ts",
+      "sha256": "1d33333179bccc5710a8ce29d44df64d884662e614722d936e880dd109e1816a",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/test/security/sales-transfer-compat.postgres.integration.test.ts",
+      "sha256": "bdfde939c0f55b2d24194fcd2724b4d1a7cfc5a6934f449f6257891e8ba966e2",
+      "beforeSha256": null
+    },
+    {
+      "path": "apps/api/src/modules/inventory/inventory-read.service.ts",
+      "sha256": "c18f1bbdb00bcf1da147e338b2ec035b6dd2a7ef56f7f9e44508467ac644114a",
+      "beforeSha256": "5aa27a26a23607566dae733b8d4d6e76f5d24d94fc81a6ea7641828f536ddc46"
+    },
+    {
+      "path": "apps/api/src/modules/inventory/inventory-read.controller.ts",
+      "sha256": "95f287c6d8df5652f93ad0b0e8e9d87b8425aea5e4122acb68e4003f9027c4ec",
+      "beforeSha256": "cf289802506a2df03aee629c95091460f6423e66be53839e7f23131608e03f41"
+    },
+    {
+      "path": "apps/operations-web/app/sales/confirm/workspace.tsx",
+      "sha256": "35798849be5f12a12f00ca57c79098df5875ab797f281c086ec1b3db6ca9a324",
+      "beforeSha256": "da4cda5d26fcc71700b400728ed9c9b55ed612cfe801786968069dc5577b2c03"
+    },
+    {
+      "path": "apps/operations-web/app/inventory/inventory-workspaces.tsx",
+      "sha256": "d2df0cc0bd52c96105980fb5d1d6579c84d1935e0b9e0f3204a6c87b71ca3932",
+      "beforeSha256": "2f4a8e9da68840f70a2605c800212e1c36a29a7a8c404b8c78fea41b2e71e949"
+    },
+    {
+      "path": "packages/api-contract/test/contract.test.ts",
+      "sha256": "4288748325ae3b584a139783b413726c59b418ae164185c6d2385a936efc5f6e",
+      "beforeSha256": "58ca46a7397abe22953e30974a69cab331a4cf34812242b700b10cae0a20e7c0"
+    },
+    {
+      "path": "tools/local-review/verify-sales-delivery.mjs",
+      "sha256": "6a156f0411bdd27e444c75b978c7da8549b6dbbba5e76c481c3679aa1c0392bc",
+      "beforeSha256": null
+    },
+    {
+      "path": "tools/local-review/prepare-sales-delivery-recovery.mjs",
+      "sha256": "e3bd9dd5184914a02fd066313004ba7973a612134f4815a8d7dc6d543a57d5a8",
+      "beforeSha256": null
+    },
+    {
+      "path": "tools/local-review/verify-sales-delivery-build.mjs",
+      "sha256": "4608f86e75823c983b32f2dc6d2e52642e2e348e533c83ab46eb32c19dda7be3",
+      "beforeSha256": null
+    },
+    {
+      "path": "packages/database/migrations/000043_sales_reservation_policy.sql",
+      "sha256": "82546daaf21390b55546197031881496dd0c675591e2a4ba2a8539cf80a79ba5",
+      "beforeSha256": null
+    },
+    {
+      "path": "packages/database/migrations/000044_sales_delivery_reservation.sql",
+      "sha256": "28939d24105334a2eff75aa4ae7c902c9a378e221dab572aa93aeec812f4211b",
+      "beforeSha256": null
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "c2c699247fae0c3590d2e7f57f8947c909fbddfd7d03b33de715576f052501ce",
+      "beforeSha256": "cb4d8b3aa02e7fc0c02024f1d251ee1115716f17280d66b2d73a59abed2ff58a"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "sha256": "b2fa5c14100641b569d7afc3f860a68a1eb0efb5807398534494fcb8c254b999",
+      "beforeSha256": "5497df67dfd725e64dcef8d2b28624a145b4f7530ec26f75fcb7fd3c8a8541e2"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-confirm.yaml",
+      "sha256": "7dceb7c91b686de80fb4955b7dea46d374e15195fc30f68e36414907e269894c",
+      "beforeSha256": "1e8410528a1b5637701869ce564106d801037ae7e8e8f8535d7a01260eebaf79"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-cancel.yaml",
+      "sha256": "11dc2ac2ddf363b81e190ce05d1b2a369394a788e32f780a55545acb3e5da340",
+      "beforeSha256": null
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-reservation-policy.yaml",
+      "sha256": "66a83b00b91426e180fa100a512e9c34c52e9a60b242c32b3b25b710c248231e",
+      "beforeSha256": null
+    },
+    {
+      "path": "00-governance/LOCAL025_DELIVERY_RESERVATION_CONTRACT_2026-10-15.md",
+      "sha256": "d1b142534c23aca53cd7a36e96ae7fffa3fe5a6b9a2e6edff7d80e31f577595a",
+      "beforeSha256": null
+    },
+    {
+      "path": "00-governance/LOCAL025_MANUAL_RELEASE_DEMO_OWNER_DECISION_2026-10-15.md",
+      "sha256": "c50f5cebfc11fd17dcc16a7e7039b73b3bd8976748edbec1b1c049f9588b573c",
+      "beforeSha256": null
+    },
+    {
+      "path": "09-runbooks/REVIEW_RESERVASI_DELIVERY_LOKAL.md",
+      "sha256": "8f1c1bbd81dbf8dd8bc00dcb63d8872a87908df76b2f7c76b17ddfb567e60d4e",
+      "beforeSha256": null
+    }
+  ],
+  "evidence": [
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_4_2026-10-15.md",
+      "sha256": "e6271f27a8422e3280260679fc83af76b833d697dd1aa64decbb793e0c5c0a02"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_4_2026-10-15.json",
+      "sha256": "636f12d4c47ba24f5e7ff0693702fcd19ab2d45cb33518a3a385d4fd4c074beb"
+    },
+    {
+      "path": "evidence/local-completion/progress-weighted-2026-10-15-local025-part4.json",
+      "sha256": "42f73acb4f3c4d845aaa6058f010d0c2402202e745c0b8fc6d0124d5424409fc"
+    },
+    {
+      "path": "evidence/local-completion/PROGRES_KESELURUHAN_LOKAL_v1.md",
+      "sha256": "233399ce1b9d776503d44f9f146ce933be501386bb55adf347e563370259dd37"
+    },
+    {
+      "path": ".local/REVIEW_RESERVASI_DELIVERY_2026-10-15.html",
+      "sha256": "ca227646c115906af35a69706533ed6bbb9aa6890b3e6a8334608eb78bd446ef"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_CHECKPOINT_2026-10-15.json",
+      "sha256": "636f12d4c47ba24f5e7ff0693702fcd19ab2d45cb33518a3a385d4fd4c074beb"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_BEFORE_2026-10-15.json",
+      "sha256": "c4682801bf4979dcb39ef61552a63bb989bf748429ac9c7d4456a16008d5a9de"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_CLEAN_BASEFILES_2026-10-15.json",
+      "sha256": "fc9db450a2b6e79e1fb6c91938b5099a4badaf6a63740d56d98cdc30ea1bf4c9"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_FINAL_RUNTIME_2026-10-15.json",
+      "sha256": "87413f86a6feedf7c97a4999ed02674158f14d0bdc4f0af89c1e8dedf24c85bb"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_STATIC_CHECKS_2026-10-15.json",
+      "sha256": "941debca0256370ff8797bc5a8e6749db92d733056d1b14814fb69c24290d257"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_CONTRACT_TESTS_2026-10-15.json",
+      "sha256": "707e6adb3dd87009e8d93838780411d81029f1f2d0a52a77a23b5cf3ddff1686"
+    },
+    {
+      "path": ".local/LOCAL025_PART4_BUILD_OVERLAY_2026-10-15.json",
+      "sha256": "263d8af09d4c564e6097d48ec5b6635e81ff968306681fc9c8ba784e30723d86"
+    },
+    {
+      "path": "D:\\Webite\\Web TB. Putra Sumber Rejeki\\pricing-foundation\\.local\\pos-operations-build\\20261015164219451/result.json",
+      "sha256": "071692c1c6d26a62cb9f581f5467f228e3a0ad4291c218cf8c15f1f7d869ed20"
+    },
+    {
+      "path": "D:\\Webite\\Web TB. Putra Sumber Rejeki\\pricing-foundation\\.local\\sales-delivery-recovery-build\\20261015162204814\\manifest.json",
+      "sha256": "caec8e1835f81ed5e2278fcb27a6b516a53bb2874fbcfa16c38d4338de550b8c"
+    },
+    {
+      "path": ".local/local024-native/20261015155012305_d39756/runner.json",
+      "sha256": "eefafe239f9964df9e40277f9d6acb3d87f2674a256455ff7d49c0ca7cbe7df7"
+    },
+    {
+      "path": ".local/local024-native/20261015155012305_d39756/tests.json",
+      "sha256": "9fb3a47d9dd35d64e3ce7a94a8d5316af1706bb504d04faf8880effa7321def8"
+    },
+    {
+      "path": ".local/local024-native/20261015161359731_7ea9ec/runner.json",
+      "sha256": "501b0b69d43bf9f6204b3f0ff8ba3a2b5d7f48fc855f1a80c1232b354869e17d"
+    },
+    {
+      "path": ".local/local024-native/20261015161359731_7ea9ec/tests.json",
+      "sha256": "cc1f18ddcbe83dbb770afae80a239630f5c16c0a193a78945cf4652f9aa3044b"
+    },
+    {
+      "path": ".local/local024-native/20261015163955471_2d95eb/runner.json",
+      "sha256": "c7297c96a16ae086055447d42f10d52032fd70289a8e14e326f996de5e62eabf"
+    },
+    {
+      "path": ".local/local024-native/20261015163955471_2d95eb/tests.json",
+      "sha256": "81f73244bbba8324e93616d0b3d114d268e7051c7cd38e7055083b0c9c5cb8ba"
+    },
+    {
+      "path": ".local/local024-native/20261015161706520_ab2bed/runner.json",
+      "sha256": "edef14a467a83d461e139f5a407c25a7d4069ba715f4505eee9bf095d631e832"
+    },
+    {
+      "path": ".local/local024-native/20261015161706520_ab2bed/tests.json",
+      "sha256": "842f99e155753f1b73f3ec0482148118d8e065f35c598fe158b84a18ad8451de"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/runner.json",
+      "sha256": "19b7bf223c9578ec281dcd2f52bb66ab9485e71119a2416d5d9e126242769021"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/tests.json",
+      "sha256": "5a06b2671b3b2fbe059263c7c75b6e0fdebf13fb243e333a77dd6e094b5c7a4a"
+    },
+    {
+      "path": ".local/local024-native/20261015162621285_10d2ea/runner.json",
+      "sha256": "73fadf58b42fed1f8eb171e33cc3b9c680a26b1f9611b055e2eb3b35be96daa7"
+    },
+    {
+      "path": ".local/local024-native/20261015162621285_10d2ea/tests.json",
+      "sha256": "1255dab69d6b4b0ccd8a11cbf69d995981d6a622b9d4f3271260377332a24028"
+    },
+    {
+      "path": ".local/local024-native/20261015164113351_21e8e4/runner.json",
+      "sha256": "bbdb8871516d91d227d0ddc31d3dc2775bf8c26b8019583dac93de4405dddfac"
+    },
+    {
+      "path": ".local/local024-native/20261015164113351_21e8e4/tests.json",
+      "sha256": "939fc78ccc693b7b76b15e56192a3bbc87532255c9b0d8ebcebb6bb0d0b1a803"
+    },
+    {
+      "path": ".local/local024-native/20261015163955471_2d95eb/sales-delivery-reservation-proof.json",
+      "sha256": "89c67989acc56d24ed1694e7825fc646239505c573fa06dd55690328c2bde893"
+    },
+    {
+      "path": ".local/local024-native/20261015163955471_2d95eb/sales-delivery-http-proof.json",
+      "sha256": "4129f03b0c983f3c475009f1124a7dd855fda6dd99536b1d3638fd34ad064ce0"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/sales-delivery-browser-proof.json",
+      "sha256": "6137e8f88effb2b6dbc12c13cdf3fa6ae684a6dd71756802ecc02cdde659a6f0"
+    },
+    {
+      "path": ".local/local024-native/20261015162621285_10d2ea/sales-delivery-recovery-proof.json",
+      "sha256": "d483d9649a16bf6caa3d4cd7d2dc46a8879d22b6899fa280ae9bebe7db24f161"
+    },
+    {
+      "path": ".local/local024-native/20261015164113351_21e8e4/sales-reservation-upgrade-race-proof.json",
+      "sha256": "feb9a3abdf3fe5a84326f4384850480fdfc8f16499497a19819ab92b79e8e5be"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/delivery-saved-desktop.png",
+      "sha256": "b3982620c013d6aa2f28272ac02a8a3bd79dff62598724e315c0b67174891df5"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/delivery-no-config-closed.png",
+      "sha256": "7fdd7e78307d5559e26dba0e3ec92aa03296b68f59964b40bcab078deb16e8be"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/delivery-confirmed-desktop.png",
+      "sha256": "af69b7f3410c8e5bc5fe1ddc691019b4446abc5a0a964de603c7d7d11d10437c"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/delivery-reservation-mobile.png",
+      "sha256": "a1797a8b8b9012f2b1aba76923261cb7981f8ff73f5ab60bc8a079e9929d6a0f"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/delivery-cancel-review-mobile.png",
+      "sha256": "990567593ac3208e6da2bf92c5dd39ce7bcb20a374fca1bc4249ec1f11d09feb"
+    },
+    {
+      "path": ".local/local024-native/20261015162738620_adafa5/delivery-cancelled-mobile.png",
+      "sha256": "ac74537588149a3eae99516d109e7c3f6d944c61e3d34205a0f9d0c25b01687d"
+    }
+  ],
+  "limitations": [
+    "Konfirmasi CREDIT/pelanggan teridentifikasi menunggu profil/term/limit dan ledger exposure serta overdue/override canonical lengkap",
+    "FIXED_DURATION/worker expiry belum dibuka; demo MANUAL_RELEASE sudah disetujui",
+    "RETURNED positif, multi-lokasi dan race perubahan harga/config saat confirm belum diuji lengkap",
+    "Lampiran wajib pada delivery tidak dikampanyekan ulang; bukti scanner bagian2 tetap terpisah",
+    "POST/invoice/pembayaran, dispatch/delivery fisik, retur dan backup/restore penuh belum diterima"
+  ]
+}

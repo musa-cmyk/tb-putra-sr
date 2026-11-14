@@ -1,6 +1,6 @@
 # Bukti tahap DEMO impor Product/SKU — 13 Oktober 2026
 
-Status **gate lokal irisan DEMO lulus secara bertahap; CI publikasi belum diverifikasi**. Basis `2eb408ba4d350d36939688e3494cb48b2640b28a`, branch `feat/pricing-foundation`. Kontrak: [addendum DEMO](../../00-governance/MIGRATION_DEMO_PRODUCT_SKU_ADDENDUM_v1.0.md). Petunjuk tinjauan: [panduan lokal](../../09-runbooks/DEMO_IMPOR_PRODUCT_SKU_LOKAL.md).
+Status **gate lokal irisan DEMO lulus secara bertahap; CI exact-SHA SUCCESS**. Basis implementasi `2eb408ba4d350d36939688e3494cb48b2640b28a`, head terpublikasi `36d0ec52b4e3e4271bae640f97d801795b838a27`, branch `feat/pricing-foundation`; [CI 38413074402](https://github.com/musa-cmyk/tb-putra-sr/actions/runs/38413074402). Kontrak: [addendum DEMO](../../00-governance/MIGRATION_DEMO_PRODUCT_SKU_ADDENDUM_v1.0.md). Petunjuk tinjauan: [panduan lokal](../../09-runbooks/DEMO_IMPOR_PRODUCT_SKU_LOKAL.md).
 
 ## Perubahan dalam lingkup
 
@@ -20,7 +20,7 @@ Runtime hanya aktif pada mode test, loopback dan nama database `tbpsr_demo_impor
 | Pemulihan DB + files | Selesai diuji | Sumber run `20261013104800498_b31fbe`, pemulihan `recovery-20261013113949884`: 87 tabel cocok, dua files/receipt/hash cocok, dua external identifiers dan satu rekonsiliasi MATCH, sumber tidak berubah. Database tujuan baru, bukan restore ke sumber. |
 | Build/lint | Selesai pada checkpoint terkait | API build, Next build terakhir 11:52Z, scoped ESLint, format dan OpenAPI lint PASS. |
 | Regresi domain existing | Selesai diuji | Run `20261013115640228_4c8d3c`: 58 PASS (13 fondasi attachment/report native, 12 Product/SKU, 33 request/read/action F0-B), wrapper PASS. Container dan volume dipertahankan. |
-| Commit/push/CI SHA yang sama | Sedang disiapkan | Gate lokal selesai. Workflow existing tetap harus diverifikasi pada SHA publikasi; pemindaian demo native dibuktikan secara lokal. |
+| Commit/push/CI SHA yang sama | Selesai diuji | Implementasi `279db559` dipublikasikan; CI 38409968384 gagal hanya karena daftar tes migrasi belum mencantumkan 000033. Perbaikan satu baris `36d0ec52` lulus 14/14 tes terkait/lint/format lokal, dipublikasikan setelah izin baru; CI 38413074402 SUCCESS pada SHA yang sama. Pemindaian demo native dibuktikan secara lokal, bukan oleh CI. |
 | Legacy, saldo awal, cutover dan konfigurasi bisnis | Di luar irisan DEMO/tertahan keputusan terkait | Tidak diterima sebagai selesai oleh bukti ini. |
 
 Bukti mentah dipertahankan secara privat di `.local/demo-import/<run>/evidence.json`, `native.log`, screenshot dan folder recovery. Cadangan memuat akun/data sintetis dan tidak dimasukkan ke Git atau dibagikan otomatis. Run gagal tetap disimpan; hanya run dan assertion yang lulus boleh menjadi dasar klaim.
@@ -62,3 +62,11 @@ Run sumber tetap `20261013124353489_d6a1a0`, batch `7e6380ac-4b05-48d8-8d8a-36ea
 - Tiga capture laporan tersedia dalam subfolder replay; screenshot 1280 diperiksa visual. Bukti sebelumnya (native, pemulihan, regresi dan Axe) tidak diulang. Ini penerimaan gabungan tahap yang terkait pada batch yang sama, bukan mengubah hasil FAIL historis menjadi PASS.
 
 Keterbatasan produk: ID laporan masih berada di memori tab. Pengujian replay membuktikan idempotensi server dan unduhan berizin; tidak mengklaim ada fitur riwayat atau pemulihan tab otomatis.
+
+## Penutupan publikasi dan CI
+
+Commit implementasi `279db559553ba1741ec70484115ca4a5ab076a8c` berhasil di-push setelah izin owner. [CI pertama 38409968384](https://github.com/musa-cmyk/tb-putra-sr/actions/runs/38409968384) gagal pada expected inventory migrasi 32 vs 33 berkas; hasil ini tetap dicatat. Perbaikan satu baris pada `packages/database/test/migrations.test.ts` menambahkan nama 000033 tanpa melonggarkan asersi urutan/nama atau mengubah boundary eksekusi fondasi. Tes terkait 14/14, lint, format dan diff check lokal PASS.
+
+Setelah persetujuan publikasi perbaikan tambahan, head `36d0ec52b4e3e4271bae640f97d801795b838a27` berhasil di-push ke branch yang sama. [CI 38413074402](https://github.com/musa-cmyk/tb-putra-sr/actions/runs/38413074402), job 115350201719, **SUCCESS**: native PostgreSQL 340 PASS/18 files; coverage 1062 PASS, 583 SKIP/101 files PASS; E2E 128 PASS tanpa retry; isolation/publication sintetis, build, audit, OpenAPI/generated freshness, format, lint dan typecheck PASS. Angka setiap tahap tidak dijumlahkan sebagai jumlah tes unik. Scanner DEMO/native/recovery lokal tetap bukti terpisah; tidak diulang untuk perbaikan daftar migrasi.
+
+Catatan historis “belum dipublikasikan/CI belum dijalankan” di atas menyatakan kondisi sebelum gate akhirnya ditutup, bukan status terkini. Checkpoint penutupan: `.local/CHECKPOINT_PERBAIKAN_CI_MIGRASI_2026-10-13.json`. Tidak ada merge/deploy, UAT/akun/config usaha atau lima WIP yang diubah. Rubric LOCAL-DENOMINATOR-v1 tetap 100 poin/42 paket; penutupan konservatif 49,25% dengan 43,5 poin paket selesai diuji. Kredit LOCAL-042 0,25 hanya rehearsal DEMO; legacy/import entitas lain/opening/cutover belum diterima. Rincian `.local/PENUTUPAN_PROGRES_DEMO_2026-10-13.md`.

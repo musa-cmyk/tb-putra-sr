@@ -23,6 +23,7 @@ export const salesDraftCreateSyntax = z
     counter_id: uuid.nullable().optional(),
     customer_id: uuid.nullable().optional(),
     fulfillment_type: z.enum(['PICKUP', 'DELIVERY']),
+    settlement_intent: z.enum(['CASH', 'CREDIT']).optional(),
     items: z
       .array(
         z

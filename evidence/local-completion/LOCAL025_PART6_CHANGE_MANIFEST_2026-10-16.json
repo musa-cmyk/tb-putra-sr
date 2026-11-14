@@ -1,0 +1,104 @@
+{
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "files": [
+    {
+      "path": "00-governance/LOCAL025_SOURCE_CONCURRENCY_CONTRACT_2026-10-16.md",
+      "sha256": "7d45aee520e43302b661638e125eb01d290549f4e61b5ffcd9ea28c46b17c6ec"
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-source-race.postgres.integration.test.ts",
+      "sha256": "73b4a001f980fba61a93893e6b06bf65eff78384d78c4d4d34d1979394ad5ffa"
+    },
+    {
+      "path": "apps/api/test/security/sales-confirm-uom-race.postgres.integration.test.ts",
+      "sha256": "e0b491634ec6d47632eb7b495e0249e770a0f904a919ec2368c50933f70668f2"
+    },
+    {
+      "path": "tools/local-review/verify-sales-source-race.mjs",
+      "sha256": "aaed0e3c1dc6ed0339e9df9e21fb89426f97723beda6f74819baf644080b2d1e"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_6_2026-10-16.md",
+      "sha256": "51af569c234907c3d9cd04ff2ff5de411ba2bcc77b4653322952dcb5b9f23146"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_6_2026-10-16.json",
+      "sha256": "2765a22ff28dceea0c719dd76a3b44f6f4722cdbe843caba76ffd767b8ecff9f"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_CHECKPOINT_2026-10-16.json",
+      "sha256": "2765a22ff28dceea0c719dd76a3b44f6f4722cdbe843caba76ffd767b8ecff9f"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_BEFORE_2026-10-16.json",
+      "sha256": "d3b9e2a2b19b875a79299cd61e62607e99a7d76350a0abb2fdeb822d230ab212"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_READINESS_2026-10-16.json",
+      "sha256": "4452ed71422c2e1ca6f9b29b4a98018a05add29b8a956573f74b384cbda3bd3c"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_RUNTIME_2026-10-16.json",
+      "sha256": "5b50b04e43077a24818197b295c798b55d9152612acd5870dfe5186d230bb206"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_STATIC_CHECKS_2026-10-16.json",
+      "sha256": "a2570dd17b7851e1ba3e9f9ae2fd030fc4fa33c29a53d29a32cc313d2424854f"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_TEST_TYPES_2026-10-16.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_ESLINT_2026-10-16.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_PRETTIER_2026-10-16.log",
+      "sha256": "f20510a9da4717c51c4cffee6d0dd88d6c9a723d0a83711d01216f5b48961283"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_SOURCE_RACE_OVERLAY_2026-10-16.json",
+      "sha256": "118c28919947daa873187112ab205b209f42c37aee6c227ab65da27b012706f9"
+    },
+    {
+      "path": ".local/LOCAL025_PART6_UOM_RACE_OVERLAY_2026-10-16.json",
+      "sha256": "e57544246c2a1d5f26f9c08117556830e98c70a7f18578c32d4cb6221e4a771a"
+    },
+    {
+      "path": ".local/USULAN_G2_PEMULIHAN_ORDER_APPROVAL_2026-10-16.md",
+      "sha256": "1e085847629d990c12a6e992c04acb623af246c5c7f64a599a5e71bf081b14c4"
+    },
+    {
+      "path": ".local/local024-native/20261016021626001_64cb62/runner.json",
+      "sha256": "9d18d514680b4d9928f642b4227f99727e595f1eb6eb902e7c4c7a8986f38f3b"
+    },
+    {
+      "path": ".local/local024-native/20261016021626001_64cb62/tests.json",
+      "sha256": "5878b2e5f1059528a18857371306d5998e8fa221b989efc29fc998adb9d68bbd"
+    },
+    {
+      "path": ".local/local024-native/20261016021626001_64cb62/sales-confirm-source-race-proof.json",
+      "sha256": "a09a87c27a51036af1f4a9445c0d9dc24e337ddffdc1a1ff8cd58699ac84bcc3"
+    },
+    {
+      "path": ".local/local024-native/20261016022145147_d48449/runner.json",
+      "sha256": "f4a67c5d7105f0f51a9075df9c8877115e53ed4aadfd20b1b783886f65a01109"
+    },
+    {
+      "path": ".local/local024-native/20261016022145147_d48449/tests.json",
+      "sha256": "3400422d9fac348b3d53781d08c9e2b4354fb7fb07cc0c91a5b78fc0680057da"
+    },
+    {
+      "path": ".local/local024-native/20261016022145147_d48449/sales-confirm-uom-race-proof.json",
+      "sha256": "05528b1c2a8e29f2a941ab9f50b8f277516aa16def5177704fe21d84340c7f65"
+    }
+  ],
+  "part5Unchanged": true,
+  "baselineArchives": 345,
+  "original296Retained": true,
+  "packageAccepted": false
+}

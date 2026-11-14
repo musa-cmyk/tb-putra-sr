@@ -2,6 +2,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Notice } from '@tbpsr/ui';
 import { useId, useState } from 'react';
+import type { Locale } from '../lib/i18n';
+import { supplierMessages } from './supplier-messages';
 import { apiRequest } from '../lib/api';
 import {
   purchasingError,
@@ -11,6 +13,7 @@ import {
 } from './purchasing-api';
 
 interface LookupProps {
+  locale?: Locale;
   context: PurchasingContext;
   path: string;
   label: string;
@@ -33,6 +36,7 @@ export function PurchasingLookup(props: LookupProps) {
 }
 
 function LookupPage({
+  locale = 'id-ID',
   context,
   path,
   label,
@@ -93,10 +97,12 @@ function LookupPage({
   const rows = allowed && page.isSuccess && !page.isFetching ? page.data.items : [];
   const next = allowed && page.isSuccess && !page.isFetching ? page.data.next : null;
   const lower = label.toLowerCase();
+  const text = supplierMessages(locale).purchase.lookup;
+  const message = (key: keyof typeof text) => text[key].replace('{label}', lower);
   return (
     <div className="field">
       <label className="field">
-        Cari {lower}
+        {message('search')}
         <input
           type="search"
           maxLength={shape === 'reference' ? 200 : 160}
@@ -112,7 +118,7 @@ function LookupPage({
         />
       </label>
       <button type="button" disabled={!allowed} onClick={searchPage}>
-        Cari {lower}
+        {message('search')}
       </button>
       <div className="field">
         <label htmlFor={selectId}>{label}</label>
@@ -127,12 +133,12 @@ function LookupPage({
             onChange(id);
           }}
         >
-          <option value="">Pilih {lower}</option>
+          <option value="">{message('choose')}</option>
           {value && !rows.some((row) => row.id === value) ? (
             <option value={value}>
               {allowed && !page.isError && selected?.id === value
                 ? purchasingText(selected[labelField])
-                : 'Pilihan tersimpan'}
+                : text.saved}
             </option>
           ) : null}
           {rows.map((row) => (
@@ -142,12 +148,14 @@ function LookupPage({
           ))}
         </select>
       </div>
-      {allowed && page.isFetching ? <Notice>Memuat pilihan {lower}…</Notice> : null}
-      {allowed && page.isError ? <Notice kind="error">{purchasingError(page.error)}</Notice> : null}
-      {allowed && page.isSuccess && !page.isFetching && rows.length === 0 ? (
-        <Notice>Tidak ada {lower} yang sesuai pencarian.</Notice>
+      {allowed && page.isFetching ? <Notice>{message('loading')}</Notice> : null}
+      {allowed && page.isError ? (
+        <Notice kind="error">{purchasingError(page.error, locale)}</Notice>
       ) : null}
-      <div role="group" aria-label={`Halaman pilihan ${lower}`}>
+      {allowed && page.isSuccess && !page.isFetching && rows.length === 0 ? (
+        <Notice>{message('empty')}</Notice>
+      ) : null}
+      <div role="group" aria-label={message('pages')}>
         <button
           type="button"
           disabled={!allowed || page.isFetching || previous.length === 0}
@@ -156,7 +164,7 @@ function LookupPage({
             setPrevious((history) => history.slice(0, -1));
           }}
         >
-          Pilihan {lower} sebelumnya
+          {message('previous')}
         </button>
         <button
           type="button"
@@ -166,7 +174,7 @@ function LookupPage({
             setCursor(next);
           }}
         >
-          Pilihan {lower} berikutnya
+          {message('next')}
         </button>
       </div>
     </div>

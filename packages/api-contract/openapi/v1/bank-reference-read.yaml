@@ -1,0 +1,125 @@
+openapi: 3.1.0
+info:
+  title: Canonical Bank reference directory, inactive source
+  version: 0.1.0
+paths:
+  /api/v1/banks:
+    get:
+      operationId: listCanonicalBankReferences
+      x-required-permission: master.bank.read
+      security:
+        - bearerAuth: []
+      description: Company/optional-branch canonical banks reference projection only.
+        No account_no_masked, account_name, full account, settlement or eligibility data.
+        Current session/permission/selected context and per-row scope with DENY precedence.
+        Cursor binds actor, context, filters and scopes; no total count. Audited read must
+        commit before response. Missing schema/data/audit is unavailable, never default zero.
+      parameters:
+        - &company
+          name: X-Company-Id
+          in: header
+          required: true
+          schema: &uuid { type: string, format: uuid }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 160 }
+        - name: active
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+      responses:
+        '200':
+          description: Committed reference read, not settlement account verification; no-store
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankReferencePage'
+        '401': &error
+          $ref: './openapi.yaml#/components/responses/Error'
+        '403': *error
+        '409': *error
+        '422': *error
+        '503': *error
+  /api/v1/banks/{bankId}:
+    get:
+      operationId: readCanonicalBankReference
+      x-required-permission: master.bank.read
+      security:
+        - bearerAuth: []
+      description: Same audited reference-only field allowlist and row/company/context
+        authority as list. No account/holder or transaction eligibility exposure. Branch
+        label is joined from the same-company canonical branch, not a new admin grant.
+      parameters:
+        - *company
+        - name: bankId
+          in: path
+          required: true
+          schema: *uuid
+      responses:
+        '200':
+          description: Committed scoped reference, no-store and ETag of actual version
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankReferenceEnvelope'
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    BankReferenceRecord:
+      type: object
+      additionalProperties: false
+      description: Reference-only projection; branch_id/code/name must all be null for
+        a global record and all non-null for a branch record. Account fields omitted.
+      required:
+        [id, company_id, code, name, branch_id, branch_code, branch_name, active, version_no]
+      properties:
+        id: *uuid
+        company_id: *uuid
+        code: { type: string, minLength: 1, maxLength: 32 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        branch_id: { type: [string, 'null'], format: uuid }
+        branch_code: { type: [string, 'null'], minLength: 1, maxLength: 32 }
+        branch_name: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+        active: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+    BankReferencePage:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BankReferenceRecord'
+        meta:
+          $ref: './openapi.yaml#/components/schemas/Meta'
+    BankReferenceEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/BankReferenceRecord'
+        meta:
+          $ref: './openapi.yaml#/components/schemas/Meta'

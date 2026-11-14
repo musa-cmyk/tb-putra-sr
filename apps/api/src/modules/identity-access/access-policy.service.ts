@@ -13,6 +13,9 @@ export interface EffectiveScope {
 }
 
 type DatabaseExecutor = Database | Transaction<DatabaseSchema>;
+// Pembacaan policy memakai identity pengguna; validasi sesi tetap milik command.
+// Diperlukan untuk memeriksa eligibility checker historis tanpa membuat sesi palsu.
+export type PolicyIdentity = Pick<ActorContext, 'companyId' | 'userId'>;
 
 // PostgreSQL UUID identity is case-insensitive; aliases must not evade an explicit DENY.
 const scopeIdentity = (value: string) => {
@@ -25,7 +28,10 @@ const scopeIdentity = (value: string) => {
 export class AccessPolicyService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async permissions(actor: ActorContext, executor: DatabaseExecutor = this.db): Promise<string[]> {
+  async permissions(
+    actor: PolicyIdentity,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<string[]> {
     const result = await sql<{ code: string; has_allow: boolean; has_deny: boolean }>`
       SELECT p.code,
              bool_or(rp.effect='ALLOW') AS has_allow,
@@ -43,7 +49,7 @@ export class AccessPolicyService {
   }
 
   async hasPermission(
-    actor: ActorContext,
+    actor: PolicyIdentity,
     permission: string,
     executor: DatabaseExecutor = this.db,
   ): Promise<boolean> {
@@ -51,7 +57,7 @@ export class AccessPolicyService {
   }
 
   async roles(
-    actor: ActorContext,
+    actor: PolicyIdentity,
     executor: DatabaseExecutor = this.db,
   ): Promise<Record<string, JsonValue>[]> {
     const result = await sql<{
@@ -77,7 +83,7 @@ export class AccessPolicyService {
   }
 
   async scopes(
-    actor: ActorContext,
+    actor: PolicyIdentity,
     executor: DatabaseExecutor = this.db,
   ): Promise<EffectiveScope[]> {
     const result = await sql<EffectiveScope>`

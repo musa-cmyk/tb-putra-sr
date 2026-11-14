@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: Payment method name correction approval binding, inactive source
+  version: 0.1.0
+paths:
+  /api/v1/payment-methods/{methodId}/name-correction-requests:
+    post:
+      operationId: proposePaymentMethodNameCorrection
+      x-required-permission: master.payment_method.update
+      security:
+        - bearerAuth: []
+      description: Explicit domain proposal, not a public generic approval creation endpoint.
+        Target payment_method, action master.payment_method.update, COMPANY scope and
+        captured subject version. Uses canonical F0-B policy/steps, immutable proposal,
+        idempotency/audit/outbox. No method mutation until final approval. Only explicit
+        unconditional policy conditions are currently supported; missing or unsupported
+        policy stays blocked. Separation follows actual captured policy, no invented role.
+        RETURNED/REJECTED resubmission may explicitly identify its superseded request.
+        PENDING response is the immutable creation receipt, not current approval status.
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: methodId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string, pattern: '^"v[1-9]\d*"$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMethodNameRequest'
+      responses:
+        '201':
+          description: Committed PENDING-at-creation receipt; no-store; method remains unchanged
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodNameQueuedEnvelope'
+        '401': &error
+          $ref: './openapi.yaml#/components/responses/Error'
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    PaymentMethodNameRequest:
+      type: object
+      additionalProperties: false
+      required: [name, comment, meaning_unchanged, expected_version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 96 }
+        comment: { type: string, minLength: 1, maxLength: 2000 }
+        meaning_unchanged:
+          type: boolean
+          const: true
+          description: Operator attestation, not automated semantic proof.
+        expected_version: { type: integer, minimum: 1, maximum: 2147483646 }
+        supersedes_approval_request_id:
+          type: [string, 'null']
+          format: uuid
+    PaymentMethodNameQueued:
+      type: object
+      additionalProperties: false
+      required:
+        [method_id, subject_version_no, approval_request_id, document_no, status, version_no]
+      properties:
+        method_id: { type: string, format: uuid }
+        subject_version_no: { type: integer, minimum: 1 }
+        approval_request_id: { type: string, format: uuid }
+        document_no: { type: string, minLength: 1, maxLength: 96 }
+        status: { type: string, const: PENDING }
+        version_no: { type: integer, const: 1 }
+    PaymentMethodNameQueuedEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          $ref: '#/components/schemas/PaymentMethodNameQueued'
+        meta:
+          $ref: './openapi.yaml#/components/schemas/Meta'

@@ -18,6 +18,9 @@ import { PublicCatalogModule } from './modules/public-catalog/public-catalog.mod
 import { SalesModule } from './modules/sales/sales.module.js';
 import { FilesReportingModule } from './modules/files-reporting/files-reporting.module.js';
 import { MigrationDemoModule } from './modules/migration-demo/migration.module.js';
+import { DeliveryModule } from './modules/delivery/delivery.module.js';
+import { EmployeesModule } from './modules/employees/employees.module.js';
+import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js';
 
 @Module({
   imports: [
@@ -36,6 +39,9 @@ import { MigrationDemoModule } from './modules/migration-demo/migration.module.j
     SalesModule,
     FilesReportingModule,
     MigrationDemoModule,
+    DeliveryModule,
+    EmployeesModule,
+    ReasonCodesModule,
     AuditModule,
     HealthModule,
   ],

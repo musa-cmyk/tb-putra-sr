@@ -1,0 +1,33 @@
+.editor {
+  margin-top: 1.5rem;
+}
+.editor fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.editor legend {
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+.line,
+.preview {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-block: 1rem;
+}
+.line {
+  display: grid;
+  gap: 0.5rem;
+}
+.line h3,
+.line p {
+  margin: 0.25rem 0;
+}
+.line input,
+.line select,
+.line textarea {
+  max-width: 100%;
+  min-width: 0;
+}

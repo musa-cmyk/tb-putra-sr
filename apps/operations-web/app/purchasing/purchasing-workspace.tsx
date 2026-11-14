@@ -5,6 +5,8 @@ import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../providers';
+import type { Locale } from '../lib/i18n';
+import { supplierMessages } from './supplier-messages';
 import styles from './purchasing-workspace.module.css';
 
 export const purchasingWorkspaces = [
@@ -46,13 +48,15 @@ export const purchasingWorkspaces = [
   },
 ] as const;
 
-export function PurchasingNavigation() {
+export function PurchasingNavigation({ locale = 'id-ID' }: { locale?: Locale }) {
   const { profile } = useSession();
+  const text = supplierMessages(locale);
+  const titles: Record<string, string> = text.navigationTitles;
   const pathname = usePathname();
   const client = useQueryClient();
   return (
-    <nav className={styles.navigation} aria-label="Workspace Purchasing">
-      <Link href="/purchasing">Ringkasan</Link>
+    <nav className={styles.navigation} aria-label={text.navigation}>
+      <Link href="/purchasing">{text.overview}</Link>
       {purchasingWorkspaces
         .filter((item) => profile?.permissions.includes(item.permission))
         .map((item) => (
@@ -71,7 +75,7 @@ export function PurchasingNavigation() {
               });
             }}
           >
-            {item.title}
+            {titles[item.href] ?? item.title}
           </Link>
         ))}
     </nav>

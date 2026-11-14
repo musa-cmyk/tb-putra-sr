@@ -14,13 +14,16 @@ import {
   canonicalName,
   createProduct,
   formString,
-  listBrands,
-  listCategories,
   listProducts,
   type MasterContext,
 } from '../master-api';
 import { useMasterText } from '../master-i18n';
 import { masterErrorMessage } from '../master-errors';
+import {
+  ReferenceSelect,
+  useProductReferenceScope,
+  useReferenceOptions,
+} from '../reference-select';
 
 interface ProductFilters {
   search: string;
@@ -32,6 +35,12 @@ interface ProductFilters {
 const initialFilters: ProductFilters = { search: '', active: '', categoryId: '', brandId: '' };
 
 export function ProductListContent() {
+  const scope = useProductReferenceScope();
+  return <ProductListWorkspace key={scope} />;
+}
+
+function ProductListWorkspace() {
+  const scope = useProductReferenceScope();
   const { accessToken, profile } = useSession();
   const t = useMasterText();
   const queryClient = useQueryClient();
@@ -48,19 +57,10 @@ export function ProductListContent() {
   const [showCreate, setShowCreate] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
-  const references = useQuery({
-    queryKey: ['master-product-references', companyId],
-    enabled: Boolean(context),
-    queryFn: async () => {
-      const [categories, brands] = await Promise.all([
-        listCategories(context!),
-        listBrands(context!),
-      ]);
-      return { categories: categories.items, brands: brands.items };
-    },
-  });
+  const categories = useReferenceOptions(context, 'category');
+  const brands = useReferenceOptions(context, 'brand');
   const products = useQuery({
-    queryKey: ['master-products', companyId, filters, cursor],
+    queryKey: ['master-products', companyId, scope, filters, cursor],
     enabled: Boolean(context),
     queryFn: () =>
       listProducts(context!, {
@@ -95,8 +95,8 @@ export function ProductListContent() {
     },
   });
 
-  const categoryNames = new Map(references.data?.categories.map((item) => [item.id, item.name]));
-  const brandNames = new Map(references.data?.brands.map((item) => [item.id, item.name]));
+  const categoryNames = new Map(categories.data?.items.map((item) => [item.id, item.name]));
+  const brandNames = new Map(brands.data?.items.map((item) => [item.id, item.name]));
   const hasFilters = Object.values(filters).some(Boolean);
   const forbidden =
     products.error instanceof MasterApiError &&
@@ -134,8 +134,7 @@ export function ProductListContent() {
 
       {showCreate ? (
         <ProductCreateForm
-          categories={references.data?.categories ?? []}
-          brands={references.data?.brands ?? []}
+          context={context}
           pending={create.isPending}
           onCancel={() => setShowCreate(false)}
           onSubmit={(value) => create.mutate(value)}
@@ -172,40 +171,22 @@ export function ProductListContent() {
               <option value="false">{t('inactive')}</option>
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="product-category">{t('category')}</label>
-            <select
-              id="product-category"
-              value={draft.categoryId}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, categoryId: event.target.value }))
-              }
-            >
-              <option value="">{t('none')}</option>
-              {references.data?.categories.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="product-brand">{t('brand')}</label>
-            <select
-              id="product-brand"
-              value={draft.brandId}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, brandId: event.target.value }))
-              }
-            >
-              <option value="">{t('none')}</option>
-              {references.data?.brands.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} — {item.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <ReferenceSelect
+            context={context}
+            kind="category"
+            label={t('category')}
+            id="product-category"
+            value={draft.categoryId}
+            onChange={(categoryId) => setDraft((current) => ({ ...current, categoryId }))}
+          />
+          <ReferenceSelect
+            context={context}
+            kind="brand"
+            label={t('brand')}
+            id="product-brand"
+            value={draft.brandId}
+            onChange={(brandId) => setDraft((current) => ({ ...current, brandId }))}
+          />
         </div>
         <div className="page-actions">
           <button type="button" onClick={applyFilters}>
@@ -313,14 +294,12 @@ export function ProductListContent() {
 }
 
 function ProductCreateForm({
-  categories,
-  brands,
+  context,
   pending,
   onCancel,
   onSubmit,
 }: {
-  categories: Array<{ id: string; code: string; name: string; active: boolean }>;
-  brands: Array<{ id: string; code: string; name: string; active: boolean }>;
+  context: MasterContext | null;
   pending: boolean;
   onCancel: () => void;
   onSubmit: (value: {
@@ -373,32 +352,23 @@ function ProductCreateForm({
             <label htmlFor="new-product-alias">{t('alias')}</label>
             <input id="new-product-alias" name="alias" />
           </div>
-          <div className="field">
-            <label htmlFor="new-product-category">{t('category')}</label>
-            <select id="new-product-category" name="category" aria-required="true">
-              <option value="">{t('none')}</option>
-              {categories
-                .filter((item) => item.active)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.code} — {item.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="new-product-brand">{t('brand')}</label>
-            <select id="new-product-brand" name="brand">
-              <option value="">{t('none')}</option>
-              {brands
-                .filter((item) => item.active)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.code} — {item.name}
-                  </option>
-                ))}
-            </select>
-          </div>
+          <ReferenceSelect
+            context={context}
+            kind="category"
+            label={t('category')}
+            id="new-product-category"
+            name="category"
+            activeOnly
+            required
+          />
+          <ReferenceSelect
+            context={context}
+            kind="brand"
+            label={t('brand')}
+            id="new-product-brand"
+            name="brand"
+            activeOnly
+          />
           <div className="field">
             <label htmlFor="new-product-description">{t('description')}</label>
             <textarea id="new-product-description" name="description" rows={3} />

@@ -9,6 +9,8 @@ import { Protected } from '../../components/protected';
 import { AppHeader } from '../../components/app-header';
 import { apiRequest, ApiError } from '../../lib/api';
 import { useSession } from '../../providers';
+import { withErrorTrace } from '../../lib/error-feedback';
+import { useMigrationText } from './migration-i18n';
 
 interface Batch {
   id: string;
@@ -35,23 +37,26 @@ interface Report {
   status: string;
   output_attachment_id: string | null;
 }
-const labels: Record<string, string> = {
-  DRAFT: 'Draf',
-  FILE_UPLOADED: 'File diunggah',
-  MAPPED: 'Pemetaan siap',
-  VALIDATING: 'Sedang diperiksa',
-  VALIDATED: 'Hasil pemeriksaan tersedia',
-  NEEDS_REVIEW: 'Menunggu pemeriksa',
-  APPROVED: 'Disetujui',
-  COMMITTED: 'Tersimpan',
-  RECONCILED: 'Rekonsiliasi tersedia',
-  FAILED: 'Gagal',
-  CANCELLED: 'Dibatalkan',
-};
-
 const displayText = (value: unknown) => (typeof value === 'string' ? value : '');
 
 function Workspace({ identity }: { identity: string }) {
+  const t = useMigrationText();
+  const labels: Record<string, string> = {
+    DRAFT: t('draft'),
+    FILE_UPLOADED: t('uploaded'),
+    MAPPED: t('mapped'),
+    VALIDATING: t('validating'),
+    VALIDATED: t('validated'),
+    NEEDS_REVIEW: t('needsReview'),
+    APPROVED: t('approved'),
+    COMMITTING: t('committing'),
+    COMMITTED: t('committed'),
+    RECONCILING: t('reconciling'),
+    RECONCILED: t('reconciled'),
+    FAILED: t('failed'),
+    CANCELLED: t('cancelled'),
+    SUPERSEDED: t('superseded'),
+  };
   const { profile, accessToken } = useSession();
   const queryClient = useQueryClient();
   const context = {
@@ -63,7 +68,7 @@ function Workspace({ identity }: { identity: string }) {
   const [source, setSource] = useState<File | null>(null);
   const [job, setJob] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const batches = useQuery({
     queryKey: ['migration', identity],
     queryFn: () => apiRequest<Batch[]>('/api/v1/migration-batches', context),
@@ -85,20 +90,12 @@ function Workspace({ identity }: { identity: string }) {
   async function action(operation: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
-    setMessage(null);
+    setFailure(null);
     try {
       await operation();
       await queryClient.invalidateQueries({ queryKey: ['migration', identity] });
     } catch (error) {
-      setMessage(
-        error instanceof ApiError
-          ? error.status === 422
-            ? 'File atau isian belum memenuhi aturan demo.'
-            : error.message
-          : error instanceof Error
-            ? error.message
-            : 'Tindakan belum berhasil.',
-      );
+      setFailure({ error });
     } finally {
       setBusy(false);
     }
@@ -160,15 +157,11 @@ function Workspace({ identity }: { identity: string }) {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow="Data sintetis lokal" title="Impor demo Product/SKU">
-        <Notice>
-          Gunakan JSON UTF-8 maksimal 1 MiB dan 100 baris. Tinjau hasil, minta persetujuan pemeriksa
-          lain, lalu simpan dan cocokkan hasilnya. File dan laporan hanya tersedia bagi pengguna
-          yang berizin.
-        </Notice>
-        {(message || batches.isError || preview.isError) && (
+      <PageShell eyebrow={t('eyebrow')} title={t('title')}>
+        <Notice>{t('guidance')}</Notice>
+        {(failure || batches.isError || preview.isError) && (
           <Notice kind="error">
-            {message ?? 'Data impor belum tersedia. Periksa sesi dan konfigurasi demo.'}
+            {failure ? migrationError(failure.error, t) : t('unavailable')}
           </Notice>
         )}
         <div className="page-actions">
@@ -186,7 +179,7 @@ function Workspace({ identity }: { identity: string }) {
               })
             }
           >
-            Buat batch demo
+            {t('create')}
           </Button>
           <Button
             disabled={busy}
@@ -197,10 +190,10 @@ function Workspace({ identity }: { identity: string }) {
               })
             }
           >
-            Muat ulang
+            {t('reload')}
           </Button>
         </div>
-        <label htmlFor="demo-batch">Batch impor</label>
+        <label htmlFor="demo-batch">{t('batch')}</label>
         <select
           id="demo-batch"
           value={selected ?? ''}
@@ -211,7 +204,7 @@ function Workspace({ identity }: { identity: string }) {
             setSource(null);
           }}
         >
-          <option value="">Pilih batch</option>
+          <option value="">{t('selectBatch')}</option>
           {batches.data?.data.map((item) => (
             <option key={item.id} value={item.id}>
               {item.id.slice(0, 8)} -{' '}
@@ -220,24 +213,24 @@ function Workspace({ identity }: { identity: string }) {
           ))}
         </select>
         {batch && !preview.isError && (
-          <section aria-label="Detail batch" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <section aria-label={t('detail')} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <h2>{labels[batch.status] ?? batch.status}</h2>
             <p>
-              Versi {batch.version_no} · Batch {batch.id}
+              {t('version')} {batch.version_no} · {t('batchWord')} {batch.id}
             </p>
             {can('migration.manage') &&
               ['DRAFT', 'FILE_UPLOADED', 'MAPPED', 'FAILED'].includes(batch.status) && (
                 <div>
                   <Field
                     id="demo-source"
-                    label="File JSON sintetis"
+                    label={t('file')}
                     type="file"
                     accept=".json,application/json"
                     disabled={busy}
                     onChange={(event) => setSource(event.target.files?.[0] ?? null)}
                   />
                   <Button disabled={busy || !source} onClick={() => void action(upload)}>
-                    Unggah dan pindai
+                    {t('upload')}
                   </Button>
                   <Button
                     disabled={busy || !batch.file_id}
@@ -247,13 +240,13 @@ function Workspace({ identity }: { identity: string }) {
                       )
                     }
                   >
-                    Siapkan pemetaan
+                    {t('map')}
                   </Button>
                 </div>
               )}
             {can('migration.validate') && ['MAPPED', 'FAILED'].includes(batch.status) && (
               <Button disabled={busy} onClick={() => void action(() => command('validate'))}>
-                Periksa dan ajukan tinjauan
+                {t('validate')}
               </Button>
             )}
             {can('attachment.create') && batch.status === 'FILE_UPLOADED' && batch.file_id && (
@@ -265,27 +258,25 @@ function Workspace({ identity }: { identity: string }) {
                   })
                 }
               >
-                Periksa ulang file yang diunggah
+                {t('checkFile')}
               </Button>
             )}
-            {batch.status === 'VALIDATING' && (
-              <p role="status">Pemeriksaan sumber sedang berjalan.</p>
-            )}
+            {batch.status === 'VALIDATING' && <p role="status">{t('validatingSource')}</p>}
             {batch.approval_request_id && (
               <p>
                 <Link href={`/approvals/${batch.approval_request_id}` as Route}>
-                  Buka antrean persetujuan untuk meninjau pengajuan
+                  {t('approval')}
                 </Link>
               </p>
             )}
             {can('migration.commit') && batch.status === 'APPROVED' && (
               <Button disabled={busy} onClick={() => void action(() => command('commit'))}>
-                Simpan Product/SKU yang disetujui
+                {t('commit')}
               </Button>
             )}
             {can('reconciliation.run') && batch.status === 'COMMITTED' && (
               <Button disabled={busy} onClick={() => void action(() => command('reconcile'))}>
-                Cocokkan hasil impor
+                {t('reconcile')}
               </Button>
             )}
             {Boolean(batch.summary.reconciliation) && (
@@ -294,35 +285,35 @@ function Workspace({ identity }: { identity: string }) {
             <div
               className="table-scroll"
               role="region"
-              aria-label="Hasil pemeriksaan baris"
+              aria-label={t('rows')}
               tabIndex={0}
               style={{ overflowX: 'auto', maxWidth: '100%' }}
             >
               <table style={{ minWidth: 600, overflowWrap: 'normal' }}>
-                <caption>Pratinjau hasil pemeriksaan</caption>
+                <caption>{t('preview')}</caption>
                 <thead>
                   <tr>
-                    <th>Sumber</th>
-                    <th>Jenis</th>
-                    <th>Kode / nama</th>
-                    <th>Hasil</th>
-                    <th>Masalah</th>
+                    <th>{t('source')}</th>
+                    <th>{t('type')}</th>
+                    <th>{t('codeName')}</th>
+                    <th>{t('result')}</th>
+                    <th>{t('issues')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {batch.rows.map((row) => (
                     <tr key={row.row_ref}>
                       <td>{row.source_record_id}</td>
-                      <td>{row.entity_type === 'product' ? 'Produk' : 'SKU'}</td>
+                      <td>{row.entity_type === 'product' ? t('product') : t('sku')}</td>
                       <td>
                         {displayText(row.normalized.code ?? row.normalized.sku)}{' '}
                         {displayText(row.normalized.name)}
                       </td>
                       <td>
                         {row.validation_status === 'VALID'
-                          ? 'Sah'
+                          ? t('valid')
                           : row.validation_status === 'ERROR'
-                            ? 'Perlu perbaikan'
+                            ? t('needsCorrection')
                             : row.validation_status}
                       </td>
                       <td>{row.issues.join(', ') || '—'}</td>
@@ -352,21 +343,18 @@ function Workspace({ identity }: { identity: string }) {
                     })
                   }
                 >
-                  Buat laporan CSV privat
+                  {t('generateReport')}
                 </Button>
               )}
             {report.data?.data.status === 'FAILED' && (
-              <Notice kind="error">
-                Laporan belum berhasil. Periksa kapasitas dan ketersediaan pemindai sebelum membuat
-                laporan kembali.
-              </Notice>
+              <Notice kind="error">{t('reportFailed')}</Notice>
             )}
             {report.data?.data.output_attachment_id && (
               <Button
                 disabled={busy}
                 onClick={() => void action(() => download(report.data.data.output_attachment_id!))}
               >
-                Unduh laporan CSV
+                {t('download')}
               </Button>
             )}
           </section>
@@ -374,6 +362,25 @@ function Workspace({ identity }: { identity: string }) {
       </PageShell>
     </>
   );
+}
+function migrationError(error: unknown, t: ReturnType<typeof useMigrationText>) {
+  if (!(error instanceof ApiError)) {
+    return error instanceof Error &&
+      error.message === 'Pilih file JSON berukuran 1 byte sampai 1 MiB.'
+      ? t('fileInvalid')
+      : t('actionFailed');
+  }
+  let message = t('actionFailed');
+  if (error.status === 422) message = t('validationError');
+  else if (error.status === 403) message = t('actionForbidden');
+  else if (
+    error.status === 401 ||
+    ['AUTH_SESSION_CHANGED', 'AUTH_CSRF_FAILED'].includes(error.code)
+  )
+    message = t('sessionExpired');
+  else if (error.status === 409) message = t('conflict');
+  else if (error.status === 404) message = t('unavailable');
+  return withErrorTrace(message, error);
 }
 export default function Page() {
   const { profile } = useSession();

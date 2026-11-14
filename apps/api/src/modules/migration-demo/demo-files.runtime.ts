@@ -8,10 +8,17 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { AppError } from '../../common/contracts.js';
 import { digest, MAX_SOURCE_BYTES } from './migration.schemas.js';
 import { assertDemoScanCapacity } from './demo-resource-guard.js';
+import { verifyDemoPng } from '../files-reporting/demo-png.js';
 
 const exec = promisify(execFile);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const DEMO_FILE_PURPOSE = Symbol('DEMO_FILE_PURPOSE');
+export const DEMO_SALES_FILE_TARGET = Symbol('DEMO_SALES_FILE_TARGET');
+export interface DemoSalesFileTarget {
+  run: string;
+  address: string;
+  volume: string;
+}
 export const CLAM_IMAGE =
   'clamav/clamav@sha256:705e0723f02fc13bf6e5e8a8e13a8c44420acf5e7ed06dfa2197081da00c7a73';
 export interface ScanEvidence {
@@ -36,13 +43,23 @@ export class DemoFilesRuntime {
   readonly docker: string;
   readonly volume: string;
   readonly run: string;
-  constructor(@Optional() @Inject(DEMO_FILE_PURPOSE) readonly purpose?: 'STOCK') {
-    const prefix = purpose === 'STOCK' ? 'tbpsr_demo_stock_' : 'tbpsr_demo_import_';
+  constructor(
+    @Optional() @Inject(DEMO_FILE_PURPOSE) readonly purpose?: 'STOCK' | 'SALES',
+    @Optional() @Inject(DEMO_SALES_FILE_TARGET) target?: DemoSalesFileTarget,
+  ) {
+    const prefix =
+      purpose === 'SALES'
+        ? 'pricing_test_local024_'
+        : purpose === 'STOCK'
+          ? 'tbpsr_demo_stock_'
+          : 'tbpsr_demo_import_';
     this.run =
-      (purpose === 'STOCK'
-        ? process.env.TBPSR_DEMO_STOCK_RUN
-        : process.env.TBPSR_DEMO_IMPORT_RUN) ?? '';
-    const db = process.env.DATABASE_URL;
+      (purpose === 'SALES'
+        ? target?.run
+        : purpose === 'STOCK'
+          ? process.env.TBPSR_DEMO_STOCK_RUN
+          : process.env.TBPSR_DEMO_IMPORT_RUN) ?? '';
+    const db = purpose === 'SALES' ? target?.address : process.env.DATABASE_URL;
     let database = '',
       host = '';
     try {
@@ -56,6 +73,7 @@ export class DemoFilesRuntime {
     }
     this.enabled =
       process.env.NODE_ENV === 'test' &&
+      (purpose !== 'SALES' || target !== undefined) &&
       /^[a-z0-9_-]{8,80}$/.test(this.run) &&
       new RegExp('^' + prefix + '[a-z0-9_]+$').test(database) &&
       database === prefix + this.run &&
@@ -63,7 +81,7 @@ export class DemoFilesRuntime {
     this.root = resolve(
       process.cwd(),
       '.local',
-      purpose === 'STOCK' ? 'demo-stock' : 'demo-import',
+      purpose === 'SALES' ? 'demo-sales-files' : purpose === 'STOCK' ? 'demo-stock' : 'demo-import',
       this.run || 'disabled',
       'objects',
     );
@@ -75,7 +93,7 @@ export class DemoFilesRuntime {
             'Programs/DockerDesktop/resources/bin/docker.exe',
           )
         : 'docker');
-    this.volume = process.env.TBPSR_DEMO_CLAM_VOLUME ?? '';
+    this.volume = (purpose === 'SALES' ? target?.volume : process.env.TBPSR_DEMO_CLAM_VOLUME) ?? '';
     this.capabilityKey = this.enabled ? randomBytes(32) : null;
   }
   assertEnabled() {
@@ -179,7 +197,7 @@ export class DemoFilesRuntime {
   async scan(
     key: string,
     expected: { sha256: string; byte_size: number },
-    mime: 'application/json' | 'text/csv',
+    mime: 'application/json' | 'text/csv' | 'image/png',
   ): Promise<ScanEvidence> {
     this.assertEnabled();
     if (this.scanning)
@@ -198,8 +216,11 @@ export class DemoFilesRuntime {
       ]);
       if (volume.stdout.trim() !== 'demo-scanner') throw new Error('volume');
       const name =
-        (this.purpose === 'STOCK' ? 'tbpsr-demo-stock-scan-' : 'tbpsr-demo-import-scan-') +
-        randomUUID();
+        (this.purpose === 'SALES'
+          ? 'tbpsr-demo-sales-scan-'
+          : this.purpose === 'STOCK'
+            ? 'tbpsr-demo-stock-scan-'
+            : 'tbpsr-demo-import-scan-') + randomUUID();
       const uid = typeof process.getuid === 'function' ? String(process.getuid()) : '100:101';
       const script =
         'export LC_ALL=C TZ=UTC; clamscan --version || exit 2; daily=/var/lib/clamav/daily.cld; [ -f "$daily" ] || daily=/var/lib/clamav/daily.cvd; info=$(sigtool --info "$daily") || exit 2; printf "%s\\n" "$info"; built=$(printf "%s\\n" "$info" | sed -n "s/^Build time: //p"); stamp=$(date -u -D "%d %b %Y %H:%M %z" -d "$built" +%s) || exit 2; age=$(( $(date +%s) - stamp )); [ "$age" -ge 0 ] && [ "$age" -le 86400 ] || exit 2; clamscan --alert-exceeds-max=yes --max-filesize=1M --max-scansize=2M --max-recursion=4 /source.bin';
@@ -273,6 +294,22 @@ export class DemoFilesRuntime {
       )
         throw new AppError(503, 'DEPENDENCY_UNAVAILABLE', 'Definisi atau hasil pemindai belum sah');
       await this.get(key, expected);
+      if (this.purpose === 'SALES') {
+        if (mime !== 'image/png')
+          throw AppError.validation('file', 'MIME_REJECTED', 'PNG diperlukan.');
+        verifyDemoPng(bytes);
+        return {
+          provider: 'ClamAV',
+          engine_version: '1.5.4',
+          definition_version: version[1]!,
+          definition_built_at: timestamp.toISOString(),
+          scanned_at: new Date().toISOString(),
+          sha256: expected.sha256,
+          byte_size: expected.byte_size,
+          mime_type: mime,
+          result: 'CLEAN',
+        };
+      }
       let text: string;
       try {
         text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);

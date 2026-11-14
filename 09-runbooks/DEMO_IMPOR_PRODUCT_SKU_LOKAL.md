@@ -33,7 +33,7 @@ Setelah job selesai, opsi `--replay` pada perintah yang sama memverifikasi recei
 
 ## Alur yang ditunjukkan kepada klien
 
-1. Buka hasil tangkapan layar lokal dari `.local/demo-import/<run>/screenshots`, atau tunjukkan lewat berbagi layar pada komputer operator. Pastikan run mempunyai hasil browser PASS sebelum menyatakan alur lengkap sudah terbukti.
+1. Buka hasil tangkapan layar lokal dari `.local/demo-import/<run>/screenshots`, atau tunjukkan lewat berbagi layar pada komputer operator. Untuk batch yang diterima bertahap, cocokkan bukti tahap browser sumber dengan bukti kelanjutan/replay PASS yang disebut di bawah; manifest awal gagal tidak diubah menjadi PASS. Gunakan [urutan review 5-10 menit](LOCAL_CLIENT_REVIEW.md) tanpa menjalankan server atau tes ulang.
 2. Jelaskan label **Data sintetis lokal**, batas 1 MiB dan 100 baris, lalu tunjukkan pratinjau Product/SKU setelah file lolos scan.
 3. Tunjukkan akun pembuat yang tidak dapat menyetujui sendiri dan akun pemeriksa yang mempunyai peran berbeda. Pemeriksa menilai data sebelum memberi persetujuan.
 4. Tunjukkan hasil penyimpanan dan rekonsiliasi. Hasil `MATCH` berarti baris sumber cocok dengan data canonical yang disimpan untuk batch itu; bukan bukti semua modul toko selesai.

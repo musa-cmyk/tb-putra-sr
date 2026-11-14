@@ -96,6 +96,7 @@ export async function salesDraftFixture(db: Database) {
     counter_id: f.counter,
     customer_id: null,
     fulfillment_type: 'PICKUP',
+    settlement_intent: 'CASH',
     items: [{ sku_id: sku.id, unit_id: unit.id, qty: '1.0000' }],
     ...changes,
   });

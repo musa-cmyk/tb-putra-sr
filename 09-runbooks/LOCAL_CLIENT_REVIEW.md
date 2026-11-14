@@ -1,6 +1,23 @@
 # Panduan review klien di komputer pengguna
 
-Tahap 12 Oktober 2026: katalog publik, publikasi produk/SKU/cabang serta admin baca/pratinjau/terbitkan/tarik situs non-price telah diuji secara terisolasi. Produk dan transaksi demo bersifat sintetis. Kontak, alamat dan jam buka demo mengikuti konfigurasi yang disetujui owner, hanya dalam lingkungan Data contoh; UAT/produksi tidak diubah. Progres keseluruhan sekitar 49% (45–51%): 100 poin/42 paket tetap, 43,5 poin selesai diuji. Perubahan kebijakan harga, approval publikasi, gambar canonical, harga numerik dan transaksi kasir masih belum diterima.
+Status sampai 13 Oktober 2026: katalog publik, publikasi produk/SKU/cabang, admin baca/pratinjau/terbitkan/tarik situs non-price dan persetujuan publikasi PUB-APR-001..009 telah diuji secara terisolasi. DEMO impor Product/SKU sampai CSV privat juga telah diuji bertahap. Produk dan transaksi demo bersifat sintetis. Kontak, alamat dan jam buka demo mengikuti konfigurasi yang disetujui owner, hanya dalam lingkungan Data contoh; UAT/produksi tidak diubah. Estimasi lokal terbaru 49,25% (rentang penilaian 45-51%): 100 poin/42 paket tetap, 43,5 poin selesai diuji. Perubahan kebijakan harga, gambar canonical, harga numerik dan transaksi kasir masih belum diterima. Rincian hitung lokal: `.local/PENUTUPAN_PROGRES_DEMO_2026-10-13.md`.
+
+## Urutan review singkat tanpa server
+
+Review ini dapat selesai sekitar 5-10 menit. Buka gambar/galeri existing di komputer operator atau lewat berbagi layar manual. Pilih satu ukuran utama 1280, lalu periksa 360 untuk ponsel; 820 tersedia untuk tablet. Tidak perlu menjalankan perintah build, Docker, scanner, browser E2E, login atau membuat transaksi untuk meninjau bukti yang sudah ada.
+
+| Tahap | Berkas yang dibuka dari folder `.local` | Hal yang dijelaskan dan batasnya |
+|---|---|---|
+| 1. Katalog | `review-klien-mandiri.html` | Beranda, pencarian/detail, lokasi/kontak; harga Hubungi toko, stok Konfirmasi ke toko. Tombol dalam gambar tidak menjalankan aplikasi. |
+| 2. Persetujuan situs | `review-site-approval-mandiri.html` | Pembuat dan pemeriksa berbeda, perubahan versi ditolak; situs non-price, bukan perubahan harga atau akun usaha. |
+| 3. Impor contoh | `demo-import/20261013124353489_d6a1a0/screenshots/demo-preview-maker-1280.png`, lalu `demo-review-checker-1280.png` dan `demo-reconciled-1280.png` di folder yang sama | Product/SKU hasil pemeriksaan, checker independen, hasil MATCH. Ini data contoh, bukan impor legacy/stock/saldo awal atau penerimaan seluruh aplikasi. |
+| 4. File privat | `demo-import/20261013124353489_d6a1a0/report-replay-20261013132230783/screenshots/demo-private-report-1280.png`, lalu `laporan-browser.csv` satu tingkat di atas screenshots | CSV 260 byte adalah laporan **impor Product/SKU**, bukan laporan kuantitas stok. Bukti akun tanpa izin ditolak terdapat pada report-browser.json, tidak ditunjukkan sebagai credential. |
+
+Pada tahap 3/4, ganti akhiran `1280` dengan `360` atau `820` untuk ukuran lainnya. Total bukti impor tersedia 12 gambar: preview, checker, rekonsiliasi dan laporan pada tiga ukuran. Gate diterima secara bertahap pada batch yang sama; manifest run sumber yang gagal sebelum CSV tetap dipertahankan, lalu kelanjutan/replay berhasil. Lihat [bukti DEMO beserta batasnya](../evidence/local-completion/DEMO_IMPOR_PRODUCT_SKU_2026-10-13.md), bukan menganggap satu manifest awal sebagai PASS penuh.
+
+Catat masukan klien dalam bentuk **halaman/gambar — masalah yang terlihat — perubahan yang diharapkan**. Utamakan navigasi, keterbacaan ponsel dan informasi toko. Untuk permintaan transaksi/pajak/retensi/saldo/akses dari perangkat lain, catat sebagai kebutuhan keputusan, jangan menampilkan seolah sudah diaktifkan.
+
+Gunakan CSV yang sudah tersedia secara lokal; jangan membagikan folder `.local`, dump, log lengkap, akun, cookie atau capability. Panduan ini tidak mengirim berkas/pesan otomatis. Instruksi teknis pengujian di bawah hanya untuk verifikasi terpisah ketika diperlukan dan diizinkan, bukan langkah review klien malam ini. [Runbook impor](DEMO_IMPOR_PRODUCT_SKU_LOKAL.md) memuat penjelasan operator dan pemulihan.
 
 ## Review tampilan tanpa menjalankan server
 

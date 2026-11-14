@@ -43,12 +43,19 @@ export async function salesOnlyFixture(db: Database) {
 }
 
 // Alternatif dibuat lewat persetujuan canonical; hak kasir tidak ditambah.
-export async function salesOnlyAlternate(f: Awaited<ReturnType<typeof salesOnlyFixture>>) {
+export async function salesOnlyAlternate(
+  f: Awaited<ReturnType<typeof salesOnlyFixture>>,
+  input = {
+    code: 'DUA-MTR',
+    name: 'Dua meter sintetis',
+    conversion_to_base: '2.00000000',
+  },
+) {
   const unit = await new ReferenceMasterService(f.db, f.audit, f.idempotency, f.outbox).create(
     'unit',
     f.actor,
     randomUUID(),
-    { code: 'DUA-MTR', name: 'Dua meter sintetis', dimension: 'LENGTH', decimal_scale: 4 },
+    { code: input.code, name: input.name, dimension: 'LENGTH', decimal_scale: 4 },
   );
   new SkuUnitApprovalAdapter(f.registry).onModuleInit();
   await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by) SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions WHERE code='master.sku_unit.create' ON CONFLICT DO NOTHING`.execute(
@@ -75,7 +82,7 @@ export async function salesOnlyAlternate(f: Awaited<ReturnType<typeof salesOnlyF
     f.draftSku.id,
     {
       unit_id: unit.id,
-      conversion_to_base: '2.00000000',
+      conversion_to_base: input.conversion_to_base,
       allow_sales: true,
       allow_purchase: true,
       effective_from: from,

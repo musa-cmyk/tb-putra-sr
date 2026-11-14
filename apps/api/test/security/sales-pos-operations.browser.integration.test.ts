@@ -12,6 +12,12 @@ import { describe, it, expect } from 'vitest';
 import { local024Postgres } from '../helpers/local024-postgres.js';
 import { salesOnlyFixture, salesOnlyAlternate } from '../helpers/sales-only.fixture.js';
 import { verifyPosContextNavigation } from '../helpers/pos-context-browser.js';
+import {
+  verifyPosAcceptance,
+  verifyPosStockWarning,
+  verifyPosRepeatedScan,
+} from '../helpers/pos-acceptance-browser.js';
+import { setSalesAcceptanceAlias } from '../helpers/sales-acceptance.fixture.js';
 import { salesDraftHttp } from '../helpers/sales-draft-http.fixture.js';
 import { BarcodeService } from '../../src/modules/reference-master/barcode.service.js';
 
@@ -68,6 +74,11 @@ describe.skipIf(!process.env.LOCAL024_RUN)('L024-LKP Operations nyata', () => {
       capacity('sebelum-fixture', 1);
       pg = await local024Postgres();
       const f = await salesOnlyFixture(pg.database);
+      const stockFocus = process.env.LOCAL024_BROWSER_FOCUS === 'acceptance-stock';
+      const linesFocus = process.env.LOCAL024_BROWSER_FOCUS === 'acceptance-lines';
+      const acceptanceFocus =
+        process.env.LOCAL024_BROWSER_FOCUS === 'acceptance' || stockFocus || linesFocus;
+      if (acceptanceFocus) await setSalesAcceptanceAlias(f);
       const productName = f.product.name;
       if (typeof productName !== 'string') throw Error('Nama produk fixture tidak sah.');
       const probe = createServer();
@@ -94,7 +105,7 @@ describe.skipIf(!process.env.LOCAL024_RUN)('L024-LKP Operations nyata', () => {
         f.draftSku.version_no,
       );
       const contextFocus = process.env.LOCAL024_BROWSER_FOCUS === 'context';
-      const alternate = contextFocus ? null : await salesOnlyAlternate(f);
+      const alternate = contextFocus || acceptanceFocus ? null : await salesOnlyAlternate(f);
       await sql`INSERT INTO warehouses(id,company_id,branch_id,code,name,address_json,created_by) VALUES(${randomUUID()},${f.company},${f.branch},'LKP-SWITCH','Gudang pindah sintetis','{}',${f.actor.userId})`.execute(
         pg.database,
       );
@@ -201,6 +212,16 @@ describe.skipIf(!process.env.LOCAL024_RUN)('L024-LKP Operations nyata', () => {
           data: { items: { option_id: string; unit_id: string }[] };
         }
       ).data;
+      if (acceptanceFocus) {
+        await browserExpect(
+          page.getByRole('heading', { name: 'Draf penjualan DEMO' }),
+        ).toBeVisible();
+        if (stockFocus) await verifyPosStockWarning(page, f, output, proof);
+        else if (linesFocus) await verifyPosRepeatedScan(page, f, output, proof);
+        else await verifyPosAcceptance(page, f, output, proof);
+        proof.result = 'PASS';
+        return;
+      }
       if (contextFocus) {
         await browserExpect(
           page.getByRole('heading', { name: 'Draf penjualan DEMO' }),

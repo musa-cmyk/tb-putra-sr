@@ -215,7 +215,7 @@ export class IamAdministrationService {
         VALUES (${actor.companyId}, ${userId}, NULL, ${input.scope_type}, ${input.scope_id}, ${input.effect}, ${actor.userId})
       `.execute(trx);
       await assertUsableSystemAdministratorRemains(trx, actor.companyId);
-      await this.revokeUserSessions(trx, actor, userId, 'SCOPE_ASSIGNED');
+      await this.revokeUserSessions(trx, actor, userId, 'SCOPE_ASSIGNED', true);
       const response = {
         user_id: userId,
         ...input,
@@ -438,9 +438,12 @@ export class IamAdministrationService {
           }>`SELECT EXISTS(SELECT 1 FROM companies WHERE id=${id} AND id=${companyId} AND active=true) AS valid`.execute(
             trx,
           )
-        : await sql<{
+        : // Lock the active polymorphic target until assignment commits/rolls back.
+          // Organization deactivation takes FOR UPDATE on this same master row;
+          // a prior EXISTS snapshot alone cannot serialize the new reference.
+          await sql<{
             valid: boolean;
-          }>`SELECT EXISTS(SELECT 1 FROM ${sql.table(table)} WHERE id=${id} AND company_id=${companyId} AND active=true AND deleted_at IS NULL) AS valid`.execute(
+          }>`SELECT true AS valid FROM ${sql.table(table)} WHERE id=${id} AND company_id=${companyId} AND active=true AND deleted_at IS NULL FOR SHARE`.execute(
             trx,
           );
     if (!result.rows[0]?.valid) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
@@ -472,8 +475,44 @@ export class IamAdministrationService {
     actor: ActorContext,
     userId: string,
     reason: string,
+    failFastSessionLock = false,
   ): Promise<void> {
-    await revokeAffectedUserSessions(trx, this.audit, this.outbox, { actor, userId, reason });
+    if (
+      failFastSessionLock &&
+      (!('sessionLockProtocol' in revokeAffectedUserSessions) ||
+        revokeAffectedUserSessions.sessionLockProtocol !== 1)
+    )
+      throw new AppError(
+        503,
+        'DEPENDENCY_UNAVAILABLE',
+        'Scope assignment session locking is unavailable',
+        false,
+      );
+    try {
+      await revokeAffectedUserSessions(trx, this.audit, this.outbox, {
+        actor,
+        userId,
+        reason,
+        ...(failFastSessionLock ? { sessionLock: 'NOWAIT' as const } : {}),
+      });
+    } catch (error) {
+      // Deactivation can already hold the affected session while waiting for our
+      // organization row. Abort this whole assignment instead of creating a lock cycle.
+      if (
+        failFastSessionLock &&
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === '55P03'
+      )
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'Scope assignment conflicts with an active session operation',
+          false,
+        );
+      throw error;
+    }
   }
 
   private async revokeRoleSessions(

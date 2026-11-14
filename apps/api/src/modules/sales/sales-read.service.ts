@@ -47,6 +47,7 @@ export interface SalesSummary {
   customer_id: string | null;
   customer_name: string | null;
   fulfillment_type: 'PICKUP' | 'DELIVERY';
+  settlement_intent: 'CASH' | 'CREDIT' | null;
   order_at: Date;
   currency_code: string;
   subtotal: string;
@@ -84,7 +85,7 @@ export interface SalesFilterOption {
 type Trx = Transaction<DatabaseSchema>;
 type SQL<T = unknown> = RawBuilder<T>;
 const columns = sql`o.id,o.document_no,o.status,o.branch_id,b.name branch_name,o.counter_id,o.customer_id,c.name customer_name,
-  o.fulfillment_type,o.order_at,o.currency_code,o.subtotal::text,o.discount_total::text,o.tax_total::text,o.fee_total::text,
+  o.fulfillment_type,o.settlement_intent,o.order_at,o.currency_code,o.subtotal::text,o.discount_total::text,o.tax_total::text,o.fee_total::text,
   o.rounding_adjustment::text,o.grand_total::text,o.version_no,o.created_by`;
 @Injectable()
 export class SalesReadService {
@@ -234,7 +235,7 @@ export class SalesReadService {
         ).rows;
         const editable =
           this.runtime.available &&
-          row.status === 'DRAFT' &&
+          ['DRAFT', 'RETURNED'].includes(row.status) &&
           (await this.access.hasPermission(actor, 'sales.order.update', trx)) &&
           (
             await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
@@ -242,11 +243,36 @@ export class SalesReadService {
             )
           ).rows.length > 0;
         if (editable) await this.runtime.assert(trx);
+        let approval: {
+          attempt_id: string;
+          request_id: string;
+          status: string;
+          request_version_no: number;
+          pending_version: number;
+        } | null = null;
+        if (this.runtime.available) {
+          await this.runtime.assert(trx);
+          approval =
+            (
+              await sql<{
+                attempt_id: string;
+                request_id: string;
+                status: string;
+                request_version_no: number;
+                pending_version: number;
+              }>`SELECT a.id attempt_id,r.id request_id,r.status,r.version_no request_version_no,a.pending_version FROM sales_order_approval_attempts a JOIN sales_order_approval_bindings b ON b.company_id=a.company_id AND b.attempt_id=a.id JOIN approval_requests r ON r.company_id=b.company_id AND r.id=b.approval_request_id WHERE a.company_id=${actor.companyId} AND a.sales_order_id=${id}::uuid ORDER BY a.pending_version DESC LIMIT 1`.execute(
+                trx,
+              )
+            ).rows[0] ?? null;
+        }
         return {
           ...this.view(row),
           items,
           adjustments,
-          approval_integration: 'UNAVAILABLE' as const,
+          approval,
+          approval_integration: this.runtime.available
+            ? ('LOCAL_DEMO' as const)
+            : ('UNAVAILABLE' as const),
           allowed_commands: editable ? ['sales.order.update'] : [],
         };
       });

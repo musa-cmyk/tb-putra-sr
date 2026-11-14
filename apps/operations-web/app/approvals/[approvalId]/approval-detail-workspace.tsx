@@ -10,12 +10,14 @@ import { Protected } from '../../components/protected';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { SalesApprovalAttachments } from '../../sales/manual-pricing/approval-attachments';
 import {
   actionMessageKeys,
   SafeData,
   statusMessageKeys,
   type ApprovalAction,
   type ApprovalActionRecorded,
+  type ApprovalActionRequest,
   type ApprovalDetail,
 } from '../approval-ui';
 
@@ -30,11 +32,37 @@ function actionConsequenceKey(action: ApprovalAction) {
 }
 
 export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
+  const { profile } = useSession();
+  const identity = JSON.stringify([
+    approvalId,
+    profile?.user.id,
+    profile?.session.id,
+    profile?.session.context,
+  ]);
+  return <ApprovalDetailState key={identity} approvalId={approvalId} />;
+}
+
+function ApprovalDetailState({ approvalId }: { approvalId: string }) {
   const { accessToken, profile } = useSession();
   const { t, formatDateTime } = useLocale();
   const companyId = profile?.session.context.company_id;
   const queryClient = useQueryClient();
-  const [selectedAction, setSelectedAction] = useState<ApprovalAction | null>(null);
+  const authority = JSON.stringify([
+    profile?.permissions,
+    profile?.roles,
+    profile?.effective_scopes,
+  ]);
+  const [choice, setChoice] = useState<{
+    action: ApprovalAction;
+    version: number;
+    authority: string;
+  } | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<{
+    authority: string;
+    body: Readonly<ApprovalActionRequest>;
+  } | null>(null);
+  const inFlight = useRef(false);
+  const lastChosenAction = useRef<ApprovalAction | null>(null);
   const [comment, setComment] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -49,7 +77,7 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
   const feedbackRef = useRef<HTMLDivElement>(null);
 
   const detail = useQuery({
-    queryKey: ['approval-request', companyId, approvalId],
+    queryKey: ['approval-request', companyId, approvalId, authority],
     enabled: Boolean(accessToken && companyId && approvalId),
     queryFn: async () =>
       (
@@ -59,6 +87,43 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
         })
       ).data,
   });
+
+  const canCreateAction = Boolean(profile?.permissions.includes('approval.action.create'));
+  const actionable = Boolean(
+    accessToken &&
+    companyId &&
+    canCreateAction &&
+    !detail.isError &&
+    detail.data?.is_actionable &&
+    !detail.data.is_expired,
+  );
+  const selectedAction =
+    choice &&
+    actionable &&
+    choice.authority === authority &&
+    choice.version === detail.data?.version_no &&
+    detail.data.permitted_actions.includes(choice.action)
+      ? choice.action
+      : null;
+  const canReplay = Boolean(
+    pendingIntent &&
+    pendingIntent.authority === authority &&
+    actionable &&
+    detail.data?.permitted_actions.includes(pendingIntent.body.action) &&
+    !detail.isFetching,
+  );
+  const decisionLocked = submitting || Boolean(pendingIntent) || detail.isFetching;
+
+  useEffect(() => {
+    if (choice && !selectedAction) {
+      setChoice(null);
+      setCommentError(null);
+      if (choice.authority !== authority) {
+        setComment('');
+        lastChosenAction.current = null;
+      }
+    }
+  }, [choice, selectedAction, authority]);
 
   useEffect(() => {
     if (!selectedAction) return;
@@ -70,14 +135,30 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
     if (message) feedbackRef.current?.focus();
   }, [message]);
 
-  async function submitAction() {
-    if (!selectedAction || !detail.data) return;
+  async function submitAction(replay = false) {
+    if (inFlight.current || !accessToken || !companyId) return;
+    if (replay ? !canReplay : decisionLocked || !selectedAction || !choice) return;
     const requiresComment = selectedAction === 'REJECT' || selectedAction === 'RETURN';
-    if (requiresComment && !comment.trim()) {
+    if (!replay && requiresComment && !comment.trim()) {
       setCommentError(t('approvalCommentRequired'));
       commentRef.current?.focus();
       return;
     }
+    // Keep the unresolved command immutable. The transport retains its idempotency key
+    // for this exact body; refreshing detail must never turn replay into a new command.
+    const intent = replay
+      ? pendingIntent
+      : {
+          authority,
+          body: Object.freeze({
+            action: selectedAction!,
+            comment: comment.trim() || null,
+            expected_version: choice!.version,
+          }),
+        };
+    if (!intent) return;
+    inFlight.current = true;
+    setPendingIntent(intent);
     setSubmitting(true);
     setCommentError(null);
     setMessage(null);
@@ -87,16 +168,14 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
         accessToken: accessToken!,
         companyId: companyId!,
         idempotent: true,
-        body: {
-          action: selectedAction,
-          comment: comment.trim() || null,
-          expected_version: detail.data.version_no,
-        },
+        body: intent.body,
       });
+      setPendingIntent(null);
       setRetryable(false);
       setMessage({ kind: 'success', text: t('approvalActionSucceeded') });
-      setSelectedAction(null);
+      setChoice(null);
       setComment('');
+      lastChosenAction.current = null;
       await Promise.allSettled([
         detail.refetch(),
         queryClient.invalidateQueries({ queryKey: ['approval-requests', companyId] }),
@@ -105,6 +184,8 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
       const apiError = error instanceof ApiError ? error : null;
       const conflict = apiError?.code === 'VERSION_CONFLICT' || apiError?.code === 'STATE_CONFLICT';
       if (conflict) {
+        setChoice(null);
+        setPendingIntent(null);
         setMessage({
           kind: 'error',
           code: apiError.code,
@@ -116,6 +197,17 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
         setRetryable(false);
         await detail.refetch();
       } else if (apiError) {
+        setPendingIntent(null);
+        if (
+          [
+            'FORBIDDEN',
+            'SCOPE_FORBIDDEN',
+            'AUTH_SESSION_CHANGED',
+            'AUTHENTICATION_REQUIRED',
+          ].includes(apiError.code)
+        ) {
+          setChoice(null);
+        }
         setMessage({ kind: 'error', code: apiError.code, text: apiError.message });
         setRetryable(false);
       } else {
@@ -123,6 +215,7 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
         setRetryable(true);
       }
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -130,7 +223,6 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
   const error = detail.error instanceof ApiError ? detail.error : null;
   const notFound = error?.code === 'RESOURCE_NOT_FOUND';
   const forbidden = error?.code === 'FORBIDDEN' || error?.code === 'SCOPE_FORBIDDEN';
-  const canCreateAction = Boolean(profile?.permissions.includes('approval.action.create'));
 
   return (
     <PageShell
@@ -171,8 +263,8 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
               <button
                 type="button"
                 className="secondary inline-action"
-                disabled={submitting}
-                onClick={() => void submitAction()}
+                disabled={submitting || !canReplay}
+                onClick={() => void submitAction(true)}
               >
                 {t('approvalRetrySameAction')}
               </button>
@@ -269,6 +361,14 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
           <section className="card stack" aria-labelledby="approval-change-heading">
             <h2 id="approval-change-heading">{t('approvalProposedChange')}</h2>
             <SafeData data={detail.data.proposed_change} empty={t('approvalNoProposedChange')} />
+            {['sales.manual_price', 'sales.order_confirmation'].includes(
+              detail.data.subject_type,
+            ) ? (
+              <SalesApprovalAttachments
+                payload={detail.data.proposed_change}
+                approvalId={approvalId}
+              />
+            ) : null}
           </section>
 
           <section className="card stack" aria-labelledby="approval-policy-heading">
@@ -351,6 +451,7 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
                   <button
                     key={action}
                     type="button"
+                    disabled={decisionLocked || !actionable}
                     className={
                       action === 'APPROVE'
                         ? undefined
@@ -359,8 +460,10 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
                           : 'secondary'
                     }
                     onClick={() => {
-                      setSelectedAction(action);
-                      setComment('');
+                      if (decisionLocked || !actionable) return;
+                      setChoice({ action, version: detail.data.version_no, authority });
+                      if (lastChosenAction.current !== action) setComment('');
+                      lastChosenAction.current = action;
                       setCommentError(null);
                       setMessage(null);
                     }}
@@ -386,6 +489,7 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
                       ref={commentRef}
                       id="approval-comment"
                       rows={4}
+                      disabled={decisionLocked}
                       value={comment}
                       aria-invalid={Boolean(commentError)}
                       aria-describedby={commentError ? 'approval-comment-error' : undefined}
@@ -399,14 +503,14 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
                   </div>
                 ) : null}
                 <p className="muted">
-                  {t('approvalExpectedVersion')}: {detail.data.version_no}
+                  {t('approvalExpectedVersion')}: {choice?.version}
                 </p>
                 <div className="page-actions">
                   <button
                     ref={confirmRef}
                     type="button"
                     className={selectedAction === 'CANCEL' ? 'danger' : undefined}
-                    disabled={submitting}
+                    disabled={decisionLocked}
                     onClick={() => void submitAction()}
                   >
                     {submitting ? t('approvalSubmitting') : t('approvalConfirmAction')}
@@ -414,10 +518,11 @@ export function ApprovalDetailContent({ approvalId }: { approvalId: string }) {
                   <button
                     type="button"
                     className="secondary"
-                    disabled={submitting}
+                    disabled={submitting || Boolean(pendingIntent)}
                     onClick={() => {
-                      setSelectedAction(null);
+                      setChoice(null);
                       setComment('');
+                      lastChosenAction.current = null;
                       setCommentError(null);
                     }}
                   >

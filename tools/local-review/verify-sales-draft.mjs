@@ -17,6 +17,7 @@ if (
     'lookup',
     'pos-browser',
     'pos-context',
+    'precision',
   ].includes(stage) ||
   process.argv.length !== 3
 )
@@ -173,20 +174,25 @@ try {
   const files =
     stage === 'pos-browser' || stage === 'pos-context'
       ? ['apps/api/test/security/sales-pos-operations.browser.integration.test.ts']
-      : stage === 'lookup'
+      : stage === 'precision'
         ? [
+            'apps/api/test/security/sales-draft-precision.postgres.integration.test.ts',
             'apps/api/test/security/sales-pos-lookup.postgres.integration.test.ts',
-            'apps/api/test/security/sales-draft.postgres.integration.test.ts',
           ]
-        : stage === 'schema'
-          ? ['apps/api/test/security/sales-rounding.postgres.integration.test.ts']
-          : stage === 'writer'
-            ? ['apps/api/test/security/sales-draft.postgres.integration.test.ts']
-            : stage === 'reader'
-              ? ['apps/api/test/security/sales-read.postgres.integration.test.ts']
-              : stage === 'browser'
-                ? ['apps/api/test/security/sales-draft.browser.integration.test.ts']
-                : ['apps/api/test/security/sales-draft-recovery.postgres.integration.test.ts'];
+        : stage === 'lookup'
+          ? [
+              'apps/api/test/security/sales-pos-lookup.postgres.integration.test.ts',
+              'apps/api/test/security/sales-draft.postgres.integration.test.ts',
+            ]
+          : stage === 'schema'
+            ? ['apps/api/test/security/sales-rounding.postgres.integration.test.ts']
+            : stage === 'writer'
+              ? ['apps/api/test/security/sales-draft.postgres.integration.test.ts']
+              : stage === 'reader'
+                ? ['apps/api/test/security/sales-read.postgres.integration.test.ts']
+                : stage === 'browser'
+                  ? ['apps/api/test/security/sales-draft.browser.integration.test.ts']
+                  : ['apps/api/test/security/sales-draft-recovery.postgres.integration.test.ts'];
   const child = spawn(
     process.execPath,
     [

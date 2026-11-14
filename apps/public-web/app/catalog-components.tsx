@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from './public-link';
 import type { ReactNode } from 'react';
 import { catalog, statusLabel, type PublicProduct, type PublicSite } from './catalog-api';
 
@@ -26,7 +26,7 @@ export async function PublicFrame({ children }: { children: ReactNode }) {
           <p className="store-status">{statusLabel[site.opening_status]}</p>
         </div>
       </header>
-      <main id="konten" className="container">
+      <main id="konten" className="container" tabIndex={-1}>
         {children}
       </main>
       <footer>
@@ -58,7 +58,8 @@ export function ProductCard({ product }: { product: PublicProduct }) {
         </p>
         <p className="availability">Konfirmasi ketersediaan ke toko</p>
         <Link className="text-link" href={`/produk/${product.slug}`}>
-          Lihat produk <span aria-hidden="true">→</span>
+          Lihat produk<span className="sr-only"> {product.name}</span>{' '}
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
     </article>

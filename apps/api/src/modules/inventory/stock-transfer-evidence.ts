@@ -1,10 +1,11 @@
-import { sql } from 'kysely';
+import { sql, type RawBuilder } from 'kysely';
 
 // All receipt pairs are included through their canonical event reference, including
 // accepted + damaged + rejected pairs beyond the first receipt-item ledger pointer.
 // Per-SKU grouping prevents cancellation between unrelated SKUs. Company and
 // transfer lineage prevent consumption of another transfer's virtual custody.
-export function transferTransitQuery(companyId: string, transferId: string) {
+// A correlated reference is supplied only by trusted source, never by a client fragment.
+export function transferTransitQuery(companyId: string, transferId: string | RawBuilder<unknown>) {
   return sql<{ sku_id: string; remaining: string }>`SELECT ledger.sku_id,
     sum(ledger.qty_delta_base) AS remaining
     FROM inventory_ledger ledger

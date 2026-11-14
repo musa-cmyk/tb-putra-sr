@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../app/lib/i18n';
 import { ReferenceMasterContent } from '../app/master/reference/reference-workspace';
+import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const companyId = '73000000-0000-4000-8000-000000000001';
 const categoryId = '73000000-0000-4000-8000-000000000002';
@@ -84,7 +85,11 @@ function json(data: unknown, status = 200) {
 }
 
 function requestUrl(input: RequestInfo | URL) {
-  return input instanceof Request ? input.url : String(input);
+  return input instanceof Request ? input.url : new URL(String(input), 'http://localhost').href;
+}
+
+function requestSnapshot(input: RequestInfo | URL, init?: RequestInit) {
+  return input instanceof Request ? input : new Request(requestUrl(input), init);
 }
 
 function requestMethod(input: RequestInfo | URL, init?: RequestInit) {
@@ -101,7 +106,9 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('F1-A.7 reference master UI', () => {
+  let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
+    apiSession = bindAuthenticatedApiSession(sessionState);
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const path = new URL(requestUrl(input)).pathname;
       const method = requestMethod(input, init);
@@ -122,6 +129,7 @@ describe('F1-A.7 reference master UI', () => {
 
   afterEach(() => {
     cleanup();
+    apiSession.dispose();
     vi.restoreAllMocks();
   });
 
@@ -153,7 +161,7 @@ describe('F1-A.7 reference master UI', () => {
           requestMethod(input, init) === 'POST' &&
           new URL(requestUrl(input)).pathname.endsWith('/categories'),
       );
-    const request = call?.[0] instanceof Request ? call[0] : null;
+    const request = call ? requestSnapshot(...call) : null;
     await expect(request?.clone().json()).resolves.toMatchObject({
       code: 'NEW-CAT',
       name: 'Kategori Baru',
@@ -176,10 +184,11 @@ describe('F1-A.7 reference master UI', () => {
           .mock.calls.some(([input, init]) => requestMethod(input, init) === 'PATCH'),
       ).toBe(true),
     );
-    const patchRequest = vi
+    const patchCall = vi
       .mocked(globalThis.fetch)
-      .mock.calls.find(([input, init]) => requestMethod(input, init) === 'PATCH')?.[0];
-    expect(patchRequest instanceof Request ? patchRequest.headers.get('If-Match') : null).toBe('1');
+      .mock.calls.find(([input, init]) => requestMethod(input, init) === 'PATCH');
+    const patchRequest = patchCall ? requestSnapshot(...patchCall) : null;
+    expect(patchRequest ? patchRequest.headers.get('If-Match') : null).toBe('"v1"');
 
     await user.click(await screen.findByRole('button', { name: 'Nonaktifkan' }));
     await waitFor(() =>

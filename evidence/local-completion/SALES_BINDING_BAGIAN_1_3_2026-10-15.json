@@ -1,0 +1,191 @@
+{
+  "at": "2026-10-15T03:20:13.3909820Z",
+  "scope": "SALES_BINDING_APPROVED_PARTS_1_3",
+  "ownerApproval": {
+    "proposal": "Sentinel_0950057ef0548191b0e9cdd76f90618d",
+    "answer": "Sentinel_73ef594245888191b61e089c0c0c3a1a",
+    "timeSupplied": "2026-10-15 09:56 WIB",
+    "decisions": [
+      "SB-01",
+      "SB-02",
+      "SB-03",
+      "SB-04",
+      "SB-05"
+    ]
+  },
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "branch": "feat/pricing-foundation",
+  "progressPercent": 52.25,
+  "rubric": "LOCAL-DENOMINATOR-v1",
+  "denominator": 100,
+  "packageCount": 42,
+  "progressBasis": "LOCAL024_ACCEPTANCE_2026-10-15.md",
+  "unit": {
+    "calculation": 29,
+    "attachmentHelper": 9,
+    "failed": 0
+  },
+  "native": [
+    {
+      "path": ".local/local024-native/20261015030532123_2c5c80",
+      "passed": 12,
+      "failed": 0,
+      "migrations": 35,
+      "tables": 87,
+      "stopped": true,
+      "checks": [
+        "CANONICAL_ORDER_SNAPSHOT",
+        "ORDER_VERSION_REEVALUATION",
+        "PERMISSION_sales.order.read",
+        "PERMISSION_sales.order.update",
+        "TENANT_CONTEXT",
+        "RESOURCE_PROFILE",
+        "DEFAULT_UNAVAILABLE",
+        "STORED_SUBTOTAL_MISMATCH",
+        "PROFILE_discount",
+        "PROFILE_fee",
+        "SHARED_LOCK",
+        "STRICT_INPUT"
+      ]
+    },
+    {
+      "path": ".local/local024-native/20261015031023433_03b172",
+      "passed": 9,
+      "failed": 0,
+      "migrations": 36,
+      "tables": 87,
+      "stopped": true,
+      "checks": [
+        "CATALOG_NO_GRANTS",
+        "SALES_ONLY_DENY_PRICE_OVERRIDE",
+        "SALES_ONLY_DENY_LIMIT_MANAGE",
+        "SALES_ONLY_DENY_BELOW_MINIMUM_APPROVE",
+        "SYSTEM_ROLE_NO_BYPASS",
+        "SESSION_CONTEXT_RECHECK",
+        "STRICT_OPERATION",
+        "DEFAULT_RUNTIME",
+        "EXISTING_DRAFT_COMPATIBILITY"
+      ]
+    },
+    {
+      "path": ".local/local024-native/20261015031628796_df3598",
+      "passed": 10,
+      "failed": 0,
+      "migrations": 36,
+      "tables": 87,
+      "stopped": true,
+      "checks": [
+        "CANONICAL_REASON_SNAPSHOT",
+        "NOTE_REQUIRED",
+        "REASON_inactive",
+        "REASON_wrong_module",
+        "MATERIAL_REASON_CHANGE",
+        "ATTACHMENT_REQUIRED",
+        "ATTACHMENT_PERMISSION",
+        "LINE_ORDER_VERSION",
+        "COMPANY_ISOLATION",
+        "STRICT_FILE_INPUT"
+      ]
+    }
+  ],
+  "newManualPermissionGrants": 0,
+  "usableForSale": false,
+  "finalAuthorizedPrice": null,
+  "persistedManualProposal": false,
+  "integrity": {
+    "protectedFiles": 39,
+    "mismatches": 0,
+    "stagingEmpty": true,
+    "publicationAuthorized": false
+  },
+  "static": {
+    "apiTypeScriptNoEmit": "PASS",
+    "typedScopedEslint": "PASS",
+    "prettier14Files": "PASS",
+    "trackedDiffCheck": "PASS"
+  },
+  "openQuestion": {
+    "status": "PENDING",
+    "subject": "Batas gabungan penurunan harga+diskon atau batas terpisah",
+    "recommendation": "Gabungan",
+    "existingFiveDecisionsRemainApproved": true
+  },
+  "remainingAcceptance": [
+    "canonical effective locked limit configuration provider/workflow",
+    "persisted manual proposal and F0-B adapter/checker independent",
+    "apply command atomic/idempotent/CAS with audit/outbox",
+    "positive manual-role and native file/scan campaign",
+    "browser and recovery full manual lifecycle"
+  ],
+  "files": [
+    {
+      "path": "00-governance/SALES_MANUAL_BINDING_OWNER_DECISION_2026-10-15.md",
+      "sha256": "2b0d17f211f52dbc3a9eaeb17a1bc98b62b47c850846482f559d709ebca5a500"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-discount-calculation.ts",
+      "sha256": "ddeb323229dd937117f0a7716a0ad40f6f6ef02a845a5e1713f68baee1171939"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-discount-read.service.ts",
+      "sha256": "598a5aa2e1fb3355adc79a7df27cf93eba94a26af43b05401cf93e2cd0be8df6"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-draft-authority.ts",
+      "sha256": "3accbe7727c7837240a64bb852c999526396bc9cbc5e8c312ee8973161b6262f"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-permissions.ts",
+      "sha256": "d1898cb41fd544d5d6a5a32e5772bd3d929cd837c5f47c6e5fffd70ca27fcec4"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-pos-authority.ts",
+      "sha256": "cb05f82b6814925cf44cf19d29f160dfedee5d14eaaceb868a352d4059a57b2b"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-evidence-read.service.ts",
+      "sha256": "e7717c8b19dafeb9379edfa332fb7df68e270ef7edf70a63227731773bd95441"
+    },
+    {
+      "path": "apps/api/test/security/sales-discount-calculation.test.ts",
+      "sha256": "69b7daa1fabe30d34e47b6f76ef47fa7f49ab52a4973e5a086eb996938d226b2"
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-discount-read.postgres.integration.test.ts",
+      "sha256": "10fec783a43ff7f02930829364634bb31718d80766dbdbcae2d05b8f9b5b6e03"
+    },
+    {
+      "path": "apps/api/test/security/sales-manual-permissions.postgres.integration.test.ts",
+      "sha256": "1ed6137d2d198b094b24f3f09d265982f7275df4cb3b9c0ea4b5f0b890548457"
+    },
+    {
+      "path": "apps/api/test/security/sales-price-attachment-evidence.test.ts",
+      "sha256": "d54a6850d8b2738c121622dee4adca54c4f9745de3521db2b5f6ddd513cb3773"
+    },
+    {
+      "path": "apps/api/test/security/sales-manual-evidence-read.postgres.integration.test.ts",
+      "sha256": "45f9e844fc731c7ccaabd5b8e05f7d2ac99920e16f82f11f15cd6a1abc73ec90"
+    },
+    {
+      "path": "packages/database/migrations/000036_sales_manual_permission_catalog.sql",
+      "sha256": "2d4feeec00afea87f18fe86af9b8f6b80f8ca2bb34cf06f838f4f9c381a5b778"
+    },
+    {
+      "path": "tools/local-review/verify-sales-discount-read.mjs",
+      "sha256": "448b4e667739e8012ace28532c086cc80cb855988e1303e80c1c299d3d7aac2c"
+    },
+    {
+      "path": "tools/local-review/verify-sales-manual-permissions.mjs",
+      "sha256": "ec39955ab3e75991706f186c21edd2a69326a09ec0dfff8f9319998d5fa88b2e"
+    },
+    {
+      "path": "tools/local-review/verify-sales-manual-evidence.mjs",
+      "sha256": "0315d7d0ee55298d63f131684d9cbc8b30a00e8216f0b68bedc991d30be1fd95"
+    },
+    {
+      "path": "evidence/local-completion/SALES_BINDING_BAGIAN_1_3_2026-10-15.md",
+      "sha256": "5a2e7c56a6c068a5764715fea4d762d6ccc7142afd4695d6278d1134e9397fd1"
+    }
+  ],
+  "manifestSelfHashExcluded": true
+}

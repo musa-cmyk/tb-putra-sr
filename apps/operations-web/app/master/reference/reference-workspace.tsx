@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
@@ -28,6 +28,12 @@ import { useMasterText } from '../master-i18n';
 import { masterErrorMessage } from '../master-errors';
 
 type ReferenceItem = Category | Brand | Unit;
+type ReferenceView = {
+  kind: ReferenceKind;
+  search: string;
+  active: '' | 'true' | 'false';
+  cursors: string[];
+};
 
 const permissionsByKind = {
   category: 'master.category',
@@ -36,6 +42,18 @@ const permissionsByKind = {
 } as const;
 
 export function ReferenceMasterContent() {
+  const { accessToken, profile } = useSession();
+  const scope = JSON.stringify([
+    Boolean(accessToken),
+    profile?.user?.id,
+    profile?.session.id,
+    profile?.session.context,
+    profile?.permissions,
+  ]);
+  return <ReferenceWorkspace key={scope} scope={scope} />;
+}
+
+function ReferenceWorkspace({ scope }: { scope: string }) {
   const { accessToken, profile } = useSession();
   const t = useMasterText();
   const queryClient = useQueryClient();
@@ -48,23 +66,25 @@ export function ReferenceMasterContent() {
   const allowedKinds = (['category', 'brand', 'unit'] as const).filter((candidate) =>
     permissions.includes(`${permissionsByKind[candidate]}.read`),
   );
-  const [kind, setKind] = useState<ReferenceKind>('category');
-  const [search, setSearch] = useState('');
-  const [active, setActive] = useState<'' | 'true' | 'false'>('');
+  const [view, setView] = useState<ReferenceView>({
+    kind: allowedKinds[0] ?? 'category',
+    search: '',
+    active: '',
+    cursors: [],
+  });
+  const { kind, search, active } = view;
+  const cursor = view.cursors.at(-1);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<ReferenceItem>();
   const feedbackRef = useRef<HTMLDivElement>(null);
   const canRead = permissions.includes(`${permissionsByKind[kind]}.read`);
 
-  useEffect(() => {
-    if (!canRead && allowedKinds[0]) setKind(allowedKinds[0]);
-  }, [allowedKinds, canRead]);
-
   const references = useQuery<{ items: ReferenceItem[]; nextCursor: string | null }>({
-    queryKey: ['master-references', companyId, kind, search, active],
+    queryKey: ['master-references', companyId, scope, kind, search, active, cursor],
     enabled: Boolean(context && canRead),
     queryFn: async () => {
       const filters = {
+        ...(cursor ? { cursor } : {}),
         ...(search.trim() ? { search: search.trim() } : {}),
         ...(active ? { active: active === 'true' } : {}),
       };
@@ -107,6 +127,9 @@ export function ReferenceMasterContent() {
   const canUpdate = permissions.includes(`${prefix}.update`);
   const canLifecycle = permissions.includes(`${prefix}.deactivate`);
   const error = mutation.error instanceof MasterApiError ? mutation.error : null;
+  const rows = context && canRead && !references.isError ? references.data?.items : undefined;
+  const nextCursor = references.data?.nextCursor;
+  const pagingDisabled = !context || !canRead || references.isFetching;
 
   return (
     <PageShell
@@ -133,7 +156,7 @@ export function ReferenceMasterContent() {
             aria-selected={kind === tab}
             className={kind === tab ? undefined : 'secondary'}
             onClick={() => {
-              setKind(tab);
+              setView((current) => ({ ...current, kind: tab, cursors: [] }));
               setShowForm(false);
               setEditing(undefined);
             }}
@@ -147,13 +170,24 @@ export function ReferenceMasterContent() {
         <div className="master-filter-grid compact">
           <label className="field">
             {t('search')}
-            <input value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input
+              value={search}
+              onChange={(event) =>
+                setView((current) => ({ ...current, search: event.target.value, cursors: [] }))
+              }
+            />
           </label>
           <label className="field">
             {t('status')}
             <select
               value={active}
-              onChange={(event) => setActive(event.target.value as typeof active)}
+              onChange={(event) =>
+                setView((current) => ({
+                  ...current,
+                  active: event.target.value as typeof active,
+                  cursors: [],
+                }))
+              }
             >
               <option value="">{t('allStatuses')}</option>
               <option value="true">{t('active')}</option>
@@ -186,13 +220,30 @@ export function ReferenceMasterContent() {
           onSubmit={(form) => mutation.mutate({ type: 'save', form })}
         />
       ) : null}
-      <section className="master-results" role="tabpanel" aria-live="polite">
-        {references.isLoading ? <div className="loading">{t('loading')}</div> : null}
-        {references.isError ? <Notice kind="error">{t('unavailable')}</Notice> : null}
-        {references.data?.items.length === 0 ? (
+      <section
+        className="master-results"
+        role="tabpanel"
+        aria-live="polite"
+        aria-busy={references.isFetching}
+      >
+        {references.isFetching ? <div className="loading">{t('loading')}</div> : null}
+        {references.isError ? (
+          <Notice kind="error">
+            {t('unavailable')}{' '}
+            <button
+              type="button"
+              className="secondary"
+              disabled={pagingDisabled}
+              onClick={() => void references.refetch()}
+            >
+              {t('retry')}
+            </button>
+          </Notice>
+        ) : null}
+        {rows?.length === 0 ? (
           <Notice>{search || active ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
-        {references.data?.items.length ? (
+        {rows?.length ? (
           <div className="table-wrap">
             <table>
               <thead>
@@ -211,7 +262,7 @@ export function ReferenceMasterContent() {
                 </tr>
               </thead>
               <tbody>
-                {references.data.items.map((item) => (
+                {rows.map((item) => (
                   <tr key={item.id}>
                     <td className="mono">{item.code}</td>
                     <td>{item.name}</td>
@@ -252,6 +303,31 @@ export function ReferenceMasterContent() {
                 ))}
               </tbody>
             </table>
+          </div>
+        ) : null}
+        {context && canRead ? (
+          <div className="page-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={pagingDisabled || view.cursors.length === 0}
+              onClick={() =>
+                setView((current) => ({ ...current, cursors: current.cursors.slice(0, -1) }))
+              }
+            >
+              {t('previous')}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={pagingDisabled || references.isError || !nextCursor}
+              onClick={() => {
+                if (nextCursor)
+                  setView((current) => ({ ...current, cursors: [...current.cursors, nextCursor] }));
+              }}
+            >
+              {t('next')}
+            </button>
           </div>
         ) : null}
       </section>

@@ -5,10 +5,11 @@ import { LanguageSwitch, useLocale } from '../lib/i18n';
 import { ThemeSwitch } from '../lib/theme';
 import { useSession } from '../providers';
 import { useCustomerMessages } from '../master/customers/customer-i18n';
+import { organizationMessages } from '../admin/organization/organization-i18n';
 
 export function AppHeader() {
   const { profile, logout } = useSession();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const customerMessages = useCustomerMessages();
   const context = profile?.session.context;
   return (
@@ -21,6 +22,29 @@ export function AppHeader() {
           ) : null}
           {profile?.permissions.includes('sales.order.read') ? (
             <Link href={{ pathname: '/sales/orders' }}>{t('salesOrders')}</Link>
+          ) : null}
+          {profile?.permissions.includes('delivery.order.read') ? (
+            <Link href={{ pathname: '/delivery' }}>
+              {locale === 'en-US' ? 'Deliveries' : 'Pengiriman'}
+            </Link>
+          ) : null}
+          {profile?.permissions.includes('admin.employee.read') ? (
+            <Link href={{ pathname: '/admin/employees' }}>
+              {locale === 'en-US' ? 'Employees' : 'Karyawan'}
+            </Link>
+          ) : null}
+          {profile?.permissions.includes('admin.reason_code.read') ? (
+            <Link href={{ pathname: '/admin/reason-codes' }}>
+              {locale === 'en-US' ? 'Reason codes' : 'Kode alasan'}
+            </Link>
+          ) : null}
+          {profile?.permissions.includes('sales.price.override') ? (
+            <Link href={{ pathname: '/sales/manual-pricing' }}>Harga draf</Link>
+          ) : null}
+          {profile?.permissions.includes('pricing.manual_limit.manage') ? (
+            <Link href={{ pathname: '/master/pricing/manual-limits' }}>
+              {locale === 'en-US' ? 'Discount limits' : 'Batas potongan'}
+            </Link>
           ) : null}
           {profile?.permissions.some((permission) =>
             [
@@ -83,6 +107,15 @@ export function AppHeader() {
           ) : null}
           {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
             <Link href="/admin/access">{t('access')}</Link>
+          ) : null}
+          {profile?.permissions.some((permission) =>
+            ['admin.branch.read', 'admin.warehouse.read', 'admin.counter.read'].includes(
+              permission,
+            ),
+          ) ? (
+            <Link href={{ pathname: '/admin/organization' }}>
+              {organizationMessages[locale].navigation}
+            </Link>
           ) : null}
           {profile?.permissions.includes('audit.read') ? (
             <Link href="/admin/audit">{t('audit')}</Link>

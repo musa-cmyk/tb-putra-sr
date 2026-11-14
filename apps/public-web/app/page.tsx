@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from './public-link';
 import { catalog, type PublicProduct, type PublicSite } from './catalog-api';
 import { PublicFrame, ProductCard } from './catalog-components';
 

@@ -63,6 +63,23 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000033_migration_demo_product_sku.sql',
       '000034_stock_demo_report.sql',
       '000035_sales_rounding_adjustment.sql',
+      '000036_sales_manual_permission_catalog.sql',
+      '000037_sales_combined_limits.sql',
+      '000038_sales_manual_proposals.sql',
+      '000039_sales_demo_file_intents.sql',
+      '000040_sales_demo_pickup_confirm.sql',
+      '000041_sales_demo_manual_confirm.sql',
+      '000042_sales_settlement_intent.sql',
+      '000043_sales_reservation_policy.sql',
+      '000044_sales_delivery_reservation.sql',
+      '000045_sales_registered_cash_confirm.sql',
+      '000046_sales_order_approval_recovery.sql',
+      '000047_sales_approved_delivery_reservation.sql',
+      '000048_delivery_read_foundation.sql',
+      '000049_employee_profile_permissions.sql',
+      '000050_employee_metadata_permission.sql',
+      '000051_reason_code_read_permission.sql',
+      '000052_reason_code_create_permission.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {

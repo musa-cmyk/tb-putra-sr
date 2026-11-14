@@ -5,6 +5,11 @@ import { AppError, type ActorContext } from '../../common/contracts.js';
 import { PricingService, type PricingTransaction } from './pricing.service.js';
 import { priceMoney } from './pricing.schemas.js';
 import { readSalesDraftGrant, type SalesDraftGrant } from '../sales/sales-draft-authority.js';
+import { readSalesConfirmGrant, type SalesConfirmGrant } from '../sales/sales-confirm-authority.js';
+import {
+  readSalesCustomerBinding,
+  type SalesCustomerBinding,
+} from '../sales/sales-customer-context.js';
 
 export const pricingResolutionInput = z
   .object({
@@ -40,6 +45,7 @@ type Candidate = {
   approver_ids: string[];
 };
 export interface ConfiguredPriceSnapshot {
+  customer_binding?: SalesCustomerBinding | null;
   context: {
     company_id: string;
     branch_id: string | null;
@@ -158,11 +164,44 @@ export class PricingResolverService {
       sku_id: skuId,
       unit_id: unitId,
       branch_id: state.context.branch_id,
-      customer_id: null,
-      customer_type_id: null,
+      customer_id: state.customer?.id ?? null,
+      customer_type_id: state.customer?.customer_type_id ?? null,
       as_of: state.asOf,
     });
-    return this.selectConfigured(state.actor, input, trx, null);
+    return {
+      ...(await this.selectConfigured(
+        state.actor,
+        input,
+        trx,
+        state.customer?.customer_type_id ?? null,
+      )),
+      customer_binding: state.customer,
+    };
+  }
+  async resolveSalesConfirmWithinTransaction(
+    grant: SalesConfirmGrant,
+    skuId: string,
+    unitId: string,
+    trx: PricingTransaction,
+  ) {
+    const state = readSalesConfirmGrant(grant, trx);
+    const customer = await readSalesCustomerBinding(trx, state.actor.companyId, state.customerId);
+    return {
+      ...(await this.selectConfigured(
+        state.actor,
+        pricingResolutionInput.parse({
+          sku_id: skuId,
+          unit_id: unitId,
+          branch_id: state.context.branch_id,
+          customer_id: customer?.id ?? null,
+          customer_type_id: customer?.customer_type_id ?? null,
+          as_of: state.asOf,
+        }),
+        trx,
+        customer?.customer_type_id ?? null,
+      )),
+      customer_binding: customer,
+    };
   }
   private async selectConfigured(
     actor: ActorContext,

@@ -1,0 +1,203 @@
+{
+  "head": "a65f74356aa2b2abc66d54c45f5b94789ba8907e",
+  "initial_wip_count": 37,
+  "initial_wip_unchanged": 32,
+  "intentional_initial_wip_changes": [
+    {
+      "path": "apps/api/src/app.module.ts",
+      "before_sha256": "f93de71eca2771e5a2cb221c369e792786f26417e5f769aa08ec8421bb986225",
+      "after_sha256": "82f7c31d903babd2e41e8281a56ef775152823ed9522d9bd8227d6dc4e90a722"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "before_sha256": "1eba1913e916a108e705ec5b5d784533438b037122cf5e0d177cb16cdc5eface",
+      "after_sha256": "5ed4967e2c09d7d7f0241470c6ce6fce8a63a355b9aea906ff396b93d9fafc1a"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "before_sha256": "5db8d9d83ea439a323c8be27286ae972c9383142d678583913731f9239d76637",
+      "after_sha256": "18f65de548599c1549ec37ee8c204fa11c80069bdbd35632c4db6967cd2ef246"
+    },
+    {
+      "path": "packages/database/test/migrations.test.ts",
+      "before_sha256": "ba2fff99b0b035190a328c2e884facc3b38065269babf2fa30947c83e9027a42",
+      "after_sha256": "cd5cf3f3bc988ab1f38d244db00381cb05069dffe18fe0daceca42bcab30d191"
+    },
+    {
+      "path": "apps/api/test/security/pricing.postgres.integration.test.ts",
+      "before_sha256": "63d86dfb97757fcdd76751f2660f1dcedc5fd1b42528f2b71c36a78bec90dce3",
+      "after_sha256": "cf9ad3e2f2fc9392caf72e385c3a5c13866e05403bdb8bc15fbcd2d59d6d5c53"
+    }
+  ],
+  "manifest_self_excluded": true,
+  "added_or_modified_in_this_stage": [
+    {
+      "path": "apps/api/src/app.module.ts",
+      "sha256": "82f7c31d903babd2e41e8281a56ef775152823ed9522d9bd8227d6dc4e90a722"
+    },
+    {
+      "path": "apps/public-web/app/layout.tsx",
+      "sha256": "92a3529b7614d9b8bbaadb2649119677e06eb5b54a0b3718d0e78a83a4cd7127"
+    },
+    {
+      "path": "apps/public-web/app/page.tsx",
+      "sha256": "6fa68dfacdbd4da154f2952b122b0044bd1984535d702a113b88d5c29d47352e"
+    },
+    {
+      "path": "apps/public-web/next-env.d.ts",
+      "sha256": "1b59d4c6b83807db275d43f3cf2cc8e9323f465fab764eea091cc5becd5bad37"
+    },
+    {
+      "path": "apps/public-web/test/health-routes.test.ts",
+      "sha256": "1d703d9e8fada8f36ee39018d315e936dded94ba09d2c6537827b9ef55fc1e1a"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "5ed4967e2c09d7d7f0241470c6ce6fce8a63a355b9aea906ff396b93d9fafc1a"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "sha256": "18f65de548599c1549ec37ee8c204fa11c80069bdbd35632c4db6967cd2ef246"
+    },
+    {
+      "path": "packages/database/src/types.ts",
+      "sha256": "3d3654c8e9260f4f73d1f51364c763b5f5eb45b4d1972b354ac0fb03abfc3dd0"
+    },
+    {
+      "path": "packages/database/test/migrations.test.ts",
+      "sha256": "cd5cf3f3bc988ab1f38d244db00381cb05069dffe18fe0daceca42bcab30d191"
+    },
+    {
+      "path": "09-runbooks/LOCAL_CLIENT_REVIEW.md",
+      "sha256": "4142484642ac75aeb30deb5f7858642f3dcb3722c3fb4a630c38ccefe17168a6"
+    },
+    {
+      "path": "apps/api/src/modules/public-catalog/public-catalog.controller.ts",
+      "sha256": "d7702779a749f8422b585d2e4d18e51c0fda69759227dadef468ad5f1676c405"
+    },
+    {
+      "path": "apps/api/src/modules/public-catalog/public-catalog.module.ts",
+      "sha256": "18c7b366498bd61da329ae12ef73e68624d1892e23fc379f37d083e9104fb3d4"
+    },
+    {
+      "path": "apps/api/src/modules/public-catalog/public-catalog.service.ts",
+      "sha256": "addc66e10aa285324337aa4eee3484d6c2110b04ef43dddc6491d7eed5010b30"
+    },
+    {
+      "path": "apps/api/src/modules/public-catalog/public-policy.ts",
+      "sha256": "120acba05e5df5e73974547b08b048135f92a2777a1f9bad065fd3db1bf84b8f"
+    },
+    {
+      "path": "apps/api/test/helpers/public.fixture.ts",
+      "sha256": "8c83bc02f3c5f54b486ed11aa687184dde194584afe102887df72bcf5be03761"
+    },
+    {
+      "path": "apps/api/test/security/pricing.postgres.integration.test.ts",
+      "sha256": "cf9ad3e2f2fc9392caf72e385c3a5c13866e05403bdb8bc15fbcd2d59d6d5c53"
+    },
+    {
+      "path": "apps/api/test/security/public-catalog.postgres.integration.test.ts",
+      "sha256": "1437381af2c77af7a9ae217922aef60df5dbb920410717c82fef32956647f2ae"
+    },
+    {
+      "path": "apps/api/test/security/public-policy.test.ts",
+      "sha256": "f0121f3860f48d14bf8fb32738d01cf71e3b652184c5138bf3826cb7febfb1cf"
+    },
+    {
+      "path": "apps/public-web/app/catalog-api.ts",
+      "sha256": "e7b772c97db4b7485684e7fe4f63f74176fb26aab3bcb79d3ea4e06160c3f68b"
+    },
+    {
+      "path": "apps/public-web/app/catalog-components.tsx",
+      "sha256": "44bdf5aebcaa43397f1810c6f0c25bba0243ea1eba17b54e37c57a649b3d3016"
+    },
+    {
+      "path": "apps/public-web/app/catalog.css",
+      "sha256": "346217f8b600685b457e0a14cfc98d458e9b134829ef7215801237b26d33fe00"
+    },
+    {
+      "path": "apps/public-web/app/kontak/page.tsx",
+      "sha256": "a26900fd9c54216da5632ecfbc9f78b0469e3d76214772035496d6cd7c6cc6bf"
+    },
+    {
+      "path": "apps/public-web/app/lokasi/page.tsx",
+      "sha256": "67bf6c1ea1d1dc8337b770c3a538a46ecc24d1ec678efd491801d95c8f4b0c94"
+    },
+    {
+      "path": "apps/public-web/app/produk/[slug]/page.tsx",
+      "sha256": "61810a953f3e9e78f7b172907a8561bb07385e8362667e305cc1c734a599c4df"
+    },
+    {
+      "path": "apps/public-web/app/produk/page.tsx",
+      "sha256": "9adf251e59ea34c9b2b16be231d46e1c7e8871a5d4edbd84852955543a11b5ad"
+    },
+    {
+      "path": "apps/public-web/app/tentang/page.tsx",
+      "sha256": "dda26b11646be71b4ff3716a77078e7ce279014dbfddb3718aa4bf9ea52f5c20"
+    },
+    {
+      "path": "evidence/local-completion/acceptance-inventory.json",
+      "sha256": "c0caf0f135af72df22fd2c199a95e76b104376b330b572069e48fc70e449bf46"
+    },
+    {
+      "path": "evidence/local-completion/acceptance-inventory.md",
+      "sha256": "aedda623c0a71ede259c68f8db897d5eaf800f127989074f406d35a0afd0db93"
+    },
+    {
+      "path": "evidence/local-completion/checkpoint-2026-10-11.md",
+      "sha256": "7404b1c89479f2e89f43e19eb880af164a09df46dac4d3673d26f7b0d1f3df83"
+    },
+    {
+      "path": "evidence/local-completion/keputusan-lanjutan.md",
+      "sha256": "5bff57b37a3a461020413f369ba81e343d99c1742ac428cbedf83168c9333931"
+    },
+    {
+      "path": "evidence/local-completion/public-read-verification.md",
+      "sha256": "33cab3f6aab02a9734c010ba7067233e594e7011041c92cb9896024abe37ecc8"
+    },
+    {
+      "path": "evidence/local-completion/status-modul-dan-tahapan.md",
+      "sha256": "cffad2a2b5199fa2f2c86b56396fa39e01f81c3840be17e9c726bf700eaee355"
+    },
+    {
+      "path": "evidence/local-completion/verification-summary.json",
+      "sha256": "da699bc905a5755882fe808ef2085315ae730a772a74ac54449e7f8f1d5532d1"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/public-catalog.yaml",
+      "sha256": "fa2d64601b2514916e80b170cff74377d75f15a70e1a88d9d27920eb508e4d5f"
+    },
+    {
+      "path": "packages/api-contract/test/public-catalog-contract.test.ts",
+      "sha256": "8407c7a1af416da5671b98c180cbd49fc2bd37255b644dc08d3b7d2c8ba6fc14"
+    },
+    {
+      "path": "packages/database/migrations/000029_public_catalog_visibility.sql",
+      "sha256": "eb6d7da80e05adede5da97293c93cb11fbbd04d996752b301d6d15c693473310"
+    },
+    {
+      "path": "tools/local-review/acceptance-inventory.mjs",
+      "sha256": "8ad64924e6478f7a49c3e241a7992443a52e56e85ec78476b800cdd246e3b66e"
+    },
+    {
+      "path": "tools/local-review/make-gallery.mjs",
+      "sha256": "4ee00397ce004bf62b9a510f969e9fa97c45f7bda67d64ed957b6ac32c9d595b"
+    },
+    {
+      "path": "tools/local-review/playwright.config.mjs",
+      "sha256": "8141e096a9acaa4936b562d4b70924602cc7b182a94cb04732dac81984bced44"
+    },
+    {
+      "path": "tools/local-review/review-browser.mjs",
+      "sha256": "925fbd69478b593530cb25598ac860d01c7bba8a77cab0f73df99ac6a78f8fd5"
+    },
+    {
+      "path": "tools/local-review/test/isolation.test.mjs",
+      "sha256": "c7bb9e5c3b5f7e60fb2946221d4c2e86b02bac82b63095f8dea7d17896e31d4c"
+    },
+    {
+      "path": "tools/local-review/verify-local.mjs",
+      "sha256": "bcb2accd61e576b5519f6c869a5c86dc6008d1d40c91f657055bc9e4b9bd3a1e"
+    }
+  ]
+}

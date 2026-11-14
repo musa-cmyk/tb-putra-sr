@@ -1,0 +1,215 @@
+openapi: 3.1.0
+info:
+  title: Scoped delivery read view
+  version: 0.1.0
+  description: DLV-01/03 metadata and quantity read slice. No delivery command, contact data, POD bytes, COD or stock write. Canonical delivery schema must exist; missing/incompatible schema returns 503, never an empty success.
+paths:
+  /api/v1/delivery-orders:
+    get:
+      operationId: listDeliveryOrders
+      tags: [Delivery]
+      summary: List scoped delivery metadata with context-bound keyset pagination
+      security: [{ bearerAuth: [] }]
+      x-required-permission: delivery.order.read
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string, minLength: 1, maxLength: 2048 } }
+        - { name: search, in: query, schema: { type: string, maxLength: 64 } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DeliveryReadStatus' } }
+        - { name: warehouse_id, in: query, schema: { type: string, format: uuid } }
+        - { name: scheduled_from, in: query, schema: { type: string, format: date } }
+        - { name: scheduled_to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Read-only snapshot; current permission and company/branch/warehouse scope, DENY wins
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/DeliveryReadPage' } } }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+        '503': *error
+  /api/v1/delivery-orders/{deliveryId}:
+    get:
+      operationId: getDeliveryOrder
+      tags: [Delivery]
+      summary: Read delivery quantities, assignment and attempt history metadata
+      security: [{ bearerAuth: [] }]
+      x-required-permission: delivery.order.read
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Scoped read snapshot within one transaction. Each history collection is bounded to 1000; larger/inconsistent detail is withheld, never silently truncated. POD presence is metadata, not download or verification authority.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/DeliveryReadDetailEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+        '503': *error
+components:
+  schemas:
+    DeliveryReadStatus:
+      type: string
+      enum:
+        [
+          WAITING,
+          PREPARING,
+          READY,
+          OUT_FOR_DELIVERY,
+          PARTIAL_DELIVERED,
+          DELIVERED,
+          FAILED,
+          RETURNING,
+          RETURNED,
+          CLOSED,
+          CANCELLED,
+        ]
+    DeliveryReadSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          version_no,
+          status,
+          branch_id,
+          source_warehouse_id,
+          warehouse_code,
+          warehouse_name,
+          sales_order_id,
+          scheduled_date,
+        ]
+      properties: &summaryProperties
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        version_no: { type: integer, minimum: 1 }
+        status: { $ref: '#/components/schemas/DeliveryReadStatus' }
+        branch_id: { type: string, format: uuid }
+        source_warehouse_id: { type: string, format: uuid }
+        warehouse_code: { type: string }
+        warehouse_name: { type: string }
+        sales_order_id: { type: string, format: uuid }
+        scheduled_date: { type: [string, 'null'], format: date }
+    DeliveryReadItem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          line_no,
+          sku_id,
+          sales_order_item_id,
+          planned_qty_base,
+          dispatched_qty_base,
+          delivered_qty_base,
+          returned_qty_base,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        line_no: { type: integer, minimum: 1 }
+        sku_id: { type: string, format: uuid }
+        sales_order_item_id: { type: string, format: uuid }
+        planned_qty_base: &quantity { type: string, pattern: '^\d{1,15}\.\d{4}$' }
+        dispatched_qty_base: *quantity
+        delivered_qty_base: *quantity
+        returned_qty_base: *quantity
+    DeliveryReadAssignment:
+      type: object
+      additionalProperties: false
+      required: [id, occurred_at, driver_employee_id, vehicle_reference, unassigned_at]
+      properties:
+        id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        driver_employee_id: { type: string, format: uuid }
+        vehicle_reference: { type: [string, 'null'] }
+        unassigned_at: { type: [string, 'null'], format: date-time }
+    DeliveryReadAttempt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          attempt_no,
+          outcome,
+          dispatch_at,
+          arrived_at,
+          completed_at,
+          return_received_at,
+          has_pod,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        attempt_no: { type: integer, minimum: 1 }
+        outcome: { type: string }
+        dispatch_at: &time { type: [string, 'null'], format: date-time }
+        arrived_at: *time
+        completed_at: *time
+        return_received_at: *time
+        has_pod: { type: boolean }
+    DeliveryReadDetail:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          version_no,
+          status,
+          branch_id,
+          source_warehouse_id,
+          warehouse_code,
+          warehouse_name,
+          sales_order_id,
+          scheduled_date,
+          items,
+          assignments,
+          attempts,
+        ]
+      properties:
+        <<: *summaryProperties
+        items:
+          { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/DeliveryReadItem' } }
+        assignments:
+          {
+            type: array,
+            maxItems: 1000,
+            items: { $ref: '#/components/schemas/DeliveryReadAssignment' },
+          }
+        attempts:
+          {
+            type: array,
+            maxItems: 1000,
+            items: { $ref: '#/components/schemas/DeliveryReadAttempt' },
+          }
+    DeliveryReadPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          {
+            type: array,
+            maxItems: 100,
+            items: { $ref: '#/components/schemas/DeliveryReadSummary' },
+          }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    DeliveryReadDetailEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/DeliveryReadDetail' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }

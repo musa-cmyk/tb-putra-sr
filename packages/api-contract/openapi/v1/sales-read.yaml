@@ -207,6 +207,7 @@ components:
           format: uuid
         customer_name: &a9
           type: *a5
+        settlement_intent: &settlementIntent { type: [string, 'null'], enum: [CASH, CREDIT, null] }
         fulfillment_type: &a10
           type: string
           enum:
@@ -317,6 +318,7 @@ components:
         counter_id: *a7
         customer_id: *a8
         customer_name: *a9
+        settlement_intent: *settlementIntent
         fulfillment_type: *a10
         order_at: *a11
         currency_code: *a4
@@ -358,6 +360,23 @@ components:
           type: string
           enum:
             - UNAVAILABLE
+            - LOCAL_DEMO
+        approval:
+          oneOf:
+            - { type: 'null' }
+            - type: object
+              additionalProperties: false
+              required: [attempt_id, request_id, status, request_version_no, pending_version]
+              properties:
+                attempt_id: { type: string, format: uuid }
+                request_id: { type: string, format: uuid }
+                status:
+                  {
+                    type: string,
+                    enum: [PENDING, IN_REVIEW, APPROVED, RETURNED, REJECTED, CANCELLED, EXPIRED],
+                  }
+                request_version_no: { type: integer, minimum: 1 }
+                pending_version: { type: integer, minimum: 2 }
         allowed_commands:
           type: array
           items:

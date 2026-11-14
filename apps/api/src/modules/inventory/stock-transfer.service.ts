@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { transferTransitQuery } from './stock-transfer-evidence.js';
+import { lockTransferPostingOrganizations } from './stock-transfer-organization-guard.js';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   ApprovalRequestStatus,
@@ -227,62 +228,102 @@ export class StockTransferService {
     key: string,
     input: TransferCreateInput,
   ): Promise<TransferView> {
-    return this.db.transaction().execute(async (trx) => {
-      const source = await this.warehouse(trx, actor.companyId, input.source_warehouse_id);
-      const destination = await this.warehouse(
-        trx,
-        actor.companyId,
-        input.destination_warehouse_id,
-      );
-      if (source.id === destination.id)
-        throw AppError.validation(
-          'destination_warehouse_id',
-          'DISTINCT',
-          'Source and destination warehouses must differ',
+    return this.db
+      .transaction()
+      .execute(async (trx) => {
+        const source = await this.warehouse(trx, actor.companyId, input.source_warehouse_id);
+        const destination = await this.warehouse(
+          trx,
+          actor.companyId,
+          input.destination_warehouse_id,
         );
-      await this.assertAuthorized(trx, actor, 'transfer.create', source.branch_id, source.id);
-      if (input.lines.length === 0 || input.lines.length > 500)
-        throw AppError.validation('lines', 'ITEM_COUNT', 'Transfer must contain 1 to 500 lines');
-      const canonical = await this.resolveLines(
-        trx,
-        actor.companyId,
-        source.id,
-        destination.id,
-        input.lines,
-      );
-      const claim = await this.claim(trx, actor, key, 'transfer.create', {
-        ...input,
-        lines: canonical.map((line) => ({
-          sku_id: line.sku_id,
-          sku_unit_id: line.sku_unit_id,
-          source_stock_location_id: line.source_stock_location_id,
-          destination_stock_location_id: line.destination_stock_location_id,
-          quantity: line.quantity,
-          requested_qty_base: line.requested_qty_base,
-        })),
-      });
-      if (claim.replay) return claim.responseJson as TransferView;
-      const id = randomUUID();
-      const now = await this.databaseTime(trx);
-      const documentNo = `TRF-${now.toISOString().replace(/\D/gu, '').slice(0, 14)}-${id.slice(0, 8).toUpperCase()}`;
-      await sql`INSERT INTO stock_transfers(id,company_id,source_branch_id,source_warehouse_id,
+        if (source.id === destination.id)
+          throw AppError.validation(
+            'destination_warehouse_id',
+            'DISTINCT',
+            'Source and destination warehouses must differ',
+          );
+        await this.assertAuthorized(trx, actor, 'transfer.create', source.branch_id, source.id);
+        if (input.lines.length === 0 || input.lines.length > 500)
+          throw AppError.validation('lines', 'ITEM_COUNT', 'Transfer must contain 1 to 500 lines');
+        const canonical = await this.resolveLines(
+          trx,
+          actor.companyId,
+          source.id,
+          destination.id,
+          input.lines,
+        );
+        const claim = await this.claim(trx, actor, key, 'transfer.create', {
+          ...input,
+          lines: canonical.map((line) => ({
+            sku_id: line.sku_id,
+            sku_unit_id: line.sku_unit_id,
+            source_stock_location_id: line.source_stock_location_id,
+            destination_stock_location_id: line.destination_stock_location_id,
+            quantity: line.quantity,
+            requested_qty_base: line.requested_qty_base,
+          })),
+        });
+        if (claim.replay) return claim.responseJson as TransferView;
+        await this.lockDraftReferences(trx, actor, source, destination);
+        await this.assertAuthorized(trx, actor, 'transfer.create', source.branch_id, source.id);
+        const locked = await this.resolveLines(
+          trx,
+          actor.companyId,
+          source.id,
+          destination.id,
+          input.lines,
+          true,
+        );
+        // Keep the snapshot already bound to this idempotency intent. The second
+        // validation may not silently replace its conversion or canonical fields.
+        if (
+          locked.length !== canonical.length ||
+          canonical.some((line, index) => {
+            const current = locked[index];
+            return (
+              !current ||
+              current.sku_id !== line.sku_id ||
+              current.sku_unit_id !== line.sku_unit_id ||
+              current.source_stock_location_id !== line.source_stock_location_id ||
+              current.destination_stock_location_id !== line.destination_stock_location_id ||
+              current.quantity !== line.quantity ||
+              !transferQuantitiesEqual(current.requested_qty_base, line.requested_qty_base)
+            );
+          })
+        )
+          throw new AppError(
+            409,
+            'STATE_CONFLICT',
+            'Transfer line snapshot changed before locking',
+            false,
+          );
+        const id = randomUUID();
+        const now = await this.databaseTime(trx);
+        const documentNo = `TRF-${now.toISOString().replace(/\D/gu, '').slice(0, 14)}-${id.slice(0, 8).toUpperCase()}`;
+        await sql`INSERT INTO stock_transfers(id,company_id,source_branch_id,source_warehouse_id,
         destination_branch_id,destination_warehouse_id,document_no,reason_code_id,notes,
         correlation_id,created_by) VALUES(${id},${actor.companyId},${source.branch_id},${source.id},
         ${destination.branch_id},${destination.id},${documentNo},${input.reason_code_id},
         ${input.notes?.trim() || null},${actor.requestId},${actor.userId})`.execute(trx);
-      for (const [index, line] of canonical.entries())
-        await sql`INSERT INTO stock_transfer_items(
+        for (const [index, line] of canonical.entries())
+          await sql`INSERT INTO stock_transfer_items(
         id,company_id,stock_transfer_id,line_no,sku_id,sku_unit_id,source_stock_location_id,
         destination_stock_location_id,quantity,requested_qty_base,created_by)
         VALUES(${line.id},${actor.companyId},${id},${index + 1},${line.sku_id},${line.sku_unit_id},
           ${line.source_stock_location_id},${line.destination_stock_location_id},
           ${line.quantity}::numeric(19,4),${line.requested_qty_base}::numeric(19,4),${actor.userId})`.execute(
-          trx,
-        );
-      const response = await this.hydrate(await this.lock(trx, actor.companyId, id), trx);
-      await this.record(trx, actor, claim.id, 201, 'created', null, response, null);
-      return response;
-    });
+            trx,
+          );
+        const response = await this.hydrate(await this.lock(trx, actor.companyId, id), trx);
+        await this.record(trx, actor, claim.id, 201, 'created', null, response, null);
+        return response;
+      })
+      .catch((error: unknown) => {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+          throw new AppError(409, 'STATE_CONFLICT', 'Transfer draft references are busy', false);
+        throw error;
+      });
   }
 
   async update(
@@ -296,46 +337,76 @@ export class StockTransferService {
       lines: TransferCreateInput['lines'];
     },
   ): Promise<TransferView> {
-    return this.db.transaction().execute(async (trx) => {
-      const before = await this.lock(trx, actor.companyId, id);
-      await this.assertAuthorized(
-        trx,
-        actor,
-        'transfer.update',
-        before.source_branch_id,
-        before.source_warehouse_id,
-      );
-      const claim = await this.claim(trx, actor, key, 'transfer.update', {
-        id,
-        expected,
-        ...input,
-      });
-      if (claim.replay) return claim.responseJson as TransferView;
-      this.assertVersion(before, expected);
-      if (!(await this.isEditable(trx, before)))
-        throw new AppError(409, 'STATE_CONFLICT', 'Transfer is not editable');
-      const canonical = await this.resolveLines(
-        trx,
-        actor.companyId,
-        before.source_warehouse_id,
-        before.destination_warehouse_id,
-        input.lines,
-      );
-      await sql`DELETE FROM stock_transfer_items WHERE company_id=${actor.companyId} AND stock_transfer_id=${id}`.execute(
-        trx,
-      );
-      for (const [index, line] of canonical.entries())
-        await sql`INSERT INTO stock_transfer_items(id,company_id,stock_transfer_id,line_no,sku_id,sku_unit_id,source_stock_location_id,destination_stock_location_id,quantity,requested_qty_base,created_by)
-        VALUES(${line.id},${actor.companyId},${id},${index + 1},${line.sku_id},${line.sku_unit_id},${line.source_stock_location_id},${line.destination_stock_location_id},${line.quantity}::numeric(19,4),${line.requested_qty_base}::numeric(19,4),${actor.userId})`.execute(
+    return this.db
+      .transaction()
+      .execute(async (trx) => {
+        const before = await this.lock(trx, actor.companyId, id);
+        await this.assertAuthorized(
+          trx,
+          actor,
+          'transfer.update',
+          before.source_branch_id,
+          before.source_warehouse_id,
+        );
+        const claim = await this.claim(trx, actor, key, 'transfer.update', {
+          id,
+          expected,
+          ...input,
+        });
+        if (claim.replay) return claim.responseJson as TransferView;
+        this.assertVersion(before, expected);
+        if (!(await this.isEditable(trx, before)))
+          throw new AppError(409, 'STATE_CONFLICT', 'Transfer is not editable');
+        await this.lockDraftReferences(
+          trx,
+          actor,
+          { id: before.source_warehouse_id, branch_id: before.source_branch_id },
+          { id: before.destination_warehouse_id, branch_id: before.destination_branch_id },
+        );
+        await this.assertAuthorized(
+          trx,
+          actor,
+          'transfer.update',
+          before.source_branch_id,
+          before.source_warehouse_id,
+        );
+        const canonical = await this.resolveLines(
+          trx,
+          actor.companyId,
+          before.source_warehouse_id,
+          before.destination_warehouse_id,
+          input.lines,
+          true,
+        );
+        await sql`DELETE FROM stock_transfer_items WHERE company_id=${actor.companyId} AND stock_transfer_id=${id}`.execute(
           trx,
         );
-      await sql`UPDATE stock_transfers SET reason_code_id=${input.reason_code_id},notes=${input.notes?.trim() || null},version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}`.execute(
-        trx,
-      );
-      const response = await this.hydrate(await this.lock(trx, actor.companyId, id), trx);
-      await this.record(trx, actor, claim.id, 200, 'updated', this.header(before), response, null);
-      return response;
-    });
+        for (const [index, line] of canonical.entries())
+          await sql`INSERT INTO stock_transfer_items(id,company_id,stock_transfer_id,line_no,sku_id,sku_unit_id,source_stock_location_id,destination_stock_location_id,quantity,requested_qty_base,created_by)
+        VALUES(${line.id},${actor.companyId},${id},${index + 1},${line.sku_id},${line.sku_unit_id},${line.source_stock_location_id},${line.destination_stock_location_id},${line.quantity}::numeric(19,4),${line.requested_qty_base}::numeric(19,4),${actor.userId})`.execute(
+            trx,
+          );
+        await sql`UPDATE stock_transfers SET reason_code_id=${input.reason_code_id},notes=${input.notes?.trim() || null},version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}`.execute(
+          trx,
+        );
+        const response = await this.hydrate(await this.lock(trx, actor.companyId, id), trx);
+        await this.record(
+          trx,
+          actor,
+          claim.id,
+          200,
+          'updated',
+          this.header(before),
+          response,
+          null,
+        );
+        return response;
+      })
+      .catch((error: unknown) => {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+          throw new AppError(409, 'STATE_CONFLICT', 'Transfer draft references are busy', false);
+        throw error;
+      });
   }
 
   async request(
@@ -483,6 +554,19 @@ export class StockTransferService {
           },
         });
       }
+      await lockTransferPostingOrganizations(
+        trx,
+        actor.companyId,
+        before,
+        pairs.flatMap((pair) => [pair.outbound, pair.inbound]),
+      );
+      await this.assertAuthorized(
+        trx,
+        actor,
+        'transfer.dispatch',
+        before.source_branch_id,
+        before.source_warehouse_id,
+      );
       for (const item of eventLines) {
         const reservation = await sql<{ remaining: string; sufficient: boolean }>`SELECT
           (quantity_reserved_base-quantity_consumed_base)::text AS remaining,
@@ -687,6 +771,19 @@ export class StockTransferService {
             'Receipt exceeds transfer-attributed in-transit stock',
           );
       }
+      await lockTransferPostingOrganizations(
+        trx,
+        actor.companyId,
+        before,
+        pairs.flatMap((pair) => [pair.outbound, pair.inbound]),
+      );
+      await this.assertAuthorized(
+        trx,
+        actor,
+        'transfer.receive',
+        before.destination_branch_id,
+        before.destination_warehouse_id,
+      );
       const posted =
         pairs.length > 0
           ? await this.posting.postTransferPairsWithinTransaction(
@@ -1071,6 +1168,7 @@ export class StockTransferService {
     source: string,
     destination: string,
     input: TransferCreateInput['lines'],
+    lockReferences = false,
   ): Promise<CanonicalLine[]> {
     const seen = new Set<string>();
     const rows: CanonicalLine[] = [];
@@ -1085,7 +1183,7 @@ export class StockTransferService {
       seen.add(key);
       const result = await sql<{
         requested_qty_base: string;
-      }>`SELECT round(${line.quantity}::numeric*unit.conversion_to_base,4)::text AS requested_qty_base FROM product_skus sku JOIN sku_units unit ON unit.company_id=sku.company_id AND unit.sku_id=sku.id AND unit.id=${line.sku_unit_id} JOIN stock_locations source ON source.company_id=sku.company_id AND source.id=${line.source_stock_location_id} JOIN stock_locations destination ON destination.company_id=sku.company_id AND destination.id=${line.destination_stock_location_id} WHERE sku.company_id=${companyId} AND sku.id=${line.sku_id} AND sku.active=true AND sku.deleted_at IS NULL AND unit.active=true AND unit.deleted_at IS NULL AND unit.effective_from<=now() AND (unit.effective_to IS NULL OR unit.effective_to>now()) AND source.warehouse_id=${source} AND source.location_type='WAREHOUSE' AND source.active=true AND source.deleted_at IS NULL AND destination.warehouse_id=${destination} AND destination.location_type='WAREHOUSE' AND destination.active=true AND destination.deleted_at IS NULL AND ${line.quantity}::numeric>0`.execute(
+      }>`SELECT round(${line.quantity}::numeric*unit.conversion_to_base,4)::text AS requested_qty_base FROM product_skus sku JOIN sku_units unit ON unit.company_id=sku.company_id AND unit.sku_id=sku.id AND unit.id=${line.sku_unit_id} JOIN stock_locations source ON source.company_id=sku.company_id AND source.id=${line.source_stock_location_id} JOIN stock_locations destination ON destination.company_id=sku.company_id AND destination.id=${line.destination_stock_location_id} WHERE sku.company_id=${companyId} AND sku.id=${line.sku_id} AND sku.active=true AND sku.deleted_at IS NULL AND unit.active=true AND unit.deleted_at IS NULL AND unit.effective_from<=now() AND (unit.effective_to IS NULL OR unit.effective_to>now()) AND source.warehouse_id=${source} AND source.location_type='WAREHOUSE' AND source.active=true AND source.deleted_at IS NULL AND destination.warehouse_id=${destination} AND destination.location_type='WAREHOUSE' AND destination.active=true AND destination.deleted_at IS NULL AND ${line.quantity}::numeric>0${lockReferences ? sql` FOR SHARE OF source,destination,unit,sku NOWAIT` : sql``}`.execute(
         trx,
       );
       const value = result.rows[0];
@@ -1177,6 +1275,44 @@ export class StockTransferService {
     );
     return this.lock(trx, companyId, id);
   }
+  private async lockDraftReferences(
+    trx: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    source: { id: string; branch_id: string },
+    destination: { id: string; branch_id: string },
+  ): Promise<void> {
+    // Draft writes never enter the balance -> warehouse posting protocol. Hold
+    // the actor FK before parent rows, and fail fast on a conflicting identity.
+    const identity = await sql<{ id: string }>`SELECT id FROM users
+      WHERE company_id=${actor.companyId} AND id=${actor.userId} AND active=true
+        AND account_status='ACTIVE' AND deleted_at IS NULL FOR KEY SHARE NOWAIT`.execute(trx);
+    if (!identity.rows[0])
+      throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Actor is no longer active');
+    if (source.id === destination.id)
+      throw new AppError(409, 'STATE_CONFLICT', 'Transfer endpoints must differ', false);
+    const ids = [source.id, destination.id].sort();
+    const parents = await sql<{
+      id: string;
+      branch_id: string;
+    }>`SELECT warehouse.id,warehouse.branch_id FROM warehouses warehouse
+      JOIN branches branch ON branch.company_id=warehouse.company_id AND branch.id=warehouse.branch_id
+      WHERE warehouse.company_id=${actor.companyId} AND warehouse.id IN (${sql.join(ids)})
+        AND warehouse.active=true AND warehouse.deleted_at IS NULL AND branch.active=true AND branch.deleted_at IS NULL
+      ORDER BY warehouse.id FOR SHARE OF warehouse,branch NOWAIT`.execute(trx);
+    if (
+      parents.rows.length !== ids.length ||
+      ids.some((id) => !parents.rows.some((row) => row.id === id))
+    )
+      throw new AppError(
+        404,
+        'RESOURCE_NOT_FOUND',
+        'Transfer warehouse references are unavailable',
+      );
+    for (const expected of [source, destination])
+      if (parents.rows.find((row) => row.id === expected.id)!.branch_id !== expected.branch_id)
+        throw new AppError(409, 'STATE_CONFLICT', 'Transfer organization binding changed', false);
+  }
+
   private async warehouse(trx: Transaction<DatabaseSchema>, companyId: string, id: string) {
     const r = await sql<{
       id: string;

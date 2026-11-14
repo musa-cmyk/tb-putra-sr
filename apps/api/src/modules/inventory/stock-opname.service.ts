@@ -198,27 +198,63 @@ export class StockOpnameService {
     if (canonical.lines.length === 0 || canonical.lines.length > 500) {
       throw AppError.validation('lines', 'ITEM_COUNT', 'Opname must contain 1 to 500 lines');
     }
-    return this.db.transaction().execute(async (transaction) => {
-      await this.assertAuthorized(
-        transaction,
-        actor,
-        'inventory.opname.create',
-        canonical.warehouse_id,
-      );
-      const claim = await this.claim(transaction, actor, key, 'inventory.opname.create', canonical);
-      if (claim.replay) return claim.responseJson as StockOpnameResult;
-      const warehouse = await this.warehouse(transaction, actor.companyId, canonical.warehouse_id);
-      await this.reason(transaction, actor.companyId, canonical.reason_code_id);
-      await this.lockWarehouse(transaction, actor.companyId, canonical.warehouse_id);
-      const snapshots = await this.snapshotLines(
-        transaction,
-        actor.companyId,
-        canonical.warehouse_id,
-        canonical.lines,
-      );
-      const now = await this.databaseTime(transaction);
-      const id = randomUUID();
-      await sql`INSERT INTO stock_opnames(
+    return this.db
+      .transaction()
+      .execute(async (transaction) => {
+        const authorized = await this.assertAuthorized(
+          transaction,
+          actor,
+          'inventory.opname.create',
+          canonical.warehouse_id,
+        );
+        const claim = await this.claim(
+          transaction,
+          actor,
+          key,
+          'inventory.opname.create',
+          canonical,
+        );
+        if (claim.replay) return claim.responseJson as StockOpnameResult;
+        const identity = await sql<{ id: string }>`SELECT id FROM users
+        WHERE company_id=${actor.companyId} AND id=${actor.userId} AND active=true
+          AND account_status='ACTIVE' AND deleted_at IS NULL FOR KEY SHARE NOWAIT`.execute(
+          transaction,
+        );
+        if (!identity.rows[0])
+          throw new AppError(401, 'AUTH_SESSION_REVOKED', 'Actor is no longer active');
+        // The existing warehouse barrier must precede shared parent rows. Creation
+        // fails fast instead of holding parents while waiting for deactivation.
+        await this.lockWarehouse(transaction, actor.companyId, canonical.warehouse_id, true);
+        const warehouse = await this.warehouse(
+          transaction,
+          actor.companyId,
+          canonical.warehouse_id,
+          true,
+        );
+        if (warehouse.branch_id !== authorized.branch_id)
+          throw new AppError(
+            409,
+            'STATE_CONFLICT',
+            'Warehouse organization binding changed',
+            false,
+          );
+        await this.assertAuthorized(
+          transaction,
+          actor,
+          'inventory.opname.create',
+          canonical.warehouse_id,
+          warehouse.branch_id,
+        );
+        await this.reason(transaction, actor.companyId, canonical.reason_code_id);
+        const snapshots = await this.snapshotLines(
+          transaction,
+          actor.companyId,
+          canonical.warehouse_id,
+          canonical.lines,
+        );
+        const now = await this.databaseTime(transaction);
+        const id = randomUUID();
+        await sql`INSERT INTO stock_opnames(
         id,company_id,branch_id,warehouse_id,document_no,reason_code_id,notes,count_mode,
         freeze_movement,snapshot_at,started_at,correlation_id,created_by,updated_by
       ) VALUES (
@@ -227,8 +263,8 @@ export class StockOpnameService {
         ${canonical.notes},'SELECTED',${canonical.freeze_movement},${now.toISOString()},
         ${now.toISOString()},${actor.requestId},${actor.userId},${actor.userId}
       )`.execute(transaction);
-      for (const [index, line] of snapshots.entries()) {
-        await sql`INSERT INTO stock_opname_items(
+        for (const [index, line] of snapshots.entries()) {
+          await sql`INSERT INTO stock_opname_items(
           id,company_id,stock_opname_id,line_no,sku_id,stock_location_id,sku_unit_id,
           system_qty_base,system_balance_version,snapshot_last_ledger_id,created_by,updated_by
         ) VALUES (
@@ -236,14 +272,19 @@ export class StockOpnameService {
           ${line.stock_location_id},${line.sku_unit_id},${line.qty_balance}::numeric(19,4),
           ${line.version_no},${line.last_ledger_id},${actor.userId},${actor.userId}
         )`.execute(transaction);
-      }
-      const response = await this.hydrate(
-        await this.lock(transaction, actor.companyId, id),
-        transaction,
-      );
-      await this.recordMutation(transaction, actor, claim.id, 201, 'created', null, response);
-      return response;
-    });
+        }
+        const response = await this.hydrate(
+          await this.lock(transaction, actor.companyId, id),
+          transaction,
+        );
+        await this.recordMutation(transaction, actor, claim.id, 201, 'created', null, response);
+        return response;
+      })
+      .catch((error: unknown) => {
+        if (error && typeof error === 'object' && 'code' in error && error.code === '55P03')
+          throw new AppError(409, 'STATE_CONFLICT', 'Opname references are busy', false);
+        throw error;
+      });
   }
 
   async updateCounts(
@@ -575,7 +616,9 @@ export class StockOpnameService {
         WHERE sku.company_id=${companyId} AND sku.id=${line.sku_id}
           AND sku.active=true AND sku.deleted_at IS NULL
           AND location.warehouse_id=${warehouseId} AND location.location_type='WAREHOUSE'
-          AND location.active=true AND location.deleted_at IS NULL`.execute(transaction);
+          AND location.active=true AND location.deleted_at IS NULL FOR SHARE OF location NOWAIT`.execute(
+          transaction,
+        );
       const row = result.rows[0];
       if (!row) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Opname line reference not found');
       rows.push(row);
@@ -753,13 +796,16 @@ export class StockOpnameService {
     transaction: Transaction<DatabaseSchema>,
     companyId: string,
     warehouseId: string,
+    lock = false,
   ): Promise<{ branch_id: string }> {
     const result = await sql<{ branch_id: string }>`SELECT warehouse.branch_id
       FROM warehouses warehouse JOIN branches branch ON branch.company_id=warehouse.company_id
         AND branch.id=warehouse.branch_id
       WHERE warehouse.company_id=${companyId} AND warehouse.id=${warehouseId}
         AND warehouse.active=true AND warehouse.deleted_at IS NULL
-        AND branch.active=true AND branch.deleted_at IS NULL`.execute(transaction);
+        AND branch.active=true AND branch.deleted_at IS NULL${lock ? sql` FOR SHARE OF warehouse,branch NOWAIT` : sql``}`.execute(
+      transaction,
+    );
     if (!result.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Warehouse not found');
     return result.rows[0];
   }
@@ -779,7 +825,18 @@ export class StockOpnameService {
     transaction: Transaction<DatabaseSchema>,
     companyId: string,
     warehouseId: string,
+    tryOnly = false,
   ): Promise<void> {
+    if (tryOnly) {
+      const result = await sql<{
+        locked: boolean;
+      }>`SELECT pg_try_advisory_xact_lock(hashtextextended(
+        ${`inventory-warehouse:${companyId}:${warehouseId}`},0
+      )) AS locked`.execute(transaction);
+      if (result.rows[0]?.locked !== true)
+        throw new AppError(409, 'STATE_CONFLICT', 'Warehouse is busy', false);
+      return;
+    }
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(
       ${`inventory-warehouse:${companyId}:${warehouseId}`},0
     ))`.execute(transaction);
@@ -825,7 +882,7 @@ export class StockOpnameService {
     permission: string,
     warehouseId: string,
     branchId?: string,
-  ): Promise<void> {
+  ): Promise<{ branch_id: string }> {
     if (!(await this.access.hasPermission(actor, permission, transaction))) {
       throw new AppError(403, 'FORBIDDEN', 'Operation is not permitted');
     }
@@ -836,6 +893,7 @@ export class StockOpnameService {
     if (!this.access.isContextAllowed(scopes, actor.companyId, warehouse.branch_id, warehouseId)) {
       throw new AppError(403, 'SCOPE_FORBIDDEN', 'Warehouse scope is not permitted');
     }
+    return warehouse;
   }
 
   private claim(

@@ -30,6 +30,7 @@ const patchInput = z
   .object({
     customer_id: uuid.nullable().optional(),
     fulfillment_type: z.enum(['PICKUP', 'DELIVERY']).optional(),
+    settlement_intent: z.enum(['CASH', 'CREDIT']).optional(),
     items: z
       .array(salesDraftCreateSyntax.shape.items.element.extend({ id: uuid.optional() }).strict())
       .min(1)
@@ -46,6 +47,7 @@ type Existing = {
   counter_id: string | null;
   customer_id: string | null;
   fulfillment_type: 'PICKUP' | 'DELIVERY';
+  settlement_intent: 'CASH' | 'CREDIT' | null;
   order_at: Date;
   status: string;
   version_no: number;
@@ -195,7 +197,9 @@ export class SalesDraftWriteService {
     );
     if (locations.rows.length !== 1)
       throw conflict('Lokasi sumber penjualan tidak tunggal atau tidak tersedia.');
-    if (customerId) {
+    if (grant && (readSalesDraftGrant(grant, trx).customer?.id ?? null) !== customerId)
+      throw conflict('Binding pelanggan tidak sesuai dengan perhitungan draf.');
+    if (customerId && !grant) {
       if (!(await this.access.hasPermission(actor, 'master.customer.read', trx)))
         throw new AppError(403, 'FORBIDDEN', 'Izin baca pelanggan diperlukan.');
       const customer =
@@ -282,7 +286,7 @@ export class SalesDraftWriteService {
         id: string;
         document_no: string;
         version_no: number;
-        status: 'DRAFT';
+        status: 'DRAFT' | 'RETURNED';
         subtotal: string;
         discount_total: string;
         tax_total: string;
@@ -290,7 +294,8 @@ export class SalesDraftWriteService {
         rounding_adjustment: string;
         grand_total: string;
         payment_status: 'NOT_STARTED';
-      }>`SELECT id,document_no,version_no,status,subtotal::text,discount_total::text,tax_total::text,fee_total::text,rounding_adjustment::text,grand_total::text,payment_status FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(
+        settlement_intent: 'CASH' | 'CREDIT' | null;
+      }>`SELECT id,document_no,version_no,status,subtotal::text,discount_total::text,tax_total::text,fee_total::text,rounding_adjustment::text,grand_total::text,payment_status,settlement_intent FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(
         trx,
       )
     ).rows[0]!;
@@ -355,10 +360,16 @@ export class SalesDraftWriteService {
           );
         throw conflict('Receipt lama sudah berakhir; baca draf yang ada, jangan membuat salinan.');
       }
-      const grant =
-        input.customer_id == null && input.fulfillment_type === 'PICKUP'
-          ? await authorizeSalesDraftGrant(trx, actor, this.access, this.runtime, context)
-          : undefined;
+      const grant = await authorizeSalesDraftGrant(
+        trx,
+        actor,
+        this.access,
+        this.runtime,
+        context,
+        undefined,
+        true,
+        input.customer_id ?? null,
+      );
       const at = grant ? new Date(readSalesDraftGrant(grant, trx).asOf) : new Date(),
         id = randomUUID();
       const lines = await this.lines(
@@ -377,8 +388,8 @@ export class SalesDraftWriteService {
         period: 'NONE',
         minimumDigits: 6,
       });
-      await sql`INSERT INTO sales_orders(id,company_id,branch_id,counter_id,customer_id,cashier_id,document_no,status,order_at,fulfillment_type,subtotal,discount_total,tax_total,fee_total,rounding_adjustment,grand_total,payment_status,idempotency_key,created_by)
-        VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,0,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${digest},${actor.userId})`.execute(
+      await sql`INSERT INTO sales_orders(id,company_id,branch_id,counter_id,customer_id,cashier_id,document_no,status,order_at,fulfillment_type,subtotal,discount_total,tax_total,fee_total,rounding_adjustment,grand_total,payment_status,settlement_intent,idempotency_key,created_by)
+        VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,0,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${input.settlement_intent ?? null},${digest},${actor.userId})`.execute(
         trx,
       );
       await this.persistLines(trx, actor, id, lines, totals);
@@ -462,7 +473,7 @@ export class SalesDraftWriteService {
     return this.transaction(async (trx) => {
       const scopes = await this.authorize(trx, actor, 'sales.order.update', context);
       const row = (
-        await sql<Existing>`SELECT id,branch_id,counter_id,customer_id,fulfillment_type,order_at,status,version_no,document_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid FOR UPDATE`.execute(
+        await sql<Existing>`SELECT id,branch_id,counter_id,customer_id,fulfillment_type,settlement_intent,order_at,status,version_no,document_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid FOR UPDATE`.execute(
           trx,
         )
       ).rows[0];
@@ -497,8 +508,8 @@ export class SalesDraftWriteService {
           trx,
         )
       ).rows;
-      if (row.status !== 'DRAFT' || !marker.length)
-        throw conflict('Hanya DRAFT DEMO LOCAL024 dapat diubah.');
+      if (!['DRAFT', 'RETURNED'].includes(row.status) || !marker.length)
+        throw conflict('Hanya draf/revisi demo LOCAL024 dapat diubah.');
       const scope = `sales.order.update:${Buffer.from(this.idempotency.requestHash({ actor: actor.userId, id, context }), 'hex').toString('base64url')}`;
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
@@ -525,25 +536,20 @@ export class SalesDraftWriteService {
           'Identitas baris harus milik draf yang sama dan tidak duplikat.',
         );
       const customer = input.customer_id === undefined ? row.customer_id : input.customer_id;
-      const grant =
-        customer === null &&
-        row.customer_id === null &&
-        row.fulfillment_type === 'PICKUP' &&
-        (input.fulfillment_type ?? row.fulfillment_type) === 'PICKUP'
-          ? await authorizeSalesDraftGrant(
-              trx,
-              actor,
-              this.access,
-              this.runtime,
-              context,
-              id,
-              false,
-            )
-          : undefined;
+      const grant = await authorizeSalesDraftGrant(
+        trx,
+        actor,
+        this.access,
+        this.runtime,
+        context,
+        id,
+        false,
+        customer,
+      );
       const lines = await this.lines(trx, actor, context, requested, customer, row.order_at, grant),
         totals = calculateSalesDemoDraft(lines);
       const before = await this.receipt(trx, actor, id);
-      await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${input.fulfillment_type ?? row.fulfillment_type},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=0,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
+      await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${input.fulfillment_type ?? row.fulfillment_type},settlement_intent=${input.settlement_intent ?? row.settlement_intent},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=0,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
         trx,
       );
       await this.persistLines(trx, actor, id, lines, totals);
@@ -565,6 +571,14 @@ export class SalesDraftWriteService {
           receipt,
           client_reference: input.client_reference ?? null,
         },
+      });
+      await this.outbox.append(trx, {
+        companyId: actor.companyId,
+        aggregateType: 'sales_order',
+        aggregateId: id,
+        eventType: 'sales.order.updated',
+        requestId: actor.requestId,
+        payload: { document_no: row.document_no, version_no: receipt.version_no, draft_only: true },
       });
       await this.idempotency.complete(trx, {
         id: claim.id,

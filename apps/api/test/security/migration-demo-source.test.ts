@@ -127,4 +127,36 @@ describe('CTL-10 CSV privat dan batas kapasitas', () => {
   it('menolak pembacaan kapasitas yang gagal', () => {
     expect(capacityAllowsScan({ ...capacity, ram: NaN })).toBe(false);
   });
+  it('memakai cap owner D7 GiB tanpa mengubah baseline dan anggaran C', () => {
+    expect(demoStorageBudget).toEqual({
+      originalC: 23_016_873_984,
+      originalD: 19_466_752_000,
+      userRecoveryC: 4_127_875_072,
+      maxGrowthC: 5 * 1024 ** 3,
+      maxGrowthD: 7 * 1024 ** 3,
+    });
+  });
+  it('menerima pertumbuhan D6,5 GiB sesuai keputusan owner terbaru', () => {
+    expect(capacityAllowsScan({ ...capacity, freeD: capacity.freeD - 6.5 * 1024 ** 3 })).toBe(true);
+  });
+  it('menerima pertumbuhan tepat D7 GiB dengan RAM minimum6 GiB', () => {
+    expect(capacityAllowsScan({ ...capacity, freeD: capacity.freeD - 7 * 1024 ** 3 })).toBe(true);
+  });
+  it('menolak pertumbuhan D7 GiB ditambah satu byte', () => {
+    expect(capacityAllowsScan({ ...capacity, freeD: capacity.freeD - 7 * 1024 ** 3 - 1 })).toBe(
+      false,
+    );
+  });
+  it('tetap menolak RAM6 GiB kurang satu byte walaupun pertumbuhan D6,5 GiB sah', () => {
+    expect(
+      capacityAllowsScan({
+        ...capacity,
+        ram: 6 * 1024 ** 3 - 1,
+        freeD: capacity.freeD - 6.5 * 1024 ** 3,
+      }),
+    ).toBe(false);
+  });
+  it('tetap menolak D kosong kurang dari10 GiB', () => {
+    expect(capacityAllowsScan({ ...capacity, freeD: 10 * 1024 ** 3 - 1 })).toBe(false);
+  });
 });

@@ -114,6 +114,12 @@ components:
         counter_id: *draftUuid
         customer_id: &draftNullableUuid { type: [string, 'null'], format: uuid }
         fulfillment_type: &draftFulfillment { type: string, enum: [PICKUP, DELIVERY] }
+        settlement_intent:
+          &settlementIntent {
+            type: string,
+            enum: [CASH, CREDIT],
+            description: Pilihan tersimpan; tanpa nilai tidak dianggap tunai. Kredit belum dapat dikonfirmasi.,
+          }
         items:
           type: array
           minItems: 1
@@ -127,6 +133,7 @@ components:
       properties:
         customer_id: *draftNullableUuid
         fulfillment_type: *draftFulfillment
+        settlement_intent: *settlementIntent
         items:
           type: array
           minItems: 1
@@ -172,7 +179,7 @@ components:
         id: *draftUuid
         document_no: { type: string }
         version_no: { type: integer, minimum: 1 }
-        status: { type: string, const: DRAFT }
+        status: { type: string, enum: [DRAFT, RETURNED] }
         subtotal: &draftMoney { type: string, pattern: '^\d+\.\d{2}$' }
         discount_total: *draftMoney
         tax_total: *draftMoney
@@ -180,6 +187,12 @@ components:
         rounding_adjustment: { type: string, pattern: '^-?\d+\.\d{2}$' }
         grand_total: *draftMoney
         payment_status: { type: string, const: NOT_STARTED }
+        settlement_intent:
+          {
+            type: [string, 'null'],
+            enum: [CASH, CREDIT, null],
+            description: Tidak menyatakan uang diterima.,
+          }
         items:
           type: array
           minItems: 1

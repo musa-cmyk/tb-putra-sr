@@ -52,6 +52,74 @@ tags:
   - { name: Purchasing }
   - { name: Customer Master }
 paths:
+  /api/v1/banks:
+    $ref: './bank-reference-read.yaml#/paths/~1api~1v1~1banks'
+  /api/v1/banks/{bankId}:
+    $ref: './bank-reference-read.yaml#/paths/~1api~1v1~1banks~1{bankId}'
+  /api/v1/payment-methods/{methodId}/name-correction-requests:
+    $ref: './payment-method-name-approval.yaml#/paths/~1api~1v1~1payment-methods~1{methodId}~1name-correction-requests'
+  /api/v1/payment-methods/{methodId}:
+    $ref: './payment-method-read.yaml#/paths/~1api~1v1~1payment-methods~1{methodId}'
+  /api/v1/payment-methods:
+    $ref: './payment-method-read.yaml#/paths/~1api~1v1~1payment-methods'
+  /api/v1/payment-methods/{methodId}/contexts/creation-requests:
+    $ref: './payment-configuration.yaml#/paths/~1api~1v1~1payment-methods~1{methodId}~1contexts~1creation-requests'
+  /api/v1/document-sequences/creation-requests:
+    $ref: './payment-configuration.yaml#/paths/~1api~1v1~1document-sequences~1creation-requests'
+  /api/v1/payment-receipts:
+    $ref: './payment-cash-draft.yaml#/paths/~1api~1v1~1payment-receipts'
+  /api/v1/payment-receipts/{receiptId}:
+    $ref: './payment-cash-draft.yaml#/paths/~1api~1v1~1payment-receipts~1{receiptId}'
+  /api/v1/payment-receipts/{receiptId}/post:
+    $ref: './payment-cash-post.yaml#/paths/~1api~1v1~1payment-receipts~1{receiptId}~1post'
+  /api/v1/cash-sessions:
+    $ref: './cash-sessions.yaml#/paths/~1api~1v1~1cash-sessions'
+  /api/v1/cash-sessions/{sessionId}:
+    $ref: './cash-sessions.yaml#/paths/~1api~1v1~1cash-sessions~1{sessionId}'
+  /api/v1/reason-codes/creation-requests:
+    $ref: './reason-codes.yaml#/paths/~1api~1v1~1reason-codes~1creation-requests'
+  /api/v1/reason-codes:
+    $ref: './reason-codes.yaml#/paths/~1api~1v1~1reason-codes'
+  /api/v1/reason-codes/{id}:
+    $ref: './reason-codes.yaml#/paths/~1api~1v1~1reason-codes~1{id}'
+  /api/v1/employees:
+    $ref: './employees.yaml#/paths/~1api~1v1~1employees'
+  /api/v1/employees/{id}:
+    $ref: './employees.yaml#/paths/~1api~1v1~1employees~1{id}'
+  /api/v1/delivery-orders:
+    $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders'
+  /api/v1/delivery-orders/{deliveryId}:
+    $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders~1{deliveryId}'
+  /api/v1/branches/{id}/deactivate:
+    $ref: './organization-deactivation.yaml#/paths/~1api~1v1~1branches~1{id}~1deactivate'
+  /api/v1/warehouses/{id}/deactivate:
+    $ref: './organization-deactivation.yaml#/paths/~1api~1v1~1warehouses~1{id}~1deactivate'
+  /api/v1/counters/{id}/deactivate:
+    $ref: './organization-deactivation.yaml#/paths/~1api~1v1~1counters~1{id}~1deactivate'
+  /api/v1/branches:
+    $ref: './organization-read.yaml#/paths/~1api~1v1~1branches'
+  /api/v1/branches/{id}:
+    $ref: './organization-read.yaml#/paths/~1api~1v1~1branches~1{id}'
+  /api/v1/warehouses:
+    $ref: './organization-read.yaml#/paths/~1api~1v1~1warehouses'
+  /api/v1/warehouses/{id}:
+    $ref: './organization-read.yaml#/paths/~1api~1v1~1warehouses~1{id}'
+  /api/v1/counters:
+    $ref: './organization-read.yaml#/paths/~1api~1v1~1counters'
+  /api/v1/counters/{id}:
+    $ref: './organization-read.yaml#/paths/~1api~1v1~1counters~1{id}'
+  /api/v1/sales-orders/{orderId}/customer-options:
+    $ref: './sales-customer-options.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1customer-options'
+  /api/v1/sales-orders/{orderId}/cancellation-context:
+    $ref: './sales-cancel.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1cancellation-context'
+  /api/v1/sales-orders/{orderId}/cancel:
+    $ref: './sales-cancel.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1cancel'
+  /api/v1/sales-reservation-policies/{id}/activation-requests:
+    $ref: './sales-reservation-policy.yaml#/paths/~1api~1v1~1sales-reservation-policies~1{id}~1activation-requests'
+  /api/v1/sales-reservation-policies/{id}:
+    $ref: './sales-reservation-policy.yaml#/paths/~1api~1v1~1sales-reservation-policies~1{id}'
+  /api/v1/sales-reservation-policies:
+    $ref: './sales-reservation-policy.yaml#/paths/~1api~1v1~1sales-reservation-policies'
   /api/v1/pos/items:
     $ref: './pos-lookup.yaml#/paths/~1api~1v1~1pos~1items'
   /api/v1/migration-batches:
@@ -92,10 +160,30 @@ paths:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{fileId}~1upload'
   /api/v1/attachments/{attachmentId}/content:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{attachmentId}~1content'
+  /api/v1/sales-orders/{orderId}/manual-price-context:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1manual-price-context'
+  /api/v1/sales-orders/{orderId}/manual-price-proposals:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1manual-price-proposals'
+  /api/v1/sales-manual-price-proposals/{proposalId}/apply:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-manual-price-proposals~1{proposalId}~1apply'
+  /api/v1/sales-manual-price-proposals/{proposalId}/approval-requests:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-manual-price-proposals~1{proposalId}~1approval-requests'
+  /api/v1/sales-manual-limit-targets:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-manual-limit-targets'
+  /api/v1/sales-manual-limits:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-manual-limits'
+  /api/v1/sales-manual-limits/{limitId}:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-manual-limits~1{limitId}'
+  /api/v1/sales-manual-limits/{limitId}/approval-requests:
+    $ref: './sales-manual.yaml#/paths/~1api~1v1~1sales-manual-limits~1{limitId}~1approval-requests'
   /api/v1/sales-orders:
     $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders'
   /api/v1/sales-orders/{orderId}:
     $ref: './sales-read.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}'
+  /api/v1/sales-orders/{orderId}/approval-recovery:
+    $ref: './sales-order-approval.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1approval-recovery'
+  /api/v1/sales-orders/{orderId}/confirm:
+    $ref: './sales-confirm.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1confirm'
   /api/v1/publication/site/requests:
     $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1requests'
   /api/v1/publication/site/unpublish:
@@ -1724,10 +1812,10 @@ paths:
     post:
       operationId: CTL-03
       description: 'F0-B tetap memeriksa versi request dan subject. PUB-APR-009
-        menambahkan capability server terdaftar hanya untuk public_site:
-        checker independen RETURN/REJECT boleh menutup subject stale tanpa
-        aktivasi. APPROVE, CANCEL dan domain lain tetap menolak subject stale;
-        identity, role snapshot, scope/DENY, expiry, replay dan atomicity tetap.'
+        menambahkan capability server terdaftar hanya untuk public_site: checker
+        independen RETURN/REJECT boleh menutup subject stale tanpa aktivasi.
+        APPROVE, CANCEL dan domain lain tetap menolak subject stale; identity,
+        role snapshot, scope/DENY, expiry, replay dan atomicity tetap.'
       summary: Record an authorized approval action
       x-required-permission: approval.action.create
       x-scope-enforcement: verified-company-effective-scope-current-step-role-deny-wins
@@ -5681,6 +5769,18 @@ paths:
         DEPENDENCY_UNAVAILABLE without mutation. Active references return
         STATE_CONFLICT; reason note/attachment requirements apply. Missing
         dependencies never imply no references.'
+  /api/v1/sales-orders/{orderId}/price-files:
+    $ref: ./sales-files.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1price-files
+  /api/v1/sales-price-files/{fileId}/upload:
+    $ref: ./sales-files.yaml#/paths/~1api~1v1~1sales-price-files~1{fileId}~1upload
+  /api/v1/sales-price-files/{fileId}/complete:
+    $ref: ./sales-files.yaml#/paths/~1api~1v1~1sales-price-files~1{fileId}~1complete
+  /api/v1/sales-price-attachments/{attachmentId}/download:
+    $ref: ./sales-files.yaml#/paths/~1api~1v1~1sales-price-attachments~1{attachmentId}~1download
+  /api/v1/sales-price-attachments/{attachmentId}/content:
+    $ref: ./sales-files.yaml#/paths/~1api~1v1~1sales-price-attachments~1{attachmentId}~1content
+  /api/v1/sales-price-files/{fileId}/cancel:
+    $ref: ./sales-files.yaml#/paths/~1api~1v1~1sales-price-files~1{fileId}~1cancel
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -5788,6 +5888,96 @@ components:
       content:
         { application/json: { schema: { $ref: '#/components/schemas/VersionCommandRequest' } } }
   schemas:
+    CashReceiptHeader:
+      $ref: './payment-cash-draft.yaml#/components/schemas/CashReceiptHeader'
+    CashReceiptPage:
+      $ref: './payment-cash-draft.yaml#/components/schemas/CashReceiptPage'
+    ReceiptSequenceConfiguration:
+      $ref: './payment-configuration.yaml#/components/schemas/ReceiptSequenceConfiguration'
+    CashContextConfiguration:
+      $ref: './payment-configuration.yaml#/components/schemas/CashContextConfiguration'
+    PaymentConfigurationQueued:
+      $ref: './payment-configuration.yaml#/components/schemas/PaymentConfigurationQueued'
+    BankReferenceRecord:
+      $ref: './bank-reference-read.yaml#/components/schemas/BankReferenceRecord'
+    BankReferencePage:
+      $ref: './bank-reference-read.yaml#/components/schemas/BankReferencePage'
+    BankReferenceEnvelope:
+      $ref: './bank-reference-read.yaml#/components/schemas/BankReferenceEnvelope'
+    PaymentMethodNameRequest:
+      $ref: './payment-method-name-approval.yaml#/components/schemas/PaymentMethodNameRequest'
+    PaymentMethodNameQueued:
+      $ref: './payment-method-name-approval.yaml#/components/schemas/PaymentMethodNameQueued'
+    PaymentMethodNameQueuedEnvelope:
+      $ref: './payment-method-name-approval.yaml#/components/schemas/PaymentMethodNameQueuedEnvelope'
+    PaymentMethodNameCorrection:
+      $ref: './payment-method-name.yaml#/components/schemas/PaymentMethodNameCorrection'
+    PaymentMethodNameReceipt:
+      $ref: './payment-method-name.yaml#/components/schemas/PaymentMethodNameReceipt'
+    PaymentMethodNameEnvelope:
+      $ref: './payment-method-name.yaml#/components/schemas/PaymentMethodNameEnvelope'
+    PaymentMethodRecord:
+      $ref: './payment-method-read.yaml#/components/schemas/PaymentMethodRecord'
+    PaymentMethodPage:
+      $ref: './payment-method-read.yaml#/components/schemas/PaymentMethodPage'
+    PaymentMethodEnvelope:
+      $ref: './payment-method-read.yaml#/components/schemas/PaymentMethodEnvelope'
+    CashDraftCreateRequest:
+      $ref: './payment-cash-draft.yaml#/components/schemas/CashDraftCreateRequest'
+    CashDraftReceipt:
+      $ref: './payment-cash-draft.yaml#/components/schemas/CashDraftReceipt'
+    CashPaymentPostRequest:
+      $ref: './payment-cash-post.yaml#/components/schemas/CashPaymentPostRequest'
+    ReasonCodeCreationRequest:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeCreationRequest'
+    ReasonCodeCreationQueued:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeCreationQueued'
+    ReasonCodeCreationQueuedEnvelope:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeCreationQueuedEnvelope'
+    ReasonCodeCreateRequest:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeCreateRequest'
+    ReasonCodeCreated:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeCreated'
+    ReasonCodeCreatedEnvelope:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeCreatedEnvelope'
+    ReasonCodeRecord:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeRecord'
+    ReasonCodePage:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodePage'
+    ReasonCodeEnvelope:
+      $ref: './reason-codes.yaml#/components/schemas/ReasonCodeEnvelope'
+    EmployeeMetadataRequest:
+      $ref: './employees.yaml#/components/schemas/EmployeeMetadataRequest'
+    EmployeeMetadataEnvelope:
+      $ref: './employees.yaml#/components/schemas/EmployeeMetadataEnvelope'
+    EmployeeCreateRequest:
+      $ref: './employees.yaml#/components/schemas/EmployeeCreateRequest'
+    EmployeeRecord:
+      $ref: './employees.yaml#/components/schemas/EmployeeRecord'
+    EmployeeCreated:
+      $ref: './employees.yaml#/components/schemas/EmployeeCreated'
+    DeliveryReadSummary:
+      $ref: './delivery-read.yaml#/components/schemas/DeliveryReadSummary'
+    DeliveryReadDetail:
+      $ref: './delivery-read.yaml#/components/schemas/DeliveryReadDetail'
+    BranchCreationRequest:
+      $ref: './organization-creation.yaml#/components/schemas/BranchCreationRequest'
+    WarehouseCreationRequest:
+      $ref: './organization-creation.yaml#/components/schemas/WarehouseCreationRequest'
+    CounterCreationRequest:
+      $ref: './organization-creation.yaml#/components/schemas/CounterCreationRequest'
+    OrganizationCreationQueued:
+      $ref: './organization-creation.yaml#/components/schemas/OrganizationCreationQueued'
+    OrganizationDeactivationRequest:
+      $ref: './organization-deactivation.yaml#/components/schemas/OrganizationDeactivationRequest'
+    OrganizationDeactivationQueued:
+      $ref: './organization-deactivation.yaml#/components/schemas/OrganizationDeactivationQueued'
+    OrganizationNameEditRequest:
+      $ref: './organization-read.yaml#/components/schemas/OrganizationNameEditRequest'
+    OrganizationNameChangeRecord:
+      $ref: './organization-read.yaml#/components/schemas/OrganizationNameChangeRecord'
+    OrganizationDirectoryRecord:
+      $ref: './organization-read.yaml#/components/schemas/OrganizationDirectoryRecord'
     DemoBatchCreate:
       $ref: './migration-demo.yaml#/components/schemas/DemoBatchCreate'
     DemoVersion:
@@ -6927,7 +7117,7 @@ components:
         updated_at: { type: string, format: date-time }
     StockReservationStatus:
       type: string
-      enum: [ACTIVE, PARTIAL, CONSUMED, RELEASED, CANCELLED]
+      enum: [ACTIVE, PARTIAL, CONSUMED, RELEASED, CANCELLED, EXPIRED]
     StockReservationRead:
       type: object
       additionalProperties: false
@@ -6959,8 +7149,14 @@ components:
         stock_location_id: { type: string, format: uuid }
         location_code: { type: string }
         warehouse_id: { type: string, format: uuid }
-        stock_transfer_id: { type: string, format: uuid }
-        stock_transfer_item_id: { type: string, format: uuid }
+        stock_transfer_id: { type: [string, 'null'], format: uuid }
+        stock_transfer_item_id: { type: [string, 'null'], format: uuid }
+        sales_order_id: { type: [string, 'null'], format: uuid }
+        sales_order_item_id: { type: [string, 'null'], format: uuid }
+        source_type: { type: string, enum: [STOCK_TRANSFER, SALES_ORDER] }
+        source_id: { type: string, format: uuid }
+        source_line_id: { type: string, format: uuid }
+        expires_at: { type: [string, 'null'], format: date-time }
         document_no: { type: string }
         quantity_reserved_base: { $ref: '#/components/schemas/InventoryQuantity' }
         quantity_consumed_base: { $ref: '#/components/schemas/InventoryQuantity' }

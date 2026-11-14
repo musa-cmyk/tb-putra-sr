@@ -1,0 +1,19 @@
+{
+  "executionEnabled": false,
+  "nextVersion": "16.3.8",
+  "maxProcesses": 3,
+  "jobMemoryBytes": 2147483648,
+  "requiredAvailableBytes": 3221225472,
+  "reserveBytes": 1073741824,
+  "minimumFreeCBytes": 12884901888,
+  "minimumFreeDBytes": 10737418240,
+  "baselineFreeDBytes": 19466752000,
+  "maximumGrowthDBytes": 7516192768,
+  "preparationSeconds": 30,
+  "startupSeconds": 90,
+  "cleanupSeconds": 60,
+  "viewMaximumBytes": 4194304,
+  "viewMaximumFiles": 200,
+  "hostEvidence": null,
+  "resourceMonitor": null
+}

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 import {
   appendCartLine,
   cartContextKey,
@@ -15,6 +16,7 @@ import {
 import { formatSalesDecimal } from '../sales/orders/sales-decimal';
 import styles from './draft-workspace.module.css';
 import type { RegisterPosContextControl } from './pos-context-control';
+import { posStockWarnings } from './pos-stock-warning';
 
 export interface DraftReceipt {
   id: string;
@@ -41,7 +43,27 @@ export interface DraftPort {
   update(id: string, version: number, input: unknown, key: string): Promise<DraftReceipt>;
   read(id: string): Promise<DraftReceipt>;
 }
+const receiptIdentitySchema = z.object({
+  id: z.string().uuid(),
+  version_no: z.number().int().positive(),
+  items: z.array(
+    z.object({ id: z.string().uuid(), sku_id: z.string().uuid(), unit_id: z.string().uuid() }),
+  ),
+});
+const sameUuid = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
+function receiptMismatch() {
+  return Error('Identitas atau isi receipt draf tidak cocok. Muat ulang draf sebelum melanjutkan.');
+}
+// Validasi identitas respons saja; tidak memberi permission atau menghitung nominal server.
+export function assertDraftReceiptIdentity(value: DraftReceipt, expectedId?: string): void {
+  const parsed = receiptIdentitySchema.safeParse(value);
+  if (!parsed.success || !Number.isSafeInteger(parsed.data.version_no)) throw receiptMismatch();
+  if (expectedId && !sameUuid(parsed.data.id, expectedId)) throw receiptMismatch();
+  const ids = parsed.data.items.map((line) => line.id.toLowerCase());
+  if (new Set(ids).size !== ids.length) throw receiptMismatch();
+}
 interface Props {
+  registerOptionPicker?: ((pick: ((optionId: string) => void) | null) => void) | undefined;
   registerContextControl?: RegisterPosContextControl | undefined;
   onSwitchContext?: (() => void) | undefined;
   onOrderIdChange?: ((id: string | null) => void) | undefined;
@@ -56,6 +78,7 @@ interface Props {
 }
 // Tidak mengaktifkan writer/runtime atau memberikan otoritas melalui UI.
 export function SalesDraftWorkspace({
+  registerOptionPicker,
   registerContextControl,
   onSwitchContext,
   onOrderIdChange,
@@ -79,6 +102,7 @@ export function SalesDraftWorkspace({
     const projection = validateCartProjection(context, options);
     return (
       <DraftSession
+        registerOptionPicker={registerOptionPicker}
         key={cartContextKey(context)}
         embedded={embedded}
         onOrderIdChange={onOrderIdChange}
@@ -102,6 +126,7 @@ export function SalesDraftWorkspace({
   }
 }
 function DraftSession({
+  registerOptionPicker,
   registerContextControl,
   onSwitchContext,
   onOrderIdChange,
@@ -113,6 +138,7 @@ function DraftSession({
   canCreate,
   scanLookup,
 }: {
+  registerOptionPicker?: ((pick: ((optionId: string) => void) | null) => void) | undefined;
   registerContextControl?: RegisterPosContextControl | undefined;
   onSwitchContext?: (() => void) | undefined;
   onOrderIdChange?: ((id: string | null) => void) | undefined;
@@ -125,11 +151,15 @@ function DraftSession({
   scanLookup?: ((barcode: string, orderId?: string) => Promise<readonly CartOption[]>) | undefined;
 }) {
   const id = useId(),
-    scanRef = useRef<HTMLInputElement>(null);
+    scanRef = useRef<HTMLInputElement>(null),
+    quantityRef = useRef<HTMLInputElement>(null);
   const [cart, setCart] = useState(() => createTemporaryCart(context));
   const [selected, setSelected] = useState(options[0]?.option_id ?? ''),
     [qty, setQty] = useState('1'),
     [barcode, setBarcode] = useState('');
+  const selectedOptionId = options.some((option) => option.option_id === selected)
+    ? selected
+    : (options[0]?.option_id ?? '');
   const [receipt, setReceipt] = useState<DraftReceipt | null>(null),
     [heldId, setHeldId] = useState<string | null>(initialOrderId ?? null),
     [closed, setClosed] = useState(Boolean(initialOrderId));
@@ -144,7 +174,35 @@ function DraftSession({
   const pending = useRef<{ fingerprint: string; key: string } | null>(null);
   const [contextPrompt, setContextPrompt] = useState(false);
   const contextDialog = useRef<HTMLDialogElement>(null);
+  const duplicateChoice = useRef<HTMLButtonElement>(null);
+  const firstUnitChoice = useRef<HTMLButtonElement>(null);
+  const scanFocusRequested = useRef(false);
+  useLayoutEffect(() => {
+    if (busy) return;
+    if (duplicate) duplicateChoice.current?.focus();
+    else if (scanChoices.length) firstUnitChoice.current?.focus();
+    else if (scanFocusRequested.current && scanRef.current) {
+      scanRef.current.focus();
+      scanFocusRequested.current = false;
+    }
+  }, [busy, duplicate, scanChoices, cart]);
   const continueNavigation = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    if (!registerOptionPicker) return;
+    registerOptionPicker((optionId) => {
+      if (busy || closed) {
+        setError('Tunggu permintaan selesai atau buka kembali draf sebelum memilih barang.');
+        return;
+      }
+      if (!options.some((option) => option.option_id === optionId)) {
+        setError('Pilihan barang belum tersedia pada konteks ini.');
+        return;
+      }
+      setSelected(optionId);
+      quantityRef.current?.focus();
+    });
+    return () => registerOptionPicker(null);
+  }, [registerOptionPicker, options, busy, closed]);
   useLayoutEffect(() => {
     if (!registerContextControl || !onSwitchContext) return;
     return registerContextControl({
@@ -201,15 +259,47 @@ function DraftSession({
       setError(e instanceof Error ? e.message : 'Perintah gagal.');
     }
   }
+  function clearQuantityEdit(lineRef: string) {
+    setEdits((previous) => {
+      const next = { ...previous };
+      delete next[lineRef];
+      return next;
+    });
+  }
   function append(option: CartOption) {
+    scanFocusRequested.current = true;
     setCart(appendCartLine(cart, context, option, qty, crypto.randomUUID()));
     setDirty(true);
     setAnnouncement('Barang ditambahkan. Total dihitung server saat menyimpan.');
     scanRef.current?.focus();
   }
+  function mergeDuplicate(lineRef: string) {
+    const line = cart.lines.find(
+      (candidate) =>
+        candidate.line_ref === lineRef && candidate.option.option_id === duplicate?.option_id,
+    );
+    if (!line || !duplicate) throw Error('Pilih baris yang cocok dengan barcode.');
+    const added = normalizeCartQuantity(qty, duplicate.unit_scale, duplicate.conversion_to_base);
+    const sum = BigInt(line.qty.replace('.', '')) + BigInt(added.qty.replace('.', ''));
+    setCart(
+      updateCartQuantity(
+        cart,
+        context,
+        line.line_ref,
+        `${sum / 10000n}.${(sum % 10000n).toString().padStart(4, '0')}`,
+      ),
+    );
+    clearQuantityEdit(line.line_ref);
+    setDirty(true);
+    setDuplicate(null);
+    scanFocusRequested.current = true;
+    scanRef.current?.focus();
+  }
   function chooseScan(option: CartOption) {
-    if (cart.lines.some((line) => line.option.option_id === option.option_id)) setDuplicate(option);
-    else append(option);
+    if (cart.lines.some((line) => line.option.option_id === option.option_id)) {
+      setDuplicate(option);
+      setAnnouncement('Barang sudah ada. Pilih gabung jumlah atau tambah baris baru.');
+    } else append(option);
     setScanChoices([]);
   }
   function scan() {
@@ -221,18 +311,27 @@ function DraftSession({
           act(() => {
             const choices = resolveCartScan(context, source, barcode);
             if (choices.length === 1) chooseScan(choices[0]!);
-            else setScanChoices(choices);
+            else {
+              setScanChoices(choices);
+              setAnnouncement('Barcode cocok dengan beberapa satuan. Pilih satuan yang sesuai.');
+            }
             setBarcode('');
           }),
         )
-        .catch((e) => setError(e instanceof Error ? e.message : 'Barcode tidak tersedia.'))
+        .catch((e) => {
+          scanFocusRequested.current = true;
+          setError(e instanceof Error ? e.message : 'Barcode tidak tersedia.');
+        })
         .finally(() => setBusy(false));
       return;
     }
     act(() => {
       const choices = resolveCartScan(context, options, barcode);
       if (choices.length === 1) chooseScan(choices[0]!);
-      else setScanChoices(choices);
+      else {
+        setScanChoices(choices);
+        setAnnouncement('Barcode cocok dengan beberapa satuan. Pilih satuan yang sesuai.');
+      }
       setBarcode('');
     });
   }
@@ -280,11 +379,28 @@ function DraftSession({
       const result = receipt
         ? await port.update(receipt.id, receipt.version_no, body, pending.current.key)
         : await port.create(body, pending.current.key);
-      if (result.items.length !== cart.lines.length)
-        throw Error('Jumlah baris receipt tidak cocok; muat ulang draf sebelum melanjutkan.');
+      assertDraftReceiptIdentity(result, receipt?.id);
+      if (
+        result.items.length !== ready.lines.length ||
+        result.items.some((line, index) => {
+          const sent = items[index]!;
+          const expected = ready.lines[index]!;
+          return (
+            !sameUuid(line.sku_id, sent.sku_id) ||
+            !sameUuid(line.unit_id, sent.unit_id) ||
+            (sent.id !== undefined && !sameUuid(line.id, sent.id)) ||
+            normalizeCartQuantity(
+              line.qty,
+              expected.option.unit_scale,
+              expected.option.conversion_to_base,
+            ).qty !== expected.qty
+          );
+        })
+      )
+        throw receiptMismatch();
       setServerIds(
         Object.fromEntries(
-          cart.lines.map((line, index) => [line.line_ref, result.items[index]!.id]),
+          ready.lines.map((line, index) => [line.line_ref, result.items[index]!.id]),
         ),
       );
       setReceipt(result);
@@ -321,6 +437,7 @@ function DraftSession({
     setError(null);
     try {
       const result = await port.read(heldId);
+      assertDraftReceiptIdentity(result, heldId);
       let next = createTemporaryCart(context);
       for (const line of result.items) {
         const option = (result.options ?? options).find(
@@ -364,6 +481,11 @@ function DraftSession({
   }
   const Container = embedded ? 'section' : 'main';
   const Heading = embedded ? 'h2' : 'h1';
+  const duplicateLines = duplicate
+    ? cart.lines.flatMap((line, index) =>
+        line.option.option_id === duplicate.option_id ? [{ line, index }] : [],
+      )
+    : [];
   return (
     <Container className={styles.workspace}>
       <Heading>Draf penjualan DEMO</Heading>
@@ -440,7 +562,7 @@ function DraftSession({
             <label htmlFor={id + '-option'}>Barang dan satuan</label>
             <select
               id={id + '-option'}
-              value={selected}
+              value={selectedOptionId}
               onChange={(e) => setSelected(e.target.value)}
             >
               {options.map((option) => (
@@ -452,6 +574,7 @@ function DraftSession({
             <label htmlFor={id + '-qty'}>Jumlah barang</label>
             <input
               id={id + '-qty'}
+              ref={quantityRef}
               inputMode="decimal"
               value={qty}
               onChange={(e) => setQty(e.target.value)}
@@ -459,7 +582,7 @@ function DraftSession({
             <button
               onClick={() =>
                 act(() => {
-                  const option = options.find((o) => o.option_id === selected);
+                  const option = options.find((o) => o.option_id === selectedOptionId);
                   if (!option) throw Error('Pilih barang yang tersedia.');
                   append(option);
                 })
@@ -471,8 +594,9 @@ function DraftSession({
           {scanChoices.length > 0 && (
             <section aria-label="Pilih satuan barcode">
               <p>Barcode cocok dengan beberapa satuan. Pilih satu:</p>
-              {scanChoices.map((option) => (
+              {scanChoices.map((option, index) => (
                 <button
+                  ref={index === 0 ? firstUnitChoice : undefined}
                   disabled={busy}
                   key={option.option_id}
                   onClick={() => act(() => chooseScan(option))}
@@ -485,35 +609,16 @@ function DraftSession({
           {duplicate && (
             <section aria-label="Barcode berulang">
               <p>Barang sudah ada. Pilih penambahan yang diinginkan:</p>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  act(() => {
-                    const line = cart.lines.find(
-                      (l) => l.option.option_id === duplicate.option_id,
-                    )!;
-                    const added = normalizeCartQuantity(
-                      qty,
-                      duplicate.unit_scale,
-                      duplicate.conversion_to_base,
-                    );
-                    const sum =
-                      BigInt(line.qty.replace('.', '')) + BigInt(added.qty.replace('.', ''));
-                    setCart(
-                      updateCartQuantity(
-                        cart,
-                        context,
-                        line.line_ref,
-                        `${sum / 10000n}.${(sum % 10000n).toString().padStart(4, '0')}`,
-                      ),
-                    );
-                    setDirty(true);
-                    setDuplicate(null);
-                  })
-                }
-              >
-                Gabung jumlah
-              </button>
+              {duplicateLines.map(({ line, index }, choiceIndex) => (
+                <button
+                  key={line.line_ref}
+                  ref={choiceIndex === 0 ? duplicateChoice : undefined}
+                  disabled={busy}
+                  onClick={() => act(() => mergeDuplicate(line.line_ref))}
+                >
+                  {duplicateLines.length === 1 ? 'Gabung jumlah' : `Gabung ke baris ${index + 1}`}
+                </button>
+              ))}
               <button
                 disabled={busy}
                 onClick={() =>
@@ -527,6 +632,11 @@ function DraftSession({
               </button>
             </section>
           )}
+          {posStockWarnings(cart.lines).map((warning, index) => (
+            <p role="status" key={index + ':' + warning}>
+              {warning}
+            </p>
+          ))}
           <div className={styles.table}>
             <table>
               <caption>Isi draf</caption>
@@ -571,6 +681,7 @@ function DraftSession({
                                 edits[line.line_ref] ?? line.qty,
                               ),
                             );
+                            clearQuantityEdit(line.line_ref);
                             setDirty(true);
                             setAnnouncement(
                               'Jumlah diperbarui; simpan untuk menghitung ulang total.',
@@ -620,7 +731,7 @@ function DraftSession({
         Buka draf tersimpan
       </button>
       {receipt && (
-        <section aria-label="Total server">
+        <section aria-label="Total server" aria-live="polite" aria-atomic="true">
           <h2>{receipt.document_no}</h2>
           <p>
             UUID draf: <span data-testid="draft-id">{receipt.id}</span>

@@ -5,6 +5,7 @@ import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
 import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
+import { usePublicationText } from '../publication-i18n';
 import { ApiError, apiRequest } from '../../../lib/api';
 
 interface Candidate {
@@ -55,18 +56,16 @@ function useContext() {
     can: (permission: string) => Boolean(profile?.permissions.includes(permission)),
   };
 }
-function errorMessage(error: unknown) {
+function errorMessage(error: unknown, t: ReturnType<typeof usePublicationText>) {
   if (error instanceof ApiError) {
-    if (error.code === 'VERSION_CONFLICT')
-      return 'Data telah berubah. Muat ulang, bandingkan perubahan, lalu buat pratinjau kembali.';
-    if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code))
-      return 'Izin atau cakupan akses tidak mengizinkan tindakan ini.';
-    if (error.status === 422)
-      return 'Isian belum sah. Periksa slug, teks dan SKU sebelum melanjutkan.';
+    if (error.code === 'VERSION_CONFLICT') return t('productVersion');
+    if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code)) return t('productForbidden');
+    if (error.status === 422) return t('productValidation');
   }
-  return 'Tindakan belum berhasil. Muat ulang data untuk memeriksa status terakhir.';
+  return t('productFailure');
 }
 function Editor({ state, onReload }: { state: State; onReload: () => Promise<unknown> }) {
+  const t = usePublicationText();
   const context = useContext(),
     cache = useQueryClient();
   const [draft, setDraft] = useState<Candidate>({
@@ -78,21 +77,21 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     public_sort_order: state.public_sort_order,
   });
   const [preview, setPreview] = useState<Preview | null>(null),
-    [notice, setNotice] = useState('');
+    [notice, setNotice] = useState(false);
   const draftRef = useRef(draft);
   const change = (patch: Partial<Candidate>) => {
     const next = { ...draftRef.current, ...patch };
     draftRef.current = next;
     setDraft(next);
     setPreview(null);
-    setNotice('');
+    setNotice(false);
   };
   const execute = useMutation({
     mutationFn: async (command: {
       kind: 'preview' | 'publish' | 'unpublish' | 'sku';
       sku?: State['skus'][number];
     }) => {
-      setNotice('');
+      setNotice(false);
       if (command.kind === 'preview') {
         const input = draftRef.current,
           identity = JSON.stringify(input);
@@ -123,7 +122,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             : { expected_version: state.version_no },
       });
       setPreview(null);
-      setNotice('Perubahan tersimpan. Katalog membaca status terbaru tanpa menunggu cache.');
+      setNotice(true);
       await cache.invalidateQueries({ queryKey: ['publication-state', context.scope, state.id] });
     },
     onError: () => setPreview(null),
@@ -132,52 +131,48 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     <section className="card">
       <h2>{state.name}</h2>
       <p>
-        Kode: {state.code} ·{' '}
-        {state.public_enabled ? 'Sudah diterbitkan' : 'Belum tampil di katalog'}
+        {t('code')} {state.code} · {state.public_enabled ? t('published') : t('productHidden')}
       </p>
-      <p>Publikasi tidak mengubah harga, jumlah stok, reservasi atau transaksi penjualan.</p>
+      <p>{t('productBoundary')}</p>
       <Field
         id="publication-slug"
-        label="Alamat produk (slug)"
+        label={t('slug')}
         value={draft.public_slug}
         disabled={state.public_enabled || state.ever_published}
         onChange={(e) => change({ public_slug: e.target.value })}
       />
-      <p>
-        Gunakan huruf kecil, angka dan tanda hubung. Alamat yang pernah diterbitkan dipertahankan
-        agar tautan pelanggan tetap aman.
-      </p>
+      <p>{t('slugHint')}</p>
       <Field
         id="publication-name"
-        label="Nama untuk katalog (opsional)"
+        label={t('productName')}
         value={draft.public_name ?? ''}
         maxLength={200}
         onChange={(e) => change({ public_name: e.target.value || null })}
       />
       <Field
         id="publication-description"
-        label="Deskripsi katalog (opsional)"
+        label={t('productDescription')}
         value={draft.public_description ?? ''}
         maxLength={10000}
         onChange={(e) => change({ public_description: e.target.value || null })}
       />
       <Field
         id="publication-seo-title"
-        label="Judul pencarian (opsional)"
+        label={t('productSeoTitle')}
         value={draft.seo_title ?? ''}
         maxLength={160}
         onChange={(e) => change({ seo_title: e.target.value || null })}
       />
       <Field
         id="publication-seo-description"
-        label="Ringkasan pencarian (opsional)"
+        label={t('productSeoDescription')}
         value={draft.seo_description ?? ''}
         maxLength={320}
         onChange={(e) => change({ seo_description: e.target.value || null })}
       />
       <Field
         id="publication-sort"
-        label="Urutan katalog"
+        label={t('sort')}
         type="number"
         step={1}
         min={-2147483648}
@@ -185,11 +180,11 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
         value={draft.public_sort_order}
         onChange={(e) => change({ public_sort_order: Number(e.target.value) })}
       />
-      <h3>Varian yang ditampilkan</h3>
+      <h3>{t('variants')}</h3>
       <ul>
         {state.skus.map((s) => (
           <li key={s.id}>
-            {s.sku} — {s.public_enabled ? 'Tampil' : 'Tersembunyi'}{' '}
+            {s.sku} — {s.public_enabled ? t('shown') : t('hidden')}{' '}
             {context.can('public.sku.publish') && (
               <Button
                 disabled={
@@ -201,23 +196,20 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                   void execute.mutateAsync({ kind: 'sku', sku: s }).catch(() => {});
                 }}
               >
-                {s.public_enabled ? 'Sembunyikan varian' : 'Tampilkan varian'}
+                {s.public_enabled ? t('hideVariant') : t('showVariant')}
               </Button>
             )}
           </li>
         ))}
       </ul>
-      <p>
-        Produk membutuhkan setidaknya satu varian aktif yang diizinkan untuk dijual. Menyembunyikan
-        varian terakhir langsung menyembunyikan detail publik.
-      </p>
+      <p>{t('variantHint')}</p>
       <div className="page-actions">
         {context.can('public.product.preview') && (
           <Button
             disabled={execute.isPending || !draft.public_slug}
             onClick={() => execute.mutate({ kind: 'preview' })}
           >
-            Buat pratinjau
+            {t('makePreview')}
           </Button>
         )}
         {context.can('public.product.publish') && (
@@ -226,14 +218,14 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               disabled={execute.isPending || !preview}
               onClick={() => execute.mutate({ kind: 'publish' })}
             >
-              Terbitkan produk
+              {t('publishProduct')}
             </Button>
             <Button
               className="secondary"
               disabled={execute.isPending || !state.public_enabled}
               onClick={() => execute.mutate({ kind: 'unpublish' })}
             >
-              Tarik dari katalog
+              {t('unpublishProduct')}
             </Button>
           </>
         )}
@@ -245,21 +237,19 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             void onReload();
           }}
         >
-          Muat ulang
+          {t('reload')}
         </Button>
       </div>
-      {execute.isError && <Notice kind="error">{errorMessage(execute.error)}</Notice>}
-      {notice && <Notice kind="success">{notice}</Notice>}
+      {execute.isError && <Notice kind="error">{errorMessage(execute.error, t)}</Notice>}
+      {notice && <Notice kind="success">{t('productSaved')}</Notice>}
       {preview && (
-        <section aria-label="Pratinjau produk">
-          <h3>Pratinjau — belum disimpan</h3>
+        <section aria-label={t('productPreview')}>
+          <h3>{t('unsavedPreview')}</h3>
           <h4>{preview.name}</h4>
           <p>{preview.description}</p>
           <p>
-            {preview.price.mode === 'HIDDEN'
-              ? 'Harga tidak ditampilkan'
-              : 'Hubungi toko untuk harga'}{' '}
-            · Konfirmasi ke toko
+            {preview.price.mode === 'HIDDEN' ? t('priceHidden') : t('contactPrice')} ·{' '}
+            {t('confirmStore')}
           </p>
           <ul>
             {preview.variants.map((s, i) => (
@@ -268,14 +258,18 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               </li>
             ))}
           </ul>
-          <p>Alamat katalog: /produk/{preview.slug}</p>
+          <p>
+            {t('catalogAddress')}
+            {preview.slug}
+          </p>
         </section>
       )}
-      <Notice>Belum ada gambar produk yang disetujui untuk katalog.</Notice>
+      <Notice>{t('noProductImage')}</Notice>
     </section>
   );
 }
 function Content() {
+  const t = usePublicationText();
   const context = useContext(),
     [selected, setSelected] = useState(''),
     [cursor, setCursor] = useState<string | null>(null);
@@ -297,32 +291,27 @@ function Content() {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow="Katalog toko" title="Publikasi produk">
-        <Notice>
-          Pratinjau tidak menyimpan perubahan. Perubahan isian membatalkan pratinjau sebelumnya;
-          terbitkan setelah isi sesuai.
-        </Notice>
+      <PageShell eyebrow={t('catalog')} title={t('products')}>
+        <Notice>{t('productPreviewHint')}</Notice>
         {!context.can('master.product.read') ? (
-          <Notice kind="error">
-            Pemilihan produk memerlukan izin baca master produk. Hubungi pengelola akses.
-          </Notice>
+          <Notice kind="error">{t('masterReadRequired')}</Notice>
         ) : (
           <div className="field">
-            <label htmlFor="publication-product">Pilih produk</label>
+            <label htmlFor="publication-product">{t('chooseProduct')}</label>
             <select
               id="publication-product"
               value={selected}
               onChange={(e) => setSelected(e.target.value)}
             >
-              <option value="">Pilih produk</option>
+              <option value="">{t('chooseProduct')}</option>
               {products.data?.data.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.code} — {p.name}
                 </option>
               ))}
             </select>
-            {products.isPending && <p>Memuat produk…</p>}
-            {products.isError && <Notice kind="error">{errorMessage(products.error)}</Notice>}
+            {products.isPending && <p>{t('loadingProducts')}</p>}
+            {products.isError && <Notice kind="error">{errorMessage(products.error, t)}</Notice>}
             {products.data?.meta.next_cursor && (
               <Button
                 onClick={() => {
@@ -330,7 +319,7 @@ function Content() {
                   setCursor(products.data.meta.next_cursor ?? null);
                 }}
               >
-                Halaman produk berikutnya
+                {t('nextProducts')}
               </Button>
             )}
             {cursor && (
@@ -341,13 +330,13 @@ function Content() {
                   setCursor(null);
                 }}
               >
-                Kembali ke awal
+                {t('firstPage')}
               </Button>
             )}
           </div>
         )}
-        {selected && state.isPending && <p>Memuat status publikasi…</p>}
-        {state.isError && <Notice kind="error">{errorMessage(state.error)}</Notice>}
+        {selected && state.isPending && <p>{t('loadingPublication')}</p>}
+        {state.isError && <Notice kind="error">{errorMessage(state.error, t)}</Notice>}
         {state.data && (
           <Editor
             key={state.data.data.id + ':' + state.data.data.version_no}
@@ -360,6 +349,7 @@ function Content() {
   );
 }
 export function ProductPublicationWorkspace() {
+  const t = usePublicationText();
   const context = useContext();
   return (
     <Protected>
@@ -368,8 +358,8 @@ export function ProductPublicationWorkspace() {
       ) : (
         <>
           <AppHeader />
-          <PageShell eyebrow="Katalog toko" title="Publikasi produk">
-            <Notice kind="error">Anda belum memiliki izin membaca publikasi produk.</Notice>
+          <PageShell eyebrow={t('catalog')} title={t('products')}>
+            <Notice kind="error">{t('productReadRequired')}</Notice>
           </PageShell>
         </>
       )}

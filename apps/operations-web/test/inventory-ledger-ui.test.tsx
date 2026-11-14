@@ -120,6 +120,53 @@ describe('F2-A.7b stock ledger history UI', () => {
     expect(screen.getAllByText(ledgerEntry.reference_line_id)).not.toHaveLength(0);
   });
 
+  it('AC-INV-01-03 initial stock-link scope applies to the first read, pagination and explicit reset', async () => {
+    const urls: URL[] = [];
+    vi.mocked(globalThis.fetch).mockImplementation((input) => {
+      const url = new URL(requestUrl(input), 'http://local.test');
+      urls.push(url);
+      return json(envelope([ledgerEntry], url.searchParams.has('cursor') ? null : 'next-ledger'));
+    });
+    const user = userEvent.setup();
+    render(<StockLedgerContent initialScope={{ warehouseId, locationId, skuId }} />, {
+      wrapper: Wrapper,
+    });
+    await screen.findAllByText('SKU-SEMEN-001');
+    const first = urls[0]!;
+    expect(first.searchParams.get('warehouse_id')).toBe(warehouseId);
+    expect(first.searchParams.get('location_id')).toBe(locationId);
+    expect(first.searchParams.get('sku_id')).toBe(skuId);
+    expect(screen.getByLabelText('ID gudang')).toHaveValue(warehouseId);
+    expect(screen.getByLabelText('ID lokasi')).toHaveValue(locationId);
+    expect(screen.getByLabelText('ID SKU')).toHaveValue(skuId);
+
+    await user.click(screen.getByRole('button', { name: 'Halaman berikutnya' }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get('cursor')).toBe('next-ledger'));
+    expect(urls.at(-1)?.searchParams.get('warehouse_id')).toBe(warehouseId);
+    expect(urls.at(-1)?.searchParams.get('location_id')).toBe(locationId);
+    expect(urls.at(-1)?.searchParams.get('sku_id')).toBe(skuId);
+
+    await user.click(screen.getByRole('button', { name: 'Bersihkan filter' }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.has('sku_id')).toBe(false));
+    expect(urls.at(-1)?.searchParams.has('warehouse_id')).toBe(false);
+    expect(urls.at(-1)?.searchParams.has('location_id')).toBe(false);
+    expect(urls.at(-1)?.searchParams.has('cursor')).toBe(false);
+    expect(urls.at(-1)?.searchParams.has('company_id')).toBe(false);
+    expect(screen.getByLabelText('ID SKU')).toHaveValue('');
+    expect(new Headers(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers).get('X-Company-Id')).toBe(
+      companyId,
+    );
+  });
+
+  it('PRD 15.2 initial scoped empty result is labeled filtered-empty, not empty history', async () => {
+    vi.mocked(globalThis.fetch).mockImplementation(() => json(envelope([])));
+    render(<StockLedgerContent initialScope={{ skuId }} />, { wrapper: Wrapper });
+    expect(
+      await screen.findByText('Tidak ada pergerakan stok yang cocok dengan filter ini.'),
+    ).toBeVisible();
+    expect(screen.queryByText('Belum ada pergerakan stok pada scope ini.')).not.toBeInTheDocument();
+  });
+
   it('sends only canonical INV-02 filters and preserves stable cursor pagination', async () => {
     const urls: URL[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input) => {

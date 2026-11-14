@@ -4,6 +4,13 @@ import { z } from 'zod';
 import { AppError, type ActorContext } from '../../common/contracts.js';
 import type { AccessPolicyService } from '../identity-access/access-policy.service.js';
 import type { SalesDraftRuntime } from './sales-draft-runtime.js';
+import type { SalesManualPermissionCode } from './sales-manual-permissions.js';
+import { readSalesCustomerBinding, type SalesCustomerBinding } from './sales-customer-context.js';
+
+import {
+  verifySalesPendingRead,
+  type SalesPendingReadPermit,
+} from './sales-pending-read-permit.js';
 
 export type SalesPosContext = { branch_id: string; warehouse_id: string; counter_id: string };
 type Trx = Transaction<DatabaseSchema>;
@@ -16,6 +23,7 @@ const grants = new WeakMap<
     asOf: string;
     trx: Trx;
     orderId: string | null;
+    customer: SalesCustomerBinding | null;
   }
 >();
 const uuid = z
@@ -34,7 +42,13 @@ export async function authorizeSalesPosContext(
   actor: ActorContext,
   access: AccessPolicyService,
   runtime: SalesDraftRuntime,
-  permission: 'sales.order.create' | 'sales.order.update',
+  permission:
+    | 'sales.order.create'
+    | 'sales.order.update'
+    | 'sales.order.confirm'
+    | 'sales.order.cancel'
+    | 'sales.order.approve'
+    | SalesManualPermissionCode,
   context: SalesPosContext,
 ) {
   await runtime.assert(trx);
@@ -80,6 +94,8 @@ export async function authorizeSalesDraftGrant(
   context: SalesPosContext,
   orderId?: string,
   readForResume = true,
+  targetCustomerId?: string | null,
+  pendingRead?: SalesPendingReadPermit,
 ) {
   const scopes = await authorizeSalesPosContext(
     trx,
@@ -89,7 +105,8 @@ export async function authorizeSalesDraftGrant(
     orderId ? 'sales.order.update' : 'sales.order.create',
     context,
   );
-  let asOf: string;
+  let asOf: string,
+    customerId = targetCustomerId ?? null;
   if (orderId) {
     uuid.parse(orderId);
     if (readForResume && !(await access.hasPermission(actor, 'sales.order.read', trx)))
@@ -102,7 +119,8 @@ export async function authorizeSalesDraftGrant(
         status: string;
         customer_id: string | null;
         fulfillment_type: string;
-      }>`SELECT branch_id,counter_id,order_at,status,customer_id,fulfillment_type FROM sales_orders WHERE company_id=${actor.companyId} AND id=${orderId}::uuid FOR SHARE`.execute(
+        version_no: number;
+      }>`SELECT branch_id,counter_id,order_at,status,customer_id,fulfillment_type,version_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${orderId}::uuid FOR SHARE`.execute(
         trx,
       )
     ).rows[0];
@@ -133,29 +151,33 @@ export async function authorizeSalesDraftGrant(
       await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${orderId}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
         trx,
       );
+    if (pendingRead) verifySalesPendingRead(pendingRead, trx, actor, orderId, row.version_no);
     if (
-      row.status !== 'DRAFT' ||
+      (!['DRAFT', 'RETURNED'].includes(row.status) &&
+        !(pendingRead && row.status === 'PENDING_APPROVAL')) ||
       !marker.rows.length ||
-      row.customer_id !== null ||
-      row.fulfillment_type !== 'PICKUP'
+      !['PICKUP', 'DELIVERY'].includes(row.fulfillment_type)
     )
       throw new AppError(
         409,
         'STATE_CONFLICT',
-        'Lookup kasir tahap ini hanya DRAFT walk-in/pickup.',
+        'Lookup kasir tahap ini hanya draf/revisi demo pickup/delivery.',
       );
     asOf = row.order_at.toISOString();
+    customerId = targetCustomerId === undefined ? row.customer_id : targetCustomerId;
   } else
     asOf = (
       await sql<{ now: Date }>`SELECT clock_timestamp() now`.execute(trx)
     ).rows[0]!.now.toISOString();
   const grant = Object.freeze({});
+  const customer = await readSalesCustomerBinding(trx, actor.companyId, customerId);
   grants.set(grant, {
     actor: Object.freeze({ ...actor }),
     context: Object.freeze({ ...context }),
     asOf,
     trx,
     orderId: orderId ?? null,
+    customer,
   });
   return grant;
 }

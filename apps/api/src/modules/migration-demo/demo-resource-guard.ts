@@ -11,7 +11,8 @@ export const demoStorageBudget = {
   originalD: 19_466_752_000,
   userRecoveryC: 4_127_875_072,
   maxGrowthC: 5 * GiB,
-  maxGrowthD: 6 * GiB,
+  // Keputusan owner 15 Oktober: LOCAL025_STORAGE_BUDGET_OWNER_DECISION_2026-10-15.md.
+  maxGrowthD: 7 * GiB,
 };
 export interface DemoCapacity {
   ram: number;

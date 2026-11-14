@@ -122,3 +122,10 @@ Reference assets hanya mengarahkan public-facing design. Internal operational UI
 ## Package Verification
 
 `MANIFEST.json` menyimpan sumber, SHA256, jumlah halaman, metode konversi, ukuran, hash hasil, metrik pemeriksaan, dan reference-asset integrity. PDF asli tetap menjadi arsip visual/approval; Markdown di paket ini dipakai untuk AI dan coding.
+
+## Keputusan dan kontrak aktif LOCAL025
+
+- [Persetujuan owner G2 / L025-APR-REC-01](00-governance/LOCAL025_APPROVAL_RECOVERY_OWNER_DECISION_2026-10-16.md): pemulihan eksplisit sesudah request terminal; tidak mengubah core F0-B.
+- [Kontrak PENDING_APPROVAL, RETURN dan pemulihan](00-governance/LOCAL025_PENDING_APPROVAL_CONTRACT_2026-10-16.md): DEC-001/002, ON_CONFIRM efektif, otoritas, versi, idempotensi dan pembuktian sintetis.
+- [Penerimaan G2 dan bukti bagian 7](evidence/local-completion/LOCAL025_BAGIAN_7_2026-10-16.md): hasil native, HTTP, browser, pemulihan dan upgrade; LOCAL025 penuh belum selesai.
+- [Panduan review klien lokal](09-runbooks/REVIEW_PERSETUJUAN_PESANAN_LOKAL.md): galeri offline, urutan demo dan cara mengulang pengujian dengan data sintetis.

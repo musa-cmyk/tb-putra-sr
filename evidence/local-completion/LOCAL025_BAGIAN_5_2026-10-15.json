@@ -1,0 +1,82 @@
+{
+  "at": "2026-10-15T18:50:17.784Z",
+  "state": "CASH_PELANGGAN_DIUJI_LOCAL025_BELUM_PENUH",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "delta": 0,
+  "packageAccepted": false,
+  "weight": 5,
+  "fraction": 0,
+  "runs": {
+    "native": "20261015180106736_fa4986",
+    "http": "20261015183017489_365b9d",
+    "browser": "20261015183301285_8fec78",
+    "regression": "20261015183440816_5a6364",
+    "upgrade": "20261015183732966_54d3a1",
+    "recovery": "20261015183833380_82c1ed",
+    "httpRegression": "20261015184208787_2a8936"
+  },
+  "schema": {
+    "migrations": 45,
+    "tables": 94,
+    "freshAndUpgrade44Tested": true,
+    "uatApplied": false
+  },
+  "tests": {
+    "nativeNew": 14,
+    "nativeRegressions": 63,
+    "httpNew": 5,
+    "httpRegressions": 19,
+    "browserStories": 1,
+    "browserCheckpoints": 4,
+    "axeZero": 5,
+    "overflowPass": 5,
+    "screenshots": 5,
+    "upgradeStories": 1,
+    "upgradeCheckpoints": 3,
+    "recoveryCompositeStories": 1,
+    "recoveryCheckpoints": 9,
+    "workerKills": 4,
+    "newProcessReplays": 2,
+    "postgresRestartsVerified": 1,
+    "recoveryOriginalVitestStatus": "FAIL_CAPACITY_AFTER_EIGHT_CHECKS",
+    "recoveryContinuationStatus": "PASS",
+    "backupRestore": false,
+    "staticChecks": 10,
+    "contractTests": 15
+  },
+  "build": ".local/pos-operations-build/20261015184702525/result.json",
+  "gallery": ".local/REVIEW_PELANGGAN_TUNAI_2026-10-15.html",
+  "runtime": ".local/LOCAL025_PART5_FINAL_RUNTIME_2026-10-15.json",
+  "workerManifest": ".local/sales-registered-recovery-build/20261015175815294/manifest.json",
+  "resources": {
+    "engineWarmInitialEstimateGiB": 2,
+    "reserveGiB": 1,
+    "scannerGuardUnchanged": true,
+    "browserAvailableSampleMinGiB": 2.5581588745117188,
+    "browserCommittedSampleMaxPercent": 48.914150567981096,
+    "growthDGiB": 6.3366546630859375,
+    "budgetDGiB": 7,
+    "freeDGiB": 11.793170928955078,
+    "peakSamplingNotContinuous": true
+  },
+  "remaining": [
+    "Konfirmasi CREDIT/profil/term/limit/exposure canonical belum lengkap; tidak memakai nol pengganti",
+    "Perubahan harga/unit/customer/config bersamaan dan urutan lock domain belum diuji",
+    "PENDING_APPROVAL/RETURNED DEC001/002 belum diterapkan pada irisan ini; G2 terminal nonRETURN tertahan kontrak",
+    "G1 exposure berpotensi doublecount; G3 overdue BLOCK/WARN/grace CONFIG; G4 override belum ditentukan",
+    "Invoice/POST/pembayaran/dispatch/retur/backup-restore penuh tetap paket lain, tidak diklaim selesai"
+  ],
+  "pushed": false,
+  "deployed": false,
+  "quota": {
+    "at": "2026-10-15T18:48:37Z",
+    "weeklyUsedPercent": 31,
+    "weeklyRemainingPercent": 69,
+    "windowDurationMins": 10080,
+    "resetsAt": 1792650797,
+    "secondaryUnavailable": true,
+    "sharedAccountNotStageCost": true
+  }
+}

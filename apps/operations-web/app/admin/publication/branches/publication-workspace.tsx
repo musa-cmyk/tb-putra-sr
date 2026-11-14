@@ -6,16 +6,17 @@ import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
 import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
+import { usePublicationText } from '../publication-i18n';
 import { apiRequest, ApiError } from '../../../lib/api';
 const days = {
-  MONDAY: 'Senin',
-  TUESDAY: 'Selasa',
-  WEDNESDAY: 'Rabu',
-  THURSDAY: 'Kamis',
-  FRIDAY: 'Jumat',
-  SATURDAY: 'Sabtu',
-  SUNDAY: 'Minggu',
-};
+  MONDAY: 'monday',
+  TUESDAY: 'tuesday',
+  WEDNESDAY: 'wednesday',
+  THURSDAY: 'thursday',
+  FRIDAY: 'friday',
+  SATURDAY: 'saturday',
+  SUNDAY: 'sunday',
+} as const;
 type Day = keyof typeof days;
 type Interval = { open: string; close: string };
 type Hours = {
@@ -67,16 +68,13 @@ function useContext() {
     can: (permission: string) => Boolean(profile?.permissions.includes(permission)),
   };
 }
-function errorMessage(error: unknown) {
+function errorMessage(error: unknown, t: ReturnType<typeof usePublicationText>) {
   if (error instanceof ApiError) {
-    if (error.code === 'VERSION_CONFLICT')
-      return 'Data berubah. Muat ulang dan buat pratinjau kembali.';
-    if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code))
-      return 'Izin atau cakupan cabang tidak mengizinkan tindakan ini.';
-    if (error.status === 422)
-      return 'Isian belum sah. Periksa nomor, tautan, zona waktu serta jam buka.';
+    if (error.code === 'VERSION_CONFLICT') return t('branchVersion');
+    if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code)) return t('branchForbidden');
+    if (error.status === 422) return t('branchValidation');
   }
-  return 'Tindakan belum berhasil. Muat ulang untuk memeriksa status terakhir.';
+  return t('branchFailure');
 }
 const emptyHours = (): Hours => ({
   timezone: 'Asia/Jakarta',
@@ -92,6 +90,7 @@ const emptyHours = (): Hours => ({
   holiday_overrides: [],
 });
 function Editor({ state, onReload }: { state: State; onReload: () => Promise<unknown> }) {
+  const t = usePublicationText();
   const context = useContext(),
     cache = useQueryClient(),
     [draft, setDraft] = useState<Candidate>({
@@ -154,21 +153,18 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
   return (
     <section className="card">
       <h2>{state.name}</h2>
-      <p>{state.public_enabled ? 'Cabang tampil di katalog' : 'Cabang belum tampil di katalog'}</p>
-      <p>
-        Alamat dan telepon memakai data master cabang. Formulir ini mengatur informasi yang akan
-        ditampilkan kepada pengunjung.
-      </p>
+      <p>{state.public_enabled ? t('branchPublished') : t('branchHidden')}</p>
+      <p>{t('branchMasterHint')}</p>
       <Field
         id="branch-whatsapp"
-        label="WhatsApp untuk pengunjung (opsional)"
+        label={t('visitorWhatsapp')}
         value={draft.public_whatsapp ?? ''}
         onChange={(e) => change({ public_whatsapp: e.target.value || null })}
       />
-      <p>Gunakan nomor internasional, misalnya awalan 62. Tautan tidak mengirim pesan otomatis.</p>
+      <p>{t('whatsappHint')}</p>
       <Field
         id="branch-map"
-        label="Tautan lokasi Maps (opsional)"
+        label={t('map')}
         value={draft.public_map_url ?? ''}
         onChange={(e) => change({ public_map_url: e.target.value || null })}
       />
@@ -178,29 +174,29 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
           checked={Boolean(hours)}
           onChange={(e) => change({ business_hours_json: e.target.checked ? emptyHours() : null })}
         />{' '}
-        Jam buka telah ditetapkan
+        {t('hoursConfigured')}
       </label>
       {!hours ? (
-        <p>Jadwal belum ditetapkan; pengunjung diarahkan untuk menghubungi toko.</p>
+        <p>{t('noHours')}</p>
       ) : (
         <>
           <Field
             id="branch-timezone"
-            label="Zona waktu"
+            label={t('timezone')}
             value={hours.timezone}
             onChange={(e) =>
               change({ business_hours_json: { ...hours, timezone: e.target.value } })
             }
           />
-          <p>Isi jadwal yang sudah disetujui. Hari tanpa rentang jam ditampilkan sebagai tutup.</p>
+          <p>{t('hoursHint')}</p>
           {(Object.keys(days) as Day[]).map((day) => (
             <fieldset key={day}>
-              <legend>{days[day]}</legend>
+              <legend>{t(days[day])}</legend>
               {hours.weekly[day].map((interval, index) => (
                 <div className="page-actions" key={index}>
                   <Field
                     id={`branch-${day}-${index}-open`}
-                    label={`Buka ${days[day]} ${index + 1}`}
+                    label={`${t('open')} ${t(days[day])} ${index + 1}`}
                     type="time"
                     value={interval.open}
                     onChange={(e) =>
@@ -214,7 +210,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                   />
                   <Field
                     id={`branch-${day}-${index}-close`}
-                    label={`Tutup ${days[day]} ${index + 1}`}
+                    label={`${t('close')} ${t(days[day])} ${index + 1}`}
                     type="time"
                     value={interval.close}
                     onChange={(e) =>
@@ -235,28 +231,26 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                       )
                     }
                   >
-                    Hapus rentang {days[day]} {index + 1}
+                    {t('deleteRange')} {t(days[day])} {index + 1}
                   </Button>
                 </div>
               ))}
-              {!hours.weekly[day].length && <p>Tutup</p>}
+              {!hours.weekly[day].length && <p>{t('closed')}</p>}
               <Button
                 className="secondary"
                 onClick={() => setDay(day, [...hours.weekly[day], { open: '', close: '' }])}
               >
-                Tambah rentang {days[day]}
+                {t('addRange')} {t(days[day])}
               </Button>
             </fieldset>
           ))}
-          <h3>Pengecualian tanggal</h3>
-          <p>
-            Hari libur menggantikan jadwal biasa. Rentang khusus yang sudah tersimpan dipertahankan.
-          </p>
+          <h3>{t('exceptions')}</h3>
+          <p>{t('exceptionHint')}</p>
           {hours.holiday_overrides.map((holiday, index) => (
             <div key={index}>
               <Field
                 id={`branch-holiday-${index}-date`}
-                label={`Tanggal pengecualian ${index + 1}`}
+                label={`${t('exceptionDate')} ${index + 1}`}
                 type="date"
                 value={holiday.date}
                 onChange={(e) =>
@@ -272,7 +266,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               />
               <Field
                 id={`branch-holiday-${index}-label`}
-                label={`Keterangan pengecualian ${index + 1}`}
+                label={`${t('exceptionLabel')} ${index + 1}`}
                 value={holiday.label}
                 onChange={(e) =>
                   change({
@@ -287,7 +281,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               />
               <p>
                 {holiday.closed
-                  ? 'Tutup'
+                  ? t('closed')
                   : holiday.intervals?.map((i) => `${i.open}–${i.close}`).join(', ')}
               </p>
               <label>
@@ -305,7 +299,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                     })
                   }
                 />{' '}
-                Tutup pada tanggal ini
+                {t('closedOnDate')}
               </label>
               {!holiday.closed && (
                 <>
@@ -313,7 +307,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                     <div className="page-actions" key={range}>
                       <Field
                         id={`branch-holiday-${index}-${range}-open`}
-                        label={`Buka pengecualian ${index + 1}, rentang ${range + 1}`}
+                        label={`${t('openException')} ${index + 1}, ${t('range')} ${range + 1}`}
                         type="time"
                         value={interval.open}
                         onChange={(e) =>
@@ -327,7 +321,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                       />
                       <Field
                         id={`branch-holiday-${index}-${range}-close`}
-                        label={`Tutup pengecualian ${index + 1}, rentang ${range + 1}`}
+                        label={`${t('closeException')} ${index + 1}, ${t('range')} ${range + 1}`}
                         type="time"
                         value={interval.close}
                         onChange={(e) =>
@@ -348,7 +342,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                           })
                         }
                       >
-                        Hapus rentang pengecualian {index + 1}/{range + 1}
+                        {t('deleteExceptionRange')} {index + 1}/{range + 1}
                       </Button>
                     </div>
                   ))}
@@ -361,7 +355,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                       })
                     }
                   >
-                    Tambah rentang pengecualian {index + 1}
+                    {t('addExceptionRange')} {index + 1}
                   </Button>
                 </>
               )}
@@ -376,7 +370,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
                   })
                 }
               >
-                Hapus pengecualian {index + 1}
+                {t('deleteException')} {index + 1}
               </Button>
             </div>
           ))}
@@ -394,14 +388,14 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               })
             }
           >
-            Tambah pengecualian tanggal
+            {t('addException')}
           </Button>
         </>
       )}
       <div className="page-actions">
         {context.can('public.branch.preview') && (
           <Button disabled={execute.isPending} onClick={() => execute.mutate('preview')}>
-            Pratinjau cabang
+            {t('branchPreview')}
           </Button>
         )}
         {context.can('public.branch.publish') && (
@@ -410,14 +404,14 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               disabled={execute.isPending || !preview}
               onClick={() => execute.mutate('publish')}
             >
-              Terbitkan cabang
+              {t('publishBranch')}
             </Button>
             <Button
               className="secondary"
               disabled={execute.isPending || !state.public_enabled}
               onClick={() => execute.mutate('unpublish')}
             >
-              Tarik cabang
+              {t('unpublishBranch')}
             </Button>
           </>
         )}
@@ -429,27 +423,27 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             void onReload();
           }}
         >
-          Muat ulang
+          {t('reload')}
         </Button>
       </div>
-      {execute.isError && <Notice kind="error">{errorMessage(execute.error)}</Notice>}
+      {execute.isError && <Notice kind="error">{errorMessage(execute.error, t)}</Notice>}
       {preview && (
-        <section aria-label="Pratinjau cabang">
-          <h3>Pratinjau cabang — belum disimpan</h3>
+        <section aria-label={t('branchPreview')}>
+          <h3>{t('unsavedBranchPreview')}</h3>
           <p>{preview.name}</p>
           <p>{Object.values(preview.address).filter(Boolean).join(', ')}</p>
-          <p>{preview.whatsapp ? `WhatsApp: ${preview.whatsapp}` : 'WhatsApp belum ditetapkan'}</p>
+          <p>{preview.whatsapp ? `WhatsApp: ${preview.whatsapp}` : t('noWhatsapp')}</p>
           {preview.map_url && (
             <a href={preview.map_url} target="_blank" rel="noopener noreferrer">
-              Lihat lokasi di Maps
+              {t('viewMap')}
             </a>
           )}
           <p>
             {preview.opening_status === 'OPEN'
-              ? 'Buka sekarang'
+              ? t('openNow')
               : preview.opening_status === 'CLOSED'
-                ? 'Sedang tutup'
-                : 'Hubungi toko untuk jadwal'}
+                ? t('closedNow')
+                : t('contactHours')}
           </p>
         </section>
       )}
@@ -457,6 +451,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
   );
 }
 function Content() {
+  const t = usePublicationText();
   const context = useContext(),
     [selected, setSelected] = useState('');
   const choices = useQuery({
@@ -475,22 +470,19 @@ function Content() {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow="Katalog toko" title="Publikasi cabang">
+      <PageShell eyebrow={t('catalog')} title={t('branches')}>
         <p>
-          <Link href={{ pathname: '/admin/publication/products' }}>Publikasi produk</Link>
+          <Link href={{ pathname: '/admin/publication/products' }}>{t('products')}</Link>
         </p>
-        <Notice>
-          Pratinjau tidak menyimpan perubahan. Tindakan tersedia sesuai izin dan cakupan cabang
-          Anda.
-        </Notice>
+        <Notice>{t('branchPreviewHint')}</Notice>
         <div className="field">
-          <label htmlFor="publication-branch">Pilih cabang</label>
+          <label htmlFor="publication-branch">{t('chooseBranch')}</label>
           <select
             id="publication-branch"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
           >
-            <option value="">Pilih cabang</option>
+            <option value="">{t('chooseBranch')}</option>
             {choices.data?.data.branches.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.code} — {b.name}
@@ -498,10 +490,10 @@ function Content() {
             ))}
           </select>
         </div>
-        {choices.isPending && <p>Memuat cabang…</p>}
-        {choices.isError && <Notice kind="error">{errorMessage(choices.error)}</Notice>}
-        {selected && state.isPending && <p>Memuat informasi cabang…</p>}
-        {state.isError && <Notice kind="error">{errorMessage(state.error)}</Notice>}
+        {choices.isPending && <p>{t('loadingBranches')}</p>}
+        {choices.isError && <Notice kind="error">{errorMessage(choices.error, t)}</Notice>}
+        {selected && state.isPending && <p>{t('loadingBranch')}</p>}
+        {state.isError && <Notice kind="error">{errorMessage(state.error, t)}</Notice>}
         {state.data && (
           <Editor
             key={state.data.data.id + ':' + state.data.data.version_no}
@@ -514,6 +506,7 @@ function Content() {
   );
 }
 export function BranchPublicationWorkspace() {
+  const t = usePublicationText();
   const context = useContext();
   return (
     <Protected>
@@ -522,8 +515,8 @@ export function BranchPublicationWorkspace() {
       ) : (
         <>
           <AppHeader />
-          <PageShell eyebrow="Katalog toko" title="Publikasi cabang">
-            <Notice kind="error">Anda belum memiliki izin membaca publikasi cabang.</Notice>
+          <PageShell eyebrow={t('catalog')} title={t('branches')}>
+            <Notice kind="error">{t('branchReadRequired')}</Notice>
           </PageShell>
         </>
       )}

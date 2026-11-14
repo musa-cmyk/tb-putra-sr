@@ -6,7 +6,7 @@ describe('F1-A conflict guidance', () => {
   it('retains reload guidance only for version conflicts', () => {
     expect(
       masterErrorMessage(new MasterApiError('VERSION_CONFLICT', 'stale'), 'fallback', text),
-    ).toBe('conflict');
+    ).toBe('conflict [VERSION_CONFLICT]');
   });
   it('explains missing policy without stale-data guidance', () => {
     expect(
@@ -15,7 +15,7 @@ describe('F1-A conflict guidance', () => {
         'fallback',
         text,
       ),
-    ).toBe('missingApprovalPolicy');
+    ).toBe('missingApprovalPolicy [STATE_CONFLICT]');
   });
   it('redacts unknown state messages including SQL and secrets', () => {
     expect(
@@ -24,6 +24,6 @@ describe('F1-A conflict guidance', () => {
         'fallback',
         text,
       ),
-    ).toBe('stateConflict');
+    ).toBe('stateConflict [STATE_CONFLICT]');
   });
 });

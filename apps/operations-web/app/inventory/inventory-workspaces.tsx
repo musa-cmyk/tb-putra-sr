@@ -55,7 +55,7 @@ export function useWorkspaceText() {
     custody:
       'Stok in-transit/custody tidak tersedia di gudang sumber maupun tujuan. Reserved mengurangi available, bukan on hand.',
     mutation:
-      'Reservation berubah melalui approval, dispatch, atau pembatalan transfer yang diizinkan.',
+      'Cadangan transfer berubah melalui persetujuan, dispatch, atau pembatalan yang diizinkan. Cadangan penjualan dibuat saat konfirmasi delivery dan dilepas melalui pembatalan pesanan resmi.',
     freshness:
       'Saldo ini hanya informasi. Server memvalidasi ulang stok saat command; muat ulang setelah posting.',
   } as const;
@@ -95,7 +95,8 @@ export function useWorkspaceText() {
     transfers: 'Transfers',
     custody:
       'In-transit/custody stock is unavailable at source and destination. Reserved reduces available, never on hand.',
-    mutation: 'Reservations change through approval, dispatch or permitted transfer cancellation.',
+    mutation:
+      'Transfer reservations change through approval, dispatch or permitted cancellation. Sales reservations are created on delivery confirmation and released by the order cancellation command.',
     freshness:
       'Balances are informational. The server validates stock again on commands; reload after posting.',
   };
@@ -437,6 +438,9 @@ export function StockReservationsContent() {
                     {item.sku} · {item.base_unit_code}
                   </h2>
                   <StatusBadge>{item.status}</StatusBadge>
+                  <p>
+                    {item.source_type === 'SALES_ORDER' ? 'Pesanan penjualan' : 'Transfer gudang'}
+                  </p>
                   <dl className="adjustment-metadata">
                     <div>
                       <dt>{t('location')}</dt>
@@ -457,8 +461,14 @@ export function StockReservationsContent() {
                     <div>
                       <dt>{t('document')}</dt>
                       <dd>
-                        {profile?.permissions.includes('transfer.read') ? (
+                        {item.stock_transfer_id &&
+                        profile?.permissions.includes('transfer.read') ? (
                           <Link href={`/inventory/transfers/${item.stock_transfer_id}`}>
+                            {item.document_no}
+                          </Link>
+                        ) : item.sales_order_id &&
+                          profile?.permissions.includes('sales.order.read') ? (
+                          <Link href={`/sales/orders/${item.sales_order_id}`}>
                             {item.document_no}
                           </Link>
                         ) : (

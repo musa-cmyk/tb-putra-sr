@@ -1,0 +1,266 @@
+openapi: 3.1.0
+info:
+  title: Konfigurasi reservasi Sales lokal
+  version: 0.1.0-local025-part4
+  description: Draf konfigurasi company tanpa default atau grant usaha. Aktivasi/deaktivasi hanya
+    melalui F0-B independen. Izin implementasi bukan pilihan mode/durasi expiry usaha.
+paths:
+  /api/v1/sales-reservation-policies:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-RESERVATION-POLICY-CREATE
+      summary: Buat draf konfigurasi reservasi tidak aktif
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.reservation.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationPolicyInput'
+      responses:
+        '201': &a1
+          description: Konfigurasi tersimpan; active false pada pembuatan, bukan izin reservasi
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReservationPolicyRow'
+                  meta:
+                    type: object
+                    additionalProperties: true
+        default: &a2
+          description: Konfigurasi/scope/permission/versi tidak sah atau dependency belum lengkap
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/sales-reservation-policies/{id}:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-RESERVATION-POLICY-READ
+      summary: Baca konfigurasi pada company yang diizinkan
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.reservation.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200': *a1
+        default: *a2
+  /api/v1/sales-reservation-policies/{id}/activation-requests:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-RESERVATION-POLICY-REQUEST
+      summary: Ajukan aktivasi atau deaktivasi ke checker sesuai policy F0-B
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.reservation.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"v[1-9]\d*"$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - target_active
+                - reason
+              properties:
+                target_active:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Pengajuan canonical tercatat; belum otomatis aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        default: *a2
+components:
+  schemas:
+    ReservationPolicyInput:
+      type: object
+      additionalProperties: false
+      required:
+        - scope_type
+        - scope_id
+        - timing
+        - expiry_mode
+        - expiry_seconds
+        - effective_from
+        - effective_to
+        - reason
+      properties:
+        scope_type: &a3
+          type: string
+          const: COMPANY
+        scope_id: &a4
+          type: string
+          format: uuid
+        timing: &a5
+          type: string
+          const: ON_CONFIRM
+        expiry_mode: &a6
+          type: string
+          enum:
+            - MANUAL_RELEASE
+            - FIXED_DURATION
+        expiry_seconds: &a7
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 2147483647
+          description:
+            Wajib NULL untuk MANUAL_RELEASE dan bilangan positif untuk FIXED_DURATION. Tidak ada
+            default.
+        effective_from: &a8
+          type: string
+          format: date-time
+        effective_to: &a9
+          type:
+            - string
+            - 'null'
+          format: date-time
+        reason: &a10
+          type: string
+          minLength: 1
+          maxLength: 1000
+    ReservationPolicyRow:
+      type: object
+      additionalProperties: false
+      required:
+        - scope_type
+        - scope_id
+        - timing
+        - expiry_mode
+        - expiry_seconds
+        - effective_from
+        - effective_to
+        - reason
+        - id
+        - company_id
+        - active
+        - version_no
+        - approval_request_id
+        - deactivation_request_id
+        - created_by
+      properties:
+        scope_type: *a3
+        scope_id: *a4
+        timing: *a5
+        expiry_mode: *a6
+        expiry_seconds: *a7
+        effective_from: *a8
+        effective_to: *a9
+        reason: *a10
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        deactivation_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        created_by:
+          type: string
+          format: uuid
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+  - url: /
+tags:
+  - name: Sales
+    description: Konfigurasi reservasi sintetis lokal

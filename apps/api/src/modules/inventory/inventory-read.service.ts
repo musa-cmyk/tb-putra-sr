@@ -53,7 +53,7 @@ interface WarehouseScope {
 }
 
 export interface ReservationFilters extends BalanceFilters {
-  status?: 'ACTIVE' | 'PARTIAL' | 'CONSUMED' | 'RELEASED' | 'CANCELLED';
+  status?: 'ACTIVE' | 'PARTIAL' | 'CONSUMED' | 'RELEASED' | 'CANCELLED' | 'EXPIRED';
   transferId?: string;
 }
 
@@ -65,8 +65,14 @@ export interface ReservationRow {
   stock_location_id: string;
   location_code: string;
   warehouse_id: string;
-  stock_transfer_id: string;
-  stock_transfer_item_id: string;
+  stock_transfer_id: string | null;
+  stock_transfer_item_id: string | null;
+  sales_order_id: string | null;
+  sales_order_item_id: string | null;
+  source_type: 'STOCK_TRANSFER' | 'SALES_ORDER';
+  source_id: string;
+  source_line_id: string;
+  expires_at: Date | null;
   document_no: string;
   quantity_reserved_base: string;
   quantity_consumed_base: string;
@@ -197,7 +203,7 @@ export class InventoryReadService {
     if (filters.q) {
       const search = `%${filters.q.trim()}%`;
       conditions.push(
-        sql<boolean>`(sku.sku ILIKE ${search} OR transfer.document_no ILIKE ${search})`,
+        sql<boolean>`(sku.sku ILIKE ${search} OR transfer.document_no ILIKE ${search} OR sale.document_no ILIKE ${search})`,
       );
     }
     if (filters.cursor) {
@@ -208,7 +214,9 @@ export class InventoryReadService {
     }
     const result = await sql<ReservationRow>`SELECT reservation.id,reservation.sku_id,sku.sku,
       unit.code AS base_unit_code,reservation.stock_location_id,location.code AS location_code,
-      location.warehouse_id,reservation.stock_transfer_id,reservation.stock_transfer_item_id,transfer.document_no,
+      location.warehouse_id,reservation.stock_transfer_id,reservation.stock_transfer_item_id,
+      reservation.sales_order_id,reservation.sales_order_item_id,reservation.source_type,reservation.source_id,reservation.source_line_id,reservation.expires_at,
+      coalesce(transfer.document_no,sale.document_no) document_no,
       reservation.quantity_reserved_base::text,reservation.quantity_consumed_base::text,
       (CASE WHEN reservation.status IN ('ACTIVE','PARTIAL') THEN reservation.quantity_reserved_base-reservation.quantity_consumed_base ELSE 0 END)::numeric(19,4)::text AS quantity_remaining_base,
       reservation.status,reservation.version_no,reservation.created_at,reservation.updated_at
@@ -216,7 +224,8 @@ export class InventoryReadService {
       JOIN product_skus sku ON sku.company_id=reservation.company_id AND sku.id=reservation.sku_id
       JOIN units unit ON unit.company_id=sku.company_id AND unit.id=sku.base_unit_id
       JOIN stock_locations location ON location.company_id=reservation.company_id AND location.id=reservation.stock_location_id
-      JOIN stock_transfers transfer ON transfer.company_id=reservation.company_id AND transfer.id=reservation.stock_transfer_id
+      LEFT JOIN stock_transfers transfer ON transfer.company_id=reservation.company_id AND transfer.id=reservation.stock_transfer_id
+      LEFT JOIN sales_orders sale ON sale.company_id=reservation.company_id AND sale.id=reservation.sales_order_id
       WHERE reservation.company_id=${actor.companyId} AND ${sql.join(conditions, sql` AND `)}
       ORDER BY reservation.updated_at DESC,reservation.id DESC LIMIT ${filters.pageSize + 1}`.execute(
       this.db,

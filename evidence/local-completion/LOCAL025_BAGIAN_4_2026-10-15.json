@@ -1,0 +1,74 @@
+{
+  "at": "2026-10-15T16:45:24.336Z",
+  "state": "RESERVASI_DELIVERY_PEMBATALAN_LOKAL_DIUJI_LOCAL025_BELUM_PENUH",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "delta": 0,
+  "packageAccepted": false,
+  "weight": 5,
+  "fraction": 0,
+  "runs": {
+    "policy": "20261015155012305_d39756",
+    "native": "20261015161359731_7ea9ec",
+    "delta": "20261015163955471_2d95eb",
+    "httpInitial": "20261015161706520_ab2bed",
+    "browser": "20261015162738620_adafa5",
+    "recovery": "20261015162621285_10d2ea",
+    "upgradeRace": "20261015164113351_21e8e4"
+  },
+  "schema": {
+    "migrations": 44,
+    "tables": 94,
+    "freshSyntheticAndUpgrade42Tested": true,
+    "uatApplied": false
+  },
+  "tests": {
+    "policyEarlierSchema43": 8,
+    "nativeUnique": 63,
+    "nativeNew": 16,
+    "nativeRegressions": 37,
+    "transferRegressions": 10,
+    "httpUnique": 19,
+    "httpNew": 5,
+    "httpRegressions": 14,
+    "finalDeltaCurrentTests": 21,
+    "browserStories": 1,
+    "browserCheckpoints": 6,
+    "axeZero": 6,
+    "overflowPass": 6,
+    "screenshots": 6,
+    "recoveryStories": 1,
+    "recoveryCheckpoints": 9,
+    "upgradeRaceStories": 1,
+    "upgradeRaceCheckpoints": 4,
+    "mixedRaces": 3,
+    "staticChecks": 11,
+    "contractTests": 15
+  },
+  "build": "D:\\Webite\\Web TB. Putra Sumber Rejeki\\pricing-foundation\\.local\\pos-operations-build\\20261015164219451/result.json",
+  "gallery": ".local/REVIEW_RESERVASI_DELIVERY_2026-10-15.html",
+  "runtime": ".local/LOCAL025_PART4_FINAL_RUNTIME_2026-10-15.json",
+  "workerManifest": "D:\\Webite\\Web TB. Putra Sumber Rejeki\\pricing-foundation\\.local\\sales-delivery-recovery-build\\20261015162204814\\manifest.json",
+  "quota": {
+    "weeklyUsedPercent": 23,
+    "weeklyRemainingPercent": 77,
+    "secondaryUnavailable": true,
+    "sharedAccountNotPerStageCost": true
+  },
+  "remaining": [
+    "Konfirmasi CREDIT/pelanggan teridentifikasi menunggu profil/term/limit dan ledger exposure serta overdue/override canonical lengkap",
+    "FIXED_DURATION/worker expiry belum dibuka; demo MANUAL_RELEASE sudah disetujui",
+    "RETURNED positif, multi-lokasi dan race perubahan harga/config saat confirm belum diuji lengkap",
+    "Lampiran wajib pada delivery tidak dikampanyekan ulang; bukti scanner bagian2 tetap terpisah",
+    "POST/invoice/pembayaran, dispatch/delivery fisik, retur dan backup/restore penuh belum diterima"
+  ],
+  "resourceBudget": {
+    "originalD": 19466752000,
+    "maxGrowthDGiB": 6,
+    "remainingDBytes": 270675968,
+    "measuredAt": "2026-10-15T16:45:19.6673109Z",
+    "additionalBuildRequiresFreshPreflight": true,
+    "noArchiveCleanupAuthorized": true
+  }
+}

@@ -1,0 +1,36 @@
+import { Body, Controller, Headers, Param, Post, Req, Res } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
+import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
+import {
+  AppError,
+  parseExpectedVersion,
+  success,
+  type AuthenticatedRequest,
+} from '../../common/contracts.js';
+import { cashPaymentPostSchema } from './cash-payment-contract.js';
+import { CashPaymentPostService } from './cash-payment-post.service.js';
+@Controller('payment-receipts')
+@RequireCompanyContext()
+export class CashPaymentPostController {
+  constructor(private readonly service: CashPaymentPostService) {}
+  @Post(':receiptId/post')
+  @RequirePermission('payment.receipt.post')
+  async post(
+    @Req() req: AuthenticatedRequest,
+    @Headers('idempotency-key') key: string,
+    @Param('receiptId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const input = cashPaymentPostSchema.parse(body);
+    if (parseExpectedVersion(req, input.expected_version) !== input.expected_version)
+      throw AppError.validation(
+        'expected_version',
+        'VERSION_HEADER_MISMATCH',
+        'Header and body version must agree',
+      );
+    const result = await this.service.post(req.actor, key, id, input);
+    reply.code(200).header('Cache-Control', 'no-store').header('ETag', `"v${result.version_no}"`);
+    return success(req, result);
+  }
+}

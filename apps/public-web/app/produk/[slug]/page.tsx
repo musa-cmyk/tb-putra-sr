@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../../public-link';
 import { catalog, type PublicProduct } from '../../catalog-api';
 import { PublicFrame, Inquiry } from '../../catalog-components';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {

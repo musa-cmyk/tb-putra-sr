@@ -8,7 +8,9 @@ import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
 import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { apiRequest, ApiError } from '../../../lib/api';
+import { withErrorTrace } from '../../../lib/error-feedback';
 import { useSession } from '../../../providers';
+import { usePublicationText } from '../publication-i18n';
 
 type Candidate = components['schemas']['SitePublicationCandidate'];
 type State = components['schemas']['SitePublicationRead'];
@@ -34,17 +36,14 @@ function useContext() {
   };
 }
 
-function errorMessage(error: unknown) {
+function errorMessage(error: unknown, t: ReturnType<typeof usePublicationText>) {
   if (error instanceof ApiError) {
-    if (error.code === 'VERSION_CONFLICT')
-      return 'Pengaturan berubah. Muat ulang dan buat pratinjau kembali.';
-    if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code))
-      return 'Izin atau cakupan perusahaan tidak mengizinkan tindakan ini.';
-    if (error.status === 422)
-      return 'Isian belum sah. Periksa nama, teks, email, dan nomor WhatsApp.';
-    if (error.status === 409) return error.message;
+    if (error.code === 'VERSION_CONFLICT') return t('siteVersion');
+    if (['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code)) return t('siteForbidden');
+    if (error.status === 422) return t('siteValidation');
+    if (error.status === 409) return withErrorTrace(t('siteConflict'), error);
   }
-  return 'Informasi belum berhasil dimuat. Coba muat ulang.';
+  return t('siteFailure');
 }
 
 function initialCandidate(state: State): Candidate {
@@ -106,6 +105,7 @@ function Editor({
   onReload: () => Promise<unknown>;
   supersedes?: string;
 }) {
+  const t = usePublicationText();
   const context = useContext();
   const cache = useQueryClient();
   const [draft, setDraft] = useState<Candidate>(() => initialCandidate(state));
@@ -181,21 +181,14 @@ function Editor({
   });
   return (
     <section className="card">
-      <h2>Calon tampilan situs</h2>
-      {supersedes && (
-        <Notice>
-          Pengajuan baru akan ditautkan ke pengajuan sebelumnya yang dikembalikan atau ditolak.
-          Tinjau konfigurasi terkini dan buat pratinjau sebelum mengajukan.
-        </Notice>
-      )}
+      <h2>{t('siteCandidate')}</h2>
+      {supersedes && <Notice>{t('supersedesHint')}</Notice>}
       {state.settings.some((row) => !row.valid) && (
-        <Notice kind="error">
-          Ada pengaturan tersimpan yang tidak sah. Nilainya tidak dimuat ke formulir.
-        </Notice>
+        <Notice kind="error">{t('invalidSettings')}</Notice>
       )}
       <Field
         id="site-name"
-        label="Nama situs"
+        label={t('siteName')}
         required
         maxLength={160}
         value={draft.profile.name}
@@ -208,10 +201,10 @@ function Editor({
       />
       {(
         [
-          ['tagline', 'Kalimat pengenal', 200],
-          ['about', 'Tentang toko', 4000],
-          ['seo_title', 'Judul halaman', 160],
-          ['seo_description', 'Deskripsi halaman', 320],
+          ['tagline', t('tagline'), 200],
+          ['about', t('about'), 4000],
+          ['seo_title', t('seoTitle'), 160],
+          ['seo_description', t('seoDescription'), 320],
         ] as const
       ).map(([key, label, maximum]) => (
         <Field
@@ -228,11 +221,11 @@ function Editor({
           }
         />
       ))}
-      <h3>Bagian pembuka</h3>
+      <h3>{t('hero')}</h3>
       {(
         [
-          ['title', 'Judul pembuka', 160],
-          ['body', 'Teks pembuka', 500],
+          ['title', t('heroTitle'), 160],
+          ['body', t('heroBody'), 500],
         ] as const
       ).map(([key, label, maximum]) => (
         <Field
@@ -249,10 +242,10 @@ function Editor({
           }
         />
       ))}
-      <h3>Kontak pengunjung</h3>
+      <h3>{t('visitorContact')}</h3>
       {(
         [
-          ['phone', 'Telepon', 32],
+          ['phone', t('phone'), 32],
           ['email', 'Email', 254],
           ['whatsapp', 'WhatsApp', 32],
         ] as const
@@ -271,11 +264,8 @@ function Editor({
           }
         />
       ))}
-      <p>
-        Gunakan nomor WhatsApp internasional, misalnya awalan 62, tanpa spasi atau tanda hubung.
-        Pratinjau tidak mengirim pesan.
-      </p>
-      <label htmlFor="site-price-mode">Informasi harga</label>
+      <p>{t('siteWhatsappHint')}</p>
+      <label htmlFor="site-price-mode">{t('priceInfo')}</label>
       <select
         id="site-price-mode"
         value={draft.price_policy.mode ?? 'CONTACT_FOR_PRICE'}
@@ -289,19 +279,17 @@ function Editor({
           })
         }
       >
-        <option value="CONTACT_FOR_PRICE">Hubungi toko untuk harga</option>
-        <option value="HIDDEN">Sembunyikan informasi harga</option>
+        <option value="CONTACT_FOR_PRICE">{t('contactPrice')}</option>
+        <option value="HIDDEN">{t('hidePrices')}</option>
         <option value="SHOW_PRICE" disabled>
-          Harga angka — konfigurasi belum siap
+          {t('numericPriceUnavailable')}
         </option>
       </select>
-      <p>
-        Ketersediaan diarahkan ke toko. Gambar, promosi, dan analitik belum tersedia pada tahap ini.
-      </p>
+      <p>{t('unavailableFeatures')}</p>
       <div className="page-actions">
         {context.canPreview && (
           <Button disabled={execute.isPending} onClick={() => execute.mutate('preview')}>
-            Pratinjau situs
+            {t('sitePreview')}
           </Button>
         )}
         {context.canPublish && (
@@ -310,14 +298,14 @@ function Editor({
               disabled={execute.isPending || !preview}
               onClick={() => execute.mutate('publish')}
             >
-              Terbitkan situs
+              {t('publishSite')}
             </Button>
             <Button
               className="secondary"
               disabled={execute.isPending || !state.publication.enabled}
               onClick={() => execute.mutate('unpublish')}
             >
-              Tarik situs
+              {t('unpublishSite')}
             </Button>
             {state.publication.configured && state.publication.version_no > 0 && (
               <>
@@ -325,14 +313,14 @@ function Editor({
                   disabled={execute.isPending || !preview}
                   onClick={() => execute.mutate('request-publish')}
                 >
-                  Ajukan penerbitan
+                  {t('requestPublish')}
                 </Button>
                 <Button
                   className="secondary"
                   disabled={execute.isPending || !state.publication.enabled}
                   onClick={() => execute.mutate('request-unpublish')}
                 >
-                  Ajukan penarikan
+                  {t('requestUnpublish')}
                 </Button>
               </>
             )}
@@ -348,53 +336,52 @@ function Editor({
             void onReload();
           }}
         >
-          Muat ulang
+          {t('reload')}
         </Button>
       </div>
-      {!context.canPreview && (
-        <Notice>Anda dapat membaca pengaturan, tetapi belum memiliki izin pratinjau.</Notice>
-      )}
-      {context.canPublish && (
-        <p>
-          Jika persetujuan diwajibkan, gunakan pengajuan. Isi publik tetap berlaku sampai pemeriksa
-          independen menyetujui. Perubahan isi setelah diajukan memerlukan pengajuan baru.
-        </p>
-      )}
+      {!context.canPreview && <Notice>{t('previewReadOnly')}</Notice>}
+      {context.canPublish && <p>{t('approvalHint')}</p>}
       {receipt && (
         <Notice>
-          Pengajuan {receipt.document_no} diterima dan menunggu pemeriksaan. Situs belum berubah.
+          {t('requestPrefix')} {receipt.document_no} {t('requestReceived')}
           {context.canReadApproval && (
             <>
               {' '}
-              <Link href={`/approvals/${receipt.id}`}>Tinjau pengajuan</Link>
+              <Link href={`/approvals/${receipt.id}`}>{t('reviewRequest')}</Link>
             </>
           )}
         </Notice>
       )}
-      {execute.isError && <Notice kind="error">{errorMessage(execute.error)}</Notice>}
+      {execute.isError && <Notice kind="error">{errorMessage(execute.error, t)}</Notice>}
       {preview && (
-        <section aria-label="Pratinjau situs">
-          <h3>Pratinjau situs — belum disimpan</h3>
+        <section aria-label={t('sitePreview')}>
+          <h3>{t('unsavedSitePreview')}</h3>
           <h4>{preview.name}</h4>
           <p>{preview.tagline}</p>
           <p>{preview.about}</p>
-          {preview.seo.title && <p>Judul halaman: {preview.seo.title}</p>}
-          {preview.seo.description && <p>Deskripsi halaman: {preview.seo.description}</p>}
+          {preview.seo.title && (
+            <p>
+              {t('seoTitlePrefix')} {preview.seo.title}
+            </p>
+          )}
+          {preview.seo.description && (
+            <p>
+              {t('seoDescriptionPrefix')} {preview.seo.description}
+            </p>
+          )}
           <h4>{preview.hero.title}</h4>
           <p>{preview.hero.body}</p>
-          <p>{preview.contact.phone ?? 'Telepon belum ditetapkan'}</p>
-          <p>{preview.contact.email ?? 'Email belum ditetapkan'}</p>
+          <p>{preview.contact.phone ?? t('noPhone')}</p>
+          <p>{preview.contact.email ?? t('noEmail')}</p>
           <p>
-            {preview.contact.whatsapp
-              ? `WhatsApp: ${preview.contact.whatsapp}`
-              : 'WhatsApp belum ditetapkan'}
+            {preview.contact.whatsapp ? `WhatsApp: ${preview.contact.whatsapp}` : t('noWhatsapp')}
           </p>
           <p>
             {preview.opening_status === 'OPEN'
-              ? 'Buka sekarang'
+              ? t('openNow')
               : preview.opening_status === 'CLOSED'
-                ? 'Sedang tutup'
-                : 'Hubungi toko untuk jadwal'}
+                ? t('closedNow')
+                : t('contactHours')}
           </p>
         </section>
       )}
@@ -403,6 +390,7 @@ function Editor({
 }
 
 function Content({ supersedes }: { supersedes?: string }) {
+  const t = usePublicationText();
   const context = useContext();
   const [reloadRevision, setReloadRevision] = useState(0);
   const [reloading, setReloading] = useState(false);
@@ -413,21 +401,14 @@ function Content({ supersedes }: { supersedes?: string }) {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow="Katalog toko" title="Pengaturan situs">
-        <Notice>
-          Pratinjau tidak menyimpan perubahan. Penerbitan berlaku setelah seluruh validasi dan hak
-          akses terpenuhi.
-        </Notice>
-        {state.isPending && <p role="status">Memuat pengaturan situs.</p>}
-        {state.isError && <Notice kind="error">{errorMessage(state.error)}</Notice>}
-        {reloading && <p role="status">Mengambil pengaturan terbaru.</p>}
+      <PageShell eyebrow={t('catalog')} title={t('site')}>
+        <Notice>{t('sitePreviewHint')}</Notice>
+        {state.isPending && <p role="status">{t('loadingSite')}</p>}
+        {state.isError && <Notice kind="error">{errorMessage(state.error, t)}</Notice>}
+        {reloading && <p role="status">{t('reloadingSite')}</p>}
         {state.data && !state.isError && !reloading && (
           <>
-            <p>
-              {state.data.data.publication.enabled
-                ? 'Situs sedang diterbitkan'
-                : 'Situs belum diterbitkan'}
-            </p>
+            <p>{state.data.data.publication.enabled ? t('sitePublished') : t('siteHidden')}</p>
             <Editor
               {...(supersedes ? { supersedes } : {})}
               key={reloadRevision + ':' + JSON.stringify(state.data.data.settings)}

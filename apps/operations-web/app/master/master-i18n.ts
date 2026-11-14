@@ -51,6 +51,8 @@ const id = {
   proposalTimePassed:
     'Waktu berlaku usulan telah lewat. Buat usulan baru dengan waktu berlaku setelah pemeriksa menyelesaikan persetujuan.',
   validation: 'Periksa kembali isian yang ditandai.',
+  duplicateKey: 'Kode atau identitas bisnis tersebut sudah digunakan. Periksa isian terkait.',
+  sessionExpired: 'Sesi berubah atau kedaluwarsa. Silakan masuk kembali.',
   normalizeHint: 'Kode disimpan dengan huruf besar; nama dirapikan otomatis.',
   activate: 'Aktifkan',
   deactivate: 'Nonaktifkan',
@@ -154,6 +156,8 @@ const en: Record<MasterKey, string> = {
   proposalTimePassed:
     'The proposed effective time has passed. Submit a new proposal with an effective time after the checker completes approval.',
   validation: 'Review the marked fields.',
+  duplicateKey: 'This code or business identifier is already in use. Review the related input.',
+  sessionExpired: 'Session changed or expired. Please sign in again.',
   normalizeHint: 'Codes are stored uppercase; names are normalized automatically.',
   activate: 'Activate',
   deactivate: 'Deactivate',

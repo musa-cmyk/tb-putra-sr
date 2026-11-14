@@ -13,12 +13,27 @@ body {
 }
 a {
   color: var(--navy);
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+a,
+button,
+input,
+select {
+  min-inline-size: 44px;
+  min-block-size: 44px;
 }
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 3px solid #b82432;
+  outline-offset: 4px;
+}
+#konten:focus {
+  outline: 3px solid var(--red);
   outline-offset: 4px;
 }
 a:hover {
@@ -69,6 +84,12 @@ a:hover {
   margin: 0;
   font-size: 13px;
   color: #465568;
+}
+.public-link-status {
+  display: inline-block;
+  inline-size: 1em;
+  flex-shrink: 0;
+  margin-inline-start: 0.25em;
 }
 main {
   min-height: 65vh;
@@ -254,14 +275,15 @@ footer a {
 }
 .skip-link {
   position: absolute;
-  top: -60px;
+  top: 8px;
   left: 20px;
   background: white;
   padding: 15px;
   z-index: 10;
+  transform: translateY(calc(-100% - 8px));
 }
 .skip-link:focus {
-  top: 8px;
+  transform: translateY(0);
 }
 .sr-only {
   position: absolute;

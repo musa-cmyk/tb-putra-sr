@@ -1,0 +1,118 @@
+{
+  "at": "2026-10-16T05:09:55.360Z",
+  "state": "CAP7_DIUJI_CLEAN_PROVENANCE_VALID_UNDUHAN_POSITIF_TERTAHAN_OTORITAS",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "progress": 53,
+  "g2Accepted": true,
+  "local025Accepted": false,
+  "authority": "Keputusan owner asli 2026-10-15 17:32UTC / Sentinel_96ac44d69ab48191afd94ac41ea511b9",
+  "guard": {
+    "onlyChange": "maxGrowthD6→7GiB dan komentar acuan",
+    "baselinePreserved": true,
+    "capCPreserved": true,
+    "freeDMinGiB": 10,
+    "ramScannerMinGiB": 6,
+    "otherChecksPreserved": true,
+    "testsPassed": 17,
+    "testsSkipped": 18
+  },
+  "clone": {
+    "run": "20261016050619714_fa1db7",
+    "sourceRun": "20261015121321200_788c05",
+    "sourceReadOnly": true,
+    "sourceStayedStopped": true,
+    "sourceFingerprintBefore": "eabf2f5935d1af0729711f3c698640dfe05da5e4f18e67d80288edef55568292",
+    "sourceFingerprintAfter": "eabf2f5935d1af0729711f3c698640dfe05da5e4f18e67d80288edef55568292",
+    "stopped": true,
+    "cloneDatabaseConnectionCredentialFresh": true,
+    "businessAccountCredentialsChanged": false
+  },
+  "service": {
+    "testsPassed": 1,
+    "checkpoints": [
+      "EXISTING_CLEAN_METADATA_RECEIPT_PARENT_COMPANY_BYTES_VALID_NO_RESCAN",
+      "NORMAL_DOWNLOAD_INSTRUCTION_REJECTS_EXPIRED_OR_REVOKED_MAKER_SESSION",
+      "UNKNOWN_FILE_REMAINS_SCOPED_NOT_FOUND",
+      "ALL_PUBLIC_TABLES_UNCHANGED_NO_NEW_GRANT_SESSION_ASSIGNMENT_OR_AUDIT"
+    ],
+    "canonicalMetadataVerified": true,
+    "bytes": 74,
+    "sha256": "51781b9499f769bc82b893fc6450dd9aec475c05150042c9a38d629469243006",
+    "order": {
+      "status": "DRAFT",
+      "version_no": 2
+    },
+    "allPublicTablesUnchanged": 91,
+    "positiveDownload": false,
+    "sessionEligibility": [
+      {
+        "actor": "maker",
+        "eligible": false
+      },
+      {
+        "actor": "checker",
+        "eligible": false
+      }
+    ],
+    "negativeErrors": [
+      {
+        "actor": "maker",
+        "code": "AUTHENTICATION_REQUIRED",
+        "status": 401
+      }
+    ],
+    "checkerHasOrderApprove": false,
+    "existingOrderSubjectRequests": 0,
+    "blockers": [
+      "Sesi maker existing kedaluwarsa/dicabut; tidak memperpanjang atau mengganti kredensial aplikasi untuk uji positif tanpa otoritas yang sah.",
+      "Subject order baru belum mempunyai izin/assignment existing pada dataset ini; tidak menambah grant atau mengarang request."
+    ]
+  },
+  "staticChecks": {
+    "guardEslint": 0,
+    "serviceTestEslint": 0,
+    "serviceTestTypes": 0,
+    "format": 0
+  },
+  "scannerRun": false,
+  "webBuild": false,
+  "migrationsRun": false,
+  "grantsAdded": false,
+  "assignmentsCreated": false,
+  "appSessionsChanged": false,
+  "businessDateOrPriceMeaningChanged": false,
+  "creditRulesChanged": false,
+  "push": false,
+  "merge": false,
+  "deploy": false,
+  "uatChanged": false,
+  "evidenceDeleted": false,
+  "priorPart7And8HashesVerified": true,
+  "runtime": {
+    "utc": "2026-10-16T05:07:58.0207521Z",
+    "available": 7928008704,
+    "scannerRamMetric": 7924764672,
+    "committed": 9969283072,
+    "limit": 33740480512,
+    "freeC": 23705395200,
+    "freeD": 12397699072,
+    "activeOldCampaigns": 0,
+    "activeClones": 0,
+    "activeScanners": 0
+  },
+  "capacity": {
+    "availableGiB": 7.383533477783203,
+    "committedPercent": 29.54695049009265,
+    "freeCGiB": 22.077369689941406,
+    "freeDGiB": 11.546257019042969,
+    "growthDGiB": 6.583568572998047,
+    "remainingDMiB": 426.42578125
+  },
+  "remaining": [
+    "Unduhan checker positif subject order baru memerlukan otoritas fixture yang sah; dataset lama tidak memiliki izin/assignment itu",
+    "Autentikasi ulang sintetis tidak disiapkan dengan reset/password/session SQL; sesi existing tidak sah",
+    "G1/G3/G4 tetap menunggu Bos; tidak diterapkan",
+    "Kontrak refresh harga/UOM dan penerimaan penuh LOCAL025 belum selesai"
+  ]
+}

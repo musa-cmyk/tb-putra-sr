@@ -1,0 +1,237 @@
+openapi: 3.1.0
+info:
+  title: Konfirmasi penjualan sintetis LOCAL025
+  version: 0.1.0-local025-p5
+  description:
+    'CMD-02/SAL-05 parsial: CASH walk-in atau pelanggan canonical, pickup atau delivery ON_CONFIRM dengan konfigurasi
+    efektif canonical. Delivery MANUAL_RELEASE menahan stok sampai pembatalan resmi; tanpa
+    ledger/pembayaran/POST. Harga manual diperiksa ulang.'
+paths:
+  /api/v1/sales-orders/{orderId}/confirm:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-05
+      summary: Konfirmasi pesanan contoh dan reservasi delivery yang sah
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.confirm
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Branch-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Warehouse-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Counter-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesConfirmInput'
+      responses:
+        '200':
+          description:
+            CONFIRMED sintetis; delivery membuat reservasi atomik, stok fisik dan keuangan belum
+            berubah.
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/SalesConfirmReceipt'
+                      - $ref: '#/components/schemas/SalesPendingApprovalReceipt'
+                  meta:
+                    $ref: ./sales-draft.yaml#/components/schemas/SalesDraftEnvelope/properties/meta
+        default:
+          description:
+            Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum
+            tersedia
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SalesConfirmInput:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+      properties:
+        manual_proposal_id:
+          type: string
+          format: uuid
+          description: Proposal bawah minimum belum diterapkan; server membuat attempt/request PENDING_APPROVAL atomik.
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483646
+        note:
+          type: string
+          maxLength: 2000
+        reservation_policy:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description:
+            Opsional ON_CONFIRM untuk delivery; server tetap memerlukan konfigurasi efektif
+            canonical. Nilai lain atau pickup ditolak. Tidak ada default usaha dari request.
+    SalesConfirmReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - document_no
+        - status
+        - version_no
+        - grand_total
+        - payment_status
+        - reservation_ids
+        - approval_requirements
+        - confirmation_only
+        - synthetic_demo_only
+        - posting_available
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_no:
+          type: string
+        customer_id:
+          type: [string, 'null']
+          format: uuid
+          description: Pelanggan tersimpan; opsional untuk receipt historis. CASH tidak memerlukan profil kredit.
+        status:
+          type: string
+          const: CONFIRMED
+        version_no:
+          type: integer
+          minimum: 2
+        grand_total:
+          type: string
+          pattern: ^\d+\.\d{2}$
+        payment_status:
+          type: string
+          const: NOT_STARTED
+        settlement_intent:
+          type: string
+          const: CASH
+          description: Intent tersimpan yang diperiksa; opsional untuk receipt historis.
+        reservation_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        approval_requirements:
+          type: array
+          maxItems: 0
+          items:
+            type: object
+        confirmation_only:
+          type: boolean
+          const: true
+        synthetic_demo_only:
+          type: boolean
+          const: true
+        posting_available:
+          type: boolean
+          const: false
+        manual_price_applied:
+          type: boolean
+          description:
+            Penerapan manual canonical sudah diperiksa ulang. Opsional agar receipt historis bagian
+            1 tetap valid; bukan izin POST.
+        fulfillment_type:
+          type: string
+          enum:
+            - PICKUP
+            - DELIVERY
+          description: Opsional untuk receipt historis.
+        reservation_policy:
+          type:
+            - string
+            - 'null'
+          enum:
+            - ON_CONFIRM
+            - null
+          description: NULL untuk pickup. Opsional untuk receipt historis.
+
+    SalesPendingApprovalReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          approval_request_id,
+          approval_attempt_id,
+          grand_total,
+          proposed_grand_total,
+          reservation_ids,
+          synthetic_demo_only,
+          posting_available,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, const: PENDING_APPROVAL }
+        version_no: { type: integer, minimum: 2 }
+        approval_request_id: { type: string, format: uuid }
+        approval_attempt_id: { type: string, format: uuid }
+        grand_total: { type: string, pattern: '^\d+\.\d{2}$' }
+        proposed_grand_total: { type: string, pattern: '^\d+\.\d{2}$' }
+        reservation_ids: { type: array, maxItems: 0, items: { type: string, format: uuid } }
+        synthetic_demo_only: { type: boolean, const: true }
+        posting_available: { type: boolean, const: false }

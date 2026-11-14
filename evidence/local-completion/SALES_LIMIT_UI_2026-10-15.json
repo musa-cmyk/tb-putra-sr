@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "status": "TAHAP_UI_BATAS_TERUJI_PAKET_023025_BELUM_DITUTUP",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "branch": "feat/pricing-foundation",
+  "progressPercent": 52.25,
+  "denominator": "LOCAL-DENOMINATOR-v1",
+  "oldFilesByteIdentical": 61,
+  "previousStageFilesArchived": 36,
+  "previousStageFilesUnchanged": 29,
+  "additiveIntegrationFiles": [
+    {
+      "path": "apps/api/src/modules/sales/sales-manual.controller.ts",
+      "before": "5aabc18131dd205211bd3af3ccd0e12aba4f967ef530a396324c4c914ed5699d",
+      "after": "be33d1513cea632e2fd303df0a2be7d565894bc3368e6d4458b0f3b6882e44ad"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "before": "5883cc66a15bf1e3d3ef72501e3b2c26e99dd76012dca5a159e6e0dbec0f02ca",
+      "after": "44b18e7b5018030677c56efca9a661045f41f7694ced43786647ed7b233095c9"
+    },
+    {
+      "path": "apps/operations-web/app/components/app-header.tsx",
+      "before": "4aa31c97aa6b3db24e9aab396cee5bf80b4cad9a301fdacf40eeea931f064a72",
+      "after": "66e35e0afea7be6bb32d4920d58bdc3ac2a7c256ecdef5ae3b67a5bd0b50d2a6"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-manual.yaml",
+      "before": "296b9f29e240e6c69329c83c3feaab76ef1fbf3d83131dc77353d48b2350de71",
+      "after": "3844baa4aa4a2979fb8a305b12ca1c8f92eb661a404b207404fd1344d84e37b5"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "before": "c1da8aa8029e98656d536c4731a1491d7c741df4e77b08ce2c59b31ab29670bf",
+      "after": "5af6e033a910cd26ce4aa28452582f78a21bf390a46b16ede334d75a9cc9cf7c"
+    },
+    {
+      "path": "packages/api-contract/test/contract.test.ts",
+      "before": "fe1706124c0517aa351d0660dd6ea6bc2793f6f459cfcb5ecc8f79510b224ec1",
+      "after": "d11208f6856948148bab2b32cd4c1214cb935444a33548cc6ed1601ca5ec57a8"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "before": "6f24d680d311f6052942bdd11cc8747feb5d0210ebb0921e8562ef17e3a02631",
+      "after": "7843582b0a0806fe78d2f442a45ac25ea21c5192de45e8ae82287cec595b02f6"
+    }
+  ],
+  "archive": ".local/sales-limit-ui-before-2026-10-15",
+  "archiveHashesMatch": 97,
+  "stagingEmpty": true,
+  "actualBusinessGrants": 0,
+  "uatChanged": false,
+  "newMigrations": 0,
+  "schemaMigrations": 38,
+  "databaseTables": 90,
+  "coreF0BChanged": false,
+  "fileStorageScannerUploadAdded": false,
+  "tests": {
+    "nativeHttpUnique": 8,
+    "composition": "5 PASS pada run read + 3 PASS perbaikan terarah; kasus berulang tidak menambah hitungan",
+    "contracts": 17,
+    "browserPositive": "PASS empat checkpoint",
+    "browserMinimum": "Dua view/keyboard valid sebelum kegagalan offline awal",
+    "browserOfflineDeny": "Tiga checkpoint valid sebelum kegagalan selector kasir; run keseluruhan FAIL dipertahankan",
+    "browserForbidden": "PASS terarah sesudah perbaikan H1",
+    "axeViews": 7,
+    "axeViolations": 0,
+    "productionBuild": ".local/pos-operations-build/20261015085936448/result.json",
+    "staticPages": 38,
+    "recoveryReused": ".local/local024-native/20261015080007097_cf6d5b (38 migrasi/90 tabel; DDL dan service mutasi tidak berubah)"
+  },
+  "evidence": [
+    {
+      "stage": "nativeInitial",
+      "path": ".local/local024-native/20261015082243489_acef07/runner.json",
+      "result": "FAIL",
+      "stopped": true,
+      "sha256": "4a692d2dd063e95f3908fb8c36d3c7428eeb96ed21b4a9f08743474cd1074e47"
+    },
+    {
+      "stage": "nativeRead",
+      "path": ".local/local024-native/20261015082824329_930064/runner.json",
+      "result": "FAIL",
+      "stopped": true,
+      "sha256": "bcee5fb1718d6dc2aa968a1c655aad257b7e08410bd90e3466d7835c2e84a47a"
+    },
+    {
+      "stage": "nativeRepair",
+      "path": ".local/local024-native/20261015083024878_3f3d60/runner.json",
+      "result": "PASS",
+      "stopped": true,
+      "sha256": "b06b1b85ac23d75b66673a2f4c9aafa9ad958434f527c8c0db858d6f1b9fe094"
+    },
+    {
+      "stage": "browserSelector",
+      "path": ".local/local024-native/20261015083944431_727bcb/runner.json",
+      "result": "FAIL",
+      "stopped": true,
+      "sha256": "57efa1ad222b46f7d754667efc4f21c6126b972dfe7bb625c1b8eb5412c65f2f"
+    },
+    {
+      "stage": "browserPositive",
+      "path": ".local/local024-native/20261015084235423_2b2947/runner.json",
+      "result": "PASS",
+      "stopped": true,
+      "sha256": "71a5e9e94742f80a7ec3fbe756a2e8dcf6696ceec3ef820346646e890f263471"
+    },
+    {
+      "stage": "browserMinimum",
+      "path": ".local/local024-native/20261015084717424_a9f04c/runner.json",
+      "result": "FAIL",
+      "stopped": true,
+      "sha256": "ef979b61adf6decc70ad61fe18271b3984952d1518569299c4c7e6f507944421"
+    },
+    {
+      "stage": "browserOfflineDeny",
+      "path": ".local/local024-native/20261015085058350_4d005e/runner.json",
+      "result": "FAIL",
+      "stopped": true,
+      "sha256": "e146948ff4ccc9c12fcb26754a822f92c57778c220eb393619396f6169394a4c"
+    },
+    {
+      "stage": "browserForbiddenAxe",
+      "path": ".local/local024-native/20261015085511173_fb0560/runner.json",
+      "result": "FAIL",
+      "stopped": true,
+      "sha256": "a3dfd240e41523da667e838817e4ecf1e41798bece3b96c8c69363b94358dbde"
+    },
+    {
+      "stage": "browserForbidden",
+      "path": ".local/local024-native/20261015085822343_cb824c/runner.json",
+      "result": "PASS",
+      "stopped": true,
+      "sha256": "dc736779b54f3b1cd24cd84596c893ee4d9ec74e94494cf6ba340bcc1f18beb4"
+    }
+  ],
+  "review": [
+    {
+      "path": ".local/REVIEW_UI_BATAS_POTONGAN_2026-10-15.html",
+      "sha256": "0b7b88cb4500aa2d7c84618aee4ded04979b6c566b0aabac13250192cb62dbd9"
+    },
+    {
+      "path": ".local/local024-native/20261015084235423_2b2947/limit-ui-draft-desktop.png",
+      "sha256": "dbb81ee5d50551529f27f616aaacf36631c36f76dfe2fff00497f90c27f2451f"
+    },
+    {
+      "path": ".local/local024-native/20261015084235423_2b2947/limit-ui-active-phone.png",
+      "sha256": "5ff188b2428a2546825094843d60ff38129773e12658c5e2916ec7913b1a2e6f"
+    },
+    {
+      "path": ".local/local024-native/20261015084235423_2b2947/limit-ui-active-dark.png",
+      "sha256": "6c363209ae9a5eadbfb60e5e2880cbd163e190dedafc12602002c8487a042b31"
+    },
+    {
+      "path": ".local/local024-native/20261015084235423_2b2947/limit-ui-active-english.png",
+      "sha256": "0c4b80ce4c8e2ed8857cd6a7e6ccd8607c92ec6752465b4d72be2bd8e9a5a8f5"
+    },
+    {
+      "path": ".local/local024-native/20261015084235423_2b2947/limit-ui-deactivated-desktop.png",
+      "sha256": "b4ad88ff77b65032b2e54a26161c8d2605978f2348a4f1e3ae71187977e888f1"
+    },
+    {
+      "path": ".local/local024-native/20261015084717424_a9f04c/limit-ui-minimum-desktop.png",
+      "sha256": "8135ccee0844a3aa0d8c5f6c9b6f365e4eada717dfad064d2bce53930904d97b"
+    },
+    {
+      "path": ".local/local024-native/20261015084717424_a9f04c/limit-ui-minimum-phone.png",
+      "sha256": "176100c79954e02a6bbc7108d8fbc864dee11bcea7f2eccb3c472d1a5e7ce462"
+    },
+    {
+      "path": ".local/local024-native/20261015085058350_4d005e/limit-ui-revoked-permission.png",
+      "sha256": "4258a381686f33752d4798317cd8b94e6234a8652318f6fe1660f6806509979f"
+    },
+    {
+      "path": ".local/local024-native/20261015085822343_cb824c/limit-ui-cashier-forbidden.png",
+      "sha256": "c89560ed91c36b8e30a94aeab36abcc1a4d4b3a9853870a16cef2deb2b32a008"
+    }
+  ],
+  "files": [
+    {
+      "path": "apps/api/src/modules/sales/sales-manual.controller.ts",
+      "sha256": "be33d1513cea632e2fd303df0a2be7d565894bc3368e6d4458b0f3b6882e44ad"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales.module.ts",
+      "sha256": "44b18e7b5018030677c56efca9a661045f41f7694ced43786647ed7b233095c9"
+    },
+    {
+      "path": "apps/operations-web/app/components/app-header.tsx",
+      "sha256": "66e35e0afea7be6bb32d4920d58bdc3ac2a7c256ecdef5ae3b67a5bd0b50d2a6"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/sales-manual.yaml",
+      "sha256": "3844baa4aa4a2979fb8a305b12ca1c8f92eb661a404b207404fd1344d84e37b5"
+    },
+    {
+      "path": "packages/api-contract/openapi/v1/openapi.yaml",
+      "sha256": "5af6e033a910cd26ce4aa28452582f78a21bf390a46b16ede334d75a9cc9cf7c"
+    },
+    {
+      "path": "packages/api-contract/test/contract.test.ts",
+      "sha256": "d11208f6856948148bab2b32cd4c1214cb935444a33548cc6ed1601ca5ec57a8"
+    },
+    {
+      "path": "packages/api-client/src/generated.ts",
+      "sha256": "7843582b0a0806fe78d2f442a45ac25ea21c5192de45e8ae82287cec595b02f6"
+    },
+    {
+      "path": "00-governance/SALES_LIMIT_UI_CONTRACT_2026-10-15.md",
+      "sha256": "082d2f7ab76d79a597bb777a64056e62cf228936ae63f5c5d040a4f07cdeb2d0"
+    },
+    {
+      "path": "09-runbooks/REVIEW_UI_BATAS_POTONGAN_LOKAL.md",
+      "sha256": "6da821f91c28810b69e8dbb52c7e7116aa5e030da4171722d32ce872e4d2d2e2"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-limit-read.service.ts",
+      "sha256": "994d81171d8b13a18ce23b201aa77ca555fc8270ec7b6b08bc558ed55356f0f0"
+    },
+    {
+      "path": "apps/api/src/modules/sales/sales-manual-limit-read.controller.ts",
+      "sha256": "7df34fb23d3eec231ad4e7c94ef20c54889a026cdea641a46ecfdd792d08c17e"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-limit-ui.fixture.ts",
+      "sha256": "f39e82e50c33a81bc78e395f2c709e151cdb1298b556bb40a589cf38e2259c15"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-limit-ui-browser-story.ts",
+      "sha256": "2884aab2238bb8607342ed5377378f42d1d47b730d42f9025facd4e545bc8702"
+    },
+    {
+      "path": "apps/api/test/security/sales-limit-ui.postgres.integration.test.ts",
+      "sha256": "ec979350c348e10ebb46d7870c7ab61c653eb1b10c526c73bd3b8ecd2b4cae14"
+    },
+    {
+      "path": "apps/api/test/security/sales-limit-ui.browser.integration.test.ts",
+      "sha256": "57e982b199aa4aff6831124846392ab5d2509696600a75fec55aba73e2098e09"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/page.tsx",
+      "sha256": "eafae70dfb2056fd6cfb3cc996211eac3391cfe76164e62fbf55f087addcafbe"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/workspace.tsx",
+      "sha256": "8ee5efeb6600cfdcfadbc1e1ac3e448eb78a926c22adf85ba2e8a8359df085ef"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/limit-create-form.tsx",
+      "sha256": "17c788e3f9f4c52643e1a048b990b7f28e9570fd8b9b39d104b3f4110049d678"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/limit-request-form.tsx",
+      "sha256": "39341278c0b758e4140f439bb17491934c91b6f96c1422a5b06e6cb661e5430e"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/limit-feedback.tsx",
+      "sha256": "8f9905666130379902d5bece5a6513bdcc71ea87bf26b4c7ad15a39a4ef8f3d3"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/limit-types.ts",
+      "sha256": "9e65698dda82013685f8e42481a10515730c03835bca7097e3f16fe0544d2387"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/limit-i18n.ts",
+      "sha256": "b19d45c46778fdf74199d62b01200c9e948cf87ff2a9ff6d983eff5bfd8fc559"
+    },
+    {
+      "path": "apps/operations-web/app/master/pricing/manual-limits/limit-workspace.module.css",
+      "sha256": "087a0793c70f5638a7ddab77b2887aadd9661ea2cc585f540f67eefb69b9098b"
+    },
+    {
+      "path": "tools/local-review/verify-sales-limit-ui.mjs",
+      "sha256": "6622da86210a7c39bb39f540075f4defb610d263daa7624638dc46cd130ee3ac"
+    },
+    {
+      "path": "tools/local-review/verify-sales-limit-ui-browser.mjs",
+      "sha256": "f2ba7b16735f3d801d8516843d20aa120f858d05b590b99efd9646d7985d3d27"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL023025_SYARAT_KONKRET_2026-10-15.md",
+      "sha256": "658db1d8a7524e5d92d6d226df63d2fe244b361a45aee817a3e98a7f21a247e2"
+    },
+    {
+      "path": "evidence/local-completion/SALES_LIMIT_UI_2026-10-15.md",
+      "sha256": "42057243275ec5eb58f555df910c016a59f8c76910f4427da2e35e203394d840"
+    }
+  ],
+  "remaining": {
+    "LOCAL023": [
+      "Browser kombinasi diskon banyak baris/invoice",
+      "Lampiran nyata memerlukan kontrak/izin terpisah sesuai SB-04",
+      "Handshake otorisasi harga saat confirm belum tersedia"
+    ],
+    "LOCAL025": [
+      "CMD-02 confirm/reservation/credit, atomic rollback/stale/replay/browser/recovery belum diimplementasikan"
+    ],
+    "otherPackages": [
+      "Posting/invoice/snapshot final/issue pickup: LOCAL026",
+      "Payment/AR/AP/cash: LOCAL028–031",
+      "Delivery/retur: LOCAL032–033"
+    ]
+  },
+  "mapping": "evidence/local-completion/LOCAL023025_SYARAT_KONKRET_2026-10-15.md"
+}

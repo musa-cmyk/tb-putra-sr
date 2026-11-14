@@ -1,0 +1,103 @@
+{
+  "at": "2026-10-16T05:09:55.360Z",
+  "head": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "staged": 0,
+  "files": [
+    {
+      "path": "apps/api/src/modules/migration-demo/demo-resource-guard.ts",
+      "sha256": "2bdb5de789d810d19fb1cfd5cfa29962a184e221e962961bf87244e2e7f56adb"
+    },
+    {
+      "path": "apps/api/test/security/migration-demo-source.test.ts",
+      "sha256": "5716d4d1594bcd0363cd3392b4af20547aeb1530471ff67ebecfdb6d8704c43b"
+    },
+    {
+      "path": "apps/api/test/security/sales-clean-existing-download.postgres.integration.test.ts",
+      "sha256": "a7415cecacfbc637b2194dd9c03dd7aade28dbee3178dece069ebcb80f693487"
+    },
+    {
+      "path": ".local/local025-part9-clean-clone.mjs",
+      "sha256": "adac0b8b05316cadbf014475ff063f1c22ba6fa9d5d25898e7be5b7b4e85252e"
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/canonical-provenance.json",
+      "sha256": "438ab85746d7d64a431b66edff15c81b0da633f8b29c7d855a541a0f665e45d9"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/clean-existing-download-proof.json",
+      "sha256": "536a0da101964b54c9765b1e083238c3e475a83f472b567d04b96cf6ad60560c"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/executed-source/.local/local025-part9-clean-clone.mjs",
+      "sha256": "adac0b8b05316cadbf014475ff063f1c22ba6fa9d5d25898e7be5b7b4e85252e"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/executed-source/apps/api/src/modules/migration-demo/demo-resource-guard.ts",
+      "sha256": "2bdb5de789d810d19fb1cfd5cfa29962a184e221e962961bf87244e2e7f56adb"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/executed-source/apps/api/test/security/migration-demo-source.test.ts",
+      "sha256": "5716d4d1594bcd0363cd3392b4af20547aeb1530471ff67ebecfdb6d8704c43b"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/executed-source/apps/api/test/security/sales-clean-existing-download.postgres.integration.test.ts",
+      "sha256": "a7415cecacfbc637b2194dd9c03dd7aade28dbee3178dece069ebcb80f693487"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/runner.json",
+      "sha256": "6c43fb446de48360307bdc97ee30362bceaf8ddd4c0626bdd595fa18fd6d82d2"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/test-output.txt",
+      "sha256": "a0fde0a4587c823c4572056a7e477a50a4c299725d8d2f924f47fbf5e2b16df8"
+    },
+    {
+      "path": ".local/sales-clean-clone/20261016050619714_fa1db7/tests.json",
+      "sha256": "353e8013efac808629b72c137a279b50d7a9fe94565a3baabc5a60198be323f8"
+    },
+    {
+      "path": ".local/LOCAL025_PART9_BEFORE_2026-10-16.json",
+      "sha256": "9d4dc81f227ec4eceb31f59b31d1e8ed8b8071b5ac335f1e3b3c26064a381a99"
+    },
+    {
+      "path": ".local/LOCAL025_PART9_GUARD_TESTS_2026-10-16.json",
+      "sha256": "84a9c324ca60fceb0e7d69b2c0cdafbdc33d90f64a666b5e75069c718ed6539e"
+    },
+    {
+      "path": ".local/LOCAL025_PART9_PREFLIGHT_2026-10-16.json",
+      "sha256": "9a4561a6aa6527c65dbf556fc4e4fe305cb37bf83719265097f98bdb8714969c"
+    },
+    {
+      "path": ".local/LOCAL025_PART9_FINAL_RUNTIME_2026-10-16.json",
+      "sha256": "1dfaf97fd3c29d046f4f5f893f19556c6e183c97d4ffb5f687344062f7714f96"
+    },
+    {
+      "path": ".local/LOCAL025_PART9_CHECKPOINT_2026-10-16.json",
+      "sha256": "cb541f16a9ed41c1e140a5b5d1993dfce10a3950202c6661cc2d2ca43ff2b0b4"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_9_2026-10-16.md",
+      "sha256": "12c825e8e15a70fd9671b1b8b1203cb856f8988197b25498a520357e34ad3b5d"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL025_BAGIAN_9_2026-10-16.json",
+      "sha256": "cb541f16a9ed41c1e140a5b5d1993dfce10a3950202c6661cc2d2ca43ff2b0b4"
+    },
+    {
+      "path": "00-governance/LOCAL025_STORAGE_BUDGET_OWNER_DECISION_2026-10-15.md",
+      "sha256": "ee2ee4a0b5595a7a1ed671236450cd7bc78a4b8268716deb8ae0bdbe60a2c376"
+    },
+    {
+      "path": ".local/local025-part9-before-20261016/apps/api/src/modules/migration-demo/demo-resource-guard.ts",
+      "sha256": "e3ce19bd0891e334020e4628501854c884ffa469fa98883fab39967f13d25f4d"
+    },
+    {
+      "path": ".local/local025-part9-before-20261016/apps/api/test/security/migration-demo-source.test.ts",
+      "sha256": "3b58a4ba927cf43cc77afd9336b8e84ba687b5c218b5e083d8346a2c12095912"
+    }
+  ],
+  "state": "CAP7_DIUJI_CLEAN_PROVENANCE_VALID_UNDUHAN_POSITIF_TERTAHAN_OTORITAS",
+  "progress": 53
+}

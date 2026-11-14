@@ -6,6 +6,8 @@ import { Protected } from '../components/protected';
 import { AppHeader } from '../components/app-header';
 import { useSession } from '../providers';
 import { apiRequest, ApiError } from '../lib/api';
+import { withErrorTrace } from '../lib/error-feedback';
+import { useStockReportText } from './report-i18n';
 interface Definition {
   code: string;
   name: string;
@@ -21,6 +23,7 @@ interface Job {
   freshness_status?: string;
 }
 function Workspace() {
+  const t = useStockReportText();
   const { profile, accessToken } = useSession();
   const context = {
     ...(accessToken ? { accessToken } : {}),
@@ -32,7 +35,7 @@ function Workspace() {
     [includeZero, setZero] = useState(false),
     [anomaly, setAnomaly] = useState(false),
     [id, setId] = useState<string | null>(null),
-    [message, setMessage] = useState<string | null>(null),
+    [failure, setFailure] = useState<{ error: unknown } | null>(null),
     [busy, setBusy] = useState(false);
   const catalog = useQuery({
     queryKey: ['stock-reports', profile?.user.id, profile?.session.context],
@@ -55,18 +58,18 @@ function Workspace() {
   });
   const report = job.isError || job.isFetching ? undefined : job.data?.data;
   const labels: Record<string, string> = {
-    QUEUED: 'Dalam antrean',
-    RUNNING: 'Sedang dibuat',
-    COMPLETED: 'Siap diunduh',
-    FAILED: 'Gagal — hasil belum tersedia',
+    QUEUED: t('queued'),
+    RUNNING: t('running'),
+    COMPLETED: t('completed'),
+    FAILED: t('failed'),
   };
   async function action(operation: () => Promise<void>) {
     setBusy(true);
-    setMessage(null);
+    setFailure(null);
     try {
       await operation();
     } catch (e) {
-      setMessage(e instanceof ApiError ? e.message : 'Tindakan belum berhasil. Coba lagi.');
+      setFailure({ error: e });
     } finally {
       setBusy(false);
     }
@@ -115,25 +118,19 @@ function Workspace() {
     });
   }
   return (
-    <PageShell
-      title="Laporan stok"
-      eyebrow="Salinan kuantitas stok dan reservasi pada satu waktu. File privat untuk review demo."
-    >
-      <Notice>
-        CSV maksimal 100 baris stok dan 1 MiB. Persempit pencarian bila hasil melampaui batas.
-        Salinan lama tidak mengikuti perubahan stok berikutnya.
-      </Notice>
+    <PageShell title={t('title')} eyebrow={t('summary')}>
+      <Notice>{t('limits')}</Notice>
       {catalog.isPending ? (
-        <p>Memuat jenis laporan.</p>
+        <p>{t('loadingCatalog')}</p>
       ) : catalog.isError ? (
         <Notice>
-          Laporan tidak dapat dimuat.{' '}
-          <Button onClick={() => void catalog.refetch()}>Coba lagi</Button>
+          {t('catalogUnavailable')}{' '}
+          <Button onClick={() => void catalog.refetch()}>{t('retry')}</Button>
         </Notice>
       ) : !available ? (
-        <Notice>Laporan stok belum tersedia untuk cakupan ini.</Notice>
+        <Notice>{t('unavailable')}</Notice>
       ) : null}
-      {message ? <Notice>{message}</Notice> : null}
+      {failure ? <Notice>{reportError(failure.error, t)}</Notice> : null}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -142,14 +139,14 @@ function Workspace() {
       >
         <Field
           id="stock-report-query"
-          label="Cari SKU atau produk"
+          label={t('search')}
           value={q}
           maxLength={160}
           onChange={(e) => setQ(e.target.value)}
         />
         <Field
           id="stock-report-warehouse"
-          label="ID gudang (opsional)"
+          label={t('warehouse')}
           value={warehouse}
           onChange={(e) => setWarehouse(e.target.value)}
         />
@@ -159,53 +156,81 @@ function Workspace() {
             checked={includeZero}
             onChange={(e) => setZero(e.target.checked)}
           />{' '}
-          Sertakan saldo nol yang ada
+          {t('includeZero')}
         </label>
         <label>
           <input type="checkbox" checked={anomaly} onChange={(e) => setAnomaly(e.target.checked)} />{' '}
-          Hanya anomali stok negatif
+          {t('anomaly')}
         </label>
         <Button
           type="submit"
           disabled={busy || !available || !can('report.generate') || !can('inventory.balance.read')}
         >
-          Buat CSV stok
+          {t('generate')}
         </Button>
       </form>
       {id ? (
-        <section aria-label="Hasil laporan">
+        <section aria-label={t('result')}>
           {job.isError ? (
             <Notice>
-              Hasil tidak tersedia atau izin berubah.{' '}
-              <Button onClick={() => void job.refetch()}>Periksa lagi</Button>
+              {t('jobUnavailable')}{' '}
+              <Button onClick={() => void job.refetch()}>{t('checkAgain')}</Button>
             </Notice>
           ) : report ? (
             <>
-              <p role="status">{labels[report.status] ?? 'Status belum dikenali'}</p>
-              <p>Data per: {report.as_of_at}</p>
-              {report.generated_at ? <p>Dibuat: {report.generated_at}</p> : null}
-              <p>Basis posting — salinan tetap</p>
+              <p role="status">{labels[report.status] ?? t('unknownStatus')}</p>
+              <p>
+                {t('asOf')} {report.as_of_at}
+              </p>
+              {report.generated_at ? (
+                <p>
+                  {t('generatedAt')} {report.generated_at}
+                </p>
+              ) : null}
+              <p>{t('postingSnapshot')}</p>
               {report.row_count !== null ? (
                 <p>
                   {report.row_count === '0'
-                    ? 'Tidak ada baris stok pada filter ini.'
-                    : `${report.row_count} baris stok`}
+                    ? t('emptyRows')
+                    : `${report.row_count} ${t(report.row_count === '1' ? 'row' : 'rows')}`}
                 </p>
               ) : null}
               <Button
                 onClick={() => void download()}
                 disabled={busy || !report.output_available || !can('attachment.read')}
               >
-                Unduh CSV stok
+                {t('download')}
               </Button>
             </>
           ) : (
-            <p>Memuat hasil.</p>
+            <p>{t('loadingResult')}</p>
           )}
         </section>
       ) : null}
     </PageShell>
   );
+}
+
+function reportError(error: unknown, t: ReturnType<typeof useStockReportText>) {
+  if (!(error instanceof ApiError)) return t('actionFailed');
+  let message = t('actionFailed');
+  if (error.status === 403) message = t('actionForbidden');
+  else if (
+    error.status === 401 ||
+    ['AUTH_SESSION_CHANGED', 'AUTH_CSRF_FAILED'].includes(error.code)
+  )
+    message = t('sessionExpired');
+  else if (error.status === 422) message = t('validation');
+  else if (
+    error.code === 'STATE_CONFLICT' &&
+    error.message === 'Hasil melebihi 100 DATA; persempit filter'
+  )
+    message = t('rowLimit');
+  else if (error.code === 'STATE_CONFLICT' && error.message === 'CSV melampaui batas 1 MiB')
+    message = t('byteLimit');
+  else if (error.status === 409) message = t('stateConflict');
+  else if (error.status === 404) message = t('jobUnavailable');
+  return withErrorTrace(message, error);
 }
 export default function ReportsPage() {
   const { profile } = useSession();

@@ -1,0 +1,171 @@
+{
+  "at": "2026-10-15T00:37:23.600Z",
+  "baseHead": "bcbb2e02062bd32e87914fe893d98ec59ae14780",
+  "branch": "feat/pricing-foundation",
+  "publicationAuthorized": false,
+  "stagingEmpty": true,
+  "counts": {
+    "precisionRetained": 4,
+    "closure": 18,
+    "total": 22,
+    "oldWipExcluded": 8
+  },
+  "candidates": [
+    {
+      "path": "apps/api/test/helpers/sales-only.fixture.ts",
+      "group": "PRECISION_RETAINED",
+      "sha256": "121666e90926527792b685586bbc7f254b40fd819ca789be85e313dae24e6898"
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-precision.postgres.integration.test.ts",
+      "group": "PRECISION_RETAINED",
+      "sha256": "1771b285a233366756e9dbb3281489a8d790132faf50b855c4e5d2b3b9d86cf9"
+    },
+    {
+      "path": "tools/local-review/verify-sales-draft.mjs",
+      "group": "PRECISION_RETAINED",
+      "sha256": "f079930acbb78c961cdbdeb808be2f42c7cb4418f45e46981aba5e1aa3363047"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_PUBLIKASI_DAN_PRECISION_2026-10-14.md",
+      "group": "PRECISION_RETAINED",
+      "sha256": "2ffd971b84adb5f69dba78262e89bd04d21bf1d70c1e9f9c3e0ea00352746cbe"
+    },
+    {
+      "path": "09-runbooks/REVIEW_LOCAL024_SELESAI_2026-10-15.md",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "e3735d0f789f6559a39132c3da1bd4e2c5227cf5d27280afdf70f704e23da483"
+    },
+    {
+      "path": "apps/api/test/helpers/pos-acceptance-browser.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "743e2be110beb39f30b4456cd7745965f1fb84403468771e0a48d191be7537a2"
+    },
+    {
+      "path": "apps/api/test/helpers/sales-acceptance.fixture.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "ff4b017104acbafde3ef1890b02fcb9a36d4c880c43719a9f0ae5da6f5e4f33c"
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-acceptance.postgres.integration.test.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "42a79754e686ee492cd0b56b43af1a519172f838dc4bcb6f2d3cfc0443a5af04"
+    },
+    {
+      "path": "apps/api/test/security/sales-draft-runtime-boundary.postgres.integration.test.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "50bd068e7b3901a7ede2428cef5d32705737c63ef9c516c717190d0e1bcf6afa"
+    },
+    {
+      "path": "apps/api/test/security/sales-pos-operations.browser.integration.test.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "d50ddc0e1a5d34257f299b5e6c9fb5f8c2b7d79ade86618954629ab259cb8aa9"
+    },
+    {
+      "path": "apps/operations-web/app/pos/draft-workspace.tsx",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "cb196b4fe710616d382430ce4bb61f62458b782285bbe7f91670cce01564d223"
+    },
+    {
+      "path": "apps/operations-web/app/pos/operations-pos-workspace.tsx",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "505e5a26d3047061970d867b084a730987c674495482c36d93b96fe301e90280"
+    },
+    {
+      "path": "apps/operations-web/app/pos/operations-pos.module.css",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "ea7f71ac7b7905133f0b8a0481fe323ceffd7e524ac3683d967d47c0da9cabdc"
+    },
+    {
+      "path": "apps/operations-web/app/pos/pos-lookup-catalog.tsx",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "e44712398078e06b947d9922887b135fb379955d9c77c0fc781d8f10d53862c0"
+    },
+    {
+      "path": "apps/operations-web/app/pos/pos-stock-warning.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "333cf7dedb6b130d553240958b995d9b04858f1be588c91f0f63a287c5ff0207"
+    },
+    {
+      "path": "apps/operations-web/test/pos-stock-warning.test.ts",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "48977256270094b1c03e61e456e239144b708cff5b95dcc2c0fd0bb210122885"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_ACCEPTANCE_2026-10-15.json",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "6eb561c285c4dfb83ca9e4b63313931475c06c21244cc08ceefd4373af514d5f"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_ACCEPTANCE_2026-10-15.md",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "5005668c0747b1fd950810d37a1c5da85546351461b85dc01e607207a6a4e071"
+    },
+    {
+      "path": "evidence/local-completion/PROGRES_KESELURUHAN_LOKAL_v1.md",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "fb231ffb060ac5892f6b907a6b4862d18f146abbc879be7a8652402a85312d02"
+    },
+    {
+      "path": "evidence/local-completion/progress-weighted-2026-10-15-local024.json",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "5f2fe9cfdd902b229ac2335e35183a6f53ae8579a5371aac3517db6e216be487"
+    },
+    {
+      "path": "tools/local-review/verify-sales-draft-acceptance.mjs",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": "bfa226758a4dc29eb4c3a60bce662c9a16767add4e1bfbe66dd17795be457dab"
+    },
+    {
+      "path": "evidence/local-completion/LOCAL024_CHANGE_MANIFEST_2026-10-15.json",
+      "group": "ACCEPTANCE_CLOSURE",
+      "sha256": null
+    }
+  ],
+  "manifestSelfHashExcluded": true,
+  "excludedOldWip": [
+    {
+      "path": "09-runbooks/DEMO_IMPOR_PRODUCT_SKU_LOKAL.md",
+      "sha256": "c5529452b915ba76a2cabe471348306adb410f13dbee39b0fe16edfcbbb46479",
+      "matched": true
+    },
+    {
+      "path": "09-runbooks/LOCAL_CLIENT_REVIEW.md",
+      "sha256": "8bee6ad68aa59971b07c109c21d89294137d8d5b13fc748bd22466a698913e29",
+      "matched": true
+    },
+    {
+      "path": "apps/operations-web/next-env.d.ts",
+      "sha256": "1b59d4c6b83807db275d43f3cf2cc8e9323f465fab764eea091cc5becd5bad37",
+      "matched": true
+    },
+    {
+      "path": "apps/public-web/next-env.d.ts",
+      "sha256": "1b59d4c6b83807db275d43f3cf2cc8e9323f465fab764eea091cc5becd5bad37",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/DEMO_IMPOR_PRODUCT_SKU_2026-10-13.md",
+      "sha256": "b0a1861526d84314373b98c637f1a01047d05412be8967a118da0cb91f7ef721",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/acceptance-inventory.json",
+      "sha256": "c0caf0f135af72df22fd2c199a95e76b104376b330b572069e48fc70e449bf46",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/change-manifest.json",
+      "sha256": "96728502571de7324b04e1ddfadfe877c987f767dabbd291928ec7b8630f12bc",
+      "matched": true
+    },
+    {
+      "path": "evidence/local-completion/verification-summary.json",
+      "sha256": "da699bc905a5755882fe808ef2085315ae730a772a74ac54449e7f8f1d5532d1",
+      "matched": true
+    }
+  ],
+  "unclassified": [],
+  "heuristicCredentialConflictFindings": [],
+  "scope": "Perubahan lokal; belum commit/push. CI hijau hanya untuk checkpoint112 sebelumnya."
+}

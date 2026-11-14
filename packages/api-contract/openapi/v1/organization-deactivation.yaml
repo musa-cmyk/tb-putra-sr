@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: Guarded organization deactivation requests
+  version: 0.1.0
+  description: Source-only F0-B deactivation; current D obligation coverage is incomplete and blocks admission/activation. No fake completeness flag or direct write bypass.
+paths:
+  /api/v1/branches/{id}/deactivate:
+    post:
+      operationId: proposeBranchDeactivation
+      tags: [Administration]
+      x-required-permission: admin.branch.deactivate
+      summary: Request independently approved guarded deactivation
+      description: Current identity/scope and strong subject version required. Unknown obligations or active dependencies block. Final approval rechecks version, authority and dependencies before active=false; history, scope assignments and publication flags are not deleted/changed. Published branches must first use their controlled unpublication workflow. Existing incomplete canonical cash/financial/return/device coverage keeps this production source binding blocked. Synthetic tests do not establish complete obligations.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: If-Match,
+            in: header,
+            required: true,
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationDeactivationRequest' } },
+          }
+      responses:
+        '201':
+          description: Original committed PENDING admission receipt; not current approval state or proof of inactivity
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string, const: '"v1"' } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/OrganizationDeactivationEnvelope' } },
+            }
+        '401': { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': { $ref: './openapi.yaml#/components/responses/Error' }
+        '404': { $ref: './openapi.yaml#/components/responses/Error' }
+        '409': { $ref: './openapi.yaml#/components/responses/Error' }
+        '422': { $ref: './openapi.yaml#/components/responses/Error' }
+        '503': { $ref: './openapi.yaml#/components/responses/Error' }
+  /api/v1/warehouses/{id}/deactivate:
+    post:
+      operationId: proposeWarehouseDeactivation
+      tags: [Administration]
+      x-required-permission: admin.warehouse.deactivate
+      summary: Request independently approved guarded deactivation
+      description: Current identity/scope and strong subject version required. Unknown obligations or active dependencies block. Final approval rechecks version, authority and dependencies before active=false; history, scope assignments and publication flags are not deleted/changed. Published branches must first use their controlled unpublication workflow. Existing incomplete canonical cash/financial/return/device coverage keeps this production source binding blocked. Synthetic tests do not establish complete obligations.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: If-Match,
+            in: header,
+            required: true,
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationDeactivationRequest' } },
+          }
+      responses:
+        '201':
+          description: Original committed PENDING admission receipt; not current approval state or proof of inactivity
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string, const: '"v1"' } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/OrganizationDeactivationEnvelope' } },
+            }
+        '401': { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': { $ref: './openapi.yaml#/components/responses/Error' }
+        '404': { $ref: './openapi.yaml#/components/responses/Error' }
+        '409': { $ref: './openapi.yaml#/components/responses/Error' }
+        '422': { $ref: './openapi.yaml#/components/responses/Error' }
+        '503': { $ref: './openapi.yaml#/components/responses/Error' }
+  /api/v1/counters/{id}/deactivate:
+    post:
+      operationId: proposeCounterDeactivation
+      tags: [Administration]
+      x-required-permission: admin.counter.deactivate
+      summary: Request independently approved guarded deactivation
+      description: Current identity/scope and strong subject version required. Unknown obligations or active dependencies block. Final approval rechecks version, authority and dependencies before active=false; history, scope assignments and publication flags are not deleted/changed. Published branches must first use their controlled unpublication workflow. Existing incomplete canonical cash/financial/return/device coverage keeps this production source binding blocked. Synthetic tests do not establish complete obligations.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: If-Match,
+            in: header,
+            required: true,
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/OrganizationDeactivationRequest' } },
+          }
+      responses:
+        '201':
+          description: Original committed PENDING admission receipt; not current approval state or proof of inactivity
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string, const: '"v1"' } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/OrganizationDeactivationEnvelope' } },
+            }
+        '401': { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': { $ref: './openapi.yaml#/components/responses/Error' }
+        '404': { $ref: './openapi.yaml#/components/responses/Error' }
+        '409': { $ref: './openapi.yaml#/components/responses/Error' }
+        '422': { $ref: './openapi.yaml#/components/responses/Error' }
+        '503': { $ref: './openapi.yaml#/components/responses/Error' }
+components:
+  schemas:
+    OrganizationDeactivationRequest:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        comment: { type: string, minLength: 1, maxLength: 2000 }
+        expected_version: { type: integer, minimum: 1, maximum: 2147483647 }
+        supersedes_approval_request_id: { type: [string, 'null'], format: uuid }
+    OrganizationDeactivationQueued:
+      $ref: './organization-creation.yaml#/components/schemas/OrganizationCreationQueued'
+    OrganizationDeactivationEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/OrganizationDeactivationQueued' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }

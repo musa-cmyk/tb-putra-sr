@@ -1,0 +1,273 @@
+openapi: 3.1.0
+info:
+  title: AUD01 inventory on-hand - INACTIVE CONTRACT DRAFT
+  version: 0.0.1-draft
+  description: >-
+    Source-only slice, not referenced by active v1 or a generated client.
+    No activation, grant, database migration, scanner or storage configuration.
+    Reserved, available, costing, Finance and automatic repair are excluded.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /reconciliation-runs:
+    post:
+      operationId: requestInventoryOnHandReconciliationDraft
+      summary: Queue a scoped immutable on-hand reconciliation
+      description: >-
+        CTL-12. Requires reconciliation.run, inventory.ledger.read and
+        inventory.balance.read with a fresh authenticated company/warehouse scope.
+        Requester session/epoch is bound server-side; no client company or proof marker.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [run_type, scope]
+              properties:
+                run_type: { const: INVENTORY_ON_HAND_V1 }
+                scope: { $ref: '#/components/schemas/Scope' }
+      responses:
+        '202':
+          description: Same immutable request receipt for an identical idempotent retry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [id, status]
+                    properties:
+                      id: { type: string, format: uuid }
+                      status: { const: QUEUED }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '401': { description: Session inactive or expired }
+        '403': { description: Permission or current context denied }
+        '404': { description: Scoped source unavailable }
+        '409': { description: Conflicting intent/active run or inactive dependencies }
+        '422': { description: Invalid or unknown request field }
+  /reconciliation-runs/{runId}:
+    get:
+      operationId: readInventoryOnHandReconciliationDraft
+      summary: Read frozen results with current source authority
+      description: >-
+        CTL-13. Requires reconciliation.read plus inventory ledger/balance permissions.
+        No metadata or row response before fresh scope and committed read audit.
+        QUEUED/RUNNING/FAILED have null mismatch_count and no partial rows.
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: page_size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: cursor
+          schema: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '200':
+          description: Frozen page, current authority, source capture timestamp
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [id, status, mismatch_count, rows, next_cursor]
+                    properties:
+                      id: { type: string, format: uuid }
+                      status: { enum: [QUEUED, RUNNING, COMPLETED, FAILED] }
+                      data_as_of: { type: string, format: date-time }
+                      row_count: { type: integer, minimum: 0, maximum: 100 }
+                      mismatch_count: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+                      rows:
+                        type: array
+                        maxItems: 100
+                        items: { $ref: '#/components/schemas/Finding' }
+                      next_cursor: { type: [string, 'null'] }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '401': { description: Session inactive or expired }
+        '403': { description: Current source authority denied }
+        '404': { description: Run or source unavailable in scope }
+        '409': { description: Cursor/context/capture or immutable binding conflict }
+        '422': { description: Invalid pagination fields }
+  /report-jobs:
+    post:
+      operationId: requestInventoryReconciliationReportDraft
+      description: >-
+        Canonical report route with an explicitly injected AUD01 handler only.
+        Requires report.generate/report.read, reconciliation.read and both inventory
+        source permissions. Parent run must be completed, immutable and in current
+        company/branch/warehouse scope. Server binds requester/session/epoch.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [report_code, format, parameters_json]
+              properties:
+                report_code: { const: INVENTORY_RECONCILIATION_V1 }
+                format: { const: CSV }
+                parameters_json:
+                  type: object
+                  additionalProperties: false
+                  required: [definition_version, run_id]
+                  properties:
+                    definition_version: { const: 1 }
+                    run_id: { type: string, format: uuid }
+      responses:
+        '202': { description: Original QUEUED receipt; identical retry yields same job }
+        '401': { description: Session expired or inactive }
+        '403': { description: Current permission/context denied }
+        '404': { description: Scoped parent or opt-in handler unavailable }
+        '409': { description: Changed intent, incomplete evidence or inactive dependencies }
+        '422': { description: Invalid or additional fields }
+  /report-jobs/{jobId}:
+    get:
+      operationId: readInventoryReconciliationReportDraft
+      description: >-
+        Current report.read and source authority before metadata. Completed output
+        additionally requires attachment.read and fresh private bytes/scanner proof,
+        plus committed audit. Stored COMPLETED or scan metadata is not fresh proof.
+      parameters:
+        - in: path
+          name: jobId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Bound job metadata with capture as_of_at and separate generated_at }
+        '401': { description: Session expired or inactive }
+        '403': { description: Current permission/context denied }
+        '404': { description: Scoped report unavailable }
+        '409': { description: Parent, file, scanner or audit evidence unavailable }
+  /attachments/{attachmentId}/download:
+    get:
+      operationId: inventoryReconciliationDownloadInstructionDraft
+      description: >-
+        Canonical private instruction route, no public alias. Current authority,
+        parent, actual bytes and signed scanner evidence are checked; audit must
+        commit before a capability is returned. Capability max five minutes,
+        bound to current actor/session/epoch and full job/run/attachment scope.
+      parameters:
+        - in: path
+          name: attachmentId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Private authenticated content URL, never a public storage URL }
+        '401': { description: Session expired or inactive }
+        '403': { description: Current permission/context denied }
+        '404': { description: Scoped output unavailable }
+        '409': { description: Current private file/scanner/audit proof unavailable }
+  /attachments/{attachmentId}/content:
+    get:
+      operationId: inventoryReconciliationPrivateContentDraft
+      description: >-
+        report.read/attachment.read/reconciliation.read and both inventory source
+        permissions are rechecked before and after private IO, as is capability
+        expiry/binding. Hash/MIME/size/scan evidence must match immutable capture;
+        audit commits before any bytes. Existing private/no-store/nosniff response.
+      parameters:
+        - in: path
+          name: attachmentId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: until
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: signature
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        '200':
+          description: Historical CSV from frozen run, no live inventory query
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '401': { description: Session expired or inactive }
+        '403': { description: Authority or capability no longer valid }
+        '404': { description: Scoped attachment/parent unavailable }
+        '409': { description: Binding, byte, scanner or audit proof failed }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Scope:
+      type: object
+      additionalProperties: false
+      required: [warehouse_id]
+      properties:
+        warehouse_id: { type: string, format: uuid }
+        location_id: { type: string, format: uuid }
+        sku_id: { type: string, format: uuid }
+    Meta:
+      type: object
+      required: [request_id, server_time]
+      properties:
+        request_id: { type: string }
+        server_time: { type: string, format: date-time }
+    Finding:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sku_id,
+          stock_location_id,
+          base_unit_id,
+          ledger_entries,
+          ledger_on_hand,
+          cache_on_hand,
+          expected_on_hand,
+          delta,
+          outcome,
+        ]
+      properties:
+        sku_id: { type: string, format: uuid }
+        stock_location_id: { type: string, format: uuid }
+        base_unit_id: { type: string, format: uuid }
+        ledger_entries: { type: integer, minimum: 0 }
+        ledger_on_hand: { type: [string, 'null'], pattern: '^-?(?:0|[1-9]\d{0,14})\.\d{4}$' }
+        cache_on_hand: { type: [string, 'null'], pattern: '^-?(?:0|[1-9]\d{0,14})\.\d{4}$' }
+        expected_on_hand: { type: string, pattern: '^-?(?:0|[1-9]\d{0,14})\.\d{4}$' }
+        delta: { type: [string, 'null'], pattern: '^-?(?:0|[1-9]\d{0,15})\.\d{4}$' }
+        outcome: { enum: [MATCH, MISMATCH, MISSING_CACHE] }
+x-private-report-draft:
+  report_code: INVENTORY_RECONCILIATION_V1
+  formats: [CSV]
+  parameters: { definition_version: 1, run_id: uuid }
+  source: completed immutable run; never a live inventory page
+  metadata: captured data_as_of is separate from report request/generated timestamps
+  binding: >-
+    Opt-in module exports a ReportRegistry definition and a canonical report_jobs/
+    attachments handler. Existing dispatcher accepts it optionally, absent by
+    default; AppModule and MigrationDemoModule do not import/provide the module.
+    Generic foundation output remains denied. No alternate HTTP download alias.
+  database: >-
+    Nonapplied reconciliation-report.draft.sql is required; frozen migrations still
+    reject completion for this code. SQL metadata is not actual scanner proof.
+  adapters: >-
+    Private store, signed scanner and capability ports are unavailable by default.
+    Only fake adapters are tested; no key/account/grant/storage identity is issued.

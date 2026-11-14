@@ -1,12 +1,21 @@
+import type { PaymentPostingDatabaseSchema } from './payment-posting-types.js';
 import type { ColumnType, Generated } from 'kysely';
 import type { PurchasingDatabaseSchema } from './purchasing-types.js';
 import type { CustomerDatabaseSchema } from './customer-types.js';
 import type { SalesDatabaseSchema } from './sales-types.js';
 import type { FileReportDatabaseSchema } from './file-report-types.js';
+import type { DeliveryDatabaseSchema } from './delivery-types.js';
+import type { CashSessionDatabaseSchema } from './cash-session-types.js';
+import type { PaymentDatabaseSchema } from './payment-types.js';
+import type { SettlementDatabaseSchema } from './settlement-types.js';
 export type * from './purchasing-types.js';
 export type * from './customer-types.js';
 export type * from './sales-types.js';
 export type * from './file-report-types.js';
+export type * from './delivery-types.js';
+export type * from './cash-session-types.js';
+export type * from './payment-types.js';
+export type * from './settlement-types.js';
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type JsonValue =
@@ -720,7 +729,12 @@ export interface DatabaseSchema
     PurchasingDatabaseSchema,
     CustomerDatabaseSchema,
     SalesDatabaseSchema,
-    FileReportDatabaseSchema {
+    FileReportDatabaseSchema,
+    DeliveryDatabaseSchema,
+    CashSessionDatabaseSchema,
+    PaymentDatabaseSchema,
+    SettlementDatabaseSchema,
+    PaymentPostingDatabaseSchema {
   companies: CompaniesTable;
   users: UsersTable;
   user_sessions: UserSessionsTable;
