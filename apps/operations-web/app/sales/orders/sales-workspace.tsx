@@ -339,6 +339,13 @@ export function SalesDetail({ id }: { id: string }) {
           <p>
             {m.status}: {m.states[data.status]} · {m.version} {data.version_no}
           </p>
+          {['DRAFT', 'RETURNED', 'CONFIRMED', 'APPROVED'].includes(data.status) && (
+            <p>
+              <Link href={{ pathname: '/sales/confirm', query: { order: data.id } }}>
+                {m.confirmOrPost}
+              </Link>
+            </p>
+          )}
           <p>
             {m.branch}: {data.branch_name}
           </p>
