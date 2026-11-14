@@ -13,6 +13,7 @@ import { DATABASE } from '../../infrastructure/tokens.js';
 import { AuditService } from '../audit/audit.service.js';
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import { applyMovementCost, type CostedMovement } from './inventory-costing.js';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const referenceTypePattern = /^[A-Z][A-Z0-9_]{1,47}$/u;
@@ -277,6 +278,7 @@ export class InventoryPostingService {
           ${canonical.source_system},${canonical.external_id}
     )`.execute(transaction);
 
+    const cost = await this.costMovement(transaction, actor, canonical, quantityBase, null);
     await sql`INSERT INTO inventory_ledger(
           id,company_id,inventory_posting_id,sequence_no,occurred_at,created_by,correlation_id,
           sku_id,stock_location_id,movement_type,reason_code_id,qty_delta_base,unit_cost,
@@ -285,7 +287,7 @@ export class InventoryPostingService {
           ${ledgerId},${actor.companyId},${postingId},1,${canonical.occurred_at},${actor.userId},
           ${canonical.correlation_id},${canonical.sku_id},${canonical.stock_location_id},
           ${canonical.movement_type},${canonical.reason_code_id},${quantityBase}::numeric(19,4),
-          ${canonical.unit_cost}::numeric(19,6),${canonical.value_delta}::numeric(19,2),
+          ${this.costText(cost.unitCost, 6)}::numeric(19,6),${this.costText(cost.valueDelta, 2)}::numeric(19,2),
           ${canonical.reference_type},${canonical.reference_id},${canonical.reference_line_id}
     )`.execute(transaction);
 
@@ -297,6 +299,7 @@ export class InventoryPostingService {
       ledgerId,
       quantityBase,
       canonical.posting_type,
+      cost.averageCost,
     );
     const response: InventoryPostingResult = {
       posting_id: postingId,
@@ -470,9 +473,20 @@ export class InventoryPostingService {
     )`.execute(transaction);
 
     const lines: InventoryPostingResult[] = [];
+    // A transfer's inbound leg carries the cost its outbound leg left the source with.
+    const transferCost = new Map<string, bigint | null>();
+    const transferKey = (command: CanonicalPostingCommand) =>
+      `${command.sku_id}:${command.reference_line_id ?? ''}`;
     for (const [index, item] of resolved.entries()) {
       const ledgerId = randomUUID();
       const { command, references, quantityBase } = item;
+      const carried =
+        command.movement_type === 'TRANSFER_IN' && command.unit_cost === null
+          ? (transferCost.get(transferKey(command)) ?? null)
+          : null;
+      const cost = await this.costMovement(transaction, actor, command, quantityBase, carried);
+      if (command.movement_type === 'TRANSFER_OUT')
+        transferCost.set(transferKey(command), cost.unitCost);
       await sql`INSERT INTO inventory_ledger(
         id,company_id,inventory_posting_id,sequence_no,occurred_at,created_by,correlation_id,
         sku_id,stock_location_id,movement_type,reason_code_id,qty_delta_base,unit_cost,
@@ -481,7 +495,7 @@ export class InventoryPostingService {
         ${ledgerId},${actor.companyId},${postingId},${index + 1},${command.occurred_at},
         ${actor.userId},${command.correlation_id},${command.sku_id},${command.stock_location_id},
         ${command.movement_type},${command.reason_code_id},${quantityBase}::numeric(19,4),
-        ${command.unit_cost}::numeric(19,6),${command.value_delta}::numeric(19,2),
+        ${this.costText(cost.unitCost, 6)}::numeric(19,6),${this.costText(cost.valueDelta, 2)}::numeric(19,2),
         ${command.reference_type},${command.reference_id},${command.reference_line_id}
       )`.execute(transaction);
       const balance = await this.updateBalance(
@@ -492,6 +506,7 @@ export class InventoryPostingService {
         ledgerId,
         quantityBase,
         command.posting_type,
+        cost.averageCost,
       );
       lines.push({
         posting_id: postingId,
@@ -868,6 +883,7 @@ export class InventoryPostingService {
     ledgerId: string,
     quantityBase: string,
     postingType: InventoryPostingType,
+    averageCost: bigint | null,
   ): Promise<BalanceRow> {
     const existing = await sql<BalanceRow>`SELECT qty_balance::text,reserved_qty::text,
       available_qty::text,version_no FROM stock_balances
@@ -894,18 +910,19 @@ export class InventoryPostingService {
     }
     if (!existing.rows[0]) {
       const inserted = await sql<BalanceRow>`INSERT INTO stock_balances(
-        company_id,sku_id,stock_location_id,qty_balance,reserved_qty,last_ledger_id,
+        company_id,sku_id,stock_location_id,qty_balance,reserved_qty,average_cost,last_ledger_id,
         created_by,updated_by
       ) VALUES (
         ${actor.companyId},${skuId},${stockLocationId},${quantityBase}::numeric(19,4),0,
-        ${ledgerId},${actor.userId},${actor.userId}
+        ${this.costText(averageCost, 6)}::numeric(19,6),${ledgerId},${actor.userId},${actor.userId}
       ) RETURNING qty_balance::text,reserved_qty::text,available_qty::text,version_no`.execute(
         transaction,
       );
       return inserted.rows[0]!;
     }
     const updated = await sql<BalanceRow>`UPDATE stock_balances SET
-      qty_balance=qty_balance+${quantityBase}::numeric(19,4),last_ledger_id=${ledgerId},
+      qty_balance=qty_balance+${quantityBase}::numeric(19,4),
+      average_cost=${this.costText(averageCost, 6)}::numeric(19,6),last_ledger_id=${ledgerId},
       version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
       WHERE company_id=${actor.companyId} AND sku_id=${skuId}
         AND stock_location_id=${stockLocationId}
@@ -913,6 +930,38 @@ export class InventoryPostingService {
       transaction,
     );
     return updated.rows[0]!;
+  }
+
+  /** SIP-04: values one movement at weighted-average cost before its ledger row is written. */
+  private async costMovement(
+    transaction: Transaction<DatabaseSchema>,
+    actor: ActorContext,
+    command: CanonicalPostingCommand,
+    quantityBase: string,
+    carriedCost: bigint | null,
+  ): Promise<CostedMovement> {
+    const row = await sql<{
+      qty_balance: string;
+      average_cost: string | null;
+    }>`SELECT qty_balance::text,average_cost::text FROM stock_balances
+      WHERE company_id=${actor.companyId} AND sku_id=${command.sku_id}
+        AND stock_location_id=${command.stock_location_id} FOR UPDATE`.execute(transaction);
+    const current = row.rows[0];
+    const decimal = (value: string | null, scale: number, field: string) =>
+      value === null ? null : this.toScale(this.parseDecimal(value, field), scale);
+    return applyMovementCost(
+      {
+        quantity: decimal(current?.qty_balance ?? '0', 4, 'quantity') ?? 0n,
+        averageCost: decimal(current?.average_cost ?? null, 6, 'average_cost'),
+      },
+      this.toScale(this.parseDecimal(quantityBase, 'quantity'), 4),
+      decimal(command.unit_cost, 6, 'unit_cost') ?? carriedCost,
+      decimal(command.value_delta, 2, 'value_delta'),
+    );
+  }
+
+  private costText(value: bigint | null, scale: number): string | null {
+    return value === null ? null : this.formatExact({ coefficient: value, scale }, scale, 'cost');
   }
 
   private resolveQuantity(
