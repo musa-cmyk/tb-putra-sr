@@ -12,7 +12,7 @@ export default function CashSessionsPage() {
     <Protected permission="cash.session.read">
       <AppHeader />
       <PageShell eyebrow="CSH-01" title={cashReadMessages[locale].title}>
-        <CashSessionList enabled={false} />
+        <CashSessionList enabled />
       </PageShell>
     </Protected>
   );

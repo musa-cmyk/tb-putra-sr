@@ -15,7 +15,7 @@ function DetailRoute() {
     <PageShell eyebrow="CSH-01" title={cashReadMessages[locale].detailTitle}>
       <CashSessionDetail
         id={typeof params.sessionId === 'string' ? params.sessionId : ''}
-        enabled={false}
+        enabled
       />
     </PageShell>
   );

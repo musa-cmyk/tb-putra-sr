@@ -11,7 +11,7 @@ export default function Page() {
     <Protected>
       <AppHeader />
       <PageShell eyebrow="ADM / PAYMENT_RECEIPT" title={numberingMessages[locale].title}>
-        <ReceiptNumberingForm enabled={false} />
+        <ReceiptNumberingForm enabled />
       </PageShell>
     </Protected>
   );

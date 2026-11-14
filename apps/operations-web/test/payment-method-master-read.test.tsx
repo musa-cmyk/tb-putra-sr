@@ -160,11 +160,13 @@ afterEach(() => {
 });
 describe('Canonical Master Payment Methods UI — mocked HTTP/jsdom only', () => {
   for (const mode of ['listPage', 'detailPage'] as const)
-    it('keeps real ' + mode + ' disabled with zero reads', () => {
-      const fetch = vi.spyOn(globalThis, 'fetch');
+    // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+    it('enables real ' + mode + ' (SIP-06a)', () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(
+        () => new Promise<Response>(() => undefined),
+      );
       mount(mode);
-      expect(screen.getByText(t.inactiveFeature)).toBeInTheDocument();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(screen.queryByText(t.inactiveFeature)).not.toBeInTheDocument();
     });
   it('renders canonical list/status/version and accessible detail link; never mutates', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([row()]));

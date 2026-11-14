@@ -13,7 +13,7 @@ export default function CashSessionOpeningPage() {
     <Protected permission="cash.session.open">
       <AppHeader />
       <PageShell eyebrow="CSH-02" title={cashOpeningMessages[locale].title}>
-        <CashSessionOpenForm enabled={false} />
+        <CashSessionOpenForm enabled />
       </PageShell>
     </Protected>
   );

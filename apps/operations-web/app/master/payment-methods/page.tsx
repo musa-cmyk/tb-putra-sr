@@ -11,7 +11,7 @@ export default function Page() {
     <Protected permission="master.payment_method.read">
       <AppHeader />
       <PageShell eyebrow="MST / Payment methods" title={paymentMethodMessages[locale].title}>
-        <PaymentMethodList enabled={false} />
+        <PaymentMethodList enabled />
       </PageShell>
     </Protected>
   );

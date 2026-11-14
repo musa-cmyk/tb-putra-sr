@@ -38,6 +38,7 @@ export const cashPaymentMessages = {
     postedStatus: 'Sudah diposting',
     reversed: 'Sudah dikoreksi',
     pendingStatus: 'Menunggu pemeriksaan',
+    failedStatus: 'Dibatalkan',
     notReady: 'Posting ditahan sampai izin, versi, sumber dan konfigurasi yang sah tersedia.',
   },
   'en-US': {
@@ -78,6 +79,7 @@ export const cashPaymentMessages = {
     postedStatus: 'Posted',
     reversed: 'Reversed',
     pendingStatus: 'Awaiting checks',
+    failedStatus: 'Cancelled',
     notReady:
       'Posting is held until current permission, versions, sources and configuration are available.',
   },

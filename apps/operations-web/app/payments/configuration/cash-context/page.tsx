@@ -11,7 +11,7 @@ export default function Page() {
     <Protected>
       <AppHeader />
       <PageShell eyebrow="ADM / CASH" title={cashContextMessages[locale].title}>
-        <CashContextForm enabled={false} />
+        <CashContextForm enabled />
       </PageShell>
     </Protected>
   );

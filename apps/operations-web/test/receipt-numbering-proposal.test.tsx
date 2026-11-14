@@ -174,12 +174,11 @@ describe('Receipt numbering proposal — source/pure + mocked HTTP/jsdom only', 
     expect(sequenceDraftBody(draft(), 'not-a-branch')).toBeNull();
     expect(queuedSchema.safeParse({ ...queued(), status: 'APPROVED' }).success).toBe(false);
   });
-  it('real route remains disabled and makes no request or read', () => {
+  // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+  it('real route is enabled and sends nothing before the form is filled', () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     mount(true);
-    expect(screen.getByText(t.inactive)).toBeInTheDocument();
-    expect(screen.queryByText(t.forbidden)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    expect(screen.queryByText(t.inactive)).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
   it('submits branch-scoped proposal only and links to original approval receipt', async () => {
@@ -407,7 +406,7 @@ describe('Receipt numbering proposal — source/pure + mocked HTTP/jsdom only', 
     expect(screen.getByLabelText(t.period)).toHaveValue('');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
-  it('keeps the page disabled while backend modules follow SIP-06a registration', () => {
+  it('enables the page because backend modules follow SIP-06a registration', () => {
     // SIP-06a (Owner 2026-11-14): payment modules are registered behind the sales activation.
     const app = readFileSync('apps/api/src/app.module.ts', 'utf8');
     expect(app).toMatch(/PaymentConfigurationModule/);
@@ -415,6 +414,6 @@ describe('Receipt numbering proposal — source/pure + mocked HTTP/jsdom only', 
       'apps/operations-web/app/payments/configuration/receipt-numbering/page.tsx',
       'utf8',
     );
-    expect(page).toMatch(/enabled=\{false\}/);
+    expect(page).toMatch(/<ReceiptNumberingForm enabled \/>/);
   });
 });

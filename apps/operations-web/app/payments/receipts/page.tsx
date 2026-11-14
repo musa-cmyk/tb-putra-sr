@@ -11,7 +11,7 @@ export default function Page() {
     <Protected permission="payment.receipt.read">
       <AppHeader />
       <PageShell eyebrow="PAY-01" title={receiptListMessages[locale].title}>
-        <CashReceiptList enabled={false} />
+        <CashReceiptList enabled />
       </PageShell>
     </Protected>
   );

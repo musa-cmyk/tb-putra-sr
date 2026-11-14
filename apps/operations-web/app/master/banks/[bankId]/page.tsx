@@ -13,7 +13,7 @@ export default function Page() {
     <Protected permission="master.bank.read">
       <AppHeader />
       <PageShell eyebrow="MST / Bank references" title={bankReferenceMessages[locale].detailTitle}>
-        <BankReferenceDetail id={bankId} enabled={false} />
+        <BankReferenceDetail id={bankId} enabled />
       </PageShell>
     </Protected>
   );

@@ -23,6 +23,12 @@ export function AppHeader() {
           {profile?.permissions.includes('sales.order.read') ? (
             <Link href={{ pathname: '/sales/orders' }}>{t('salesOrders')}</Link>
           ) : null}
+          {profile?.permissions.includes('cash.session.read') ? (
+            <Link href={{ pathname: '/cash/sessions' }}>Kas</Link>
+          ) : null}
+          {profile?.permissions.includes('payment.receipt.read') ? (
+            <Link href={{ pathname: '/payments/receipts' }}>Pembayaran</Link>
+          ) : null}
           {profile?.permissions.includes('delivery.order.read') ? (
             <Link href={{ pathname: '/delivery' }}>
               {locale === 'en-US' ? 'Deliveries' : 'Pengiriman'}

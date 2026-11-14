@@ -160,6 +160,9 @@ export class CashPaymentDraftService {
         posted.rows[0]?.change_amount !== b.change_amount
       )
         throw unavailable();
+    } else if (b.status === 'FAILED') {
+      // SIP-06c: a cancelled draft keeps its history and never gained allocations or postings.
+      if (actual.rows.length || posted.rows.length) throw unavailable();
     } else throw unavailable();
     let canPost = false;
     if (

@@ -162,13 +162,16 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
 
-  it('keeps both source routes and default workspaces inactive without fetching', () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
+  // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+  it('enables both source routes; default workspaces stay inactive without fetching', () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => new Promise<Response>(() => undefined));
     const view = mount(<CashSessionsPage />);
-    expect(screen.getByText(t.inactive)).toBeInTheDocument();
-    apply();
+    expect(screen.queryByText(t.inactive)).not.toBeInTheDocument();
     view.redraw(<CashSessionDetailPage />);
-    expect(screen.getByText(t.inactive)).toBeInTheDocument();
+    expect(screen.queryByText(t.inactive)).not.toBeInTheDocument();
+    fetch.mockClear();
     view.redraw(
       <>
         <CashSessionList />
