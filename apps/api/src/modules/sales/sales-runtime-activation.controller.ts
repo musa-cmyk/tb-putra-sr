@@ -51,6 +51,13 @@ export class SalesRuntimeActivationController {
     this.headers(reply, row.version_no);
     return success(req, row);
   }
+  @Get()
+  @RequirePermission(SALES_RUNTIME_CONFIGURE)
+  async list(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    this.company(req);
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.list(req.actor));
+  }
   @Get(':id')
   @RequirePermission(SALES_RUNTIME_CONFIGURE)
   async read(

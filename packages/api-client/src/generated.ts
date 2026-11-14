@@ -724,7 +724,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Daftar aktivasi penjualan usaha (terbaru dulu, maks. 50) dengan status berlaku dan pengajuan terbuka */
+        get: operations["SAL-RUNTIME-ACTIVATION-LIST"];
         put?: never;
         /** Buat draf aktivasi penjualan usaha (tidak aktif) */
         post: operations["SAL-RUNTIME-ACTIVATION-CREATE"];
@@ -7460,6 +7461,16 @@ export interface components {
             /** Format: uuid */
             created_by: string;
         };
+        SalesRuntimeActivationListItem: components["schemas"]["SalesRuntimeActivationRow"] & {
+            /** @description Benar hanya untuk aktivasi yang disetujui dan sudah berlaku sekarang. */
+            live: boolean;
+            pending_request: null | {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                action_code: "sales.runtime.activate" | "sales.runtime.deactivate";
+            };
+        };
         SalesRuntimeActivationInput: {
             /** @constant */
             mode: "LIVE";
@@ -10958,6 +10969,43 @@ export interface operations {
                 };
             };
             /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RUNTIME-ACTIVATION-LIST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar aktivasi perusahaan aktif */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesRuntimeActivationListItem"][];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Izin/konteks tidak sah */
             default: {
                 headers: {
                     [name: string]: unknown;
