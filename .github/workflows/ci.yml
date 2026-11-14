@@ -40,6 +40,7 @@ jobs:
       - run: pnpm --filter @tbpsr/database build
       - run: pnpm --filter @tbpsr/config build
       - run: pnpm --filter @tbpsr/security build
+      - run: pnpm --filter @tbpsr/observability build
       - run: pnpm db:release
       - run: pnpm test:postgres
         env:
