@@ -38,3 +38,10 @@ Untuk dipakai di toko, kunci itu harus dibuka secara terkendali.
 3. Antarmuka kasir.
 
 Setiap tahap: PR terpisah, CI hijau, review dan merge oleh Owner.
+
+## Status implementasi
+
+| Tahap | Branch / PR | Isi |
+|---|---|---|
+| 1 | `feat/sales-live-activation` (#23) | Tabel aktivasi + persetujuan F0-B, katalog izin. |
+| 2 | `feat/sales-live-runtime` | Migrasi 000066: fungsi `sales_runtime_permitted(company)` = DEMO terverifikasi **atau** aktivasi usaha yang disetujui; penjaga header Sales (konfirmasi, posting, pembatalan) memakainya; penomoran cabang usaha hanya sesuai aktivasi. Layanan: draf/konfirmasi/pembatalan/posting/baca memakai mode per perusahaan; profil usaha tanpa pajak + Rp100; nomor `{AWALAN}/{KODE_CABANG}/{YYYYMM}/{0001}`. Harga di bawah minimum (bukti file) dan pengiriman/reservasi tetap DEMO saja. |

@@ -52,7 +52,7 @@ export async function authorizeSalesPosContext(
     | SalesManualPermissionCode,
   context: SalesPosContext,
 ) {
-  await runtime.assert(trx);
+  await runtime.mode(trx, actor.companyId);
   const identity =
     await sql`SELECT u.id FROM users u JOIN user_sessions s ON s.company_id=u.company_id AND s.user_id=u.id
     WHERE u.company_id=${actor.companyId} AND u.id=${actor.userId} AND u.active AND u.account_status='ACTIVE' AND u.deleted_at IS NULL
@@ -148,8 +148,9 @@ export async function authorizeSalesDraftGrant(
       )
     )
       throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Draf tidak tersedia dalam scope lengkap.');
+    const profile = (await runtime.mode(trx, actor.companyId)).profile;
     const marker =
-      await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${orderId}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
+      await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${orderId}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'=${profile}`.execute(
         trx,
       );
     if (pendingRead) verifySalesPendingRead(pendingRead, trx, actor, orderId, row.version_no);
