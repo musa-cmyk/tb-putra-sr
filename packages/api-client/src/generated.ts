@@ -1173,6 +1173,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{orderId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Posting penjualan ambil sendiri menjadi faktur */
+        post: operations["SAL-07"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site/requests": {
         parameters: {
             query?: never;
@@ -7770,6 +7787,39 @@ export interface components {
             /** @constant */
             posting_available: false;
         };
+        SalesPostInput: {
+            expected_version: number;
+        };
+        SalesPostReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "POSTED";
+            version_no: number;
+            /** Format: date-time */
+            posted_at: string;
+            grand_total: string;
+            invoice: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                /** @constant */
+                status: "POSTED";
+                /** Format: date */
+                invoice_date: string;
+                /** Format: date */
+                due_date: string;
+                original_amount: string;
+                remaining_amount: string;
+                /** @constant */
+                payment_status: "UNPAID";
+            };
+            /** Format: uuid */
+            inventory_posting_id: string;
+            /** @description HPP rata-rata tertimbang; null bila biaya stok lama belum diketahui (tidak ditebak). */
+            cost_of_goods_sold: string | null;
+        };
         SitePublicationCandidate: {
             profile: {
                 name: string;
@@ -12913,6 +12963,52 @@ export interface operations {
                 };
             };
             /** @description Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-07": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesPostInput"];
+            };
+        };
+        responses: {
+            /** @description Pesanan POSTED, faktur POSTED belum dibayar, stok dan piutang tercatat atomik. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesPostReceipt"];
+                        meta: components["schemas"]["meta"];
+                    };
+                };
+            };
+            /** @description Penolakan tanpa efek parsial; versi/status/stok/izin berubah, pelanggan belum dipilih, atau jenis pesanan belum didukung */
             default: {
                 headers: {
                     [name: string]: unknown;

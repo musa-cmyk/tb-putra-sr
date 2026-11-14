@@ -63,6 +63,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-orders/{orderId}/customer-options',
       '/api/v1/sales-orders/{orderId}/manual-price-context',
       '/api/v1/sales-orders/{orderId}/manual-price-proposals',
+      '/api/v1/sales-orders/{orderId}/post',
       '/api/v1/sales-orders/{orderId}/price-files',
       '/api/v1/sales-price-attachments/{attachmentId}/content',
       '/api/v1/sales-price-attachments/{attachmentId}/download',

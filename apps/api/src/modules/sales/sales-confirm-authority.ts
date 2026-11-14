@@ -27,7 +27,11 @@ async function authorizeOrder(
   context: SalesPosContext,
   id: string,
   permission:
-    'sales.order.confirm' | 'sales.order.cancel' | 'sales.order.update' | 'sales.order.approve',
+    | 'sales.order.confirm'
+    | 'sales.order.cancel'
+    | 'sales.order.update'
+    | 'sales.order.approve'
+    | 'sales.order.post',
 ) {
   const scopes = await authorizeSalesPosContext(trx, actor, access, runtime, permission, context);
   if (!(await access.hasPermission(actor, 'sales.order.read', trx)))
@@ -173,6 +177,20 @@ export function readSalesCancelGrant(grant: SalesCancelGrant, trx: Trx) {
   if (!state || state.trx !== trx)
     throw new AppError(403, 'FORBIDDEN', 'Otoritas pembatalan Sales tidak sah.');
   return state;
+}
+/** SIP-A: same branch/warehouse/counter-bound order authority as confirm, for SAL-07 post. */
+export async function authorizeSalesPost(
+  trx: Trx,
+  actor: ActorContext,
+  access: AccessPolicyService,
+  runtime: SalesDraftRuntime,
+  context: SalesPosContext,
+  id: string,
+) {
+  const state = await authorizeOrder(trx, actor, access, runtime, context, id, 'sales.order.post'),
+    grant = Object.freeze({});
+  grants.set(grant, state);
+  return grant;
 }
 export function readSalesConfirmGrant(grant: SalesConfirmGrant, trx: Trx) {
   const state = grants.get(grant);

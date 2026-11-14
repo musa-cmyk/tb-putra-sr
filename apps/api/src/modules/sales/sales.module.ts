@@ -46,14 +46,24 @@ import { SalesCancelService } from './sales-cancel.service.js';
 import { SalesCancelController } from './sales-cancel.controller.js';
 import { SalesCustomerOptionsController } from './sales-customer-options.controller.js';
 import { SalesCustomerOptionsService } from './sales-customer-options.service.js';
+import { SalesPostController } from './sales-post.controller.js';
+import { SalesPostService } from './sales-post.service.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 @Module({
-  imports: [IdentityAccessModule, PricingModule, ControlPlaneModule, ApprovalsModule],
+  imports: [
+    IdentityAccessModule,
+    PricingModule,
+    ControlPlaneModule,
+    ApprovalsModule,
+    InventoryModule,
+  ],
   controllers: [
     SalesOrderApprovalController,
     SalesCustomerOptionsController,
     SalesCancelController,
     SalesReservationPolicyController,
     SalesConfirmController,
+    SalesPostController,
     SalesReadController,
     SalesDraftController,
     SalesPosLookupController,
@@ -96,6 +106,7 @@ import { SalesCustomerOptionsService } from './sales-customer-options.service.js
       ) => new SalesReservationPolicyApprovalAdapter(registry, service),
     },
     SalesConfirmService,
+    SalesPostService,
     SalesManualConfirmAdapter,
     SalesReadService,
     SalesDraftRuntime,

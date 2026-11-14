@@ -184,6 +184,8 @@ paths:
     $ref: './sales-order-approval.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1approval-recovery'
   /api/v1/sales-orders/{orderId}/confirm:
     $ref: './sales-confirm.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1confirm'
+  /api/v1/sales-orders/{orderId}/post:
+    $ref: './sales-post.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1post'
   /api/v1/publication/site/requests:
     $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1requests'
   /api/v1/publication/site/unpublish:
