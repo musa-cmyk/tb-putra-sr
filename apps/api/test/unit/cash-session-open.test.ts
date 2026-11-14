@@ -626,6 +626,7 @@ describe('CSH-02 / CSH02-OPEN-01..04 / AC-GEN-003/004/009/010, synthetic only', 
     expect(ddl).toContain('SELECT DISTINCT k FROM unnest(keys) AS t(k) ORDER BY k');
     expect(ddl).not.toMatch(/^\s*(GRANT|ALTER TABLE|DROP|TRUNCATE)\b/mu);
     expect(ddl).not.toContain('SECURITY DEFINER');
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('CashSessionsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('CashSessionsModule');
   });
 });

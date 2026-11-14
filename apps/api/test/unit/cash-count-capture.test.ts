@@ -492,7 +492,8 @@ describe('CSH-CLOSE-03/04 internal count transaction participant (fake database)
     expect(migration).toContain('BEFORE UPDATE OR DELETE ON cash_movements');
     expect(migration).toContain('BEFORE UPDATE OR DELETE ON cash_counts');
     expect(migration).not.toMatch(/\bGRANT\s+(?:SELECT|INSERT|UPDATE|ALL)\b|TRUNCATE\s+TABLE/i);
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('CashSessionsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('CashSessionsModule');
     expect(
       readFileSync(
         'apps/api/src/modules/organization-context/organization-dependencies.service.ts',

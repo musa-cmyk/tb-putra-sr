@@ -10,9 +10,11 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module.
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { CashPaymentPostService } from './cash-payment-post.service.js';
 import { CashPaymentPostController } from './cash-payment-post.controller.js';
-// Deliberately not imported by AppModule. No activation or live provider configuration.
+import { SalesModule } from '../sales/sales.module.js';
+// SIP-06a: registered in AppModule; cash writers run only behind SalesRuntimeGuard (approved sales
+// activation or verified DEMO). Each counter still needs an approved cash context (CMD-04).
 @Module({
-  imports: [IdentityAccessModule, ControlPlaneModule],
+  imports: [IdentityAccessModule, ControlPlaneModule, SalesModule],
   providers: [
     BankReferenceReadService,
     CashReceiptListService,

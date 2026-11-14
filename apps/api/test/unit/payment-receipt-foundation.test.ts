@@ -160,7 +160,8 @@ describe('PRD-PAY001/004, DB payment receipt/line amount foundation (source only
     );
     expect(sql).toContain('settlement_status varchar(16) NOT NULL');
     expect(sql).not.toMatch(/settlement_status\s+varchar\(16\)\s+NOT NULL\s+DEFAULT/);
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('PaymentsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('PaymentsModule');
     expect(
       readFileSync(
         'apps/api/src/modules/organization-context/organization-dependencies.service.ts',

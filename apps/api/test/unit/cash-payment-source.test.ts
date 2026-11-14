@@ -241,7 +241,8 @@ describe('BR11 / CMD13 payment receipt source observation, nonactive fake bounda
     await expect(f.observe()).rejects.toMatchObject({ status: 503 });
   });
   it('keeps service/controller activation and existing source reconciliation gates unchanged (static)', () => {
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('CashSessionsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('CashSessionsModule');
     const service = readFileSync(
       'apps/api/src/modules/cash-sessions/cash-payment-source.service.ts',
       'utf8',

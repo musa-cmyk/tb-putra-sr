@@ -359,8 +359,8 @@ describe('Name-only correction: scripted driver, no real PostgreSQL', () => {
     expect(reply.header).toHaveBeenCalledWith('Cache-Control', 'no-store');
     expect(reply.header).toHaveBeenCalledWith('ETag', '"v8"');
   });
-  it('is registered only in inactive module; snapshots/DDL and core approval engine are untouched', () => {
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain(
+  it('is registered via the configuration module (SIP-06a); snapshots/DDL and core approval engine are untouched', () => {
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain(
       'PaymentConfigurationModule',
     );
     expect(readFileSync('apps/api/src/modules/payments/payments.module.ts', 'utf8')).not.toContain(

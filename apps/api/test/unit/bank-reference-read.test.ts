@@ -317,7 +317,8 @@ describe('Bank reference reader: scripted Kysely boundary, no SQL engine', () =>
     const f = setup();
     await expect(f.service.read(actor, {}, '')).rejects.toThrow();
     expect(f.io.events).toEqual([]);
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('PaymentsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('PaymentsModule');
     const c = readFileSync(
       'apps/api/src/modules/payments/bank-reference-read.controller.ts',
       'utf8',
