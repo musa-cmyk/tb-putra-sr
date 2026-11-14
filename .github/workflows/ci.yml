@@ -49,7 +49,10 @@ jobs:
       - run: pnpm openapi:generate
       - run: git diff --exit-code -- packages/api-client/src/generated.ts
       - run: pnpm format:check
+      # Parallel lint hung on GitHub (e.g. run #117; locally it exhausted memory); run packages one by one
+      # and fail fast instead of blocking the shared queue.
       - run: pnpm lint
+        timeout-minutes: 15
       - run: pnpm typecheck
       - run: pnpm test:coverage
       - run: pnpm audit --prod
