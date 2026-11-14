@@ -349,6 +349,14 @@ describe('PAY-02/PAY-03 draft snapshot source — synthetic ports and scripted d
     f.flags.post = false;
     expect((await f.service.read(actor, draft.id)).permitted_actions).toEqual([]);
   });
+  it('a cancelled (FAILED) draft stays readable without post authority (SIP-06c)', async () => {
+    const f = fixture(),
+      draft = await f.create();
+    f.b.state.status = 'FAILED';
+    const d = await f.service.read(actor, draft.id);
+    expect(d.status).toBe('FAILED');
+    expect(d.permitted_actions).toEqual([]);
+  });
   it('same create key replays original draft after posting/closure without allocating another number', async () => {
     const f = fixture(),
       first = await f.create();
@@ -479,16 +487,17 @@ describe('PAY-02/PAY-03 draft snapshot source — synthetic ports and scripted d
       code: 'STATE_CONFLICT',
     });
   });
-  it('migration adds immutable binding and source pages stay disabled, without SQL execution', () => {
+  it('migration adds immutable binding and source pages are enabled behind the runtime, without SQL execution', () => {
     const ddl = readFileSync('packages/database/migrations/000061_payment_cash_drafts.sql', 'utf8');
     expect(ddl).toContain('payment_cash_drafts_immutable');
     expect(ddl).toContain('Cash posting must match immutable draft intent');
     expect(ddl).not.toMatch(/^\s*(GRANT|DROP|TRUNCATE)\b/mu);
-    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard; the
+    // cashier pages are on and every write still needs the approved sales runtime.
     expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('PaymentsModule');
     for (const path of ['new', '[receiptId]'])
       expect(
         readFileSync(`apps/operations-web/app/payments/receipts/${path}/page.tsx`, 'utf8'),
-      ).toContain('enabled={false}');
+      ).not.toContain('enabled={false}');
   });
 });

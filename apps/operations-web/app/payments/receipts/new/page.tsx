@@ -11,7 +11,7 @@ export default function PaymentPage() {
     <Protected permission="payment.receipt.create">
       <AppHeader />
       <PageShell eyebrow="PAY-01" title={cashPaymentMessages[locale].newTitle}>
-        <CashPaymentCreate enabled={false} />
+        <CashPaymentCreate enabled />
       </PageShell>
     </Protected>
   );

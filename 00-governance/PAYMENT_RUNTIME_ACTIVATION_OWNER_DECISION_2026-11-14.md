@@ -35,3 +35,4 @@ Setiap tahap: PR terpisah, CI hijau, review dan merge oleh Owner.
 |---|---|---|
 | 1 | PR #26 (di `main` via #27) | Modul pembayaran/kas terdaftar di balik aktivasi penjualan. |
 | 2 | `feat/cash-session-close` | CMD-13 tutup kas (CSH-CLOSE-01..04) + pembatalan draf struk (SIP-06c). Migrasi 000068. |
+| 2b | `feat/cash-ui` | Layar kasir: form tutup kas di detail sesi kas, tombol batalkan draf struk, halaman kas/pembayaran/master bank/metode bayar/konfigurasi dinyalakan, menu Kas & Pembayaran di header. Semua penulisan tetap melewati aktivasi penjualan (SIP-06a). |

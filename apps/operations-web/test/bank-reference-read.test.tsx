@@ -160,11 +160,13 @@ afterEach(() => {
 
 describe('Bank reference list/detail UI — jsdom/fetch mock only', () => {
   for (const mode of ['listPage', 'detailPage'] as const)
-    it('keeps real ' + mode + ' off with zero fetch', () => {
-      const fetch = vi.spyOn(globalThis, 'fetch');
+    // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+    it('enables real ' + mode + ' (SIP-06a)', () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(
+        () => new Promise<Response>(() => undefined),
+      );
       mount(mode);
-      expect(screen.getByText(t.inactiveFeature)).toBeInTheDocument();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(screen.queryByText(t.inactiveFeature)).not.toBeInTheDocument();
     });
   it('renders safe reference columns, canonical branch and accessible detail link with GET only', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([row()]));

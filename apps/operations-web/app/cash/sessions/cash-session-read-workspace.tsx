@@ -9,6 +9,7 @@ import { withErrorTrace } from '../../lib/error-feedback';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { cashReadMessages } from './cash-session-read-i18n';
+import { CashSessionCloseForm, type CashCloseReceipt } from './cash-session-close-form';
 import {
   cashStatuses,
   emptyCashFilters,
@@ -307,6 +308,7 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
   });
   const value = active && valid && !detail.isFetching && !detail.isError ? detail.data : undefined;
   const row = value?.data;
+  const [closed, setClosed] = useState<CashCloseReceipt | null>(null);
   return (
     <div className="stack">
       <ReadNotice enabled={enabled} canRead={canRead} />
@@ -347,6 +349,25 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
             ))}
           </dl>
         </section>
+      ) : null}
+      {closed ? (
+        <Notice kind={closed.status === 'CLOSED' ? 'success' : 'info'}>
+          <p>
+            {closed.status === 'CLOSED'
+              ? `Kas ditutup. Diharapkan ${closed.expected_amount}, dihitung ${closed.actual_amount}, selisih ${closed.variance_amount}.`
+              : `Selisih ${closed.variance_amount} diajukan ke pemeriksa. Kas tertutup setelah disetujui.`}
+          </p>
+        </Notice>
+      ) : null}
+      {row ? (
+        <CashSessionCloseForm
+          key={`${row.id}:${row.version_no}`}
+          session={row}
+          onDone={(receipt) => {
+            setClosed(receipt);
+            void detail.refetch();
+          }}
+        />
       ) : null}
       <button
         type="button"

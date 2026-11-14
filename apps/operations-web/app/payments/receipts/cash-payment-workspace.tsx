@@ -7,6 +7,7 @@ import { ApiError } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { CancelDraftPanel } from './cancel-draft-panel';
 import { cashPaymentMessages } from './cash-payment-i18n';
 import {
   createCashDraft,
@@ -391,7 +392,9 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
         ? t.postedStatus
         : data?.status === 'REVERSED'
           ? t.reversed
-          : t.pendingStatus;
+          : data?.status === 'FAILED'
+            ? t.failedStatus
+            : t.pendingStatus;
   return (
     <section className="stack">
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
@@ -463,6 +466,9 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
             </button>
           </form>
           {!canPost && data.status === 'DRAFT' ? <Notice>{t.notReady}</Notice> : null}
+          {phase !== 'pending' && phase !== 'success' && !command?.uncertain ? (
+            <CancelDraftPanel receipt={data} onCancelled={() => void query.refetch()} />
+          ) : null}
         </div>
       ) : null}
       {active && !held && phase === 'pending' ? <p role="status">{t.pending}</p> : null}

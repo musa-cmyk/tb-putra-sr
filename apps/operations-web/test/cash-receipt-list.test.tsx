@@ -116,11 +116,11 @@ function apply() {
   fireEvent.submit(screen.getByRole('form', { name: t.filter }));
 }
 describe('PAY-01 list UI — mocked HTTP only', () => {
-  it('defaults off on real route and issues no fetch', () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
+  // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+  it('real route is enabled; the bare list still defaults off', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined));
     mount(true, true);
-    expect(screen.getByText(t.inactive)).toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.inactive)).not.toBeInTheDocument();
   });
   it('shows exact decimal, current links and bounded query', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok());

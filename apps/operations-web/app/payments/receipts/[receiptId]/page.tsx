@@ -15,7 +15,7 @@ export default function PaymentPage() {
       <PageShell eyebrow="PAY-01" title={cashPaymentMessages[locale].title}>
         <CashPaymentDetail
           id={typeof params.receiptId === 'string' ? params.receiptId : ''}
-          enabled={false}
+          enabled
         />
       </PageShell>
     </Protected>

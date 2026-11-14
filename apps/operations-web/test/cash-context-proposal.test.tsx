@@ -191,12 +191,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe('CASH context UI — mocked HTTP only, canonical metadata and versions', () => {
-  it('route remains off and performs no read/proposal', () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
+  // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+  it('route is enabled (SIP-06a)', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined));
     mount(true);
-    expect(screen.getByText(t.inactive)).toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    expect(screen.queryByText(t.inactive)).not.toBeInTheDocument();
   });
   it('reads canonical method/counter/version, then submits only the existing proposal contract', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(standard);

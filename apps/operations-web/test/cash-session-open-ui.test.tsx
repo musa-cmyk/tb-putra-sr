@@ -201,17 +201,17 @@ describe('CSH-01 / CSH02-OPEN / BR14 inactive opening UI (mock API)', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps the page and default component inactive even on programmatic submit', () => {
+  // SIP-06a (Owner 2026-11-14): the real route is enabled; the bare component still defaults off.
+  it('enables the page; the bare component stays inactive even on programmatic submit', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected network'));
     const view = render(
       <LocaleProvider>
         <CashSessionOpeningPage />
       </LocaleProvider>,
     );
-    expect(screen.getByText(t.inactive)).toBeInTheDocument();
-    send('0');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.inactive)).not.toBeInTheDocument();
     view.unmount();
+    fetch.mockClear();
     render(
       <LocaleProvider>
         <CashSessionOpenForm />
