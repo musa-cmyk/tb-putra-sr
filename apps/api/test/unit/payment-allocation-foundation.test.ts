@@ -219,7 +219,8 @@ describe('BR05 / CMD04 canonical allocation foundation, source only', () => {
       expect(sql).toContain(`BEFORE UPDATE OR DELETE ON ${table}`);
       expect(sql).toContain(`BEFORE TRUNCATE ON ${table}`);
     }
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('PaymentsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('PaymentsModule');
     expect(
       readFileSync(
         'apps/api/src/modules/organization-context/organization-dependencies.service.ts',

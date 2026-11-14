@@ -537,9 +537,10 @@ describe('Configuration F0-B subject adapter — fake kernel/SQL boundary only',
   });
 });
 describe('Source gates (static only)', () => {
-  it('keeps payments and configuration module out of AppModule', () => {
+  it('registers payments and configuration modules separately in AppModule (SIP-06a)', () => {
     const app = readFileSync('apps/api/src/app.module.ts', 'utf8');
-    expect(app).not.toMatch(/(?:PaymentsModule|PaymentConfigurationModule)/);
+    expect(app).toMatch(/PaymentsModule/);
+    expect(app).toMatch(/PaymentConfigurationModule/);
     const payment = readFileSync('apps/api/src/modules/payments/payments.module.ts', 'utf8');
     expect(payment).not.toMatch(/import.*PaymentConfigurationModule/);
   });

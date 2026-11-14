@@ -15,7 +15,7 @@ import {
 } from './payment-configuration.adapter.js';
 import { PaymentConfigurationProposalService } from './payment-configuration-proposal.service.js';
 import { PaymentConfigurationController } from './payment-configuration.controller.js';
-// Source-only opt-in. Neither AppModule nor PaymentsModule imports this module.
+// SIP-06a: registered in AppModule. Every change stays an F0-B proposal for an independent checker.
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule],
   providers: [

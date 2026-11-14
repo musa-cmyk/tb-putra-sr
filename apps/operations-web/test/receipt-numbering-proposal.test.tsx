@@ -407,9 +407,10 @@ describe('Receipt numbering proposal — source/pure + mocked HTTP/jsdom only', 
     expect(screen.getByLabelText(t.period)).toHaveValue('');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
-  it('does not activate backend modules or modify canonical API contracts', () => {
+  it('keeps the page disabled while backend modules follow SIP-06a registration', () => {
+    // SIP-06a (Owner 2026-11-14): payment modules are registered behind the sales activation.
     const app = readFileSync('apps/api/src/app.module.ts', 'utf8');
-    expect(app).not.toMatch(/(?:PaymentsModule|PaymentConfigurationModule)/);
+    expect(app).toMatch(/PaymentConfigurationModule/);
     const page = readFileSync(
       'apps/operations-web/app/payments/configuration/receipt-numbering/page.tsx',
       'utf8',

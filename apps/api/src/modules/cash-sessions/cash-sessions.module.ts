@@ -8,10 +8,12 @@ import { CashSessionReadController } from './cash-session-read.controller.js';
 import { CashSessionReadService } from './cash-session-read.service.js';
 import { CashCountCaptureService } from './cash-count-capture.service.js';
 import { CashPaymentSourceService } from './cash-payment-source.service.js';
+import { SalesModule } from '../sales/sales.module.js';
 
-// Nonactive source: deliberately not imported by AppModule; no runtime activation.
+// SIP-06a: registered in AppModule; session writers run only behind SalesRuntimeGuard.
+// Closing remains unavailable until CSH-CLOSE is implemented.
 @Module({
-  imports: [IdentityAccessModule, ControlPlaneModule],
+  imports: [IdentityAccessModule, ControlPlaneModule, SalesModule],
   controllers: [CashSessionReadController, CashSessionOpenController],
   providers: [
     CashSessionReadService,

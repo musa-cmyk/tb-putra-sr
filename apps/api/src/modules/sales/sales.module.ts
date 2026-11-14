@@ -50,6 +50,7 @@ import { SalesPostController } from './sales-post.controller.js';
 import { SalesRuntimeActivationController } from './sales-runtime-activation.controller.js';
 import { SalesRuntimeActivationService } from './sales-runtime-activation.service.js';
 import { SalesRuntimeActivationAdapter } from './sales-runtime-activation.adapter.js';
+import { SalesRuntimeGuard } from './sales-runtime.guard.js';
 import { SalesPostService } from './sales-post.service.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 @Module({
@@ -125,6 +126,7 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     },
     SalesConfirmService,
     SalesPostService,
+    SalesRuntimeGuard,
     SalesManualConfirmAdapter,
     SalesReadService,
     SalesDraftRuntime,
@@ -202,6 +204,6 @@ import { InventoryModule } from '../inventory/inventory.module.js';
         new SalesManualPriceApprovalAdapter(registry, service),
     },
   ],
-  exports: [SalesReadService, SalesDraftWriteService, SalesDraftRuntime],
+  exports: [SalesReadService, SalesDraftWriteService, SalesDraftRuntime, SalesRuntimeGuard],
 })
 export class SalesModule {}
