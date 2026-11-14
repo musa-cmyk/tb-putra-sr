@@ -7,6 +7,7 @@ import { AppHeader } from '../../components/app-header';
 import { useSession } from '../../providers';
 import { apiRequest, ApiError } from '../../lib/api';
 import { ApprovalRecoveryPanel } from './approval-recovery-panel';
+import { SalesPostPanel, salesPostedMessage } from './post-panel';
 import { formatSalesDecimal } from '../orders/sales-decimal';
 
 export interface Order {
@@ -41,10 +42,11 @@ export function ConfirmWorkspace() {
   return (
     <Protected permission="sales.order.read">
       <AppHeader />
-      <PageShell title="Konfirmasi pesanan contoh" eyebrow="Penjualan">
+      <PageShell title="Konfirmasi dan posting pesanan" eyebrow="Penjualan">
         <Notice>
-          Data contoh lokal. Konfirmasi belum membuat invoice, memproses pembayaran atau
-          mengeluarkan stok. Ketersediaan stok harus diperiksa lagi saat penjualan diposting.
+          Konfirmasi belum membuat faktur, memproses pembayaran atau mengeluarkan stok. Faktur, stok
+          keluar dan piutang dibuat saat pesanan ambil sendiri diposting; ketersediaan stok
+          diperiksa lagi saat itu.
         </Notice>
         <ConfirmSession
           key={JSON.stringify([
@@ -228,7 +230,7 @@ function ConfirmSession() {
           ? 'Konfirmasi sudah tercatat. Status pesanan terkini: ' + current.status + '.'
           : order.fulfillment_type === 'DELIVERY'
             ? 'Pesanan dikonfirmasi dan stok dicadangkan. Pembayaran dan pengeluaran stok belum diproses. Stok ditahan sampai pembatalan resmi.'
-            : 'Order contoh dikonfirmasi. Pembayaran dan pengeluaran stok belum diproses.',
+            : 'Pesanan dikonfirmasi. Lanjutkan dengan posting untuk menerbitkan faktur dan mengeluarkan stok.',
       );
     } catch (error) {
       failure(error);
@@ -538,10 +540,30 @@ function ConfirmSession() {
                 Simpan pilihan pelanggan, pelunasan dan penyerahan sebelum mengonfirmasi pesanan.
               </Notice>
             )}
+          {eligible && !order.customer_id && order.fulfillment_type === 'PICKUP' && (
+            <Notice>
+              Pesanan tanpa pelanggan tidak dapat diposting menjadi faktur. Untuk pembeli tanpa
+              nama, pilih pelanggan &quot;Umum&quot; dan simpan pilihan sebelum konfirmasi.
+            </Notice>
+          )}
           {eligible ? (
             <Button disabled={busy} onClick={() => void confirm()}>
               Konfirmasi order contoh
             </Button>
+          ) : ['CONFIRMED', 'APPROVED'].includes(order.status) ? (
+            <SalesPostPanel
+              key={order.id + ':' + order.version_no}
+              order={order}
+              request={request}
+              onPosted={(receipt) => {
+                setMessage(salesPostedMessage(receipt));
+                void request<Order>('/api/v1/sales-orders/' + order.id)
+                  .then((r) => setOrder(r.data))
+                  .catch(() => undefined);
+              }}
+            />
+          ) : order.status === 'POSTED' ? (
+            <Notice>Pesanan sudah diposting menjadi faktur.</Notice>
           ) : (
             <Notice>
               Order ini tidak dapat dikonfirmasi dari bagian ini. Status tersimpan dapat ditinjau

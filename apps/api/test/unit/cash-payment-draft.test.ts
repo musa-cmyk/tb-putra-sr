@@ -484,7 +484,8 @@ describe('PAY-02/PAY-03 draft snapshot source — synthetic ports and scripted d
     expect(ddl).toContain('payment_cash_drafts_immutable');
     expect(ddl).toContain('Cash posting must match immutable draft intent');
     expect(ddl).not.toMatch(/^\s*(GRANT|DROP|TRUNCATE)\b/mu);
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('PaymentsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('PaymentsModule');
     for (const path of ['new', '[receiptId]'])
       expect(
         readFileSync(`apps/operations-web/app/payments/receipts/${path}/page.tsx`, 'utf8'),

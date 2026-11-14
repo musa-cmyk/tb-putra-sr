@@ -147,8 +147,9 @@ export class SalesCancelService {
           'STATE_CONFLICT',
           'Pembatalan tahap ini hanya untuk draf/pesanan terkonfirmasi sebelum pembayaran, posting, dan pemenuhan.',
         );
+      const mode = await this.runtime.mode(trx, actor.companyId);
       const marker = (
-        await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id} AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
+        await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id} AND action='sales.order.created' AND after_json->>'draft_profile'=${mode.profile}`.execute(
           trx,
         )
       ).rows;
@@ -203,7 +204,7 @@ export class SalesCancelService {
         version_no: order.version_no + 1,
         released_reservation_ids: plan.rows.map((r) => r.id),
         cancellation_only: true,
-        synthetic_demo_only: true,
+        synthetic_demo_only: mode.kind === 'DEMO',
       };
       const snapshot = {
         context,

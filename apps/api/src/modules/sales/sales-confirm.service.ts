@@ -15,7 +15,7 @@ import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { SalesDraftRuntime } from './sales-draft-runtime.js';
 import { parseSalesPosContext, type SalesPosContext } from './sales-draft-authority.js';
 import { authorizeSalesConfirm, readSalesConfirmGrant } from './sales-confirm-authority.js';
-import { calculateSalesDemoDraft } from './sales-draft-calculation.js';
+import { calculateSalesDraft } from './sales-draft-calculation.js';
 import { exactProduct, formatted, scaled } from '../purchasing/purchasing-quantity.js';
 import { SalesManualConfirmAdapter } from './sales-manual-confirm.adapter.js';
 import { authorizeSalesManualPosOperation } from './sales-manual-pos-authority.js';
@@ -268,8 +268,9 @@ export class SalesConfirmService {
         throw unavailable(
           'Diskon tidak mempunyai penerapan harga manual yang sah pada versi order ini.',
         );
+      const mode = await this.runtime.mode(trx, actor.companyId);
       const marker = (
-        await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
+        await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'=${mode.profile}`.execute(
           trx,
         )
       ).rows;
@@ -300,7 +301,7 @@ export class SalesConfirmService {
       await sql`SELECT id FROM price_list_items WHERE company_id=${actor.companyId} AND sku_id IN (${sql.join(skus)}) ORDER BY id FOR SHARE`.execute(
         trx,
       );
-      const totals = manual?.snapshot.totals ?? calculateSalesDemoDraft(lines),
+      const totals = manual?.snapshot.totals ?? calculateSalesDraft(lines, mode),
         snapshots = [];
       for (const [index, line] of lines.entries()) {
         const valid = (
@@ -459,7 +460,7 @@ export class SalesConfirmService {
         reservation_policy: reservationPlan ? 'ON_CONFIRM' : null,
         approval_requirements: [],
         confirmation_only: true,
-        synthetic_demo_only: true,
+        synthetic_demo_only: mode.kind === 'DEMO',
         posting_available: false,
         manual_price_applied: Boolean(manual),
       };

@@ -46,14 +46,29 @@ import { SalesCancelService } from './sales-cancel.service.js';
 import { SalesCancelController } from './sales-cancel.controller.js';
 import { SalesCustomerOptionsController } from './sales-customer-options.controller.js';
 import { SalesCustomerOptionsService } from './sales-customer-options.service.js';
+import { SalesPostController } from './sales-post.controller.js';
+import { SalesRuntimeActivationController } from './sales-runtime-activation.controller.js';
+import { SalesRuntimeActivationService } from './sales-runtime-activation.service.js';
+import { SalesRuntimeActivationAdapter } from './sales-runtime-activation.adapter.js';
+import { SalesRuntimeGuard } from './sales-runtime.guard.js';
+import { SalesPostService } from './sales-post.service.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 @Module({
-  imports: [IdentityAccessModule, PricingModule, ControlPlaneModule, ApprovalsModule],
+  imports: [
+    IdentityAccessModule,
+    PricingModule,
+    ControlPlaneModule,
+    ApprovalsModule,
+    InventoryModule,
+  ],
   controllers: [
     SalesOrderApprovalController,
     SalesCustomerOptionsController,
     SalesCancelController,
     SalesReservationPolicyController,
     SalesConfirmController,
+    SalesPostController,
+    SalesRuntimeActivationController,
     SalesReadController,
     SalesDraftController,
     SalesPosLookupController,
@@ -88,6 +103,20 @@ import { SalesCustomerOptionsService } from './sales-customer-options.service.js
         new SalesReservationPolicyService(db, resolver.pricing, runtime),
     },
     {
+      provide: SalesRuntimeActivationService,
+      inject: [DATABASE, PricingResolverService],
+      useFactory: (db: Database, resolver: PricingResolverService) =>
+        new SalesRuntimeActivationService(db, resolver.pricing),
+    },
+    {
+      provide: SalesRuntimeActivationAdapter,
+      inject: [ApprovalSubjectAdapterRegistry, SalesRuntimeActivationService],
+      useFactory: (
+        registry: ApprovalSubjectAdapterRegistry,
+        service: SalesRuntimeActivationService,
+      ) => new SalesRuntimeActivationAdapter(registry, service),
+    },
+    {
       provide: SalesReservationPolicyApprovalAdapter,
       inject: [ApprovalSubjectAdapterRegistry, SalesReservationPolicyService],
       useFactory: (
@@ -96,6 +125,8 @@ import { SalesCustomerOptionsService } from './sales-customer-options.service.js
       ) => new SalesReservationPolicyApprovalAdapter(registry, service),
     },
     SalesConfirmService,
+    SalesPostService,
+    SalesRuntimeGuard,
     SalesManualConfirmAdapter,
     SalesReadService,
     SalesDraftRuntime,
@@ -173,6 +204,6 @@ import { SalesCustomerOptionsService } from './sales-customer-options.service.js
         new SalesManualPriceApprovalAdapter(registry, service),
     },
   ],
-  exports: [SalesReadService, SalesDraftWriteService, SalesDraftRuntime],
+  exports: [SalesReadService, SalesDraftWriteService, SalesDraftRuntime, SalesRuntimeGuard],
 })
 export class SalesModule {}

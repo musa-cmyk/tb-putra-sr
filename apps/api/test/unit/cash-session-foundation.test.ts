@@ -304,8 +304,8 @@ describe('CSH-01/03 partial header foundation / BR-11 / AC-GEN-003/004, fake dri
     expect(ddl).not.toMatch(/(?:ALTER TABLE|DROP|TRUNCATE|GRANT|INSERT INTO role_permissions) /u);
     expect(ddl).not.toContain('DEFAULT 0.00');
   });
-  it('read controller remains GET-only and runtime registration stays absent; full guard remains UNKNOWN', () => {
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('CashSessionsModule');
+  it('read controller remains GET-only; registration follows SIP-06a; full guard remains UNKNOWN', () => {
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('CashSessionsModule');
     expect(
       readFileSync('apps/api/src/modules/cash-sessions/cash-session-read.controller.ts', 'utf8'),
     ).not.toContain('@Post');

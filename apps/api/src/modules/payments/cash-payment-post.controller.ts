@@ -1,4 +1,5 @@
-import { Body, Controller, Headers, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Headers, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { SalesRuntimeGuard } from '../sales/sales-runtime.guard.js';
 import type { FastifyReply } from 'fastify';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import {
@@ -9,6 +10,7 @@ import {
 } from '../../common/contracts.js';
 import { cashPaymentPostSchema } from './cash-payment-contract.js';
 import { CashPaymentPostService } from './cash-payment-post.service.js';
+@UseGuards(SalesRuntimeGuard)
 @Controller('payment-receipts')
 @RequireCompanyContext()
 export class CashPaymentPostController {

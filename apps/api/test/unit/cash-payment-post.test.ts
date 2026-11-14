@@ -636,7 +636,8 @@ describe('CMD-04 / AC-PAY-01-02..05 owner decision 2026-11-06 — synthetic only
     expect(ddl).toContain('t.posting_id AS tender_posting_id');
     expect(ddl).not.toMatch(/^\s*(GRANT|TRUNCATE|DROP)\b/mu);
     expect(ddl).not.toContain('SECURITY DEFINER');
-    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).not.toContain('PaymentsModule');
+    // SIP-06a (Owner 2026-11-14): registered in AppModule behind SalesRuntimeGuard.
+    expect(readFileSync('apps/api/src/app.module.ts', 'utf8')).toContain('PaymentsModule');
     const sqls = fixture().b.queries;
     expect(sqls).toEqual([]);
   });

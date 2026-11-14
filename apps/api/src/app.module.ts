@@ -21,6 +21,9 @@ import { MigrationDemoModule } from './modules/migration-demo/migration.module.j
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { EmployeesModule } from './modules/employees/employees.module.js';
 import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { PaymentConfigurationModule } from './modules/payments/payment-configuration.module.js';
+import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module.js';
 
 @Module({
   imports: [
@@ -42,6 +45,10 @@ import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js
     DeliveryModule,
     EmployeesModule,
     ReasonCodesModule,
+    // SIP-06a (Owner 2026-11-14): payments follow the approved sales activation.
+    PaymentConfigurationModule,
+    PaymentsModule,
+    CashSessionsModule,
     AuditModule,
     HealthModule,
   ],

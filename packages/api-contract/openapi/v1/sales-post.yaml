@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: Posting penjualan ambil sendiri (SIP-A)
+  version: 0.1.0-sip-a
+  description:
+    'CMD-03/SAL-07 parsial: pesanan CASH ambil sendiri yang sudah CONFIRMED/APPROVED diposting
+    dalam satu transaksi: faktur terbit, stok keluar dengan HPP rata-rata tertimbang (SIP-04),
+    piutang awal sebesar total faktur. Pembayaran tunai dicatat terpisah (CMD-04). Kredit,
+    pengiriman, dan pembayaran saat posting belum tersedia. Keputusan Owner:
+    00-governance/SALES_INVOICE_POSTING_OWNER_DECISION_2026-11-14.md.'
+paths:
+  /api/v1/sales-orders/{orderId}/post:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-07
+      summary: Posting penjualan ambil sendiri menjadi faktur
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.post
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Branch-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Warehouse-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Counter-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesPostInput'
+      responses:
+        '200':
+          description: Pesanan POSTED, faktur POSTED belum dibayar, stok dan piutang tercatat atomik.
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SalesPostReceipt'
+                  meta:
+                    $ref: ./sales-draft.yaml#/components/schemas/SalesDraftEnvelope/properties/meta
+        default:
+          description:
+            Penolakan tanpa efek parsial; versi/status/stok/izin berubah, pelanggan belum dipilih,
+            atau jenis pesanan belum didukung
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SalesPostInput:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483646
+    SalesPostReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - document_no
+        - status
+        - version_no
+        - posted_at
+        - grand_total
+        - invoice
+        - inventory_posting_id
+        - cost_of_goods_sold
+      properties:
+        id:
+          type: string
+          format: uuid
+        document_no:
+          type: string
+        status:
+          type: string
+          const: POSTED
+        version_no:
+          type: integer
+          minimum: 2
+        posted_at:
+          type: string
+          format: date-time
+        grand_total:
+          type: string
+          pattern: ^\d+\.\d{2}$
+        invoice:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - document_no
+            - status
+            - invoice_date
+            - due_date
+            - original_amount
+            - remaining_amount
+            - payment_status
+          properties:
+            id:
+              type: string
+              format: uuid
+            document_no:
+              type: string
+            status:
+              type: string
+              const: POSTED
+            invoice_date:
+              type: string
+              format: date
+            due_date:
+              type: string
+              format: date
+            original_amount:
+              type: string
+              pattern: ^\d+\.\d{2}$
+            remaining_amount:
+              type: string
+              pattern: ^\d+\.\d{2}$
+            payment_status:
+              type: string
+              const: UNPAID
+        inventory_posting_id:
+          type: string
+          format: uuid
+        cost_of_goods_sold:
+          type: [string, 'null']
+          pattern: ^\d+\.\d{2}$
+          description: HPP rata-rata tertimbang; null bila biaya stok lama belum diketahui (tidak ditebak).

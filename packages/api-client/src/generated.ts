@@ -617,6 +617,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-runtime-activations/{id}/activation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan aktivasi atau deaktivasi ke checker sesuai policy F0-B */
+        post: operations["SAL-RUNTIME-ACTIVATION-REQUEST"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-runtime-activations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca draf/riwayat aktivasi perusahaan aktif */
+        get: operations["SAL-RUNTIME-ACTIVATION-READ"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-runtime-activations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buat draf aktivasi penjualan usaha (tidak aktif) */
+        post: operations["SAL-RUNTIME-ACTIVATION-CREATE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pos/items": {
         parameters: {
             query?: never;
@@ -1167,6 +1218,23 @@ export interface paths {
         put?: never;
         /** Konfirmasi pesanan contoh dan reservasi delivery yang sah */
         post: operations["SAL-05"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Posting penjualan ambil sendiri menjadi faktur */
+        post: operations["SAL-07"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7212,8 +7280,8 @@ export interface components {
             released_reservation_ids: string[];
             /** @constant */
             cancellation_only: true;
-            /** @constant */
-            synthetic_demo_only: true;
+            /** @description true pada runtime DEMO (database sintetis); false setelah aktivasi penjualan usaha (SIP-05). */
+            synthetic_demo_only: boolean;
         };
         ReservationPolicyRow: {
             /** @constant */
@@ -7259,6 +7327,56 @@ export interface components {
             effective_from: string;
             /** Format: date-time */
             effective_to: string | null;
+            reason: string;
+        };
+        SalesRuntimeActivationRow: {
+            /** @constant */
+            mode: "LIVE";
+            /**
+             * @description SIP-01 tanpa pajak; SIP-02 total dibulatkan ke Rp100 HALF_UP.
+             * @constant
+             */
+            calculation_profile: "NO_TAX_ROUND_100";
+            /** @description Awalan nomor pesanan {PREFIX}/{KODE_CABANG}/{YYYYMM}/{0001}. */
+            order_prefix: string;
+            /** @description Awalan nomor faktur (SIP-03), harus berbeda dari awalan pesanan. */
+            invoice_prefix: string;
+            /**
+             * Format: date-time
+             * @description Tidak boleh berlaku surut saat draf dibuat.
+             */
+            effective_from: string;
+            reason: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: uuid */
+            deactivation_request_id: string | null;
+            /** Format: uuid */
+            created_by: string;
+        };
+        SalesRuntimeActivationInput: {
+            /** @constant */
+            mode: "LIVE";
+            /**
+             * @description SIP-01 tanpa pajak; SIP-02 total dibulatkan ke Rp100 HALF_UP.
+             * @constant
+             */
+            calculation_profile: "NO_TAX_ROUND_100";
+            /** @description Awalan nomor pesanan {PREFIX}/{KODE_CABANG}/{YYYYMM}/{0001}. */
+            order_prefix: string;
+            /** @description Awalan nomor faktur (SIP-03), harus berbeda dari awalan pesanan. */
+            invoice_prefix: string;
+            /**
+             * Format: date-time
+             * @description Tidak boleh berlaku surut saat draf dibuat.
+             */
+            effective_from: string;
             reason: string;
         };
         PosLookupOption: {
@@ -7734,8 +7852,8 @@ export interface components {
             approval_requirements: Record<string, never>[];
             /** @constant */
             confirmation_only: true;
-            /** @constant */
-            synthetic_demo_only: true;
+            /** @description true pada runtime DEMO (database sintetis); false setelah aktivasi penjualan usaha (SIP-05). */
+            synthetic_demo_only: boolean;
             /** @constant */
             posting_available: false;
             /** @description Penerapan manual canonical sudah diperiksa ulang. Opsional agar receipt historis bagian 1 tetap valid; bukan izin POST. */
@@ -7769,6 +7887,39 @@ export interface components {
             synthetic_demo_only: true;
             /** @constant */
             posting_available: false;
+        };
+        SalesPostInput: {
+            expected_version: number;
+        };
+        SalesPostReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "POSTED";
+            version_no: number;
+            /** Format: date-time */
+            posted_at: string;
+            grand_total: string;
+            invoice: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                /** @constant */
+                status: "POSTED";
+                /** Format: date */
+                invoice_date: string;
+                /** Format: date */
+                due_date: string;
+                original_amount: string;
+                remaining_amount: string;
+                /** @constant */
+                payment_status: "UNPAID";
+            };
+            /** Format: uuid */
+            inventory_posting_id: string;
+            /** @description HPP rata-rata tertimbang; null bila biaya stok lama belum diketahui (tidak ditebak). */
+            cost_of_goods_sold: string | null;
         };
         SitePublicationCandidate: {
             profile: {
@@ -10482,6 +10633,134 @@ export interface operations {
             };
         };
     };
+    "SAL-RUNTIME-ACTIVATION-REQUEST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    target_active: boolean;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pengajuan canonical tercatat; belum otomatis aktif */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: Record<string, never>;
+                        meta?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RUNTIME-ACTIVATION-READ": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draf tersimpan; active false sampai disetujui pemeriksa independen */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesRuntimeActivationRow"];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RUNTIME-ACTIVATION-CREATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesRuntimeActivationInput"];
+            };
+        };
+        responses: {
+            /** @description Draf tersimpan; active false sampai disetujui pemeriksa independen */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesRuntimeActivationRow"];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "L024-LKP-01": {
         parameters: {
             query?: {
@@ -12913,6 +13192,52 @@ export interface operations {
                 };
             };
             /** @description Penolakan tanpa efek parsial; versi/harga/stok/izin berubah atau dependency belum tersedia */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-07": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesPostInput"];
+            };
+        };
+        responses: {
+            /** @description Pesanan POSTED, faktur POSTED belum dibayar, stok dan piutang tercatat atomik. */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesPostReceipt"];
+                        meta: components["schemas"]["meta"];
+                    };
+                };
+            };
+            /** @description Penolakan tanpa efek parsial; versi/status/stok/izin berubah, pelanggan belum dipilih, atau jenis pesanan belum didukung */
             default: {
                 headers: {
                     [name: string]: unknown;

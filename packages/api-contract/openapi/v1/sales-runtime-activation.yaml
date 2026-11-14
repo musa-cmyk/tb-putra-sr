@@ -1,0 +1,249 @@
+openapi: 3.1.0
+info:
+  title: Aktivasi penjualan usaha (SIP-05)
+  version: 0.1.0-sip-05
+  description: Draf aktivasi penjualan usaha per perusahaan (profil tanpa pajak + pembulatan
+    Rp100, awalan nomor pesanan/faktur). Aktivasi/penonaktifan hanya melalui F0-B dengan
+    pemeriksa independen. Tahap 1 belum mengubah perilaku penulis Sales.
+paths:
+  /api/v1/sales-runtime-activations:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-RUNTIME-ACTIVATION-CREATE
+      summary: Buat draf aktivasi penjualan usaha (tidak aktif)
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.runtime.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesRuntimeActivationInput'
+      responses:
+        '201': &a1
+          description: Draf tersimpan; active false sampai disetujui pemeriksa independen
+          headers:
+            ETag:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SalesRuntimeActivationRow'
+                  meta:
+                    type: object
+                    additionalProperties: true
+        default: &a2
+          description: Nilai/izin/versi tidak sah atau aktivasi lain masih aktif
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/sales-runtime-activations/{id}:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-RUNTIME-ACTIVATION-READ
+      summary: Baca draf/riwayat aktivasi perusahaan aktif
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.runtime.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200': *a1
+        default: *a2
+  /api/v1/sales-runtime-activations/{id}/activation-requests:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-RUNTIME-ACTIVATION-REQUEST
+      summary: Ajukan aktivasi atau deaktivasi ke checker sesuai policy F0-B
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.runtime.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"v[1-9]\d*"$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - target_active
+                - reason
+              properties:
+                target_active:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Pengajuan canonical tercatat; belum otomatis aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        default: *a2
+components:
+  schemas:
+    SalesRuntimeActivationInput:
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+        - calculation_profile
+        - order_prefix
+        - invoice_prefix
+        - effective_from
+        - reason
+      properties:
+        mode: &a3
+          type: string
+          const: LIVE
+        calculation_profile: &a4
+          type: string
+          const: NO_TAX_ROUND_100
+          description: SIP-01 tanpa pajak; SIP-02 total dibulatkan ke Rp100 HALF_UP.
+        order_prefix: &a5
+          type: string
+          pattern: ^[A-Z]{2,6}$
+          description: Awalan nomor pesanan {PREFIX}/{KODE_CABANG}/{YYYYMM}/{0001}.
+        invoice_prefix: &a6
+          type: string
+          pattern: ^[A-Z]{2,6}$
+          description: Awalan nomor faktur (SIP-03), harus berbeda dari awalan pesanan.
+        effective_from: &a8
+          type: string
+          format: date-time
+          description: Tidak boleh berlaku surut saat draf dibuat.
+        reason: &a10
+          type: string
+          minLength: 1
+          maxLength: 1000
+    SalesRuntimeActivationRow:
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+        - calculation_profile
+        - order_prefix
+        - invoice_prefix
+        - effective_from
+        - reason
+        - id
+        - company_id
+        - active
+        - version_no
+        - approval_request_id
+        - deactivation_request_id
+        - created_by
+      properties:
+        mode: *a3
+        calculation_profile: *a4
+        order_prefix: *a5
+        invoice_prefix: *a6
+        effective_from: *a8
+        reason: *a10
+        id:
+          type: string
+          format: uuid
+        company_id:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        version_no:
+          type: integer
+          minimum: 1
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        deactivation_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        created_by:
+          type: string
+          format: uuid
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+  - url: /
+tags:
+  - name: Sales
+    description: Aktivasi penjualan usaha lewat persetujuan

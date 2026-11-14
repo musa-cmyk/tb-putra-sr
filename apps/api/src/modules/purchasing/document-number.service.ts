@@ -19,11 +19,18 @@ export function renderDocumentNumber(
   branch: string,
   period: string,
 ): string {
-  if (!template.includes('{SEQ}') || /\{(?!SEQ\}|BR\}|PERIOD\})/u.test(template)) {
+  // {SEQ} or zero-padded {SEQ:n} (n = 1..19; SIP-03 uses {SEQ:4}).
+  const sequenceToken = /\{SEQ(?::([1-9]|1[0-9]))?\}/gu;
+  if (
+    !/\{SEQ(?::(?:[1-9]|1[0-9]))?\}/u.test(template) ||
+    /\{(?!SEQ(?::(?:[1-9]|1[0-9]))?\}|BR\}|PERIOD\})/u.test(template)
+  ) {
     throw new AppError(409, 'STATE_CONFLICT', 'Document sequence template is unsupported');
   }
   const number = template
-    .replaceAll('{SEQ}', value)
+    .replace(sequenceToken, (_token, width?: string) =>
+      width ? value.padStart(Number(width), '0') : value,
+    )
     .replaceAll('{BR}', branch)
     .replaceAll('{PERIOD}', period);
   if (!number.trim() || number.length > 96)

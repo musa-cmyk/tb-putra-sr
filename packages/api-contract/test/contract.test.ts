@@ -63,6 +63,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-orders/{orderId}/customer-options',
       '/api/v1/sales-orders/{orderId}/manual-price-context',
       '/api/v1/sales-orders/{orderId}/manual-price-proposals',
+      '/api/v1/sales-orders/{orderId}/post',
       '/api/v1/sales-orders/{orderId}/price-files',
       '/api/v1/sales-price-attachments/{attachmentId}/content',
       '/api/v1/sales-price-attachments/{attachmentId}/download',
@@ -72,6 +73,9 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-reservation-policies',
       '/api/v1/sales-reservation-policies/{id}',
       '/api/v1/sales-reservation-policies/{id}/activation-requests',
+      '/api/v1/sales-runtime-activations',
+      '/api/v1/sales-runtime-activations/{id}',
+      '/api/v1/sales-runtime-activations/{id}/activation-requests',
     ]);
     expect(paths.filter((path) => /purchas/.test(path)).sort()).toEqual([
       '/api/v1/purchase-orders',

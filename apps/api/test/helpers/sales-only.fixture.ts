@@ -10,8 +10,8 @@ import {
 } from '../../src/modules/reference-master/sku-unit-approval.adapter.js';
 import { SkuUnitConversionService } from '../../src/modules/reference-master/sku-unit-conversion.service.js';
 
-export async function salesOnlyFixture(db: Database) {
-  const f = await salesDraftFixture(db),
+export async function salesOnlyFixture(db: Database, options: { live?: boolean } = {}) {
+  const f = await salesDraftFixture(db, options),
     role = randomUUID();
   const actor = {
     ...f.actor,

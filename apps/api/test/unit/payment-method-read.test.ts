@@ -245,9 +245,9 @@ describe('Canonical payment_methods GET — scripted I/O, no PostgreSQL', () => 
       const f = setup();
       await expect(f.service.read(actor, query)).rejects.toThrow();
     });
-  it('is bound only in inactive configuration module, not AppModule', () => {
+  it('is bound in the configuration module registered in AppModule (SIP-06a)', () => {
     const app = readFileSync('apps/api/src/app.module.ts', 'utf8');
-    expect(app).not.toMatch(/(?:PaymentsModule|PaymentConfigurationModule)/);
+    expect(app).toMatch(/PaymentConfigurationModule/);
     const module = readFileSync(
       'apps/api/src/modules/payments/payment-configuration.module.ts',
       'utf8',
