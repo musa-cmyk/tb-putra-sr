@@ -165,8 +165,8 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
     try {
       await apiRequest<ApprovalActionRecorded>(`/api/v1/approval-requests/${approvalId}/actions`, {
         method: 'POST',
-        accessToken: accessToken!,
-        companyId: companyId!,
+        accessToken: accessToken,
+        companyId: companyId,
         idempotent: true,
         body: intent.body,
       });

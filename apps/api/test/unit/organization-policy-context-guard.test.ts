@@ -9,7 +9,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import type { ApiConfig } from '@tbpsr/config';
 import { ContextService } from '../../src/modules/organization-context/context.service.js';
 import { MasterAdminService } from '../../src/modules/identity-access/master-admin.service.js';
@@ -17,9 +17,10 @@ import { AccessPolicyService } from '../../src/modules/identity-access/access-po
 import type { AuditService } from '../../src/modules/audit/audit.service.js';
 import type { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
 import type { OutboxService } from '../../src/modules/outbox/outbox.service.js';
+import type * as SecurityModule from '@tbpsr/security';
 
 vi.mock('@tbpsr/security', async () => {
-  const original = await vi.importActual<typeof import('@tbpsr/security')>('@tbpsr/security');
+  const original = await vi.importActual<typeof SecurityModule>('@tbpsr/security');
   return {
     ...original,
     signAccessToken: vi.fn(() => {
@@ -172,7 +173,7 @@ function fixture() {
       responseJson: { id: policy, source: 'SYNTHETIC_ORIGINAL_RECEIPT' },
     })),
   } as unknown as IdempotencyService;
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   const scopes = vi.spyOn(access, 'scopes').mockImplementation(async () => [
     {
       source: 'USER' as const,
@@ -182,14 +183,9 @@ function fixture() {
       effect: b.scopeAllowed ? ('ALLOW' as const) : ('DENY' as const),
     },
   ]);
-  const admin = new MasterAdminService(
-    db as Database,
-    {} as AuditService,
-    idem,
-    {} as OutboxService,
-  );
+  const admin = new MasterAdminService(db, {} as AuditService, idem, {} as OutboxService);
   const context = new ContextService(
-    db as Database,
+    db,
     {} as ApiConfig,
     access,
     {} as AuditService,

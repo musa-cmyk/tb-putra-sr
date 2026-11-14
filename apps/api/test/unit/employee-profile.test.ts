@@ -98,7 +98,7 @@ class MemoryDriver implements Driver, DatabaseConnection {
   }
   async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> {
     this.queries.push(q);
-    let rows: unknown[] = [];
+    let rows: unknown[];
     if (q.sql.startsWith('SET TRANSACTION')) rows = [];
     else if (q.sql.includes('FROM user_sessions s'))
       rows = this.active ? [{ captured_at: new Date('2026-11-02T00:00:00Z') }] : [];

@@ -81,14 +81,14 @@ describe('AUD01 private native channel (mock boundary only)', () => {
     });
     await file.close();
     await root.close();
-    expect(exchange.mock.calls.map((c) => (c[0] as Request).op)).toEqual([
+    expect(exchange.mock.calls.map((c) => c[0].op)).toEqual([
       'root.open',
       'file.open',
       'file.read',
       'file.close',
       'root.close',
     ]);
-    expect(exchange.mock.calls.map((c) => (c[0] as Request).sequence)).toEqual([1, 2, 3, 4, 5]);
+    expect(exchange.mock.calls.map((c) => c[0].sequence)).toEqual([1, 2, 3, 4, 5]);
   });
   it.each(['run', 'profileHash', 'session', 'sequence'])(
     'rejects response mismatch %s and never retries',

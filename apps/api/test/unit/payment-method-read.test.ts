@@ -57,7 +57,7 @@ class Boundary implements Driver, DatabaseConnection {
   }
   async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> {
     this.queries.push(q);
-    let rows: unknown[] = [];
+    let rows: unknown[];
     if (q.sql.includes('FROM user_sessions')) rows = this.session ? [context] : [];
     else if (q.sql.includes('clock_timestamp() AS captured_at'))
       rows = [{ captured_at: new Date('2026-11-07T00:00:00Z') }];
@@ -161,7 +161,7 @@ describe('Canonical payment_methods GET — scripted I/O, no PostgreSQL', () => 
     await expect(f.service.read(actor, {})).rejects.toMatchObject({ status: 403 });
     vi.mocked(f.access.hasPermission).mockResolvedValue(true);
     vi.mocked(f.access.scopes).mockResolvedValue([
-      { ...f.scope, scope_type: 'BRANCH' as 'COMPANY', scope_id: context.selected_branch_id },
+      { ...f.scope, scope_type: 'BRANCH', scope_id: context.selected_branch_id },
     ]);
     await expect(f.service.read(actor, {})).rejects.toMatchObject({ status: 403 });
   });

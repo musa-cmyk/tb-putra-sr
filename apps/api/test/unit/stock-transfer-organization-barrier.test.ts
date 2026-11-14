@@ -9,7 +9,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { DatabaseSchema, Database } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import type { ApprovalAdapterContext } from '../../src/modules/approvals/approval-subject-adapter.js';
 import { ApprovalSubjectAdapterRegistry } from '../../src/modules/approvals/approval-subject-adapter.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
@@ -148,7 +148,7 @@ function fixture() {
       },
     });
   databases.push(db);
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   vi.spyOn(access, 'hasPermission').mockImplementation(async () => b.permissionAllowed);
   vi.spyOn(access, 'scopes').mockImplementation(async () => [
     {
@@ -168,7 +168,7 @@ function fixture() {
     postBatchWithinTransaction: post,
   } as unknown as InventoryPostingService;
   const service = new StockTransferService(
-    db as Database,
+    db,
     access,
     {} as ApprovalRequestService,
     posting,

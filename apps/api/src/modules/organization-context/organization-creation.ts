@@ -1,3 +1,4 @@
+import type { JsonValue } from '@tbpsr/database';
 import { z } from 'zod';
 import type { OrganizationKind } from './organization-read.service.js';
 
@@ -17,7 +18,7 @@ const uuid = z
   .uuid()
   .transform((v) => v.toLowerCase());
 // Canonical address_json is an object, not a new address/region policy.
-function boundedJson(depth: number): z.ZodType<import('@tbpsr/database').JsonValue> {
+function boundedJson(depth: number): z.ZodType<JsonValue> {
   const scalar = z.union([
     z.null(),
     z.boolean(),

@@ -177,7 +177,7 @@ describe('AC-MST-01-01 / AC-GEN-019 product reference lookup', () => {
       await user.click(await screen.findByRole('button', { name: 'Buat produk' }));
       await user.type(screen.getByLabelText('Nama'), 'Unsubmitted draft');
       const select = screen.getByLabelText(label, { selector: `select[name="${name}"]` });
-      const field = select.closest('.field')! as HTMLElement;
+      const field = select.closest<HTMLElement>('.field')!;
       await screen.findAllByRole('option', { name: /FIRST.*FIRST/s });
       await user.click(within(field).getByRole('button', { name: `Berikutnya ${label}` }));
       await within(select).findByRole('option', { name: 'SECOND - SECOND' });

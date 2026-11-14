@@ -81,7 +81,7 @@ describe('CSH-CLOSE-01/02 exact variance and immutable ledger projection, synthe
   ])(
     'assesses exact actual %s against %s without approving close',
     (actual, expected, variance, required) => {
-      expect(assessCashVariance(actual!, expected!)).toEqual({
+      expect(assessCashVariance(actual, expected)).toEqual({
         variance_amount: variance,
         classification: required ? 'APPROVAL_REQUIRED' : 'BALANCED',
         reason_required: required,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '../../common/contracts.js';
-import { InventoryReconciliationRuntime } from './reconciliation.runtime.js';
+import type { InventoryReconciliationRuntime } from './reconciliation.runtime.js';
 import { aud01LocalTarget } from './reconciliation-local-adapters.js';
 import type {
   Aud01PrivateFilesystemDriver,

@@ -96,13 +96,15 @@ describe.skipIf(!process.env.LOCAL024_RUN)('LOCAL024: writer native DRAFT DEMO',
     );
     expect(updated).toMatchObject({ id: row.id, document_no: row.document_no, version_no: 2 });
     expect(updated.items[0]!.id).toBe(row.items[0]!.id);
+    // One successful update emits exactly one sales.order.updated (same contract as
+    // sales-settlement-intent); the rejected server-only attempt above emits nothing.
     expect(
       (
-        await sql`SELECT * FROM outbox_events WHERE aggregate_id=${row.id} AND event_type<>'sales.order.created'`.execute(
+        await sql`SELECT event_type FROM outbox_events WHERE aggregate_id=${row.id} AND event_type<>'sales.order.created'`.execute(
           pg.database,
         )
       ).rows,
-    ).toHaveLength(0);
+    ).toEqual([{ event_type: 'sales.order.updated' }]);
   });
   it('AC-004: identitas line asing dan duplikat ditolak', async () => {
     const row = await create();

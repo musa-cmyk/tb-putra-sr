@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,7 +30,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('../app/providers', () => ({ useSession: () => state }));
 vi.mock('../app/components/protected', () => ({
-  Protected: ({ children }: { children: import('react').ReactNode }) => children,
+  Protected: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('../app/components/app-header', () => ({ AppHeader: () => null }));
 let client: QueryClient;

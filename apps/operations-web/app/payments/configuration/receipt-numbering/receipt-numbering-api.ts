@@ -49,6 +49,7 @@ export function sequenceDraftBody(
     (until !== null && until <= from) ||
     !draft.template ||
     draft.template.length > 64 ||
+    // eslint-disable-next-line no-control-regex -- deliberately rejects control characters
     /[\u0000-\u001f\u007f]/u.test(draft.template) ||
     !draft.template.includes('{SEQ}') ||
     /\{(?!SEQ\}|BR\}|PERIOD\})/u.test(draft.template) ||

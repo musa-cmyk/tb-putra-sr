@@ -12,6 +12,7 @@ export const sequenceConfiguration = z
       .string()
       .min(1)
       .max(64)
+      // eslint-disable-next-line no-control-regex -- deliberately rejects control characters
       .refine((v) => v.includes('{SEQ}') && !/[\u0000-\u001f\u007f]/u.test(v)),
     period_pattern: z.enum(['NONE', 'YYYY', 'YYYYMM']),
     ...window,

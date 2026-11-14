@@ -63,7 +63,10 @@ function EmployeeMetadataEntry({ id, boundary }: { id: string; boundary: string 
   const valid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
     id,
   );
-  const context = { accessToken: accessToken!, companyId: profile?.session.context.company_id! };
+  const context = {
+    accessToken: accessToken!,
+    companyId: profile?.session.context.company_id as string,
+  };
   const load = () =>
     apiRequest<EmployeeRecord>(`/api/v1/employees/${encodeURIComponent(id)}`, context).then(
       (r) => r.data,
@@ -185,7 +188,7 @@ export function EmployeeMetadataEditor({
     let result: EmployeeCreated;
     try {
       const response = await updateEmployeeMetadata(
-        { accessToken: accessToken!, companyId: profile!.session.context.company_id! },
+        { accessToken: accessToken!, companyId: profile!.session.context.company_id },
         base.id,
         command,
       );

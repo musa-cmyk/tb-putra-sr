@@ -10,13 +10,11 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import type { FastifyReply } from 'fastify';
 import { AppError, type AuthenticatedRequest } from '../../src/common/contracts.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
-import type { AuditService } from '../../src/modules/audit/audit.service.js';
-import type { OutboxService } from '../../src/modules/outbox/outbox.service.js';
 import type { DocumentNumberService } from '../../src/modules/purchasing/document-number.service.js';
 import { CashSessionOpenService } from '../../src/modules/cash-sessions/cash-session-open.service.js';
 import { CashSessionOpenController } from '../../src/modules/cash-sessions/cash-session-open.controller.js';
@@ -255,7 +253,7 @@ function fixture() {
     },
   });
   dbs.push(db);
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   vi.spyOn(access, 'hasPermission').mockImplementation(async () => b.permission);
   vi.spyOn(access, 'scopes').mockImplementation(async () => [
     {
@@ -286,11 +284,11 @@ function fixture() {
     return 'SYNTHETIC-CSH-1';
   });
   const service = new CashSessionOpenService(
-    db as Database,
+    db,
     access,
     new IdempotencyService(),
-    { append: audit } as unknown as AuditService,
-    { append: outbox } as unknown as OutboxService,
+    { append: audit },
+    { append: outbox },
     { allocate } as unknown as DocumentNumberService,
   );
   const run = (amount = '0.00', key = 'cash-original-intent') =>

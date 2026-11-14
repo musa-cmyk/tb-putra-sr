@@ -181,9 +181,7 @@ describe('PRD-ADM-008 / AC-GEN-035 migration demo localization', () => {
     const calls = routes.mock.calls.length;
     await language('en-US');
     expect(screen.getByLabelText('Import batch')).toHaveValue(batchId);
-    expect((screen.getByLabelText('Synthetic JSON file') as HTMLInputElement).files?.[0]).toBe(
-      file,
-    );
+    expect(screen.getByLabelText<HTMLInputElement>('Synthetic JSON file').files?.[0]).toBe(file);
     expect(screen.getByRole('button', { name: 'Upload and scan' })).toBeEnabled();
     expect(screen.getByRole('region', { name: 'Row validation results' })).toHaveAttribute(
       'tabindex',
@@ -313,9 +311,7 @@ describe('PRD-ADM-008 / AC-GEN-035 migration demo localization', () => {
       await screen.findByText('Pilih file JSON berukuran 1 byte sampai 1 MiB.');
       await language('en-US');
       expect(screen.getByText('Choose a JSON file between 1 byte and 1 MiB.')).toBeVisible();
-      expect((screen.getByLabelText('Synthetic JSON file') as HTMLInputElement).files?.[0]).toBe(
-        file,
-      );
+      expect(screen.getByLabelText<HTMLInputElement>('Synthetic JSON file').files?.[0]).toBe(file);
       expect(
         routes.mock.calls.some(([, init]) => init?.method === 'POST' || init?.method === 'PUT'),
       ).toBe(false);
@@ -453,6 +449,7 @@ describe('PRD-ADM-008 / AC-GEN-035 migration demo localization', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias -- capture the clicked anchor
       clicked = this;
     });
     mount();

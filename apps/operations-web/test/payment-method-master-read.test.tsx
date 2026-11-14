@@ -177,8 +177,7 @@ describe('Canonical Master Payment Methods UI — mocked HTTP/jsdom only', () =>
       '/master/payment-methods/' + ids.method,
     );
     expect(screen.getByText(t.boundary)).toBeInTheDocument();
-    for (const c of fetch.mock.calls)
-      expect((c[1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET');
+    for (const c of fetch.mock.calls) expect(c[1]?.method ?? 'GET').toBe('GET');
     expect(urls(fetch)[0]).toContain('/api/v1/payment-methods?page_size=25');
     expect(
       screen.queryByRole('button', { name: /activate|aktifkan|edit|tambah/i }),

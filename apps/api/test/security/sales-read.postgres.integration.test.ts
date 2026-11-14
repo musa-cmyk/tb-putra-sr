@@ -192,7 +192,8 @@ describe.skipIf(
             payload: {},
           })
         ).statusCode,
-      ).toBe(suffix === '' ? 403 : 404);
+        // create and confirm exist and are permission-denied for a read-only actor; post is not a route.
+      ).toBe(suffix.endsWith('/post') ? 404 : 403);
     await expect(
       sql`UPDATE sales_orders SET status='POSTED' WHERE id=${f.first}`.execute(f.db),
     ).rejects.toMatchObject({ code: '23514' });

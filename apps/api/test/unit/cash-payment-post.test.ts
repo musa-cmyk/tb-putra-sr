@@ -10,7 +10,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import type { FastifyReply } from 'fastify';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
@@ -294,7 +294,7 @@ function fixture() {
       },
     });
   dbs.push(db);
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   vi.spyOn(access, 'hasPermission').mockImplementation(async () => b.permission);
   vi.spyOn(access, 'scopes').mockImplementation(async () => [
     {
@@ -323,11 +323,11 @@ function fixture() {
     return id(91);
   });
   const svc = new CashPaymentPostService(
-    db as Database,
+    db,
     access,
     new IdempotencyService(),
-    { append: audit } as unknown as AuditService,
-    { append: outbox } as unknown as OutboxService,
+    { append: audit },
+    { append: outbox },
   );
   const run = (input: unknown = body(), key = 'original-post-intent') =>
     svc.post(actor, key, receipt, input);

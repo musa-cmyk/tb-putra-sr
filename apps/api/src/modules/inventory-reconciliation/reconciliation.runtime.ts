@@ -36,18 +36,14 @@ export class PrivateReconciliationFiles {
   // Server-owned port: implementations must write once, keep objects private and
   // verify actual bytes + a fresh trusted scanner receipt on every access.
   // Neither an HTTP body nor saved metadata can implement this contract.
-  async stageAndVerify(_binding: PrivateCsvBinding, _bytes: Uint8Array): Promise<void> {
-    throw new AppError(
-      409,
-      'DEPENDENCY_UNAVAILABLE',
-      'Penyimpanan dan pemindai privat belum tersedia',
+  stageAndVerify(_binding: PrivateCsvBinding, _bytes: Uint8Array): Promise<void> {
+    return Promise.reject(
+      new AppError(409, 'DEPENDENCY_UNAVAILABLE', 'Penyimpanan dan pemindai privat belum tersedia'),
     );
   }
-  async readAndVerify(_binding: PrivateCsvBinding): Promise<VerifiedPrivateCsv> {
-    throw new AppError(
-      409,
-      'DEPENDENCY_UNAVAILABLE',
-      'Penyimpanan dan pemindai privat belum tersedia',
+  readAndVerify(_binding: PrivateCsvBinding): Promise<VerifiedPrivateCsv> {
+    return Promise.reject(
+      new AppError(409, 'DEPENDENCY_UNAVAILABLE', 'Penyimpanan dan pemindai privat belum tersedia'),
     );
   }
 }

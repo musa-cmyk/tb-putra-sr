@@ -1,3 +1,4 @@
+import type * as ApiModule from '../app/lib/api';
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import { ApiError } from '../app/lib/api';
 import type { OrganizationKind } from '../app/admin/organization/organization-api';
 const api = vi.hoisted(() => ({ post: vi.fn(), list: vi.fn() }));
 vi.mock('../app/lib/api', async (original) => ({
-  ...(await original<typeof import('../app/lib/api')>()),
+  ...(await original<typeof ApiModule>()),
   apiRequest: api.post,
 }));
 vi.mock('../app/admin/organization/organization-api', () => ({ listOrganization: api.list }));

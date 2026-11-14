@@ -110,10 +110,9 @@ describe.skipIf(!process.env.LOCAL024_RUN)(
           (
             await sql<{
               version: string;
-            }>`SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1`.execute(
-              pg.database,
-            )
-          ).rows[0]!.version,
+            }>`SELECT version FROM schema_migrations WHERE version='000036'`.execute(pg.database)
+          ).rows[0]?.version,
+          // Later migrations exist; the proof is that 000036 itself is applied.
         ).toBe('000036');
       }));
     it.each(operations)(

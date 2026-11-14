@@ -9,7 +9,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import { revokeAffectedUserSessions } from '../../../../packages/database/src/session-revocation.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { IamAdministrationService } from '../../src/modules/identity-access/iam-administration.service.js';
@@ -154,7 +154,7 @@ function fixture() {
       },
     });
   databases.push(db);
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   const claims: unknown[] = [];
   const idempotency = {
     requestHash: (value: unknown) => JSON.stringify(value),
@@ -168,7 +168,7 @@ function fixture() {
     }),
   } as unknown as IdempotencyService;
   const service = new IamAdministrationService(
-    db as Database,
+    db,
     access,
     {} as AuditService,
     idempotency,

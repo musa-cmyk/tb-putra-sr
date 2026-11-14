@@ -20,10 +20,7 @@ import {
   type ApprovalAdapterContext,
 } from '../../src/modules/approvals/approval-subject-adapter.js';
 import type { CashPaymentPostService } from '../../src/modules/payments/cash-payment-post.service.js';
-import {
-  CashReceiptListService,
-  receiptListQuery,
-} from '../../src/modules/payments/cash-receipt-list.service.js';
+import { CashReceiptListService } from '../../src/modules/payments/cash-receipt-list.service.js';
 import { CashReceiptListController } from '../../src/modules/payments/cash-receipt-list.controller.js';
 import { PaymentConfigurationProposalService } from '../../src/modules/payments/payment-configuration-proposal.service.js';
 import {
@@ -185,6 +182,7 @@ class Boundary implements Driver, DatabaseConnection {
       s.includes('SELECT pg_advisory_xact_lock') ||
       s.includes('SELECT id FROM payment_methods')
     ) {
+      // accepted without rows
     } else throw Error('UNEXPECTED SCRIPTED SQL ' + s);
     return { rows: rows as R[] };
   }

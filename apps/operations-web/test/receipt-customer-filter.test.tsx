@@ -224,7 +224,7 @@ describe('PAY-01 customer filter source — mocked HTTP/jsdom, no real browser o
     choose();
     apply();
     await screen.findByText('PAY-01');
-    let last = urls(fetch, '/payment-receipts?').at(-1)!;
+    const last = urls(fetch, '/payment-receipts?').at(-1)!;
     expect(last).toContain('customer_id=' + ids.customer);
     expect(last).toContain('method_code=CASH');
     expect(last).not.toContain('cursor=');

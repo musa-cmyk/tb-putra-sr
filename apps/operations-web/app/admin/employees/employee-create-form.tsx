@@ -59,7 +59,7 @@ export function EmployeeCreateForm({
     let receipt: EmployeeCreated;
     try {
       const result = await createEmployee(
-        { accessToken: accessToken!, companyId: profile!.session.context.company_id! },
+        { accessToken: accessToken!, companyId: profile!.session.context.company_id },
         command,
       );
       receipt = result.data;

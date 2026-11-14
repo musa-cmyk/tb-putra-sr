@@ -45,10 +45,7 @@ import {
   stable,
 } from '../src/modules/inventory-reconciliation/reconciliation.schemas.js';
 import { ReportDispatcherService } from '../src/modules/stock-demo-report/report-dispatcher.service.js';
-import {
-  ReportRegistry,
-  type ReportDefinition,
-} from '../src/modules/files-reporting/report-registry.js';
+import { ReportRegistry } from '../src/modules/files-reporting/report-registry.js';
 import type { MigrationDemoService } from '../src/modules/migration-demo/migration.service.js';
 import type { StockReportService } from '../src/modules/stock-demo-report/stock-report.service.js';
 

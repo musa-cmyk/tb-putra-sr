@@ -1,13 +1,13 @@
 import { win32 as path } from 'node:path';
 import { z } from 'zod';
 import { AppError } from '../../common/contracts.js';
+import type { InventoryReconciliationRuntime } from './reconciliation.runtime.js';
 import {
-  InventoryReconciliationRuntime,
   PrivateReconciliationFiles,
   type PrivateCsvBinding,
   type VerifiedPrivateCsv,
 } from './reconciliation.runtime.js';
-import { InventoryReconciliationCapabilities } from './reconciliation-capability.js';
+import type { InventoryReconciliationCapabilities } from './reconciliation-capability.js';
 import {
   PrivateReconciliationReportFiles,
   reportFileBinding,
@@ -41,6 +41,8 @@ export type Aud01LocalTarget = ReturnType<typeof aud01LocalTarget>;
 const unavailable = (): never => {
   throw new AppError(409, 'DEPENDENCY_UNAVAILABLE', 'Driver lab belum tersedia');
 };
+// Same as an async stub that throws: the caller always receives a rejected promise.
+const rejectUnavailable = <T>(): Promise<T> => Promise.resolve().then(unavailable);
 const invalid = (): never => {
   throw new AppError(409, 'LOCAL_EVIDENCE_INVALID', 'Bukti lab tidak cocok');
 };
@@ -70,8 +72,8 @@ export class UnavailableAud01Filesystem implements Aud01PrivateFilesystemDriver 
   configured() {
     return false;
   }
-  async openCheckedRoot(): Promise<PrivateRootLease> {
-    return unavailable();
+  openCheckedRoot(): Promise<PrivateRootLease> {
+    return rejectUnavailable();
   }
 }
 export interface OwnedContainer {
@@ -139,20 +141,20 @@ export interface Aud01ContainerDriver {
   ): Promise<{ controlClean: boolean; portClosed: boolean | null }>;
 }
 export class UnavailableAud01Containers implements Aud01ContainerDriver {
-  async startPostgres(): Promise<OwnedContainer> {
-    return unavailable();
+  startPostgres(): Promise<OwnedContainer> {
+    return rejectUnavailable();
   }
-  async scan(): Promise<ScannerReceipt> {
-    return unavailable();
+  scan(): Promise<ScannerReceipt> {
+    return rejectUnavailable();
   }
-  async inspect(): Promise<OwnedContainer | null> {
-    return unavailable();
+  inspect(): Promise<OwnedContainer | null> {
+    return rejectUnavailable();
   }
-  async stop(): Promise<{ forced: boolean | null }> {
-    return unavailable();
+  stop(): Promise<{ forced: boolean | null }> {
+    return rejectUnavailable();
   }
-  async postgresShutdownEvidence(): Promise<{ controlClean: boolean; portClosed: boolean | null }> {
-    return unavailable();
+  postgresShutdownEvidence(): Promise<{ controlClean: boolean; portClosed: boolean | null }> {
+    return rejectUnavailable();
   }
 }
 export interface LocalAdapterBudget {
@@ -280,7 +282,7 @@ export class Aud01OwnedSupervisor {
     // work gate. Default runtime cannot register any receipt. Never stop unknown.
     for (const [id, owned] of this.owned) {
       if (this.cleaned.has(id)) continue;
-      let receipt: CleanupReceipt = {
+      const receipt: CleanupReceipt = {
         id,
         name: owned.name,
         stopRequested: false,

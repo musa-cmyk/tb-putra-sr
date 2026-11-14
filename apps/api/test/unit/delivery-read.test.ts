@@ -188,7 +188,7 @@ describe('DLV-01/03 / AC-DLV-01-01/02 scoped delivery read (synthetic driver)', 
   it('rejects cursor reuse after filter, actor or scope changes before reading delivery rows', async () => {
     const { driver, service } = setup();
     const cursor = (await service.read(actor, { limit: 1 })).next!;
-    let count = driver.queries.filter((q) => q.sql.includes('FROM delivery_orders d')).length;
+    const count = driver.queries.filter((q) => q.sql.includes('FROM delivery_orders d')).length;
     for (const [a, f] of [
       [actor, { limit: 1, cursor, status: 'READY' as const }],
       [

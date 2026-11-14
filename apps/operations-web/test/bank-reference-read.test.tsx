@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import {
@@ -8,7 +8,7 @@ import {
   BankReferenceDetail,
 } from '../app/master/banks/bank-reference-workspace';
 import ListPage from '../app/master/banks/page';
-import DetailPage from '../app/master/banks/[methodId]/page';
+import DetailPage from '../app/master/banks/[bankId]/page';
 import { bankReferenceMessages } from '../app/master/banks/bank-reference-i18n';
 import {
   bankContextAllowed,

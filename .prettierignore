@@ -8,3 +8,6 @@ test-results/**
 **/*.md
 pnpm-lock.yaml
 packages/api-client/src/generated.ts
+# Generated evidence/test output: content is hash-recorded in change manifests; never reformat.
+evidence/**/*.json
+apps/hasil-uji/**

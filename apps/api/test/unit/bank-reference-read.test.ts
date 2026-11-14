@@ -74,7 +74,7 @@ class Boundary implements Driver, DatabaseConnection {
   }
   async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> {
     this.queries.push(q);
-    let rows: unknown[] = [];
+    let rows: unknown[];
     if (q.sql.includes('FROM user_sessions')) rows = this.session ? [this.context] : [];
     else if (q.sql.includes('FROM banks b')) {
       if (this.missing) throw Object.assign(Error('synthetic schema'), { code: '42P01' });
@@ -138,6 +138,9 @@ describe('Bank reference reader: scripted Kysely boundary, no SQL engine', () =>
     expect(f.io.audit).toEqual([
       expect.objectContaining({
         action: 'master.bank.read',
+        // audit_logs.entity_id is NOT NULL: a LIST is audited as the company collection.
+        entityType: 'bank_list',
+        entityId: actor.companyId,
         after: expect.objectContaining({ projection: 'REFERENCE_ONLY', returned_count: 1 }),
       }),
     ]);
@@ -290,6 +293,7 @@ describe('Bank reference reader: scripted Kysely boundary, no SQL engine', () =>
     expect(v.data.version_no).toBe(9);
     expect(reply.header).toHaveBeenCalledWith('ETag', '"v9"');
     expect(reply.header).toHaveBeenCalledWith('Cache-Control', 'no-store');
+    expect(f.io.audit).toEqual([expect.objectContaining({ entityType: 'bank', entityId: id(7) })]);
     f.io.rows = [];
     await expect(f.service.read(actor, {}, id(7))).rejects.toMatchObject({ status: 404 });
   });

@@ -10,7 +10,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import { AppError } from '../../src/common/contracts.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
@@ -113,6 +113,7 @@ class Boundary implements Driver, DatabaseConnection {
     let rows: unknown[] = [];
     if (this.fail && s.includes(this.fail)) throw new Error('SCRIPTED_' + this.fail);
     if (s.includes('SELECT pg_advisory_xact_lock')) {
+      // lock acquired; no rows
     } else if (s.includes('FROM idempotency_keys')) {
       const k = this.keys.get(`${p[0]}:${p[1]}:${p[2]}`);
       if (k) rows = [k];
@@ -267,7 +268,7 @@ function fixture() {
     };
   });
   const post = { authority, method: methodGuard } as unknown as CashPaymentPostService;
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   vi.spyOn(access, 'hasPermission').mockImplementation(async () => flags.post);
   const audit = vi.fn(async (..._args: Parameters<AuditService['append']>) => {
     if (b.fail === 'AUDIT') throw new Error('SCRIPTED_AUDIT');
@@ -286,12 +287,12 @@ function fixture() {
     return 'PAY-01';
   });
   const service = new CashPaymentDraftService(
-    db as Database,
+    db,
     post,
     access,
     new IdempotencyService(),
-    { append: audit } as unknown as AuditService,
-    { append: outbox } as unknown as OutboxService,
+    { append: audit },
+    { append: outbox },
     { allocate: numbers } as unknown as DocumentNumberService,
   );
   return {

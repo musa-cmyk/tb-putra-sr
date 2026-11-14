@@ -299,6 +299,16 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
             {t.asOf}: {q.data.dataAsOf}
           </p>
           <p>{q.data.freshness === 'STALE' ? t.stale : t.current}</p>
+          {/* The STALE notice asks for a new read; offer it while data is shown. */}
+          <button
+            type="button"
+            disabled={!can || q.isFetching}
+            onClick={() => {
+              if (can && !q.isFetching) void q.refetch();
+            }}
+          >
+            {t.retry}
+          </button>
           <dl>
             {[
               [t.code, item.code],

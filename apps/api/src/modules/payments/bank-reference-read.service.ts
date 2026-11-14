@@ -227,8 +227,10 @@ export class BankReferenceReadService {
             actorUserId: actor.userId,
             actorType: 'USER',
             action: 'master.bank.read',
-            entityType: 'bank',
-            ...(target ? { entityId: target } : {}),
+            // A LIST has no single bank; audit it as the company-scoped collection
+            // (same convention as customer-master `${kind}_list`).
+            entityType: target ? 'bank' : 'bank_list',
+            entityId: target ?? actor.companyId,
             requestId: actor.requestId,
             after: {
               projection: 'REFERENCE_ONLY',

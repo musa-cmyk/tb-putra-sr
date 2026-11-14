@@ -203,7 +203,7 @@ describe('BR11 / CMD13 payment receipt source observation, nonactive fake bounda
     'over-limit',
   ])('does not return partial or empty-success for %s receipt rows', async (kind) => {
     const f = fixture();
-    let row: Record<string, unknown> = { ...receipt() };
+    const row: Record<string, unknown> = { ...receipt() };
     if (kind === 'cross-company') row.company_id = id(99);
     if (kind === 'cross-session') row.cash_session_id = id(99);
     if (kind === 'cross-branch') row.branch_id = id(99);

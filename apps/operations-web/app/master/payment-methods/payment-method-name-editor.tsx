@@ -320,18 +320,20 @@ export function PaymentMethodNameEditor({
         <button
           type="button"
           disabled={busy}
-          onClick={async () => {
+          onClick={() => {
             if (inFlight.current) return;
             inFlight.current = true;
-            try {
-              await onReload();
-              setDraft(null);
-              setStatus('idle');
-            } catch {
-              setStatus('conflict');
-            } finally {
-              inFlight.current = false;
-            }
+            void (async () => {
+              try {
+                await onReload();
+                setDraft(null);
+                setStatus('idle');
+              } catch {
+                setStatus('conflict');
+              } finally {
+                inFlight.current = false;
+              }
+            })();
           }}
         >
           {t.refresh}

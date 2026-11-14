@@ -80,7 +80,7 @@ class FakeDriver implements Driver, DatabaseConnection {
   }
   async executeQuery<R>(q: CompiledQuery): Promise<QueryResult<R>> {
     this.queries.push(q);
-    let rows: unknown[] = [];
+    let rows: unknown[];
     if (q.sql.includes('FROM user_sessions s'))
       rows = this.session ? [{ id: actor.sessionId }] : [];
     else if (q.sql.includes('bool_or'))

@@ -45,7 +45,7 @@ class FakeDriver implements Driver, DatabaseConnection {
   session = true;
   permission = true;
   rows: unknown[] = [row(), row(2)];
-  error: unknown;
+  error: Error | undefined;
   scopes: EffectiveScope[] = [
     {
       source: 'USER',
@@ -199,7 +199,7 @@ describe('PRD-ADM-001/007 canonical reason directory, synthetic driver', () => {
     await expect(service.read(actor, { limit: 1 }, id(99))).rejects.toMatchObject({ status: 404 });
     driver.rows = [{ ...row(), requires_attachment: 'unknown' }];
     await expect(service.read(actor, { limit: 1 })).rejects.toMatchObject({ status: 503 });
-    driver.error = { code: '42P01', message: 'private schema detail' };
+    driver.error = Object.assign(new Error('private schema detail'), { code: '42P01' });
     await expect(service.read(actor, { limit: 1 })).rejects.toMatchObject({
       status: 503,
       message: 'Reason code view is unavailable',

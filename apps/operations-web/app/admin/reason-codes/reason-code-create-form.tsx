@@ -108,7 +108,7 @@ export function ReasonCodeCreateForm({ onCreated }: { onCreated: (record: Create
           : '/api/v1/reason-codes',
         {
           accessToken: accessToken!,
-          companyId: profile!.session.context.company_id!,
+          companyId: profile!.session.context.company_id,
           method: 'POST',
           idempotent: true,
           idempotencyKey: command.key,

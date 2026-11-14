@@ -277,24 +277,41 @@ describe.skipIf(
     expect(Number(receipt.rows[0]!.total_amount)).toBe(50000);
   });
 
-  // KNOWN GAP (audit finding PRC-05): a context row without approval_request_id and without a
-  // payment_configuration_subjects row bypasses both configuration guards, so the database itself
-  // accepts an ACTIVE, direct-post-enabled cash context that was never approved, and accepts a second
-  // overlapping one. `it.fails` documents the current behaviour; remove `.fails` once the guard is closed.
-  it.fails('rejects an active cash context that has no approved request (PRC-05)', async () => {
-    const unapproved = [randomUUID(), randomUUID()];
+  // PRC-05 (closed by migration 000063): an unapproved context must never be active or direct-post,
+  // whether inserted directly or flipped on later; inactive unapproved rows stay allowed.
+  it.each([
+    ['active + direct post', true, true],
+    ['active only', true, false],
+    ['direct post only', false, true],
+  ])('rejects an unapproved cash context that is %s (PRC-05)', async (_label, active, direct) => {
+    const context = randomUUID();
     const rejected = await attempt(async (c) => {
-      for (const context of unapproved)
-        await c.query(
-          `INSERT INTO payment_method_contexts(id,company_id,payment_method_id,branch_id,counter_id,version_no,active,direct_post_enabled,effective_from)
-           VALUES($1,$2,$3,$4,$5,1,true,true,now())`,
-          [context, id.company, id.method, id.branch, id.counter],
-        );
+      await c.query(
+        `INSERT INTO payment_method_contexts(id,company_id,payment_method_id,branch_id,counter_id,version_no,active,direct_post_enabled,effective_from)
+         VALUES($1,$2,$3,$4,$5,1,$6,$7,now())`,
+        [context, id.company, id.method, id.branch, id.counter, active, direct],
+      );
     });
-    // Never leave an unapproved active context behind in the disposable database.
-    await db.pool.query('DELETE FROM payment_method_contexts WHERE id=ANY($1::uuid[])', [
-      unapproved,
-    ]);
-    expect(rejected).not.toBeNull();
+    // Never leave an unapproved enabled context behind in the disposable database.
+    await db.pool.query('DELETE FROM payment_method_contexts WHERE id=$1', [context]);
+    expect(rejected?.code).toBe('23514');
+    expect(rejected?.message).toMatch(/payment_method_contexts_enabled_requires_approval/);
+  });
+
+  it('rejects switching an existing unapproved inactive context on (PRC-05)', async () => {
+    const context = randomUUID();
+    await db.pool.query(
+      `INSERT INTO payment_method_contexts(id,company_id,payment_method_id,branch_id,counter_id,version_no,effective_from)
+       VALUES($1,$2,$3,$4,$5,1,now())`,
+      [context, id.company, id.method, id.branch, id.counter],
+    );
+    const rejected = await attempt(async (c) => {
+      await c.query(
+        'UPDATE payment_method_contexts SET active=true,direct_post_enabled=true WHERE id=$1',
+        [context],
+      );
+    });
+    await db.pool.query('DELETE FROM payment_method_contexts WHERE id=$1', [context]);
+    expect(rejected?.code).toBe('23514');
   });
 });

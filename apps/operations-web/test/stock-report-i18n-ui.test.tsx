@@ -158,6 +158,7 @@ describe('PRD-ADM-008 / AC-GEN-035 stock report localization', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias -- capture the clicked anchor
       clickedAnchor = this;
     });
     const user = userEvent.setup();

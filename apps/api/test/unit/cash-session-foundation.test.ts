@@ -10,7 +10,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import type { FastifyReply } from 'fastify';
 import type { AuthenticatedRequest } from '../../src/common/contracts.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
@@ -97,7 +97,7 @@ function fixture() {
     },
   });
   databases.push(db);
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   const hasPermission = vi.spyOn(access, 'hasPermission').mockResolvedValue(true);
   const scopes = vi.spyOn(access, 'scopes').mockResolvedValue([
     {
@@ -115,7 +115,7 @@ function fixture() {
       effect: 'DENY',
     },
   ]);
-  const service = new CashSessionReadService(db as Database, access);
+  const service = new CashSessionReadService(db, access);
   return { b, db, service, hasPermission, scopes };
 }
 afterEach(async () => {

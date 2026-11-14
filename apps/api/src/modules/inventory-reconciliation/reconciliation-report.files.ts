@@ -60,11 +60,11 @@ export class PrivateReconciliationReportFiles {
   private unavailable(): never {
     throw new AppError(409, 'DEPENDENCY_UNAVAILABLE', 'Adapter laporan privat belum tersedia');
   }
-  async stage(_binding: ReportFileBinding, _bytes: Uint8Array): Promise<void> {
-    this.unavailable();
+  stage(_binding: ReportFileBinding, _bytes: Uint8Array): Promise<void> {
+    return Promise.resolve().then(() => this.unavailable());
   }
-  async readAndVerify(_binding: ReportFileBinding): Promise<ReportFileEvidence> {
-    return this.unavailable();
+  readAndVerify(_binding: ReportFileBinding): Promise<ReportFileEvidence> {
+    return Promise.resolve().then(() => this.unavailable());
   }
   // Capability signing/verification only, no authorization bypass. Bind *current*
   // session/epoch plus all job/attachment/source identities; maximum five minutes.

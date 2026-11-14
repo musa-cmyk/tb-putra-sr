@@ -75,6 +75,7 @@ export async function postAud01StockFixture(
     conflict();
   // The actual master/reason/unit/policy validity is resolved by canonical
   // services, not synthesized as ALLOW by this helper.
+  // eslint-disable-next-line prefer-const -- assigned after `bind` is created, read inside it
   let branchId: string | undefined;
   const bind = (doc: StockAdjustmentResult, expectedId?: string) => {
     uuid.parse(doc.id);

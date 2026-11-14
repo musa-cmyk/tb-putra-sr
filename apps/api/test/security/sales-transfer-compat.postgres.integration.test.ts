@@ -1,4 +1,4 @@
-import { afterAll } from 'vitest';
+import { afterAll, describe, it } from 'vitest';
 import { local024Postgres } from '../helpers/local024-postgres.js';
 
 // Target wajib lulus ownership LOCAL024 sebelum mengaktifkan suite transfer lama.
@@ -11,4 +11,9 @@ if (process.env.LOCAL024_RUN) {
     await pg.close();
   });
   await import('./stock-transfer.postgres.integration.test.js');
+} else {
+  // Without the LOCAL024 run gate the file would contain no suite and fail as "No test suite found".
+  describe.skip('LOCAL024 sales transfer compatibility (requires LOCAL024_RUN)', () => {
+    it('runs the canonical transfer suite against the LOCAL024 database', () => {});
+  });
 }

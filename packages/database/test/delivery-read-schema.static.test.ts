@@ -60,10 +60,8 @@ describe('DLV-01/03 additive schema source (NO SQL execution)', () => {
     const literal = /expect\(files\)\.toEqual\(\[([\s\S]*?)\]\)/.exec(historicalTest)![1]!;
     expect([...literal.matchAll(/'(\d{6}_[a-z0-9_]+\.sql)'/g)].map((m) => m[1])).toEqual(files);
     const entry = (await loadMigrationManifest(directory)).find((e) => e.name === name);
-    expect(entry).toMatchObject({
-      version: '000048',
-      checksum: expect.stringMatching(/^[a-f0-9]{64}$/),
-    });
+    expect(entry?.version).toBe('000048');
+    expect(entry?.checksum).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it('matches all five dictionary column/profile types and nullability without invented fields', () => {

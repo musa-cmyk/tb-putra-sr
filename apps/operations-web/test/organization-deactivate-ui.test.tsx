@@ -1,3 +1,4 @@
+import type * as ApiModule from '../app/lib/api';
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -9,7 +10,7 @@ import { LocaleProvider, useLocale } from '../app/lib/i18n';
 import type { OrganizationRecord } from '../app/admin/organization/organization-api';
 const api = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('../app/lib/api', async (original) => ({
-  ...(await original<typeof import('../app/lib/api')>()),
+  ...(await original<typeof ApiModule>()),
   apiRequest: api.post,
 }));
 const id = (n: number) => `ef000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

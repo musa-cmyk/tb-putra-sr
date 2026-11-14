@@ -203,7 +203,7 @@ describe.skipIf(!runNative)('F2-A.5 PostgreSQL-native warehouse transfer evidenc
     );
     await pool.query(
       `INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
-       SELECT $1,$2,id,'ALLOW',$3 FROM permissions WHERE code LIKE 'transfer.%'`,
+       SELECT $1,$2,id,'ALLOW',$3 FROM permissions WHERE code LIKE 'transfer.%' OR code='approval.action.create'`,
       [companyId, makerRoleId, userId],
     );
     await pool.query(

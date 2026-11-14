@@ -376,7 +376,7 @@ describe('AC-ADM-01-01 / PRD-ADM-007 / AC-GEN-019 access pagination', () => {
   });
 
   it('withholds cached user rows and detail actions after their own reads fail', async () => {
-    const user = userEvent.setup();
+    userEvent.setup();
     render(<AccessAdministrationPage />, { wrapper: Wrapper });
     await chooseUser(1);
     await screen.findByRole('button', { name: 'Nonaktifkan pengguna terpilih' });

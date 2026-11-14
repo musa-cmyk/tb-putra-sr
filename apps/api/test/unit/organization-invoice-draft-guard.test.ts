@@ -9,7 +9,7 @@ import {
   type CompiledQuery,
   type QueryResult,
 } from 'kysely';
-import type { Database, DatabaseSchema } from '@tbpsr/database';
+import type { DatabaseSchema } from '@tbpsr/database';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import type { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
 import type { AuditService } from '../../src/modules/audit/audit.service.js';
@@ -179,7 +179,7 @@ function fixture() {
     },
   });
   databases.push(db);
-  const access = new AccessPolicyService(db as Database);
+  const access = new AccessPolicyService(db);
   vi.spyOn(access, 'hasPermission').mockImplementation(async () => b.permission);
   vi.spyOn(access, 'scopes').mockImplementation(async () =>
     b.receipts.map((r) => ({
@@ -201,7 +201,7 @@ function fixture() {
     }),
   };
   const kernel = new PurchasingKernel(
-    db as Database,
+    db,
     access,
     idem as unknown as IdempotencyService,
     {} as AuditService,
