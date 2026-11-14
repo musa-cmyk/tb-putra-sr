@@ -31,3 +31,11 @@ Disarankan dikerjakan sebagai slice kecil terpisah, masing-masing PR sendiri:
 
 Di luar slice ini: pengiriman (stok keluar saat dispatch), pembayaran non-tunai/campuran,
 kredit dan limit, void/reversal, cetak struk/faktur. Masing-masing butuh kontrak sendiri.
+
+## Status implementasi
+
+| Langkah | PR | Isi | Batas |
+|---|---|---|---|
+| HPP SIP-04 | #21 `feat/inventory-average-cost` | Mesin rata-rata tertimbang di ledger stok. | — |
+| POST ambil sendiri (butir 3) | `feat/sales-pickup-posting` | Migrasi 000064 (izin `sales.order.post`, tabel bukti `sales_order_postings`, penjaga DB status POSTED dan faktur POSTED), `POST /api/v1/sales-orders/{orderId}/post` (SAL-07). | Masih hanya pada runtime DEMO terverifikasi (database sintetis LOCAL024), nomor `DEMO-INV-{SEQ}`. Wajib pelanggan (pakai pelanggan "Umum" untuk pembeli tanpa nama), hanya CASH + PICKUP tanpa biaya. HPP `null` bila stok lama belum punya harga modal. |
+| Profil hitung nyata + penomoran SIP-03 (butir 1–2) | berikutnya | Mode usaha (LIVE). | Menunggu PR di atas. |
