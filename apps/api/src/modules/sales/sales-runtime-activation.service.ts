@@ -56,6 +56,11 @@ export type SalesRuntimeActivationRow = z.infer<typeof salesRuntimeActivationInp
   deactivation_request_id: string | null;
   created_by: string;
 };
+export type SalesRuntimeActivationListItem = SalesRuntimeActivationRow & {
+  /** True only for the approved activation that is effective now (sales_runtime_permitted). */
+  live: boolean;
+  pending_request: { id: string; action_code: string } | null;
+};
 type Trx = Transaction<DatabaseSchema>;
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as JsonValue;
 
@@ -141,6 +146,37 @@ export class SalesRuntimeActivationService {
         'STATE_CONFLICT',
         'Penjualan usaha sudah aktif; nonaktifkan aktivasi lama lebih dulu.',
       );
+  }
+  /** Newest activations first, with live state and any open approval request (admin screen). */
+  async list(actor: ActorContext): Promise<SalesRuntimeActivationListItem[]> {
+    return this.db.transaction().execute(async (trx) => {
+      await this.authorizeManager(trx, actor);
+      const live = await readSalesLiveActivation(trx, actor.companyId);
+      const rows = (
+        await sql<
+          Omit<SalesRuntimeActivationRow, 'effective_from'> & {
+            effective_from: Date;
+            pending_id: string | null;
+            pending_action: string | null;
+          }
+        >`SELECT a.id,a.company_id,a.mode,a.calculation_profile,a.order_prefix,a.invoice_prefix,a.effective_from,
+            a.reason,a.active,a.version_no,a.approval_request_id,a.deactivation_request_id,a.created_by,
+            p.id AS pending_id,p.action_code AS pending_action
+          FROM sales_runtime_activations a
+          LEFT JOIN LATERAL (SELECT r.id,r.action_code FROM approval_requests r
+            WHERE r.company_id=a.company_id AND r.subject_type=${SALES_RUNTIME_SUBJECT} AND r.subject_id=a.id
+              AND r.status IN ('PENDING','IN_REVIEW') ORDER BY r.created_at DESC,r.id LIMIT 1) p ON true
+          WHERE a.company_id=${actor.companyId}::uuid
+          ORDER BY a.created_at DESC,a.id LIMIT 50`.execute(trx)
+      ).rows;
+      return rows.map(({ pending_id, pending_action, ...r }) => ({
+        ...r,
+        effective_from: r.effective_from.toISOString(),
+        live: live?.id === r.id,
+        pending_request:
+          pending_id && pending_action ? { id: pending_id, action_code: pending_action } : null,
+      }));
+    });
   }
   /** The approved, effective activation for a company, or null. */
   current(trx: Trx, companyId: string) {

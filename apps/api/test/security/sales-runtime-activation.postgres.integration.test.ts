@@ -149,9 +149,25 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         code: 'STATE_CONFLICT',
       });
       const on = (await propose(second.id, 1, true)) as { id: string };
+      // The admin list shows the open request before the checker decides.
+      expect((await service.list(f.actor)).find((r) => r.id === second.id)).toMatchObject({
+        active: false,
+        live: false,
+        pending_request: { id: on.id, action_code: SALES_RUNTIME_ACTIVATE },
+      });
       await approve(on.id);
       await new Promise((done) => setTimeout(done, 2100));
       expect(await current()).toMatchObject({ id: second.id, order_prefix: 'PO' });
+      const list = await service.list(f.actor);
+      expect(list.filter((r) => r.live).map((r) => r.id)).toEqual([second.id]);
+      expect(list.find((r) => r.id === active.id)).toMatchObject({
+        active: false,
+        live: false,
+        pending_request: null,
+      });
+      expect(list.every((r, i) => i === 0 || list[i - 1]!.id !== r.id)).toBe(true);
+      // Reading the list needs the configure permission too.
+      await expect(service.list(f.checker)).rejects.toMatchObject({ status: 403 });
     }, 30000);
   },
 );

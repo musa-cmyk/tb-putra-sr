@@ -7,6 +7,51 @@ info:
     pemeriksa independen. Tahap 1 belum mengubah perilaku penulis Sales.
 paths:
   /api/v1/sales-runtime-activations:
+    get:
+      tags:
+        - Sales
+      operationId: SAL-RUNTIME-ACTIVATION-LIST
+      summary: Daftar aktivasi penjualan usaha (terbaru dulu, maks. 50) dengan status berlaku dan pengajuan terbuka
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.runtime.configure
+      parameters:
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Daftar aktivasi perusahaan aktif
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      $ref: '#/components/schemas/SalesRuntimeActivationListItem'
+                  meta:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Izin/konteks tidak sah
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
     post:
       tags:
         - Sales
@@ -237,6 +282,34 @@ components:
         created_by:
           type: string
           format: uuid
+    SalesRuntimeActivationListItem:
+      allOf:
+        - $ref: '#/components/schemas/SalesRuntimeActivationRow'
+        - type: object
+          required:
+            - live
+            - pending_request
+          properties:
+            live:
+              type: boolean
+              description: Benar hanya untuk aktivasi yang disetujui dan sudah berlaku sekarang.
+            pending_request:
+              oneOf:
+                - type: 'null'
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - id
+                    - action_code
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    action_code:
+                      type: string
+                      enum:
+                        - sales.runtime.activate
+                        - sales.runtime.deactivate
   securitySchemes:
     bearerAuth:
       type: http

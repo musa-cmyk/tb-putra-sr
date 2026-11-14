@@ -39,6 +39,9 @@ export function AppHeader() {
               {locale === 'en-US' ? 'Employees' : 'Karyawan'}
             </Link>
           ) : null}
+          {profile?.permissions.includes('sales.runtime.configure') ? (
+            <Link href={{ pathname: '/admin/sales-runtime' }}>Aktivasi penjualan</Link>
+          ) : null}
           {profile?.permissions.includes('admin.reason_code.read') ? (
             <Link href={{ pathname: '/admin/reason-codes' }}>
               {locale === 'en-US' ? 'Reason codes' : 'Kode alasan'}
