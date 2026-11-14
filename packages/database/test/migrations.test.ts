@@ -80,6 +80,16 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000050_employee_metadata_permission.sql',
       '000051_reason_code_read_permission.sql',
       '000052_reason_code_create_permission.sql',
+      '000053_organization_creation_subjects.sql',
+      '000054_organization_deactivation_permissions.sql',
+      '000055_cash_session_read_foundation.sql',
+      '000056_cash_session_open.sql',
+      '000057_cash_ledger_count_foundation.sql',
+      '000058_payment_receipt_foundation.sql',
+      '000059_payment_allocation_ledgers.sql',
+      '000060_payment_cash_posting.sql',
+      '000061_payment_cash_drafts.sql',
+      '000062_payment_configuration_proposals.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {
