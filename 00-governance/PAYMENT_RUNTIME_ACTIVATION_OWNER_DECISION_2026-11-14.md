@@ -22,3 +22,16 @@ Sumber: jawaban Owner di sesi Claude (14 Nov 2026) atas dua pertanyaan pilihan.
 4. QRIS: konfirmasi penyedia.
 
 Setiap tahap: PR terpisah, CI hijau, review dan merge oleh Owner.
+
+## Keputusan tambahan
+
+| ID | Topik | Keputusan Owner | Akibat untuk sistem |
+|---|---|---|---|
+| SIP-06c | Draf struk tunai yang belum diposting saat tutup kas | **Tutup kas ditolak dulu.** | Kasir harus memposting atau membatalkan draf (beralasan, tercatat) sebelum menutup kas. Pembatalan: `POST /payment-receipts/{id}/cancel`, DRAFT → FAILED, hanya kasir pemilik laci yang masih buka. |
+
+## Status implementasi
+
+| Tahap | Branch / PR | Isi |
+|---|---|---|
+| 1 | PR #26 (di `main` via #27) | Modul pembayaran/kas terdaftar di balik aktivasi penjualan. |
+| 2 | `feat/cash-session-close` | CMD-13 tutup kas (CSH-CLOSE-01..04) + pembatalan draf struk (SIP-06c). Migrasi 000068. |

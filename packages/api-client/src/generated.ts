@@ -207,6 +207,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cash-sessions/closing-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCashClosingReasons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/{sessionId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Hanya kasir pemilik sesi, pada loket sesi itu. OPEN/CLOSING, atau PENDING_APPROVAL yang pengajuannya sudah ditolak/dikembalikan. Atomik: hitung fisik (append-only), bukti penutupan, status sesi, pengajuan persetujuan bila ada selisih, audit, outbox, idempotensi. */
+        post: operations["closeCashSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-receipts/cancel-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPaymentCancelReasons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-receipts/{receiptId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DRAFT → FAILED dengan alasan, hanya oleh kasir pemilik laci yang masih OPEN. Nilai struk lain tidak berubah; riwayat tetap. */
+        post: operations["cancelDraftPaymentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reason-codes/creation-requests": {
         parameters: {
             query?: never;
@@ -7181,6 +7247,40 @@ export interface components {
             data: components["schemas"]["CashSessionHeader"];
             meta: components["schemas"]["CashSessionMeta"];
         };
+        ReasonOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            requires_note: boolean;
+        };
+        CashSessionCloseRequest: {
+            expected_version: number;
+            counted_amount: string;
+            /**
+             * Format: uuid
+             * @description Wajib bila hitung fisik berbeda dari saldo yang diharapkan.
+             */
+            reason_code_id?: string;
+            note?: string;
+        };
+        "schemas-Money": string;
+        CashSessionCloseReceipt: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "CLOSED" | "PENDING_APPROVAL";
+            version_no: number;
+            /** Format: uuid */
+            closing_id: string;
+            attempt_no: number;
+            expected_amount: components["schemas"]["schemas-Money"];
+            actual_amount: components["schemas"]["schemas-Money"];
+            variance_amount: components["schemas"]["schemas-Money"];
+            /** Format: uuid */
+            approval_request_id: string | null;
+            receipt_count: number;
+        };
         EmployeePage: {
             data: components["schemas"]["EmployeeRecord"][];
             meta: components["schemas"]["Meta"];
@@ -9503,6 +9603,156 @@ export interface operations {
             404: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    listCashClosingReasons: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alasan selisih kas aktif (modul cash.variance) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReasonOption"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    closeCashSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashSessionCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description CLOSED, atau PENDING_APPROVAL dengan pengajuan selisih */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CashSessionCloseReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listPaymentCancelReasons: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alasan pembatalan draf struk aktif (modul payment.cancel) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReasonOption"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    cancelDraftPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                receiptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    reason_code_id: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Draf dibatalkan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            document_no: string;
+                            /** @constant */
+                            status: "FAILED";
+                            version_no: number;
+                            /** Format: date-time */
+                            cancelled_at: string;
+                            /** Format: uuid */
+                            cancel_reason_code_id: string;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     requestReasonCodeCreation: {
