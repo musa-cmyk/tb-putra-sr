@@ -409,7 +409,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
           {users.isFetching ? <p role="status">{t('loadingUsers')}</p> : null}
           {users.isError ? (
             <Notice kind="error">
-              {t('usersUnavailable')}{' '}
+              <span>{t('usersUnavailable')}</span>{' '}
               <Button
                 className="secondary"
                 disabled={users.isFetching}
