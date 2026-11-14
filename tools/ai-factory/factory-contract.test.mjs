@@ -57,7 +57,8 @@ test('GitHub CI keeps checks, read-only credentials and single repository concur
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.equal(workflow.concurrency.group, 'f0-a-${{ github.repository }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
-  assert.equal(workflow.jobs.verify['timeout-minutes'], 30);
+  // Owner approved 45 minutes on 2026-11-14: the suite grew past 30 on slower runners.
+  assert.equal(workflow.jobs.verify['timeout-minutes'], 45);
   const steps = workflow.jobs.verify.steps;
   const checkout = steps.find((step) => step.uses === 'actions/checkout@v5');
   assert.equal(checkout?.with?.['persist-credentials'], false);
