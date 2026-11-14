@@ -10,8 +10,10 @@ import { DocumentNumberService } from '../../src/modules/purchasing/document-num
 import { SalesDraftRuntime } from '../../src/modules/sales/sales-draft-runtime.js';
 import { SalesDraftWriteService } from '../../src/modules/sales/sales-draft-write.service.js';
 import { SalesReadService } from '../../src/modules/sales/sales-read.service.js';
+import { activateSalesLive } from './sales-live.fixture.js';
 
-export async function salesDraftFixture(db: Database) {
+// options.live: business runtime (SIP-05) on the plain CI/pricing database, without LOCAL024.
+export async function salesDraftFixture(db: Database, options: { live?: boolean } = {}) {
   const f = await salesReadFixture(db),
     idempotency = new IdempotencyService();
   // Semua akun, permission dan konfigurasi ini hanya dibuat setelah guard target fixture.
@@ -72,12 +74,19 @@ export async function salesDraftFixture(db: Database) {
   });
   const waitMs = new Date(from).getTime() - Date.now() + 20;
   if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
-  await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,last_value,reset_policy,effective_from,created_by) VALUES(${randomUUID()},${f.company},NULL,'SALES_ORDER','DEMO-SAL-{SEQ}','NONE',0,'NONE',now(),${f.actor.userId})`.execute(
-    db,
-  );
-  const address = process.env.PRICING_TEST_DATABASE_URL!,
-    run = process.env.LOCAL024_RUN!;
-  const runtime = await SalesDraftRuntime.verifiedDemo(db, address, run);
+  let runtime: SalesDraftRuntime,
+    activation: Awaited<ReturnType<typeof activateSalesLive>> | null = null;
+  if (options.live) {
+    runtime = new SalesDraftRuntime();
+    activation = await activateSalesLive(f);
+  } else {
+    await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,last_value,reset_policy,effective_from,created_by) VALUES(${randomUUID()},${f.company},NULL,'SALES_ORDER','DEMO-SAL-{SEQ}','NONE',0,'NONE',now(),${f.actor.userId})`.execute(
+      db,
+    );
+    const address = process.env.PRICING_TEST_DATABASE_URL!,
+      run = process.env.LOCAL024_RUN!;
+    runtime = await SalesDraftRuntime.verifiedDemo(db, address, run);
+  }
   const resolver = new PricingResolverService(f.service);
   const writer = new SalesDraftWriteService(
     db,
@@ -109,6 +118,7 @@ export async function salesDraftFixture(db: Database) {
     writer,
     reader,
     runtime,
+    activation,
     idempotency,
     context,
     draftInput: input,

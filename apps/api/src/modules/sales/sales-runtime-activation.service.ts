@@ -59,6 +59,32 @@ export type SalesRuntimeActivationRow = z.infer<typeof salesRuntimeActivationInp
 type Trx = Transaction<DatabaseSchema>;
 const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as JsonValue;
 
+export interface SalesLiveActivation {
+  id: string;
+  calculation_profile: typeof SALES_RUNTIME_PROFILE;
+  order_prefix: string;
+  invoice_prefix: string;
+  version_no: number;
+  approval_request_id: string;
+}
+/** Mirrors SQL sales_runtime_permitted(): active, effective and canonically approved. */
+export async function readSalesLiveActivation(
+  trx: Trx,
+  companyId: string,
+): Promise<SalesLiveActivation | null> {
+  const rows = (
+    await sql<SalesLiveActivation>`SELECT a.id,a.calculation_profile,a.order_prefix,a.invoice_prefix,a.version_no,a.approval_request_id
+      FROM sales_runtime_activations a
+      JOIN approval_requests r ON r.company_id=a.company_id AND r.id=a.approval_request_id
+        AND r.status='APPROVED' AND r.subject_type=${SALES_RUNTIME_SUBJECT}
+        AND r.subject_id=a.id AND r.action_code=${SALES_RUNTIME_ACTIVATE}
+      WHERE a.company_id=${companyId}::uuid AND a.active AND a.effective_from<=clock_timestamp()`.execute(
+      trx,
+    )
+  ).rows;
+  return rows.length === 1 ? rows[0]! : null;
+}
+
 export class SalesRuntimeActivationService {
   constructor(
     readonly db: Database,
@@ -116,25 +142,9 @@ export class SalesRuntimeActivationService {
         'Penjualan usaha sudah aktif; nonaktifkan aktivasi lama lebih dulu.',
       );
   }
-  /** The approved, effective activation for a company, or null (stage 2 reads this). */
-  async current(trx: Trx, companyId: string) {
-    const r = (
-      await sql<{
-        id: string;
-        calculation_profile: typeof SALES_RUNTIME_PROFILE;
-        order_prefix: string;
-        invoice_prefix: string;
-        version_no: number;
-        approval_request_id: string;
-      }>`SELECT a.id,a.calculation_profile,a.order_prefix,a.invoice_prefix,a.version_no,a.approval_request_id
-        FROM sales_runtime_activations a
-        JOIN approval_requests r ON r.company_id=a.company_id AND r.id=a.approval_request_id
-          AND r.status='APPROVED' AND r.subject_type=${SALES_RUNTIME_SUBJECT}
-          AND r.subject_id=a.id AND r.action_code=${SALES_RUNTIME_ACTIVATE}
-        WHERE a.company_id=${companyId} AND a.active AND a.effective_from<=clock_timestamp()
-        FOR SHARE OF a`.execute(trx)
-    ).rows;
-    return r.length === 1 ? r[0]! : null;
+  /** The approved, effective activation for a company, or null. */
+  current(trx: Trx, companyId: string) {
+    return readSalesLiveActivation(trx, companyId);
   }
   async create(actor: ActorContext, key: string, raw: unknown) {
     const input = salesRuntimeActivationInput.parse(raw);

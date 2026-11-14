@@ -7280,8 +7280,8 @@ export interface components {
             released_reservation_ids: string[];
             /** @constant */
             cancellation_only: true;
-            /** @constant */
-            synthetic_demo_only: true;
+            /** @description true pada runtime DEMO (database sintetis); false setelah aktivasi penjualan usaha (SIP-05). */
+            synthetic_demo_only: boolean;
         };
         ReservationPolicyRow: {
             /** @constant */
@@ -7852,8 +7852,8 @@ export interface components {
             approval_requirements: Record<string, never>[];
             /** @constant */
             confirmation_only: true;
-            /** @constant */
-            synthetic_demo_only: true;
+            /** @description true pada runtime DEMO (database sintetis); false setelah aktivasi penjualan usaha (SIP-05). */
+            synthetic_demo_only: boolean;
             /** @constant */
             posting_available: false;
             /** @description Penerapan manual canonical sudah diperiksa ulang. Opsional agar receipt historis bagian 1 tetap valid; bukan izin POST. */

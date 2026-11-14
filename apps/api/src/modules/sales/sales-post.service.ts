@@ -15,6 +15,7 @@ import { formatted, scaled } from '../purchasing/purchasing-quantity.js';
 import { SalesDraftRuntime } from './sales-draft-runtime.js';
 import { parseSalesPosContext, type SalesPosContext } from './sales-draft-authority.js';
 import { authorizeSalesPost } from './sales-confirm-authority.js';
+import { allocateSalesNumber } from './sales-live-numbering.js';
 
 // SIP-A (CMD-03 / SAL-07, Lock API "Post sales pickup"). Owner decision
 // 00-governance/SALES_INVOICE_POSTING_OWNER_DECISION_2026-11-14.md.
@@ -66,8 +67,8 @@ const unavailable = (message: string) => new AppError(409, 'DEPENDENCY_UNAVAILAB
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as JsonValue;
 const record = (value: object) => JSON.parse(JSON.stringify(value)) as Record<string, JsonValue>;
 
-// DEMO numbering until the business runtime is enabled (SIP-A PR-C uses the approved
-// SALES_INVOICE sequence INV/{BR}/{PERIOD}/0001 instead).
+// DEMO numbering on the synthetic runtime; LIVE uses the approved activation prefix
+// {INVOICE_PREFIX}/{KODE_CABANG}/{YYYYMM}/{0001} per branch (SIP-03, SIP-05).
 export const salesInvoiceDemoFormat = {
   sequenceScope: 'COMPANY',
   template: 'DEMO-INV-{SEQ}',
@@ -194,9 +195,12 @@ export class SalesPostService {
       ).rows[0]!;
       const postedAt = at.at.toISOString();
       const invoiceId = randomUUID();
-      const invoiceNo = await this.numbers.allocate(
+      const mode = await this.runtime.mode(trx, actor.companyId);
+      const invoiceNo = await allocateSalesNumber(
         trx,
         actor,
+        this.numbers,
+        mode,
         order.branch_id,
         'SALES_INVOICE',
         invoiceId,

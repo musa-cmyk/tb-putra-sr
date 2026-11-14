@@ -2,6 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
 import type { Database, DatabaseSchema } from '@tbpsr/database';
 import { AppError } from '../../common/contracts.js';
+import {
+  readSalesLiveActivation,
+  type SalesLiveActivation,
+} from './sales-runtime-activation.service.js';
+
+/** DEMO: verified synthetic LOCAL024 database. LIVE: approved business activation (SIP-05). */
+export type SalesRuntimeMode =
+  | { kind: 'DEMO'; profile: 'LOCAL024' }
+  | { kind: 'LIVE'; profile: 'LIVE'; activation: SalesLiveActivation };
 
 @Injectable()
 export class SalesDraftRuntime {
@@ -10,7 +19,8 @@ export class SalesDraftRuntime {
     return this.target !== null;
   }
 
-  // Tidak ada flag/env/endpoint untuk mengaktifkan writer pada runtime usaha.
+  // Tidak ada flag/env/endpoint untuk mengaktifkan writer pada runtime usaha; runtime usaha hanya
+  // terbuka lewat aktivasi yang disetujui pemeriksa independen (SIP-05, lihat mode()).
   // Bootstrap test harus membuktikan loopback, nama target dan marker sebelum override provider.
   static async verifiedDemo(db: Database, address: string, run: string) {
     const url = new URL(address);
@@ -57,5 +67,30 @@ export class SalesDraftRuntime {
         'DEPENDENCY_UNAVAILABLE',
         'Ownership database DRAFT DEMO tidak cocok.',
       );
+  }
+  /**
+   * Runtime for one company. A verified DEMO target stays DEMO-only; otherwise the company needs
+   * an approved, effective LIVE activation. Features without a companyId (manual-price files,
+   * limits, reservation policy, order approval) stay DEMO-only through assert().
+   */
+  async mode(trx: Transaction<DatabaseSchema>, companyId: string): Promise<SalesRuntimeMode> {
+    if (this.target) {
+      await this.assert(trx);
+      return { kind: 'DEMO', profile: 'LOCAL024' };
+    }
+    const activation = await readSalesLiveActivation(trx, companyId);
+    if (!activation)
+      throw new AppError(
+        409,
+        'DEPENDENCY_UNAVAILABLE',
+        'Penjualan usaha belum diaktifkan untuk perusahaan ini.',
+      );
+    return { kind: 'LIVE', profile: 'LIVE', activation };
+  }
+  /** Same as mode() but null when the business runtime is simply not activated. */
+  async modeOrNull(trx: Transaction<DatabaseSchema>, companyId: string) {
+    if (this.target) return this.mode(trx, companyId);
+    const activation = await readSalesLiveActivation(trx, companyId);
+    return activation ? ({ kind: 'LIVE', profile: 'LIVE', activation } as const) : null;
   }
 }

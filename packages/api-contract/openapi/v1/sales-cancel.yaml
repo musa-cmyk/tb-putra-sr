@@ -208,4 +208,4 @@ components:
           const: true
         synthetic_demo_only:
           type: boolean
-          const: true
+          description: true pada runtime DEMO (database sintetis); false setelah aktivasi penjualan usaha (SIP-05).

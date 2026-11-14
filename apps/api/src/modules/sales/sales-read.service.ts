@@ -146,10 +146,9 @@ export class SalesReadService {
       .execute(async (trx) => {
         await sql`SET TRANSACTION READ ONLY`.execute(trx);
         const scopes = await this.authorize(trx, actor);
+        const mode = await this.runtime.modeOrNull(trx, actor.companyId);
         const creationAvailable =
-          this.runtime.available &&
-          (await this.access.hasPermission(actor, 'sales.order.create', trx));
-        if (creationAvailable) await this.runtime.assert(trx);
+          mode !== null && (await this.access.hasPermission(actor, 'sales.order.create', trx));
         const literal = query.search?.replace(/[\\%_]/g, '\\$&');
         const search = literal
           ? sql`AND (o.document_no ILIKE ${'%' + literal + '%'} ESCAPE '\' OR c.name ILIKE ${'%' + literal + '%'} ESCAPE '\' OR b.name ILIKE ${'%' + literal + '%'} ESCAPE '\')`
@@ -233,16 +232,16 @@ export class SalesReadService {
             trx,
           )
         ).rows;
+        const mode = await this.runtime.modeOrNull(trx, actor.companyId);
         const editable =
-          this.runtime.available &&
+          mode !== null &&
           ['DRAFT', 'RETURNED'].includes(row.status) &&
           (await this.access.hasPermission(actor, 'sales.order.update', trx)) &&
           (
-            await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
+            await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'=${mode.profile}`.execute(
               trx,
             )
           ).rows.length > 0;
-        if (editable) await this.runtime.assert(trx);
         let approval: {
           attempt_id: string;
           request_id: string;
@@ -250,8 +249,8 @@ export class SalesReadService {
           request_version_no: number;
           pending_version: number;
         } | null = null;
-        if (this.runtime.available) {
-          await this.runtime.assert(trx);
+        // Manual-price approval (file evidence) remains DEMO-only.
+        if (mode?.kind === 'DEMO') {
           approval =
             (
               await sql<{
@@ -270,9 +269,8 @@ export class SalesReadService {
           items,
           adjustments,
           approval,
-          approval_integration: this.runtime.available
-            ? ('LOCAL_DEMO' as const)
-            : ('UNAVAILABLE' as const),
+          approval_integration:
+            mode?.kind === 'DEMO' ? ('LOCAL_DEMO' as const) : ('UNAVAILABLE' as const),
           allowed_commands: editable ? ['sales.order.update'] : [],
         };
       });

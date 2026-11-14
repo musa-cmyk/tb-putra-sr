@@ -13,7 +13,8 @@ import { PricingResolverService } from '../pricing/pricing-resolver.service.js';
 import { DocumentNumberService } from '../purchasing/document-number.service.js';
 import { exactProduct, scaled } from '../purchasing/purchasing-quantity.js';
 import { parsePosDraftCreateInput, salesDraftCreateSyntax } from './sales-draft-input.js';
-import { calculateSalesDemoDraft } from './sales-draft-calculation.js';
+import { calculateSalesDraft, type SalesDraftTotals } from './sales-draft-calculation.js';
+import { allocateSalesNumber } from './sales-live-numbering.js';
 import { SalesDraftRuntime } from './sales-draft-runtime.js';
 import {
   authorizeSalesDraftGrant,
@@ -100,7 +101,7 @@ export class SalesDraftWriteService {
     }
   }
   private async authorize(trx: Trx, actor: ActorContext, permission: string, context: Context) {
-    await this.runtime.assert(trx);
+    await this.runtime.mode(trx, actor.companyId);
     const identity =
       await sql`SELECT u.id FROM users u JOIN user_sessions s ON s.company_id=u.company_id AND s.user_id=u.id
       WHERE u.company_id=${actor.companyId} AND u.id=${actor.userId} AND u.active AND u.account_status='ACTIVE' AND u.deleted_at IS NULL
@@ -381,13 +382,18 @@ export class SalesDraftWriteService {
         at,
         grant,
       );
-      const totals = calculateSalesDemoDraft(lines);
-      const no = await this.numbers.allocate(trx, actor, context.branch_id, 'SALES_ORDER', id, {
-        sequenceScope: 'COMPANY',
-        template: 'DEMO-SAL-{SEQ}',
-        period: 'NONE',
-        minimumDigits: 6,
-      });
+      const mode = await this.runtime.mode(trx, actor.companyId);
+      const totals = calculateSalesDraft(lines, mode);
+      const no = await allocateSalesNumber(
+        trx,
+        actor,
+        this.numbers,
+        mode,
+        context.branch_id,
+        'SALES_ORDER',
+        id,
+        { sequenceScope: 'COMPANY', template: 'DEMO-SAL-{SEQ}', period: 'NONE', minimumDigits: 6 },
+      );
       await sql`INSERT INTO sales_orders(id,company_id,branch_id,counter_id,customer_id,cashier_id,document_no,status,order_at,fulfillment_type,subtotal,discount_total,tax_total,fee_total,rounding_adjustment,grand_total,payment_status,settlement_intent,idempotency_key,created_by)
         VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,0,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${input.settlement_intent ?? null},${digest},${actor.userId})`.execute(
         trx,
@@ -404,7 +410,7 @@ export class SalesDraftWriteService {
         requestId: actor.requestId,
         branchId: context.branch_id,
         after: {
-          draft_profile: 'LOCAL024',
+          draft_profile: mode.profile,
           context,
           input_hash: hash,
           profile: totals.profile,
@@ -437,7 +443,7 @@ export class SalesDraftWriteService {
     actor: ActorContext,
     id: string,
     lines: Awaited<ReturnType<SalesDraftWriteService['lines']>>,
-    totals: ReturnType<typeof calculateSalesDemoDraft>,
+    totals: SalesDraftTotals,
   ) {
     // Gunakan UUID existing; hapus hanya line DRAFT yang tidak lagi diminta.
     const retained = lines.map((l) => l.id);
@@ -503,13 +509,14 @@ export class SalesDraftWriteService {
         )
       )
         throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Draf tidak tersedia dalam scope lengkap.');
+      const mode = await this.runtime.mode(trx, actor.companyId);
       const marker = (
-        await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'='LOCAL024'`.execute(
+        await sql`SELECT id FROM audit_logs WHERE company_id=${actor.companyId} AND entity_id=${id}::uuid AND action='sales.order.created' AND after_json->>'draft_profile'=${mode.profile}`.execute(
           trx,
         )
       ).rows;
       if (!['DRAFT', 'RETURNED'].includes(row.status) || !marker.length)
-        throw conflict('Hanya draf/revisi demo LOCAL024 dapat diubah.');
+        throw conflict('Hanya draf/revisi dengan profil penjualan yang sama dapat diubah.');
       const scope = `sales.order.update:${Buffer.from(this.idempotency.requestHash({ actor: actor.userId, id, context }), 'hex').toString('base64url')}`;
       const claim = await this.idempotency.claim(trx, {
         companyId: actor.companyId,
@@ -547,7 +554,7 @@ export class SalesDraftWriteService {
         customer,
       );
       const lines = await this.lines(trx, actor, context, requested, customer, row.order_at, grant),
-        totals = calculateSalesDemoDraft(lines);
+        totals = calculateSalesDraft(lines, mode);
       const before = await this.receipt(trx, actor, id);
       await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${input.fulfillment_type ?? row.fulfillment_type},settlement_intent=${input.settlement_intent ?? row.settlement_intent},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=0,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
         trx,
