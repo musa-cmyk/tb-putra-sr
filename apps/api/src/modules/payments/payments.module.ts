@@ -11,6 +11,8 @@ import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { CashPaymentPostService } from './cash-payment-post.service.js';
 import { CashPaymentPostController } from './cash-payment-post.controller.js';
 import { SalesModule } from '../sales/sales.module.js';
+import { PaymentReceiptCancelController } from './payment-receipt-cancel.controller.js';
+import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js';
 // SIP-06a: registered in AppModule; cash writers run only behind SalesRuntimeGuard (approved sales
 // activation or verified DEMO). Each counter still needs an approved cash context (CMD-04).
 @Module({
@@ -20,6 +22,7 @@ import { SalesModule } from '../sales/sales.module.js';
     CashReceiptListService,
     CashPaymentPostService,
     CashPaymentDraftService,
+    PaymentReceiptCancelService,
     DocumentNumberService,
   ],
   controllers: [
@@ -27,6 +30,7 @@ import { SalesModule } from '../sales/sales.module.js';
     CashReceiptListController,
     CashPaymentPostController,
     CashPaymentDraftController,
+    PaymentReceiptCancelController,
   ],
 })
 export class PaymentsModule {}

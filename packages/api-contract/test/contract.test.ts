@@ -24,10 +24,12 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
     expect(document.openapi).toBe('3.1.0');
     const paths = Object.keys(document.paths);
     // Returns stay out of scope; delivery and cash are pinned to the read/open/post slices
-    // authorised by the 2026-11 owner decisions (CSH-02, CMD-04, delivery read).
+    // authorised by the 2026-11 owner decisions (CSH-02, CMD-04, CSH-CLOSE/CMD-13, delivery read).
     expect(paths.filter((path) => /delivery|returns|cash/.test(path)).sort()).toEqual([
       '/api/v1/cash-sessions',
+      '/api/v1/cash-sessions/closing-reasons',
       '/api/v1/cash-sessions/{sessionId}',
+      '/api/v1/cash-sessions/{sessionId}/close',
       '/api/v1/delivery-orders',
       '/api/v1/delivery-orders/{deliveryId}',
     ]);
@@ -39,7 +41,9 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/payment-methods/{methodId}/contexts/creation-requests',
       '/api/v1/payment-methods/{methodId}/name-correction-requests',
       '/api/v1/payment-receipts',
+      '/api/v1/payment-receipts/cancel-reasons',
       '/api/v1/payment-receipts/{receiptId}',
+      '/api/v1/payment-receipts/{receiptId}/cancel',
       '/api/v1/payment-receipts/{receiptId}/post',
     ]);
     expect(paths.filter((path) => /\/reports(?:\/|$)|\/report-jobs/.test(path)).sort()).toEqual([

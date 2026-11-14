@@ -1,0 +1,212 @@
+openapi: 3.1.0
+info:
+  title: CMD-13 tutup kas harian dan pembatalan draf struk
+  version: 0.1.0
+  description: >-
+    Keputusan Owner CSH-CLOSE-01..04 (2026-11-05) dan SIP-06 (2026-11-14). Selisih = hitung fisik
+    − saldo yang diharapkan dari pergerakan kas immutable. Toleransi otomatis Rp0; setiap selisih
+    wajib alasan dan persetujuan pemeriksa independen. Draf struk yang belum diposting menahan
+    penutupan sampai diposting atau dibatalkan. Sumber kas yang tidak dikenal atau persetujuan
+    yang tidak tersedia menahan penutupan tanpa efek.
+paths:
+  /api/v1/cash-sessions/closing-reasons:
+    get:
+      operationId: listCashClosingReasons
+      x-required-permission: cash.session.close
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Alasan selisih kas aktif (modul cash.variance)
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ReasonOption' } }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+  /api/v1/cash-sessions/{sessionId}/close:
+    post:
+      operationId: closeCashSession
+      x-endpoint-id: CMD-13
+      x-required-permission: cash.session.close
+      security: [{ bearerAuth: [] }]
+      description: >-
+        Hanya kasir pemilik sesi, pada loket sesi itu. OPEN/CLOSING, atau PENDING_APPROVAL yang
+        pengajuannya sudah ditolak/dikembalikan. Atomik: hitung fisik (append-only), bukti
+        penutupan, status sesi, pengajuan persetujuan bila ada selisih, audit, outbox,
+        idempotensi.
+      parameters:
+        - { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CashSessionCloseRequest' }
+      responses:
+        '200':
+          description: CLOSED, atau PENDING_APPROVAL dengan pengajuan selisih
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/CashSessionCloseReceipt' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/payment-receipts/cancel-reasons:
+    get:
+      operationId: listPaymentCancelReasons
+      x-required-permission: payment.receipt.cancel
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Alasan pembatalan draf struk aktif (modul payment.cancel)
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ReasonOption' } }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+  /api/v1/payment-receipts/{receiptId}/cancel:
+    post:
+      operationId: cancelDraftPaymentReceipt
+      x-required-permission: payment.receipt.cancel
+      security: [{ bearerAuth: [] }]
+      description: >-
+        DRAFT → FAILED dengan alasan, hanya oleh kasir pemilik laci yang masih OPEN. Nilai
+        struk lain tidak berubah; riwayat tetap.
+      parameters:
+        - { name: receiptId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, reason_code_id]
+              properties:
+                expected_version: { type: integer, minimum: 1, maximum: 2147483646 }
+                reason_code_id: { type: string, format: uuid }
+                note: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '200':
+          description: Draf dibatalkan
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      [id, document_no, status, version_no, cancelled_at, cancel_reason_code_id]
+                    properties:
+                      id: { type: string, format: uuid }
+                      document_no: { type: string }
+                      status: { type: string, const: FAILED }
+                      version_no: { type: integer, minimum: 2 }
+                      cancelled_at: { type: string, format: date-time }
+                      cancel_reason_code_id: { type: string, format: uuid }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+components:
+  schemas:
+    Money: { type: string, pattern: '^-?(0|[1-9]\d{0,16})\.\d{2}$' }
+    ReasonOption:
+      type: object
+      additionalProperties: false
+      required: [id, name, requires_note]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        requires_note: { type: boolean }
+    CashSessionCloseRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, counted_amount]
+      properties:
+        expected_version: { type: integer, minimum: 1, maximum: 2147483646 }
+        counted_amount: { type: string, pattern: '^(0|[1-9]\d{0,16})\.\d{2}$' }
+        reason_code_id:
+          type: string
+          format: uuid
+          description: Wajib bila hitung fisik berbeda dari saldo yang diharapkan.
+        note: { type: string, minLength: 1, maxLength: 1000 }
+    CashSessionCloseReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          closing_id,
+          attempt_no,
+          expected_amount,
+          actual_amount,
+          variance_amount,
+          approval_request_id,
+          receipt_count,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, enum: [CLOSED, PENDING_APPROVAL] }
+        version_no: { type: integer, minimum: 2 }
+        closing_id: { type: string, format: uuid }
+        attempt_no: { type: integer, minimum: 1 }
+        expected_amount: { $ref: '#/components/schemas/Money' }
+        actual_amount: { $ref: '#/components/schemas/Money' }
+        variance_amount: { $ref: '#/components/schemas/Money' }
+        approval_request_id: { type: [string, 'null'], format: uuid }
+        receipt_count: { type: integer, minimum: 0 }
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

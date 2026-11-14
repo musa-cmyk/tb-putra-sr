@@ -76,6 +76,14 @@ paths:
     $ref: './cash-sessions.yaml#/paths/~1api~1v1~1cash-sessions'
   /api/v1/cash-sessions/{sessionId}:
     $ref: './cash-sessions.yaml#/paths/~1api~1v1~1cash-sessions~1{sessionId}'
+  /api/v1/cash-sessions/closing-reasons:
+    $ref: './cash-session-close.yaml#/paths/~1api~1v1~1cash-sessions~1closing-reasons'
+  /api/v1/cash-sessions/{sessionId}/close:
+    $ref: './cash-session-close.yaml#/paths/~1api~1v1~1cash-sessions~1{sessionId}~1close'
+  /api/v1/payment-receipts/cancel-reasons:
+    $ref: './cash-session-close.yaml#/paths/~1api~1v1~1payment-receipts~1cancel-reasons'
+  /api/v1/payment-receipts/{receiptId}/cancel:
+    $ref: './cash-session-close.yaml#/paths/~1api~1v1~1payment-receipts~1{receiptId}~1cancel'
   /api/v1/reason-codes/creation-requests:
     $ref: './reason-codes.yaml#/paths/~1api~1v1~1reason-codes~1creation-requests'
   /api/v1/reason-codes:
