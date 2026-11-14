@@ -120,6 +120,12 @@ paths:
     $ref: './sales-reservation-policy.yaml#/paths/~1api~1v1~1sales-reservation-policies~1{id}'
   /api/v1/sales-reservation-policies:
     $ref: './sales-reservation-policy.yaml#/paths/~1api~1v1~1sales-reservation-policies'
+  /api/v1/sales-runtime-activations/{id}/activation-requests:
+    $ref: './sales-runtime-activation.yaml#/paths/~1api~1v1~1sales-runtime-activations~1{id}~1activation-requests'
+  /api/v1/sales-runtime-activations/{id}:
+    $ref: './sales-runtime-activation.yaml#/paths/~1api~1v1~1sales-runtime-activations~1{id}'
+  /api/v1/sales-runtime-activations:
+    $ref: './sales-runtime-activation.yaml#/paths/~1api~1v1~1sales-runtime-activations'
   /api/v1/pos/items:
     $ref: './pos-lookup.yaml#/paths/~1api~1v1~1pos~1items'
   /api/v1/migration-batches:

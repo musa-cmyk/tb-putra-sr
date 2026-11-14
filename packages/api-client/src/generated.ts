@@ -617,6 +617,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-runtime-activations/{id}/activation-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan aktivasi atau deaktivasi ke checker sesuai policy F0-B */
+        post: operations["SAL-RUNTIME-ACTIVATION-REQUEST"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-runtime-activations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baca draf/riwayat aktivasi perusahaan aktif */
+        get: operations["SAL-RUNTIME-ACTIVATION-READ"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-runtime-activations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buat draf aktivasi penjualan usaha (tidak aktif) */
+        post: operations["SAL-RUNTIME-ACTIVATION-CREATE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pos/items": {
         parameters: {
             query?: never;
@@ -7278,6 +7329,56 @@ export interface components {
             effective_to: string | null;
             reason: string;
         };
+        SalesRuntimeActivationRow: {
+            /** @constant */
+            mode: "LIVE";
+            /**
+             * @description SIP-01 tanpa pajak; SIP-02 total dibulatkan ke Rp100 HALF_UP.
+             * @constant
+             */
+            calculation_profile: "NO_TAX_ROUND_100";
+            /** @description Awalan nomor pesanan {PREFIX}/{KODE_CABANG}/{YYYYMM}/{0001}. */
+            order_prefix: string;
+            /** @description Awalan nomor faktur (SIP-03), harus berbeda dari awalan pesanan. */
+            invoice_prefix: string;
+            /**
+             * Format: date-time
+             * @description Tidak boleh berlaku surut saat draf dibuat.
+             */
+            effective_from: string;
+            reason: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            active: boolean;
+            version_no: number;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            /** Format: uuid */
+            deactivation_request_id: string | null;
+            /** Format: uuid */
+            created_by: string;
+        };
+        SalesRuntimeActivationInput: {
+            /** @constant */
+            mode: "LIVE";
+            /**
+             * @description SIP-01 tanpa pajak; SIP-02 total dibulatkan ke Rp100 HALF_UP.
+             * @constant
+             */
+            calculation_profile: "NO_TAX_ROUND_100";
+            /** @description Awalan nomor pesanan {PREFIX}/{KODE_CABANG}/{YYYYMM}/{0001}. */
+            order_prefix: string;
+            /** @description Awalan nomor faktur (SIP-03), harus berbeda dari awalan pesanan. */
+            invoice_prefix: string;
+            /**
+             * Format: date-time
+             * @description Tidak boleh berlaku surut saat draf dibuat.
+             */
+            effective_from: string;
+            reason: string;
+        };
         PosLookupOption: {
             /** Format: uuid */
             option_id: string;
@@ -10522,6 +10623,134 @@ export interface operations {
                 };
             };
             /** @description Konfigurasi/scope/permission/versi tidak sah atau dependency belum lengkap */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RUNTIME-ACTIVATION-REQUEST": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    target_active: boolean;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Pengajuan canonical tercatat; belum otomatis aktif */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: Record<string, never>;
+                        meta?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RUNTIME-ACTIVATION-READ": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draf tersimpan; active false sampai disetujui pemeriksa independen */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesRuntimeActivationRow"];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "SAL-RUNTIME-ACTIVATION-CREATE": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesRuntimeActivationInput"];
+            };
+        };
+        responses: {
+            /** @description Draf tersimpan; active false sampai disetujui pemeriksa independen */
+            201: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesRuntimeActivationRow"];
+                        meta: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Nilai/izin/versi tidak sah atau aktivasi lain masih aktif */
             default: {
                 headers: {
                     [name: string]: unknown;
