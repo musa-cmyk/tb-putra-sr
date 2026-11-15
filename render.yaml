@@ -1,0 +1,29 @@
+# Online client demo (Owner decision DEMO-ONLINE-1, 2026-11-15). Free plan: 0.1 CPU / 512 MB,
+# sleeps after 15 idle minutes. Database: Supabase free (PostgreSQL 17), session pooler URL.
+# Secrets are never committed: Render generates the random keys; the Owner pastes DATABASE_URL and
+# the JWT key from a file made on the Owner's computer (09-runbooks/DEMO_ONLINE_RENDER_SUPABASE.md).
+services:
+  - type: web
+    name: tbpsr-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_PRIVATE_KEY_PEM
+        sync: false
+      - key: TOKEN_HMAC_KEY_BASE64
+        generateValue: true
+      - key: ENCRYPTION_KEY_BASE64
+        generateValue: true
+      - key: PASSWORD_PEPPER
+        generateValue: true
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
