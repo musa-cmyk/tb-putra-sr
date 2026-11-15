@@ -14,6 +14,12 @@ for name in DATABASE_URL JWT_PRIVATE_KEY_PEM TOKEN_HMAC_KEY_BASE64 ENCRYPTION_KE
   PASSWORD_PEPPER BOOTSTRAP_ADMIN_PASSWORD; do
   [[ -n "${!name:-}" ]] || fail "missing environment $name"
 done
+# Supabase pooler: encrypt the connection (libpq `require` semantics) unless the URL says otherwise,
+# so the Owner can paste the dashboard's session-pooler string as is.
+if [[ "$DATABASE_URL" =~ ^postgres(ql)?://[^/]*\.supabase\.com[:/] && "$DATABASE_URL" != *sslmode=* ]]; then
+  [[ "$DATABASE_URL" == *\?* ]] && sep='&' || sep='?'
+  export DATABASE_URL="${DATABASE_URL}${sep}sslmode=require&uselibpqcompat=true"
+fi
 export APP_ENV="${APP_ENV:-staging}"
 [[ "$APP_ENV" == "staging" ]] || fail "APP_ENV must be staging for the online demo"
 export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
@@ -21,6 +27,12 @@ export DB_POOL_MAX="${DB_POOL_MAX:-4}"
 host="${DEMO_HOSTNAME:-${RENDER_EXTERNAL_HOSTNAME:-}}"
 [[ -n "$host" ]] || fail "missing DEMO_HOSTNAME (or Render external hostname)"
 host="${host,,}"
+if [[ "${DEMO_DRY_RUN:-}" == "1" ]]; then
+  # Non-secret summary for checks: never the URL, user or password.
+  [[ "$DATABASE_URL" == *sslmode=require* ]] && tls=require || tls=as-given
+  echo "Demo dry run: host=$host app_env=$APP_ENV db_tls=$tls"
+  exit 0
+fi
 api_port=4000
 
 export BOOTSTRAP_COMPANY_CODE="${BOOTSTRAP_COMPANY_CODE:-TBPSR}"

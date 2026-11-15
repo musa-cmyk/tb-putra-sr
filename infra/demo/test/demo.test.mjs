@@ -128,3 +128,26 @@ test('owner file can carry the database URL template, never a real password', ()
     assert.doesNotMatch(result.stdout + result.stderr, /real-secret/);
   }
 });
+
+test('Supabase URLs get encrypted transport; other URLs are left as given', () => {
+  const dry = (DATABASE_URL) =>
+    run({ ...complete, DATABASE_URL, DEMO_HOSTNAME: 'Demo.Example.com', DEMO_DRY_RUN: '1' });
+  const pooler = dry(
+    'postgresql://postgres.ref:do-not-print@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres',
+  );
+  assert.equal(pooler.status, 0);
+  assert.equal(
+    pooler.stdout,
+    'Demo dry run: host=demo.example.com app_env=staging db_tls=require\n',
+  );
+  const explicit = dry(
+    'postgresql://postgres.ref:do-not-print@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
+  );
+  assert.match(explicit.stdout, /db_tls=as-given/);
+  const other = dry('postgresql://user:do-not-print@db.example.invalid:5432/postgres');
+  assert.match(other.stdout, /db_tls=as-given/);
+  const lookalike = dry('postgresql://u:do-not-print@evil.example.com/x?h=pooler.supabase.com');
+  assert.match(lookalike.stdout, /db_tls=as-given/);
+  for (const result of [pooler, explicit, other, lookalike])
+    assert.doesNotMatch(result.stdout + result.stderr, /do-not-print/);
+});
