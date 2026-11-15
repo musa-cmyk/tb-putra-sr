@@ -38,6 +38,12 @@ GCP staging (STG-6C), Cloud Run, Cloud SQL, billing, dan produksi tetap dilarang
   oleh API, tetapi pembersihan latar tidak berjalan.
 - Koneksi database terenkripsi (`sslmode=require`) tanpa verifikasi sertifikat server.
 
+## Keputusan tambahan
+
+| ID | Topik | Keputusan Owner | Akibat untuk sistem |
+|---|---|---|---|
+| DEMO-ONLINE-2 | Izin yang dipakai kode tetapi tidak ada di katalog (temuan 15 Nov 2026) | **Perbaiki semua.** | Migrasi 000069 menambah 12 kode izin ke katalog resmi tanpa grant otomatis: `admin.document_sequence.create`, `master.payment_method.update`, `admin.branch.update`, `admin.warehouse.update`, `admin.counter.update`, `attachment.create`, `attachment.read`, `delivery.order.read`, `finance.receivable.read`, `reconciliation.read`, `report.generate`, `report.read`. Tes PostgreSQL mencegah celah serupa. |
+
 ## Status implementasi
 
 | Tahap | Branch / PR | Isi |
