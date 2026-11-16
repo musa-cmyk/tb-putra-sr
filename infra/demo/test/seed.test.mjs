@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { DEMO_POLICIES, DEMO_ROLES, DEMO_USERS } from '../seed/accounts.mjs';
+import { DEMO_POLICIES, DEMO_ROLES, DEMO_USERS, ensureDemoUser } from '../seed/accounts.mjs';
+import { DEMO_BRANCHES } from '../seed/branches.mjs';
 import { CATEGORIES, PRODUCTS, REASONS, UNITS } from '../seed/catalog.mjs';
 import { stepKey } from '../seed/http.mjs';
 
@@ -99,4 +100,116 @@ test('seed refuses to run without its environment or outside staging', () => {
   assert.equal(production.status, 1);
   assert.match(production.stderr, /APP_ENV must be staging/);
   assert.doesNotMatch(production.stdout + production.stderr, /do-not-print/);
+});
+
+test('DEMO-ONLINE-5: branch config is complete and the branch cashier is a plain cashier', () => {
+  const codes = new Set(['PST']);
+  for (const branch of DEMO_BRANCHES) {
+    for (const code of [
+      branch.code,
+      branch.warehouse.code,
+      branch.location.code,
+      branch.counter.code,
+    ]) {
+      assert.ok(code.length > 0 && code.length <= 32, code);
+      assert.ok(!codes.has(code), `duplicate ${code}`);
+      codes.add(code);
+    }
+    assert.ok(branch.name.length <= 160 && branch.counter.name.length <= 96);
+    assert.ok(branch.address.city && branch.address.postal_code);
+    assert.equal(branch.cashier.role, 'DEMO_KASIR');
+    assert.equal(DEMO_ROLES.DEMO_KASIR.permissions.includes('approval.action.create'), false);
+    for (const [, , , , , , stock] of PRODUCTS) assert.match(branch.quantity(stock), /^[1-9]\d*$/);
+  }
+  // The Pusat cashier is limited to Toko Pusat; the Owner keeps company-wide reads.
+  assert.equal(DEMO_USERS.find((u) => u.username === 'kasir').branch, 'PST');
+  for (const read of ['sales.order.read', 'inventory.balance.read', 'cash.session.read'])
+    assert.ok(DEMO_ROLES.DEMO_PEMILIK.permissions.includes(read), read);
+});
+
+function fakeContext({ scopes, branches }) {
+  const calls = [];
+  const api = {
+    page: async () => ({ data: [{ id: 'u-1', username: 'kasir-smu' }], meta: {} }),
+    get: async (_t, path) =>
+      path.endsWith('/scopes') ? scopes : path.endsWith('/roles') ? [{ role_id: 'r-kasir' }] : null,
+    post: async (_t, path, body, options) => {
+      calls.push(['POST', path, body, options.key]);
+      return { id: 'u-1' };
+    },
+    delete: async (_t, path, options) => calls.push(['DELETE', path, null, options.key]),
+  };
+  const sql = (strings) => ({
+    execute: async () => ({
+      rows: strings.join('?').includes('FROM branches')
+        ? branches
+        : [{ account_status: 'ACTIVE', no_password: false }],
+    }),
+  });
+  return {
+    calls,
+    ctx: {
+      api,
+      admin: 'token',
+      db: {},
+      sql,
+      company: 'c-1',
+      env: {},
+      security: {},
+      roles: new Map([['DEMO_KASIR', { id: 'r-kasir' }]]),
+      onCredential: () => {},
+      credentials: [],
+      log: () => {},
+    },
+  };
+}
+
+test('DEMO-ONLINE-5: a branch cashier gets company ALLOW plus DENY on every other branch', async () => {
+  const branches = [
+    { id: 'b-pst', code: 'PST' },
+    { id: 'b-smu', code: 'SMU' },
+  ];
+  const stale = {
+    source: 'USER',
+    scope_type: 'BRANCH',
+    scope_id: 'b-smu',
+    effect: 'ALLOW',
+    scope_key: 'k1',
+  };
+  const first = fakeContext({ scopes: [stale], branches });
+  await ensureDemoUser(first.ctx, { username: 'kasir-smu', role: 'DEMO_KASIR', branch: 'SMU' });
+  const posted = first.calls.filter(([m, p]) => m === 'POST' && p.endsWith('/scopes'));
+  assert.deepEqual(
+    posted.map(([, , body]) => body),
+    [
+      { scope_type: 'COMPANY', scope_id: 'c-1', effect: 'ALLOW' },
+      { scope_type: 'BRANCH', scope_id: 'b-pst', effect: 'DENY' },
+    ],
+  );
+  assert.deepEqual(
+    first.calls.filter(([m]) => m === 'DELETE').map(([, p]) => p),
+    ['/api/v1/users/u-1/scopes/k1'],
+  );
+  assert.ok(posted.every(([, , , key]) => /^[0-9a-f-]{36}$/.test(key)));
+
+  // Already correct: nothing is written.
+  const done = fakeContext({
+    scopes: [
+      { source: 'USER', scope_type: 'COMPANY', scope_id: 'c-1', effect: 'ALLOW', scope_key: 'a' },
+      { source: 'USER', scope_type: 'BRANCH', scope_id: 'b-pst', effect: 'DENY', scope_key: 'b' },
+      { source: 'ROLE', scope_type: 'BRANCH', scope_id: 'b-x', effect: 'ALLOW', scope_key: null },
+    ],
+    branches,
+  });
+  await ensureDemoUser(done.ctx, { username: 'kasir-smu', role: 'DEMO_KASIR', branch: 'SMU' });
+  assert.deepEqual(done.calls, []);
+
+  await assert.rejects(
+    ensureDemoUser(fakeContext({ scopes: [], branches }).ctx, {
+      username: 'x',
+      role: 'DEMO_KASIR',
+      branch: 'NOPE',
+    }),
+    /cabang NOPE/,
+  );
 });

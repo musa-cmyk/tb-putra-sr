@@ -36,19 +36,25 @@ kunci-kunci, dan `BOOTSTRAP_ADMIN_PASSWORD`).
    docker exec tbpsr-demo node infra/demo/seed/seed-demo.mjs
    docker cp tbpsr-demo:/tmp/tbpsr-demo-akun.txt "$HOME\Desktop\TBPSR-DEMO-RAHASIA\akun-demo.txt"
    ```
-   Hasil: akun **kasir, pemeriksa, gudang** (password hanya di `akun-demo.txt`), 20 produk contoh
-   dengan harga dan stok awal, pelanggan **Umum**, loket **KSR-01**, kas Tunai, penomoran dokumen,
-   dan penjualan usaha menyala (±1 menit setelah selesai). Jika akun sudah ada, password tidak
+   Hasil: akun **kasir, pemeriksa, gudang, kasir-smu** (password hanya di `akun-demo.txt`), 20
+   produk contoh dengan harga dan stok awal, pelanggan **Umum**, loket **KSR-01**, kas Tunai,
+   penomoran dokumen, penjualan usaha menyala, dan cabang **TB SMU** (gudang GDG-SMU, loket
+   KSR-SMU-01, stok awal separuh Pusat). Harga dan penjualan berlaku ±2 menit setelah selesai.
+   **kasir** hanya bisa bekerja di Toko Pusat, **kasir-smu** hanya di TB SMU; **admin** melihat
+   semua cabang. Menjalankan ulang aman: hanya akun baru yang mendapat password, akun lama tidak
+   berubah. Saat menjalankan ulang, salin ke **nama file baru** (mis. `akun-demo-2.txt`) supaya
+   `akun-demo.txt` yang lama tidak tertimpa. Jika akun sudah ada, password tidak
    berubah; `docker exec -e DEMO_RESET_PASSWORDS=1 …` membuat password baru.
 5. Docker Desktop dan HDD eksternal harus menyala/tercolok saat demo (lokasi data Docker ada di HDD).
 
 ### Alur yang bisa dicoba client
 
-1. **kasir**: pilih cabang/loket KSR-01 → **Kas → Buka kas** → **Penjualan → buat pesanan**
+1. **kasir** (Toko Pusat) atau **kasir-smu** (TB SMU): pilih cabang/loket → **Kas → Buka kas** → **Penjualan → buat pesanan**
    (pelanggan Umum, mis. 2 sak Semen PC 50 kg) → Konfirmasi → Posting → **Pembayaran → struk
    tunai** → Posting → **Kas → Tutup kas** (isi uang fisik).
 2. Selisih kas ≠ 0 → menunggu **pemeriksa** di menu **Persetujuan**.
 3. **gudang**: stok, penyesuaian, transfer, pembelian.
+4. **admin**: semua cabang terlihat langsung — Penjualan, Kas, Pembayaran, Persediaan.
 
 ## Langkah 1 — Database Supabase
 
@@ -114,5 +120,7 @@ Data API publik, dan memasang ekstensi yang dibutuhkan. Bapak tinggal:
   `DEMO_SEED_AUTHORITY` (beraudit) yang diakhiri di akhir; persetujuan diberikan akun
   `seed-pemeriksa` yang hanya aktif selama seed lalu dikunci. Hanya password akun baru, metode bayar
   Tunai dan penomoran `CASH_SESSION` yang ditulis lewat SQL (temuan DEMO-B1/B3a/B3b); sisanya lewat
-  API kanonik dengan kunci idempoten tetap.
+  API kanonik dengan kunci idempoten tetap. Cabang (`branches.mjs`, DEMO-ONLINE-5): cabang, gudang
+  dan loket lewat permintaan pembuatan F0-B; lokasi stok lewat SQL beraudit (DEMO-B5); kasir cabang
+  = izin perusahaan + DENY cabang lain (DEMO-B6).
 - Tes: `pnpm demo:test`.

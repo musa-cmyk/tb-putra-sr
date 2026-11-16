@@ -95,6 +95,69 @@ export function approver(api, checker) {
   };
 }
 
+/**
+ * Opening stock of one warehouse: one OPENING adjustment, approved by the Pemeriksa, then posted.
+ * `tag` keeps the original idempotency keys for the first warehouse; `quantity` maps the sample
+ * quantity of each product.
+ */
+export async function ensureOpeningStock(
+  { api, maker, approve },
+  { warehouse, location, skus, reasonId, tag, quantity },
+) {
+  const adjustments = await pages(
+    api,
+    maker(),
+    `/api/v1/stock-adjustments?warehouse_id=${warehouse}`,
+  );
+  let opening = adjustments.find(
+    (row) => row.adjustment_type === 'OPENING' && row.status !== 'CANCELLED',
+  );
+  if (!opening)
+    opening = await api.post(
+      maker(),
+      '/api/v1/stock-adjustments',
+      {
+        warehouse_id: warehouse,
+        adjustment_type: 'OPENING',
+        reason_code_id: reasonId.get('INVENTORY/OPENING'),
+        notes: 'Stok awal contoh untuk demo',
+        lines: PRODUCTS.map(([code, , , , , , qty]) => ({
+          sku_id: skus.get(code).id,
+          stock_location_id: location,
+          sku_unit_id: skus.get(code).base_sku_unit.id,
+          quantity_delta: quantity(qty),
+        })),
+      },
+      { key: stepKey('opening-stock', ...tag) },
+    );
+  if (opening.status === 'DRAFT') {
+    opening = await api.post(
+      maker(),
+      `/api/v1/stock-adjustments/${opening.id}/submit`,
+      { expected_version: opening.version_no },
+      {
+        key: stepKey('opening-submit', ...tag, String(opening.version_no)),
+        version: opening.version_no,
+      },
+    );
+  }
+  if (opening.status === 'PENDING_APPROVAL') {
+    await approve(opening.approval_request_id, ['opening-stock', ...tag].join('-'));
+    opening = await api.get(maker(), `/api/v1/stock-adjustments/${opening.id}`);
+  }
+  if (opening.status === 'APPROVED')
+    opening = await api.post(
+      maker(),
+      `/api/v1/stock-adjustments/${opening.id}/post`,
+      { expected_version: opening.version_no },
+      {
+        key: stepKey('opening-post', ...tag, String(opening.version_no)),
+        version: opening.version_no,
+      },
+    );
+  return opening;
+}
+
 export async function seedCatalog({ api, maker, approve, company, warehouse, location, log }) {
   const units = new Map(
     (await pages(api, maker(), '/api/v1/master/units')).map((u) => [u.code, u]),
@@ -274,52 +337,10 @@ export async function seedCatalog({ api, maker, approve, company, warehouse, loc
   }
   log(`daftar harga HARGA-UMUM: ${PRODUCTS.length} barang (${priced} baru disetujui)`);
 
-  // Opening stock: one adjustment, approved by the Pemeriksa, then posted by the maker.
-  const adjustments = await pages(
-    api,
-    maker(),
-    `/api/v1/stock-adjustments?warehouse_id=${warehouse}`,
+  const opening = await ensureOpeningStock(
+    { api, maker, approve },
+    { warehouse, location, skus, reasonId, tag: [], quantity: (qty) => qty },
   );
-  let opening = adjustments.find(
-    (row) => row.adjustment_type === 'OPENING' && row.status !== 'CANCELLED',
-  );
-  if (!opening)
-    opening = await api.post(
-      maker(),
-      '/api/v1/stock-adjustments',
-      {
-        warehouse_id: warehouse,
-        adjustment_type: 'OPENING',
-        reason_code_id: reasonId.get('INVENTORY/OPENING'),
-        notes: 'Stok awal contoh untuk demo',
-        lines: PRODUCTS.map(([code, , , , , , qty]) => ({
-          sku_id: skus.get(code).id,
-          stock_location_id: location,
-          sku_unit_id: skus.get(code).base_sku_unit.id,
-          quantity_delta: qty,
-        })),
-      },
-      { key: stepKey('opening-stock') },
-    );
-  if (opening.status === 'DRAFT') {
-    opening = await api.post(
-      maker(),
-      `/api/v1/stock-adjustments/${opening.id}/submit`,
-      { expected_version: opening.version_no },
-      { key: stepKey('opening-submit', String(opening.version_no)), version: opening.version_no },
-    );
-  }
-  if (opening.status === 'PENDING_APPROVAL') {
-    await approve(opening.approval_request_id, 'opening-stock');
-    opening = await api.get(maker(), `/api/v1/stock-adjustments/${opening.id}`);
-  }
-  if (opening.status === 'APPROVED')
-    opening = await api.post(
-      maker(),
-      `/api/v1/stock-adjustments/${opening.id}/post`,
-      { expected_version: opening.version_no },
-      { key: stepKey('opening-post', String(opening.version_no)), version: opening.version_no },
-    );
   log(`stok awal: ${opening.status}`);
   return { units, products, skus, customers, reasonId, priceList: list };
 }

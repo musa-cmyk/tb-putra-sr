@@ -2,7 +2,7 @@
 // numbering and the LIVE business-sales activation (DEMO-ONLINE-1, SIP-05/06).
 // The product has no API yet to create a payment method or the CASH_SESSION sequence (findings
 // DEMO-B3a/b); the seed inserts those two rows in SQL with an audit entry. Everything else goes
-// through the canonical maker-checker API.
+// through the canonical maker-checker API. `ensureBranchCash` is reused for every branch.
 import { randomUUID } from 'node:crypto';
 import { stepKey } from './http.mjs';
 import { pages } from './catalog.mjs';
@@ -25,6 +25,89 @@ async function auditedInsert({ db, sql, company, env, security }, action, entity
       });
     return row;
   });
+}
+
+/**
+ * Cash setup for one branch and its counter: Tunai method (company), CASH_SESSION numbering for
+ * the branch (SQL, DEMO-B3b), cash receipt numbering for the branch and the counter's cash context
+ * (both through the Pemeriksa). `tag` keeps the original idempotency keys for Toko Pusat.
+ */
+export async function ensureBranchCash(
+  { api, db, sql, maker, approve, company, env, security },
+  { branch, counter, tag },
+) {
+  const context = { db, sql, company, env, security };
+  await auditedInsert(context, 'demo.payment_method.created', 'payment_method', async (trx) => {
+    const exists = await sql`SELECT id FROM payment_methods
+      WHERE company_id=${company}::uuid AND code='CASH'`.execute(trx);
+    if (exists.rows.length) return null;
+    return (
+      await sql`INSERT INTO payment_methods(id,company_id,code,name,method_type,created_by)
+        VALUES (${randomUUID()}::uuid,${company}::uuid,'CASH','Tunai','CASH',${env.adminUserId}::uuid)
+        RETURNING id,code,name,method_type`.execute(trx)
+    ).rows[0];
+  });
+  await auditedInsert(
+    context,
+    'demo.document_sequence.created',
+    'document_sequence',
+    async (trx) => {
+      const exists = await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
+      AND branch_id=${branch}::uuid AND document_type='CASH_SESSION' AND active`.execute(trx);
+      if (exists.rows.length) return null;
+      return (
+        await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,
+          period_pattern,reset_policy,effective_from,created_by)
+        VALUES (${randomUUID()}::uuid,${company}::uuid,${branch}::uuid,'CASH_SESSION',
+          'KAS/{BR}/{PERIOD}/{SEQ:4}','YYYYMM','MONTHLY',statement_timestamp(),${env.adminUserId}::uuid)
+        RETURNING id,document_type,prefix_template,branch_id`.execute(trx)
+      ).rows[0];
+    },
+  );
+
+  const receiptSequence = (
+    await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
+      AND branch_id=${branch}::uuid AND document_type='PAYMENT_RECEIPT' AND active`.execute(db)
+  ).rows[0];
+  if (!receiptSequence) {
+    const request = await api.post(
+      maker(),
+      '/api/v1/document-sequences/creation-requests',
+      {
+        branch_id: branch,
+        prefix_template: 'KW/{BR}/{PERIOD}/{SEQ}',
+        period_pattern: 'YYYYMM',
+        effective_from: soon(30),
+        effective_to: null,
+      },
+      { key: stepKey('receipt-sequence', ...tag) },
+    );
+    await approve(request.approval_request_id, ['receipt-sequence', ...tag].join('-'));
+  }
+  const methods = await pages(api, maker(), '/api/v1/payment-methods');
+  const cash = methods.find((m) => m.code === 'CASH');
+  if (!cash) throw new Error('metode Tunai tidak terbaca lewat API');
+  const contexts = (
+    await sql`SELECT id FROM payment_method_contexts WHERE company_id=${company}::uuid
+      AND counter_id=${counter.id}::uuid AND payment_method_id=${cash.id}::uuid AND active`.execute(
+      db,
+    )
+  ).rows;
+  if (!contexts.length) {
+    const request = await api.post(
+      maker(),
+      `/api/v1/payment-methods/${cash.id}/contexts/creation-requests`,
+      {
+        counter_id: counter.id,
+        expected_method_version: cash.version_no,
+        effective_from: soon(30),
+        effective_to: null,
+      },
+      { key: stepKey('cash-context', counter.id) },
+    );
+    await approve(request.approval_request_id, `cash-context-${counter.code}`);
+  }
+  return cash;
 }
 
 export async function seedConfiguration({
@@ -66,80 +149,11 @@ export async function seedConfiguration({
   if (!counter) throw new Error('loket KSR-01 belum aktif setelah disetujui');
   log('loket KSR-01 (Kasir 1)');
 
-  const context = { db, sql, company, env, security };
-  await auditedInsert(context, 'demo.payment_method.created', 'payment_method', async (trx) => {
-    const exists = await sql`SELECT id FROM payment_methods
-      WHERE company_id=${company}::uuid AND code='CASH'`.execute(trx);
-    if (exists.rows.length) return null;
-    return (
-      await sql`INSERT INTO payment_methods(id,company_id,code,name,method_type,created_by)
-        VALUES (${randomUUID()}::uuid,${company}::uuid,'CASH','Tunai','CASH',${env.adminUserId}::uuid)
-        RETURNING id,code,name,method_type`.execute(trx)
-    ).rows[0];
-  });
-  await auditedInsert(
-    context,
-    'demo.document_sequence.created',
-    'document_sequence',
-    async (trx) => {
-      const exists = await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
-      AND document_type='CASH_SESSION' AND active`.execute(trx);
-      if (exists.rows.length) return null;
-      return (
-        await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,
-          period_pattern,reset_policy,effective_from,created_by)
-        VALUES (${randomUUID()}::uuid,${company}::uuid,${place.branch}::uuid,'CASH_SESSION',
-          'KAS/{BR}/{PERIOD}/{SEQ:4}','YYYYMM','MONTHLY',statement_timestamp(),${env.adminUserId}::uuid)
-        RETURNING id,document_type,prefix_template`.execute(trx)
-      ).rows[0];
-    },
+  const cash = await ensureBranchCash(
+    { api, db, sql, maker, approve, company, env, security, log },
+    { branch: place.branch, counter, tag: [] },
   );
-  log('metode bayar Tunai dan penomoran sesi kas');
-
-  // Cash receipt numbering and the cash context of KSR-01, each through the Pemeriksa.
-  const receiptSequence = (
-    await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
-      AND document_type='PAYMENT_RECEIPT' AND active`.execute(db)
-  ).rows[0];
-  if (!receiptSequence) {
-    const request = await api.post(
-      maker(),
-      '/api/v1/document-sequences/creation-requests',
-      {
-        branch_id: place.branch,
-        prefix_template: 'KW/{BR}/{PERIOD}/{SEQ}',
-        period_pattern: 'YYYYMM',
-        effective_from: soon(30),
-        effective_to: null,
-      },
-      { key: stepKey('receipt-sequence') },
-    );
-    await approve(request.approval_request_id, 'receipt-sequence');
-  }
-  const methods = await pages(api, maker(), '/api/v1/payment-methods');
-  const cash = methods.find((m) => m.code === 'CASH');
-  if (!cash) throw new Error('metode Tunai tidak terbaca lewat API');
-  const contexts = (
-    await sql`SELECT id FROM payment_method_contexts WHERE company_id=${company}::uuid
-      AND counter_id=${counter.id}::uuid AND payment_method_id=${cash.id}::uuid AND active`.execute(
-      db,
-    )
-  ).rows;
-  if (!contexts.length) {
-    const request = await api.post(
-      maker(),
-      `/api/v1/payment-methods/${cash.id}/contexts/creation-requests`,
-      {
-        counter_id: counter.id,
-        expected_method_version: cash.version_no,
-        effective_from: soon(30),
-        effective_to: null,
-      },
-      { key: stepKey('cash-context', counter.id) },
-    );
-    await approve(request.approval_request_id, 'cash-context');
-  }
-  log('penomoran struk KW dan konteks kas KSR-01 (disetujui Pemeriksa)');
+  log('penomoran sesi kas & struk KW, metode Tunai, konteks kas KSR-01 (disetujui Pemeriksa)');
 
   // LIVE business sales (SIP-05): no tax, rounded to Rp100, SO/INV numbering.
   const activations = await api.get(maker(), '/api/v1/sales-runtime-activations');
