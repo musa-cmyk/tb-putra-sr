@@ -148,7 +148,7 @@ test('F2-A closure reservation failure is safe and retryable', async ({ page }) 
       }),
     }),
   );
-  await page.getByRole('link', { name: 'Reservation stok', exact: true }).click();
+  await openPrimaryLink(page, 'Reservation stok');
   await expect(page.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
   await expect(page.getByText('private database detail')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'TRF-BROWSER' })).toHaveCount(0);

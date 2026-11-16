@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const companyId = '71000000-0000-4000-8000-000000000001';
 const categoryId = '71000000-0000-4000-8000-000000000002';
@@ -183,7 +184,7 @@ test('AC-MST-01-01..06 PASS_F1A_SCOPE product/reference hierarchy is accessible 
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Data master' }).click();
+  await openPrimaryLink(page, 'Data master');
   await expect(page.getByRole('heading', { name: 'Daftar produk' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'PRD-001' })).toBeVisible();
   await page.getByRole('link', { name: 'PRD-001' }).click();
@@ -220,7 +221,7 @@ test('AC-MST-01-02 shows no protected product rows after scope denial', async ({
     return json(route, envelope([]));
   });
   await signIn(page);
-  await page.getByRole('link', { name: 'Data master' }).click();
+  await openPrimaryLink(page, 'Data master');
   await expect(
     page.getByRole('alert').filter({ hasText: 'Anda tidak memiliki izin' }),
   ).toContainText('Anda tidak memiliki izin');
