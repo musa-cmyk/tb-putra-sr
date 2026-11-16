@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openPrimaryNav } from './helpers/navigation';
 
 // Browser-only fixtures: no request reaches the active business database.
 const company = '79000000-0000-4000-8000-000000000001';
@@ -24,6 +25,8 @@ async function openWorkspace(page: Page, path: string) {
   if (new URL(page.url()).pathname === path) return;
   // Use real app navigation: the login fixture intentionally has no persistent cookie.
   if (path.endsWith(`/${id}`)) await openWorkspace(page, path.slice(0, -(id.length + 1)));
+  // The overview link lives in the primary navigation, which is a drawer on narrow screens.
+  if (path === '/purchasing') await openPrimaryNav(page);
   await page.locator(`a[href="${path}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`${path}$`));
 }
