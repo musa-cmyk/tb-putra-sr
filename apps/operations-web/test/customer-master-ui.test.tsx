@@ -34,7 +34,10 @@ const state = vi.hoisted(() => ({
   },
 }));
 vi.mock('../app/providers', () => ({ useSession: () => state }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/master/customers',
+}));
 const id = '91000000-0000-4000-8000-000000000003',
   typeId = '91000000-0000-4000-8000-000000000004';
 const permissions = [...state.profile.permissions];

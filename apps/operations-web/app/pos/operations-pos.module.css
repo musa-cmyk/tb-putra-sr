@@ -13,8 +13,10 @@
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   scrollbar-gutter: stable;
-  border: 1px solid var(--line, #d0dfd9);
-  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--black);
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 .catalog select,
 .catalog button {
@@ -34,9 +36,13 @@
   padding: 0;
 }
 .productGrid li {
-  border: 1px solid var(--line, #d0dfd9);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.85rem;
+  background: var(--paper);
   overflow-wrap: anywhere;
 }
 .productGrid h3 {

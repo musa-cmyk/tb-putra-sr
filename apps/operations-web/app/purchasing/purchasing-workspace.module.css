@@ -9,7 +9,7 @@
   min-width: 0;
   margin: 0;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 1.25rem;
   background: var(--paper);
 }
@@ -31,13 +31,13 @@
   align-items: center;
   min-height: 44px;
   padding: 0.5rem 0.85rem;
-  border-radius: 10px;
+  border-radius: var(--radius);
   text-decoration: none;
 }
 
 .navigation a[aria-current='page'] {
-  color: white;
-  background: var(--brand-dark);
+  color: var(--action-ink);
+  background: var(--action);
 }
 
 .metrics,
@@ -50,7 +50,7 @@
 
 .metrics > div {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 1rem;
   background: var(--paper);
 }
@@ -148,7 +148,7 @@
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--paper);
 }
 

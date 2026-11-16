@@ -1,149 +1,295 @@
 'use client';
 
+import type { Route } from 'next';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
 import { ThemeSwitch } from '../lib/theme';
 import { useSession } from '../providers';
 import { useCustomerMessages } from '../master/customers/customer-i18n';
 import { organizationMessages } from '../admin/organization/organization-i18n';
 
+interface NavItem {
+  href: Route;
+  label: string;
+  visible: boolean;
+}
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const purchasingPermissions = [
+  'purchase.order.read',
+  'purchase.receipt.read',
+  'master.supplier.read',
+  'payable.invoice.read',
+  'master.sku_receipt_policy.read',
+];
+const organizationPermissions = ['admin.branch.read', 'admin.warehouse.read', 'admin.counter.read'];
+
+/** The longest nav href that prefixes the current path is the active page. */
+export function activeNavHref(pathname: string | null, hrefs: string[]): string | null {
+  if (!pathname) return null;
+  let best: string | null = null;
+  for (const href of hrefs) {
+    const matches =
+      href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+    if (matches && (!best || href.length > best.length)) best = href;
+  }
+  return best;
+}
+
 export function AppHeader() {
   const { profile, logout } = useSession();
   const { t, locale } = useLocale();
   const customerMessages = useCustomerMessages();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const context = profile?.session.context;
+  const permissions = profile?.permissions ?? [];
+  const has = (permission: string) => permissions.includes(permission);
+  const en = locale === 'en-US';
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  const groups: NavGroup[] = [
+    {
+      label: en ? 'Sales' : 'Penjualan',
+      items: [
+        { href: '/pos', label: en ? 'Cashier' : 'Kasir', visible: has('sales.order.create') },
+        { href: '/sales/orders', label: t('salesOrders'), visible: has('sales.order.read') },
+        {
+          href: '/sales/manual-pricing',
+          label: en ? 'Draft prices' : 'Harga draf',
+          visible: has('sales.price.override'),
+        },
+        {
+          href: '/delivery',
+          label: en ? 'Deliveries' : 'Pengiriman',
+          visible: has('delivery.order.read'),
+        },
+      ],
+    },
+    {
+      label: en ? 'Cash & payments' : 'Kas & pembayaran',
+      items: [
+        { href: '/cash/sessions', label: en ? 'Cash' : 'Kas', visible: has('cash.session.read') },
+        {
+          href: '/payments/receipts',
+          label: en ? 'Payments' : 'Pembayaran',
+          visible: has('payment.receipt.read'),
+        },
+      ],
+    },
+    {
+      label: en ? 'Warehouse' : 'Gudang',
+      items: [
+        { href: '/inventory', label: t('inventory'), visible: has('inventory.balance.read') },
+        {
+          href: '/inventory/ledger',
+          label: t('inventoryLedger'),
+          visible: has('inventory.ledger.read'),
+        },
+        {
+          href: '/inventory/reservations',
+          label: t('inventoryReservations'),
+          visible: has('inventory.reservation.read'),
+        },
+        {
+          href: '/inventory/adjustments',
+          label: t('stockAdjustments'),
+          visible: has('inventory.adjustment.read'),
+        },
+        {
+          href: '/inventory/opname',
+          label: t('stockOpname'),
+          visible: has('inventory.opname.read'),
+        },
+        {
+          href: '/inventory/transfers',
+          label: t('warehouseTransfers'),
+          visible: has('transfer.read'),
+        },
+      ],
+    },
+    {
+      label: en ? 'Purchasing' : 'Pembelian',
+      items: [
+        {
+          href: '/purchasing',
+          label: en ? 'Purchasing' : 'Pembelian',
+          visible: permissions.some((permission) => purchasingPermissions.includes(permission)),
+        },
+      ],
+    },
+    {
+      label: en ? 'Master data' : 'Data induk',
+      items: [
+        {
+          href: '/master/products',
+          label: t('masterData'),
+          visible: permissions.some((permission) => permission.startsWith('master.')),
+        },
+        {
+          href: '/master/customers',
+          label: customerMessages.title,
+          visible: has('master.customer.read'),
+        },
+        {
+          href: '/master/pricing',
+          label: en ? 'Price lists' : 'Daftar harga',
+          visible: has('master.price_list.read'),
+        },
+        {
+          href: '/master/pricing/manual-limits',
+          label: en ? 'Discount limits' : 'Batas potongan',
+          visible: has('pricing.manual_limit.manage'),
+        },
+      ],
+    },
+    {
+      label: en ? 'Review' : 'Pemeriksaan',
+      items: [
+        { href: '/approvals', label: t('approvals'), visible: has('approval.request.read') },
+        {
+          href: '/reports',
+          label: en ? 'Stock report' : 'Laporan stok',
+          visible: has('report.read'),
+        },
+        { href: '/admin/audit', label: t('audit'), visible: has('audit.read') },
+      ],
+    },
+    {
+      label: en ? 'Settings' : 'Pengaturan',
+      items: [
+        {
+          href: '/admin/access',
+          label: t('access'),
+          visible: permissions.some((permission) => permission.startsWith('admin.')),
+        },
+        {
+          href: '/admin/organization',
+          label: organizationMessages[locale].navigation,
+          visible: permissions.some((permission) => organizationPermissions.includes(permission)),
+        },
+        {
+          href: '/admin/employees',
+          label: en ? 'Employees' : 'Karyawan',
+          visible: has('admin.employee.read'),
+        },
+        {
+          href: '/admin/reason-codes',
+          label: en ? 'Reason codes' : 'Kode alasan',
+          visible: has('admin.reason_code.read'),
+        },
+        {
+          href: '/admin/sales-runtime',
+          label: en ? 'Sales activation' : 'Aktivasi penjualan',
+          visible: has('sales.runtime.configure'),
+        },
+        {
+          href: '/admin/migration',
+          label: en ? 'Demo import' : 'Impor demo',
+          visible: has('migration.read'),
+        },
+        {
+          href: '/admin/publication/site',
+          label: en ? 'Website settings' : 'Pengaturan situs',
+          visible: has('public.site.read'),
+        },
+        {
+          href: '/admin/publication/products',
+          label: en ? 'Catalog publishing' : 'Publikasi katalog',
+          visible: has('public.product.read'),
+        },
+        {
+          href: '/admin/publication/branches',
+          label: en ? 'Branch publishing' : 'Publikasi cabang',
+          visible: has('public.branch.read'),
+        },
+      ],
+    },
+  ];
+  const visibleGroups = groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.visible) }))
+    .filter((group) => group.items.length > 0);
+  const accountLinks: { href: Route; label: string }[] = [
+    { href: '/select-context', label: t('context') },
+    { href: '/security', label: t('security') },
+  ];
+  const active = activeNavHref(pathname, [
+    '/',
+    ...visibleGroups.flatMap((group) => group.items.map((item) => item.href)),
+    ...accountLinks.map((item) => item.href),
+  ]);
+  const link = (item: { href: Route; label: string }) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      className="sidebar-link"
+      aria-current={active === item.href ? 'page' : undefined}
+    >
+      {item.label}
+    </Link>
+  );
+
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <strong>TB Putra SR</strong>
-        <nav aria-label="Primary navigation">
-          {profile?.permissions.includes('sales.order.create') ? (
-            <Link href={{ pathname: '/pos' }}>Kasir</Link>
-          ) : null}
-          {profile?.permissions.includes('sales.order.read') ? (
-            <Link href={{ pathname: '/sales/orders' }}>{t('salesOrders')}</Link>
-          ) : null}
-          {profile?.permissions.includes('cash.session.read') ? (
-            <Link href={{ pathname: '/cash/sessions' }}>Kas</Link>
-          ) : null}
-          {profile?.permissions.includes('payment.receipt.read') ? (
-            <Link href={{ pathname: '/payments/receipts' }}>Pembayaran</Link>
-          ) : null}
-          {profile?.permissions.includes('delivery.order.read') ? (
-            <Link href={{ pathname: '/delivery' }}>
-              {locale === 'en-US' ? 'Deliveries' : 'Pengiriman'}
-            </Link>
-          ) : null}
-          {profile?.permissions.includes('admin.employee.read') ? (
-            <Link href={{ pathname: '/admin/employees' }}>
-              {locale === 'en-US' ? 'Employees' : 'Karyawan'}
-            </Link>
-          ) : null}
-          {profile?.permissions.includes('sales.runtime.configure') ? (
-            <Link href={{ pathname: '/admin/sales-runtime' }}>Aktivasi penjualan</Link>
-          ) : null}
-          {profile?.permissions.includes('admin.reason_code.read') ? (
-            <Link href={{ pathname: '/admin/reason-codes' }}>
-              {locale === 'en-US' ? 'Reason codes' : 'Kode alasan'}
-            </Link>
-          ) : null}
-          {profile?.permissions.includes('sales.price.override') ? (
-            <Link href={{ pathname: '/sales/manual-pricing' }}>Harga draf</Link>
-          ) : null}
-          {profile?.permissions.includes('pricing.manual_limit.manage') ? (
-            <Link href={{ pathname: '/master/pricing/manual-limits' }}>
-              {locale === 'en-US' ? 'Discount limits' : 'Batas potongan'}
-            </Link>
-          ) : null}
-          {profile?.permissions.some((permission) =>
-            [
-              'purchase.order.read',
-              'purchase.receipt.read',
-              'master.supplier.read',
-              'payable.invoice.read',
-              'master.sku_receipt_policy.read',
-            ].includes(permission),
-          ) ? (
-            <Link href={{ pathname: '/purchasing' }}>Purchasing</Link>
-          ) : null}
-          <Link href="/">{t('home')}</Link>
-          {profile?.permissions.includes('report.read') ? (
-            <Link href={{ pathname: '/reports' }}>Laporan stok</Link>
-          ) : null}
-          {profile?.permissions.includes('migration.read') ? (
-            <Link href={{ pathname: '/admin/migration' }}>Impor demo</Link>
-          ) : null}
-          {profile?.permissions.includes('public.site.read') ? (
-            <Link href={{ pathname: '/admin/publication/site' }}>Pengaturan situs</Link>
-          ) : null}
-          {profile?.permissions.includes('public.product.read') ? (
-            <Link href={{ pathname: '/admin/publication/products' }}>Publikasi katalog</Link>
-          ) : null}
-          {profile?.permissions.includes('public.branch.read') ? (
-            <Link href={{ pathname: '/admin/publication/branches' }}>Publikasi cabang</Link>
-          ) : null}
-          {profile?.permissions.includes('master.price_list.read') ? (
-            <Link href={{ pathname: '/master/pricing' }}>Pricing</Link>
-          ) : null}
-          {profile?.permissions.includes('master.customer.read') ? (
-            <Link href={{ pathname: '/master/customers' }}>{customerMessages.title}</Link>
-          ) : null}
-          <Link href="/select-context">{t('context')}</Link>
-          <Link href="/security">{t('security')}</Link>
-          {profile?.permissions.includes('approval.request.read') ? (
-            <Link href={{ pathname: '/approvals' }}>{t('approvals')}</Link>
-          ) : null}
-          {profile?.permissions.some((permission) => permission.startsWith('master.')) ? (
-            <Link href={{ pathname: '/master/products' }}>{t('masterData')}</Link>
-          ) : null}
-          {profile?.permissions.includes('inventory.balance.read') ? (
-            <Link href={{ pathname: '/inventory' }}>{t('inventory')}</Link>
-          ) : null}
-          {profile?.permissions.includes('inventory.ledger.read') ? (
-            <Link href={{ pathname: '/inventory/ledger' }}>{t('inventoryLedger')}</Link>
-          ) : null}
-          {profile?.permissions.includes('inventory.reservation.read') ? (
-            <Link href={{ pathname: '/inventory/reservations' }}>{t('inventoryReservations')}</Link>
-          ) : null}
-          {profile?.permissions.includes('inventory.adjustment.read') ? (
-            <Link href={{ pathname: '/inventory/adjustments' }}>{t('stockAdjustments')}</Link>
-          ) : null}
-          {profile?.permissions.includes('inventory.opname.read') ? (
-            <Link href={{ pathname: '/inventory/opname' }}>{t('stockOpname')}</Link>
-          ) : null}
-          {profile?.permissions.includes('transfer.read') ? (
-            <Link href={{ pathname: '/inventory/transfers' }}>{t('warehouseTransfers')}</Link>
-          ) : null}
-          {profile?.permissions.some((permission) => permission.startsWith('admin.')) ? (
-            <Link href="/admin/access">{t('access')}</Link>
-          ) : null}
-          {profile?.permissions.some((permission) =>
-            ['admin.branch.read', 'admin.warehouse.read', 'admin.counter.read'].includes(
-              permission,
-            ),
-          ) ? (
-            <Link href={{ pathname: '/admin/organization' }}>
-              {organizationMessages[locale].navigation}
-            </Link>
-          ) : null}
-          {profile?.permissions.includes('audit.read') ? (
-            <Link href="/admin/audit">{t('audit')}</Link>
-          ) : null}
-        </nav>
-        <span className="context-chip" aria-label={t('context')}>
-          {context?.branch_id ? t('selectedBranch') : t('company')}
-        </span>
-        <LanguageSwitch />
-        <ThemeSwitch />
+    <header className="app-sidebar" data-open={open ? 'true' : 'false'}>
+      <div className="sidebar-bar">
+        <Link href="/" className="brand-mark" aria-label="TB Putra SR — Beranda">
+          <span className="brand-block" aria-hidden="true" />
+          <span className="brand-words">
+            <span>TB Putra</span>
+            <span>SR</span>
+          </span>
+        </Link>
         <button
-          className="secondary"
           type="button"
-          onClick={() => {
-            void logout();
-          }}
+          className="sidebar-toggle"
+          aria-expanded={open}
+          aria-controls="app-sidebar-panel"
+          onClick={() => setOpen((value) => !value)}
         >
-          {t('logout')}
+          {open ? (en ? 'Close' : 'Tutup') : 'Menu'}
         </button>
+      </div>
+      <div className="sidebar-panel" id="app-sidebar-panel">
+        <div className="sidebar-who">
+          <strong className="sidebar-user">{profile?.user?.username}</strong>
+          <span className="sidebar-context" aria-label={t('context')}>
+            {context?.branch_id ? t('selectedBranch') : t('company')}
+          </span>
+        </div>
+        <nav aria-label="Primary navigation" className="sidebar-nav">
+          <div className="sidebar-group">{link({ href: '/', label: t('home') })}</div>
+          {visibleGroups.map((group) => (
+            <div className="sidebar-group" key={group.label}>
+              <p className="sidebar-group-label">{group.label}</p>
+              {group.items.map(link)}
+            </div>
+          ))}
+          <div className="sidebar-group">
+            <p className="sidebar-group-label">{en ? 'Account' : 'Akun'}</p>
+            {accountLinks.map(link)}
+          </div>
+        </nav>
+        <div className="sidebar-footer">
+          <LanguageSwitch />
+          <ThemeSwitch />
+          <button
+            className="sidebar-logout"
+            type="button"
+            onClick={() => {
+              void logout();
+            }}
+          >
+            {t('logout')}
+          </button>
+        </div>
       </div>
     </header>
   );

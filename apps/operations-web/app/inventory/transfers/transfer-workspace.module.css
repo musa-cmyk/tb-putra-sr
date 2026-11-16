@@ -5,8 +5,7 @@
   min-width: 0;
 }
 .workspace :global(.card) {
-  border-radius: 16px;
-  box-shadow: 0 2px 6px rgb(21 33 27 / 3%);
+  border-radius: var(--radius);
   min-width: 0;
 }
 .workspace :global(.mono) {
@@ -27,7 +26,7 @@
 .metric {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 1rem 1.2rem;
   min-width: 0;
 }
@@ -62,7 +61,7 @@
 .panel {
   border: 1px solid var(--line);
   border-top: 4px solid var(--transfer-accent);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--paper);
   padding: 1.25rem;
   min-width: 0;
@@ -77,22 +76,22 @@
   padding: 0.5rem;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 .tabs a {
   min-height: 44px;
   display: flex;
   align-items: center;
   padding: 0.7rem 1rem;
-  border-radius: 9px;
+  border-radius: var(--radius);
   text-decoration: none;
   font-size: 0.9rem;
   color: var(--muted);
   font-weight: 700;
 }
 .tabs a[aria-current='page'] {
-  color: var(--paper);
-  background: var(--brand);
+  color: var(--action-ink);
+  background: var(--action);
 }
 .rail,
 .checklist,
@@ -106,7 +105,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   border: 1px solid var(--line);
   background: var(--paper);
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .rail li {
@@ -165,7 +164,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--paper);
   overflow: hidden;
 }

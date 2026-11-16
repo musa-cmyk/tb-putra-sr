@@ -11,7 +11,7 @@ import { Providers, useSession, type SessionProfile } from '../app/providers';
 import SelectContextPage from '../app/select-context/page';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }), usePathname: () => '/' }));
 
 const profile: SessionProfile = {
   user: { id: 'user', username: 'admin-local', account_status: 'ACTIVE', mfa_enabled: false },

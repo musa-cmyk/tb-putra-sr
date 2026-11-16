@@ -120,7 +120,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
   it('P07 policy-only authority can discover Purchasing without PO authority', () => {
     state.profile.permissions = ['master.sku_receipt_policy.read'];
     render(<PurchasingOverview />, { wrapper: Wrapper });
-    expect(screen.getByRole('link', { name: 'Purchasing' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Pembelian' })).toBeVisible();
     expect(screen.getByRole('link', { name: /Policy batch/ })).toBeVisible();
     expect(screen.queryByRole('link', { name: /Purchase Order/ })).not.toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const companyId = '73000000-0000-4000-8000-000000000001';
 const branchId = '73000000-0000-4000-8000-000000000002';
@@ -106,7 +107,7 @@ test('AC-INV-01-01/02/04/06 PASS_F2A7A_SCOPE current stock is accessible and res
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Persediaan', exact: true }).click();
+  await openPrimaryLink(page, 'Persediaan');
   await page.getByRole('link', { name: 'Stok per lokasi', exact: true }).click();
   await expect(page).toHaveURL(/\/inventory\/stock$/);
   await expect(page.getByRole('heading', { name: 'Stok saat ini' })).toBeVisible();

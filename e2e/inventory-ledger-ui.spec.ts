@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const companyId = '75000000-0000-4000-8000-000000000001';
 const warehouseId = '75000000-0000-4000-8000-000000000002';
@@ -102,7 +103,7 @@ test('F2-A.7b INV-02 stock ledger is accessible and responsive', async ({ page }
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Kartu stok' }).click();
+  await openPrimaryLink(page, 'Kartu stok');
   await expect(page).toHaveURL(/\/inventory\/ledger$/);
   await expect(page.getByRole('heading', { name: 'Riwayat ledger stok' })).toBeVisible();
 

@@ -25,7 +25,10 @@ const state = vi.hoisted(() => ({
   },
 }));
 vi.mock('../app/providers', () => ({ useSession: () => state }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/master/pricing',
+}));
 const row = {
   id: '96000000-0000-4000-8000-000000000003',
   code: 'TEST',

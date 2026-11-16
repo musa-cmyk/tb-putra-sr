@@ -186,9 +186,7 @@ async function fixture(page: Page, permitted = true, successor = false, contract
     },
   ]);
   await page.getByRole('button', { name: 'Lanjutkan', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Konteks dan keamanan operasional' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Selamat datang/ })).toBeVisible();
   await page.goto('/master/pricing');
   return { pricingReads: () => pricingReads };
 }

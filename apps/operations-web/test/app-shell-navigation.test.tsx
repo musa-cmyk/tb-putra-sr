@@ -1,0 +1,221 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { activeNavHref, AppHeader } from '../app/components/app-header';
+import { LocaleProvider } from '../app/lib/i18n';
+import HomePage from '../app/page';
+
+// UI-SHELL-01 (keputusan Owner 16 Nov 2026): navigasi samping hitam-merah, dikelompokkan per
+// pekerjaan. Tautan hanya penunjuk jalan; otorisasi tetap di server.
+interface ShellState {
+  permissions: string[];
+  pathname: string | null;
+  logout: ReturnType<typeof vi.fn>;
+  branch: string | null;
+}
+const state: ShellState = vi.hoisted(() => ({
+  permissions: [],
+  pathname: '/',
+  logout: vi.fn(),
+  branch: 'branch-1',
+}));
+vi.mock('../app/providers', () => ({
+  useSession: () => ({
+    status: 'authenticated',
+    accessToken: 'synthetic-shell-fixture',
+    logout: state.logout,
+    profile: {
+      user: { id: 'u', username: 'kasir', account_status: 'ACTIVE', mfa_enabled: false },
+      permissions: state.permissions,
+      session: {
+        id: 'shell-session',
+        context: { company_id: 'company-1', branch_id: state.branch },
+      },
+    },
+  }),
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => state.pathname,
+}));
+
+function Wrapper({ children }: { children: ReactNode }) {
+  return <LocaleProvider>{children}</LocaleProvider>;
+}
+const nav = () => within(screen.getByRole('navigation', { name: 'Primary navigation' }));
+
+beforeEach(() => {
+  localStorage.clear();
+  state.permissions = [];
+  state.pathname = '/';
+  state.branch = 'branch-1';
+  state.logout.mockReset();
+});
+afterEach(() => cleanup());
+
+describe('UI-SHELL-01 app navigation', () => {
+  it('shows only links allowed by the session permissions, grouped by work area', () => {
+    state.permissions = ['sales.order.create', 'cash.session.read', 'inventory.balance.read'];
+    render(<AppHeader />, { wrapper: Wrapper });
+    expect(nav().getByRole('link', { name: 'Kasir' })).toHaveAttribute('href', '/pos');
+    expect(nav().getByRole('link', { name: 'Kas' })).toHaveAttribute('href', '/cash/sessions');
+    expect(nav().getByRole('link', { name: 'Persediaan' })).toHaveAttribute('href', '/inventory');
+    expect(nav().getByText('Penjualan')).toBeInTheDocument();
+    expect(nav().getByText('Kas & pembayaran')).toBeInTheDocument();
+    expect(nav().getByText('Gudang')).toBeInTheDocument();
+    expect(nav().queryByText('Pengaturan')).not.toBeInTheDocument();
+    expect(nav().queryByRole('link', { name: 'Persetujuan' })).not.toBeInTheDocument();
+    expect(nav().queryByRole('link', { name: 'Pembelian' })).not.toBeInTheDocument();
+    // Beranda, Konteks and Keamanan are always reachable.
+    expect(nav().getByRole('link', { name: 'Beranda' })).toHaveAttribute('href', '/');
+    expect(nav().getByRole('link', { name: 'Konteks' })).toHaveAttribute('href', '/select-context');
+    expect(nav().getByRole('link', { name: 'Keamanan' })).toHaveAttribute('href', '/security');
+  });
+
+  it('keeps every former header link reachable for a full-permission profile', () => {
+    state.permissions = [
+      'sales.order.create',
+      'sales.order.read',
+      'cash.session.read',
+      'payment.receipt.read',
+      'delivery.order.read',
+      'admin.employee.read',
+      'sales.runtime.configure',
+      'admin.reason_code.read',
+      'sales.price.override',
+      'pricing.manual_limit.manage',
+      'purchase.order.read',
+      'report.read',
+      'migration.read',
+      'public.site.read',
+      'public.product.read',
+      'public.branch.read',
+      'master.price_list.read',
+      'master.customer.read',
+      'approval.request.read',
+      'master.product.read',
+      'inventory.balance.read',
+      'inventory.ledger.read',
+      'inventory.reservation.read',
+      'inventory.adjustment.read',
+      'inventory.opname.read',
+      'transfer.read',
+      'admin.branch.read',
+      'audit.read',
+    ];
+    render(<AppHeader />, { wrapper: Wrapper });
+    const hrefs = nav()
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(new Set(hrefs)).toEqual(
+      new Set([
+        '/',
+        '/pos',
+        '/sales/orders',
+        '/sales/manual-pricing',
+        '/delivery',
+        '/cash/sessions',
+        '/payments/receipts',
+        '/inventory',
+        '/inventory/ledger',
+        '/inventory/reservations',
+        '/inventory/adjustments',
+        '/inventory/opname',
+        '/inventory/transfers',
+        '/purchasing',
+        '/master/products',
+        '/master/customers',
+        '/master/pricing',
+        '/master/pricing/manual-limits',
+        '/approvals',
+        '/reports',
+        '/admin/audit',
+        '/admin/access',
+        '/admin/organization',
+        '/admin/employees',
+        '/admin/reason-codes',
+        '/admin/sales-runtime',
+        '/admin/migration',
+        '/admin/publication/site',
+        '/admin/publication/products',
+        '/admin/publication/branches',
+        '/select-context',
+        '/security',
+      ]),
+    );
+    expect(hrefs).toHaveLength(new Set(hrefs).size);
+  });
+
+  it('marks exactly the most specific matching link as the current page', () => {
+    state.permissions = ['master.price_list.read', 'pricing.manual_limit.manage'];
+    state.pathname = '/master/pricing/manual-limits/abc';
+    render(<AppHeader />, { wrapper: Wrapper });
+    expect(nav().getByRole('link', { name: 'Batas potongan' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(nav().getByRole('link', { name: 'Daftar harga' })).not.toHaveAttribute('aria-current');
+    expect(nav().getByRole('link', { name: 'Beranda' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('opens and closes the small-screen menu with an accessible toggle', () => {
+    render(<AppHeader />, { wrapper: Wrapper });
+    const toggle = screen.getByRole('button', { name: 'Menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', 'app-sidebar-panel');
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Tutup' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('shows the user and active context, follows the language, and signs out', () => {
+    state.branch = null;
+    state.permissions = ['purchase.order.read'];
+    render(<AppHeader />, { wrapper: Wrapper });
+    expect(screen.getByText('kasir')).toBeInTheDocument();
+    expect(screen.getByLabelText('Konteks')).toHaveTextContent('Perusahaan');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Bahasa' }), {
+      target: { value: 'en-US' },
+    });
+    expect(nav().getByRole('link', { name: 'Purchasing' })).toHaveAttribute('href', '/purchasing');
+    expect(nav().getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(state.logout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('UI-SHELL-02 home shortcuts', () => {
+  it('lists only the daily tasks the user may open and asks for a branch first', () => {
+    state.branch = null;
+    state.permissions = ['sales.order.create', 'cash.session.read'];
+    render(<HomePage />, { wrapper: Wrapper });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Selamat datang, kasir');
+    const shortcuts = within(screen.getByRole('list'));
+    expect(shortcuts.getByRole('link', { name: /Kasir/ })).toHaveAttribute('href', '/pos');
+    expect(shortcuts.getByRole('link', { name: /^Kas Buka kas/ })).toHaveAttribute(
+      'href',
+      '/cash/sessions',
+    );
+    expect(shortcuts.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByText(/Pilih cabang dan loket dulu/)).toBeInTheDocument();
+  });
+
+  it('explains an account without work permissions instead of showing an empty grid', () => {
+    render(<HomePage />, { wrapper: Wrapper });
+    expect(screen.getByRole('heading', { name: 'Belum ada menu kerja' })).toBeInTheDocument();
+    expect(screen.queryByText(/Pilih cabang dan loket dulu/)).not.toBeInTheDocument();
+  });
+});
+
+describe('activeNavHref', () => {
+  it('prefers the longest prefix and never matches partial segments', () => {
+    const hrefs = ['/', '/inventory', '/inventory/ledger', '/master/pricing'];
+    expect(activeNavHref('/inventory/ledger', hrefs)).toBe('/inventory/ledger');
+    expect(activeNavHref('/inventory/adjustments/1', hrefs)).toBe('/inventory');
+    expect(activeNavHref('/inventoryx', hrefs)).toBeNull();
+    expect(activeNavHref('/', hrefs)).toBe('/');
+    expect(activeNavHref('/unknown', hrefs)).toBeNull();
+    expect(activeNavHref(null, hrefs)).toBeNull();
+  });
+});

@@ -13,7 +13,7 @@
   min-width: 0;
   padding: 1rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   overflow-wrap: anywhere;
 }
 .card h3 {
