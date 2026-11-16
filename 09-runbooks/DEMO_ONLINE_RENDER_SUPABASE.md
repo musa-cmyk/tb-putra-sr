@@ -11,6 +11,45 @@ Keputusan dasar: `00-governance/DEMO_ONLINE_OWNER_DECISION_2026-11-15.md`.
   `https://tbpsr-demo.onrender.com`.
 - Kata sandi dan kunci **tidak pernah** dikirim lewat chat dan tidak disimpan di GitHub.
 
+## Mode yang dipakai sekarang: laptop Owner + Tailscale (DEMO-ONLINE-3)
+
+Render meminta kartu pembayaran, jadi demo berjalan di Docker Desktop laptop Owner dan dibuka ke
+internet lewat Tailscale Funnel. Database tetap Supabase (Langkah 1 di bawah).
+
+Semua perintah di **PowerShell**. Folder kode: `C:\Users\LENOVO\tbpsr-demo-src`. File
+pengaturan rahasia: `Desktop\TBPSR-DEMO-RAHASIA\render-demo-lengkap.env` (berisi `DATABASE_URL`,
+kunci-kunci, dan `BOOTSTRAP_ADMIN_PASSWORD`).
+
+1. Tailscale terpasang dan login, lalu sekali: `tailscale funnel --bg 3100` → alamat
+   `https://<laptop>.<tailnet>.ts.net`.
+2. Bangun image (setiap ada versi kode baru):
+   `docker build -f infra/demo/Dockerfile -t tbpsr-demo .`
+3. Jalankan (ganti `ALAMAT` dengan alamat Tailscale tanpa `https://`; jangan diganti-ganti):
+   ```
+   docker rm -f tbpsr-demo
+   docker run -d --name tbpsr-demo --restart unless-stopped -p 127.0.0.1:3100:3100 --env-file "$HOME\Desktop\TBPSR-DEMO-RAHASIA\render-demo-lengkap.env" -e PORT=3100 -e DEMO_WORKER=on -e DEMO_HOSTNAME=ALAMAT tbpsr-demo
+   docker logs -f tbpsr-demo
+   ```
+   Tunggu `Demo start: READY`, lalu Ctrl+C.
+4. **Isian demo** (sekali; aman diulang):
+   ```
+   docker exec tbpsr-demo node infra/demo/seed/seed-demo.mjs
+   docker cp tbpsr-demo:/tmp/tbpsr-demo-akun.txt "$HOME\Desktop\TBPSR-DEMO-RAHASIA\akun-demo.txt"
+   ```
+   Hasil: akun **kasir, pemeriksa, gudang** (password hanya di `akun-demo.txt`), 20 produk contoh
+   dengan harga dan stok awal, pelanggan **Umum**, loket **KSR-01**, kas Tunai, penomoran dokumen,
+   dan penjualan usaha menyala (±1 menit setelah selesai). Jika akun sudah ada, password tidak
+   berubah; `docker exec -e DEMO_RESET_PASSWORDS=1 …` membuat password baru.
+5. Docker Desktop dan HDD eksternal harus menyala/tercolok saat demo (lokasi data Docker ada di HDD).
+
+### Alur yang bisa dicoba client
+
+1. **kasir**: pilih cabang/loket KSR-01 → **Kas → Buka kas** → **Penjualan → buat pesanan**
+   (pelanggan Umum, mis. 2 sak Semen PC 50 kg) → Konfirmasi → Posting → **Pembayaran → struk
+   tunai** → Posting → **Kas → Tutup kas** (isi uang fisik).
+2. Selisih kas ≠ 0 → menunggu **pemeriksa** di menu **Persetujuan**.
+3. **gudang**: stok, penyesuaian, transfer, pembelian.
+
 ## Langkah 1 — Database Supabase
 
 Claude sudah membuat project `tbpsr-demo` (Singapura) di organisasi Supabase Bapak, mencabut akses
@@ -70,4 +109,10 @@ Data API publik, dan memasang ekstensi yang dibutuhkan. Bapak tinggal:
   public FROM PUBLIC, anon, authenticated`, cabut hak tabel/sequence/fungsi dan default privileges
   `anon`/`authenticated`; `CREATE EXTENSION btree_gist WITH SCHEMA public`. Hasil: `anon` dan
   `authenticated` tidak punya `USAGE` pada `public`.
+- Isian demo `infra/demo/seed/seed-demo.mjs` (DEMO-ONLINE-4): jalan di dalam container, menolak
+  `APP_ENV` selain `staging` dan hostname yang tidak terdaftar. Admin mendapat peran sementara
+  `DEMO_SEED_AUTHORITY` (beraudit) yang diakhiri di akhir; persetujuan diberikan akun
+  `seed-pemeriksa` yang hanya aktif selama seed lalu dikunci. Hanya password akun baru, metode bayar
+  Tunai dan penomoran `CASH_SESSION` yang ditulis lewat SQL (temuan DEMO-B1/B3a/B3b); sisanya lewat
+  API kanonik dengan kunci idempoten tetap.
 - Tes: `pnpm demo:test`.
