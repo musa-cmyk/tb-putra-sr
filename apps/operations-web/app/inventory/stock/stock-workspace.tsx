@@ -80,7 +80,7 @@ function StockTrace({ item }: { item: StockBalance }) {
 function StockTable({ items }: { items: StockBalance[] }) {
   const t = useInventoryText();
   return (
-    <div className="table-wrap inventory-stock-table">
+    <div className="table-wrap inventory-stock-table" tabIndex={0}>
       <table aria-label={t('results')}>
         <thead>
           <tr>

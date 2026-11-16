@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const companyId = '30000000-0000-4000-8000-000000000001';
 const ownerId = '30000000-0000-4000-8000-000000000002';
@@ -346,7 +347,7 @@ test('AC-ADM-01-01/06 exercises authorized access, semantic controls, audit, imp
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Akses' }).click();
+  await openPrimaryLink(page, 'Akses');
   await expect(
     page.getByRole('heading', { name: 'Pengguna, peran, izin, dan scope' }),
   ).toBeVisible();
@@ -436,7 +437,7 @@ test('AC-ADM-01-02 hides unauthorized actions and direct API mutation fails clos
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Akses' }).click();
+  await openPrimaryLink(page, 'Akses');
   await expect(
     page.getByRole('heading', { name: 'Pengguna, peran, izin, dan scope' }),
   ).toBeVisible();

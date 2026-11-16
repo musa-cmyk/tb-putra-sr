@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const ids = {
   company: '82000000-0000-4000-8000-000000000001',
@@ -184,7 +185,7 @@ test('F2-A.7c3 warehouse transfer list/detail is accessible and responsive', asy
   await signIn(page);
   await Promise.all([
     page.waitForURL(/\/inventory\/transfers$/, { timeout: 15_000 }),
-    page.getByRole('link', { name: 'Transfer gudang' }).click(),
+    openPrimaryLink(page, 'Transfer gudang'),
   ]);
   await expect(page.getByRole('heading', { name: 'Transfer gudang', exact: true })).toBeVisible();
   await expect(page.getByText('TRF-2026-0099')).toBeVisible();
@@ -391,7 +392,7 @@ test('F2-A closure dispatch, receiving workspace and discrepancy proposal preser
     return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
   });
   await signIn(page);
-  await page.getByRole('link', { name: 'Transfer gudang', exact: true }).click();
+  await openPrimaryLink(page, 'Transfer gudang');
   await page.getByRole('link', { name: 'Lihat detail', exact: true }).click();
   await page.getByRole('button', { name: 'Dispatch', exact: true }).click();
   await page.getByLabel('Kuantitas dispatch').fill('6.0000');
@@ -517,9 +518,7 @@ async function openTransferFixture(
 ) {
   await page.setViewportSize({ width, height: 900 });
   await probe.measure('authentication', 'readiness', () => signIn(page));
-  await probe.measure('trf-01', 'navigation', () =>
-    page.getByRole('link', { name: 'Transfer gudang', exact: true }).click(),
-  );
+  await probe.measure('trf-01', 'navigation', () => openPrimaryLink(page, 'Transfer gudang'));
   await probe.measure('trf-01', 'readiness', async () => {
     await expect(page).toHaveURL(/\/inventory\/transfers$/);
     await expect(page.getByRole('heading', { name: 'Transfer gudang', exact: true })).toBeVisible();

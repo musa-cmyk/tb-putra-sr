@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { closePrimaryNav, openPrimaryNav } from './navigation';
 
 export const themeIds = {
   company: '96000000-0000-4000-8000-000000000001',
@@ -219,12 +220,16 @@ export async function openThemeWorkspace(page: Page, path: string) {
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   await expect(page).toHaveURL(/\/select-context$/);
   if (path.startsWith('/purchasing/')) {
+    await openPrimaryNav(page);
     await page.locator('header a[href="/purchasing"]').click();
   } else if (path.startsWith('/approvals/')) {
+    await openPrimaryNav(page);
     await page.locator('header a[href="/approvals"]').click();
     await expect(
       page.getByRole('link', { name: 'APR-TEMA-DATA-CONTOH', exact: true }),
     ).toBeVisible();
+  } else {
+    await openPrimaryNav(page);
   }
   await page.locator(`a[href="${path}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(path + '$'));
@@ -237,6 +242,7 @@ export async function checkThemeState(
   theme: string,
   screenshot = false,
 ) {
+  const opened = await openPrimaryNav(page);
   await page.locator('#theme-select').selectOption(theme);
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(page.locator('#language-select')).toHaveValue('id-ID');
@@ -256,6 +262,7 @@ export async function checkThemeState(
   expect(violations).toEqual([]);
   if (screenshot)
     await page.screenshot({ path: info.outputPath(`theme-${stage}-${theme}.png`), fullPage: true });
+  if (opened) await closePrimaryNav(page);
   return { stage, theme, width: page.viewportSize()?.width, axe_violations: violations.length };
 }
 
@@ -270,6 +277,7 @@ export async function finishThemeCase(
   const palettes = [];
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ media: 'screen' });
+    await openPrimaryNav(page);
     await page.locator('#theme-select').selectOption(theme);
     await page.emulateMedia({ media: 'print' });
     palettes.push(
@@ -284,6 +292,7 @@ export async function finishThemeCase(
   }
   expect(palettes[1]).toEqual(palettes[0]);
   await page.emulateMedia({ media: 'screen' });
+  await closePrimaryNav(page);
   await writeFile(
     info.outputPath('theme-variants-proof.json'),
     JSON.stringify(

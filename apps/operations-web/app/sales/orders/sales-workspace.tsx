@@ -94,6 +94,7 @@ function SalesListContent({ context }: { context: ReturnType<typeof useContext> 
       <section className="card">
         <h2>{m.documents}</h2>
         <form
+          className="filter-form"
           onSubmit={(event) => {
             event.preventDefault();
             try {
@@ -113,57 +114,63 @@ function SalesListContent({ context }: { context: ReturnType<typeof useContext> 
             value={draft.search}
             onChange={(event) => setDraft({ ...draft, search: event.target.value })}
           />
-          <label htmlFor="sales-status">{m.status}</label>
-          <select
-            id="sales-status"
-            value={draft.status}
-            onChange={(event) => {
-              setDraft({ ...draft, status: event.target.value });
-            }}
-          >
-            <option value="">{m.all}</option>
-            {Object.entries(m.states).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="sales-branch">{m.branchFilter}</label>
-          <select
-            id="sales-branch"
-            value={draft.branch_id}
-            disabled={query.isFetching}
-            onChange={(event) => setDraft({ ...draft, branch_id: event.target.value })}
-          >
-            <option value="">{m.allBranches}</option>
-            {draft.branch_id &&
-              !options?.branches.some((option) => option.id === draft.branch_id) && (
-                <option value={draft.branch_id}>{m.selectionPreserved}</option>
-              )}
-            {options?.branches.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="sales-customer">{m.customerFilter}</label>
-          <select
-            id="sales-customer"
-            value={draft.customer_id}
-            disabled={query.isFetching}
-            onChange={(event) => setDraft({ ...draft, customer_id: event.target.value })}
-          >
-            <option value="">{m.allCustomers}</option>
-            {draft.customer_id &&
-              !options?.customers.some((option) => option.id === draft.customer_id) && (
-                <option value={draft.customer_id}>{m.selectionPreserved}</option>
-              )}
-            {options?.customers.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
+          <div className="field">
+            <label htmlFor="sales-status">{m.status}</label>
+            <select
+              id="sales-status"
+              value={draft.status}
+              onChange={(event) => {
+                setDraft({ ...draft, status: event.target.value });
+              }}
+            >
+              <option value="">{m.all}</option>
+              {Object.entries(m.states).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="sales-branch">{m.branchFilter}</label>
+            <select
+              id="sales-branch"
+              value={draft.branch_id}
+              disabled={query.isFetching}
+              onChange={(event) => setDraft({ ...draft, branch_id: event.target.value })}
+            >
+              <option value="">{m.allBranches}</option>
+              {draft.branch_id &&
+                !options?.branches.some((option) => option.id === draft.branch_id) && (
+                  <option value={draft.branch_id}>{m.selectionPreserved}</option>
+                )}
+              {options?.branches.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="sales-customer">{m.customerFilter}</label>
+            <select
+              id="sales-customer"
+              value={draft.customer_id}
+              disabled={query.isFetching}
+              onChange={(event) => setDraft({ ...draft, customer_id: event.target.value })}
+            >
+              <option value="">{m.allCustomers}</option>
+              {draft.customer_id &&
+                !options?.customers.some((option) => option.id === draft.customer_id) && (
+                  <option value={draft.customer_id}>{m.selectionPreserved}</option>
+                )}
+              {options?.customers.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <Field
             id="sales-from"
             type="datetime-local"
@@ -185,19 +192,21 @@ function SalesListContent({ context }: { context: ReturnType<typeof useContext> 
           {validation && (
             <p role="alert">{validation === 'INVALID_RANGE' ? m.invalidRange : m.invalidDate}</p>
           )}
-          <Button type="submit">{m.apply}</Button>
-          <Button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setDraft(emptySalesFilters);
-              setApplied(emptySalesFilters);
-              setCursor(null);
-              setValidation(null);
-            }}
-          >
-            {m.clearFilters}
-          </Button>
+          <div className="filter-actions">
+            <Button type="submit">{m.apply}</Button>
+            <Button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setDraft(emptySalesFilters);
+                setApplied(emptySalesFilters);
+                setCursor(null);
+                setValidation(null);
+              }}
+            >
+              {m.clearFilters}
+            </Button>
+          </div>
         </form>
         <Button
           className="secondary"

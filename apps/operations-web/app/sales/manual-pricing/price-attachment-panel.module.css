@@ -3,7 +3,7 @@
   gap: 0.75rem;
   margin-block: 1.25rem;
   padding-block: 1rem;
-  border-top: 1px solid var(--border, #ccd7d1);
+  border-top: 1px solid var(--border, var(--line));
 }
 .panel > button {
   justify-self: start;

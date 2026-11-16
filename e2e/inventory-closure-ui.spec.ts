@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const company = '97000000-0000-4000-8000-000000000001';
 const sku = '97000000-0000-4000-8000-000000000002';
@@ -114,7 +115,7 @@ test('F2-A closure overview and read-only reservation lineage are responsive and
   page,
 }) => {
   await signIn(page);
-  await page.getByRole('link', { name: 'Persediaan', exact: true }).click();
+  await openPrimaryLink(page, 'Persediaan');
   await expect(page).toHaveURL(/\/inventory$/);
   await expect(page.getByRole('heading', { name: 'Ringkasan inventory' })).toBeVisible();
   await expect(page.getByText('900719925474099.1234')).toBeVisible();
@@ -147,7 +148,7 @@ test('F2-A closure reservation failure is safe and retryable', async ({ page }) 
       }),
     }),
   );
-  await page.getByRole('link', { name: 'Reservation stok', exact: true }).click();
+  await openPrimaryLink(page, 'Reservation stok');
   await expect(page.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
   await expect(page.getByText('private database detail')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'TRF-BROWSER' })).toHaveCount(0);

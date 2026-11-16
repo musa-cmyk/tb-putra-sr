@@ -22,6 +22,7 @@ vi.mock('../app/providers', () => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: state.replace }),
   useSearchParams: () => ({ get: () => state.orderId }),
+  usePathname: () => '/pos',
 }));
 vi.mock('../app/lib/api', async (original) => ({
   ...(await original<typeof ApiModule>()),

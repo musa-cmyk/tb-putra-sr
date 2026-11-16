@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const companyId = '50000000-0000-4000-8000-000000000001';
 const approvalId = '50000000-0000-4000-8000-000000000002';
@@ -181,7 +182,7 @@ test('AC-APR-01-01/03/04/05/06 exercises inbox, safe detail, action, focus, and 
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Persetujuan' }).click();
+  await openPrimaryLink(page, 'Persetujuan');
   await expect(page).toHaveURL(/\/approvals$/);
   await expect(page.getByRole('heading', { name: 'Kotak masuk persetujuan' })).toBeVisible();
   await expect(page.getByText('APR-UI-0001')).toBeVisible();
@@ -248,7 +249,7 @@ test('AC-APR-01-02 hides approval data and actions when the server denies visibi
     }
   });
   await signIn(page);
-  await page.getByRole('link', { name: 'Persetujuan' }).click();
+  await openPrimaryLink(page, 'Persetujuan');
   await expect(page).toHaveURL(/\/approvals$/);
   await expect(page.getByRole('alert').filter({ hasText: 'tidak diizinkan' })).toContainText(
     'Anda tidak diizinkan melihat permintaan persetujuan ini.',
@@ -294,7 +295,7 @@ test('AC-APR-01-05 reloads current approval data after a version conflict', asyn
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Persetujuan' }).click();
+  await openPrimaryLink(page, 'Persetujuan');
   await page.getByRole('link', { name: 'APR-UI-0001' }).click();
   await page.getByRole('button', { name: 'Setujui' }).click();
   await page.getByRole('button', { name: 'Konfirmasi tindakan' }).click();
@@ -339,7 +340,7 @@ test('AC-APR-01-04 renders an expired request as redacted and non-actionable', a
   });
 
   await signIn(page);
-  await page.getByRole('link', { name: 'Persetujuan' }).click();
+  await openPrimaryLink(page, 'Persetujuan');
   await page.getByRole('link', { name: 'APR-UI-0001' }).click();
   await expect(
     page.getByText('Permintaan telah kedaluwarsa dan tidak dapat ditindak.'),

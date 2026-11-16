@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 
 const ids = {
   company: '77000000-0000-4000-8000-000000000001',
@@ -130,7 +131,7 @@ test('F2-A.7c1 stock adjustment list/detail is accessible and responsive', async
   await signIn(page);
   await Promise.all([
     page.waitForURL(/\/inventory\/adjustments$/, { timeout: 15_000 }),
-    page.getByRole('link', { name: 'Penyesuaian stok' }).click(),
+    openPrimaryLink(page, 'Penyesuaian stok'),
   ]);
   await expect(page.getByRole('heading', { name: 'Penyesuaian stok' })).toBeVisible();
   await expect(page.getByText('ADJ-2026-0099')).toBeVisible();

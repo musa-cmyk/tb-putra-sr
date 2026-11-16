@@ -2,11 +2,8 @@
   max-width: 64rem;
   margin: auto;
   padding: 1rem;
-  font:
-    1rem/1.5 system-ui,
-    sans-serif;
-  color: #172b29;
-  background: #fff;
+  color: var(--ink);
+  background: var(--paper);
 }
 .workspace * {
   box-sizing: border-box;
@@ -20,11 +17,15 @@
   max-width: 100%;
 }
 .workspace button {
-  border: 1px solid #296157;
-  border-radius: 0.3rem;
-  background: #edf5f2;
-  color: #172b29;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
   cursor: pointer;
+}
+.workspace button:hover:not(:disabled) {
+  background: var(--wash);
 }
 .workspace button:disabled {
   cursor: default;
@@ -32,18 +33,18 @@
 }
 .workspace input,
 .workspace select {
-  border: 1px solid #758d88;
-  border-radius: 0.3rem;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
   width: 100%;
 }
 .workspace :focus-visible {
-  outline: 3px solid #174a9b;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .banner {
   padding: 0.8rem;
-  background: #e4f1eb;
-  border-left: 4px solid #296157;
+  background: var(--notice-paper);
+  border-left: 4px solid var(--notice-line);
 }
 .inputs {
   display: grid;
@@ -60,7 +61,7 @@
 }
 .table td,
 .table th {
-  border-bottom: 1px solid #d0dfd9;
+  border-bottom: 1px solid var(--line);
   padding: 0.4rem;
   text-align: left;
 }
@@ -79,11 +80,12 @@
 }
 .contextDialog {
   max-width: min(32rem, calc(100% - 2rem));
-  border: 1px solid #296157;
-  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--red);
+  border-radius: var(--radius);
   padding: 1rem;
-  color: #172b29;
-  background: #fff;
+  color: var(--ink);
+  background: var(--paper);
 }
 .contextDialog::backdrop {
   background: rgb(0 0 0 / 50%);
@@ -92,7 +94,7 @@
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid #e0e9e5;
+  border-bottom: 1px solid var(--line);
 }
 .workspace dd {
   margin: 0;

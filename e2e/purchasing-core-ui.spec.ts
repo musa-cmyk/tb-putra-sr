@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Route } from '@playwright/test';
+import { openPrimaryLink } from './helpers/navigation';
 const company = '78000000-0000-4000-8000-000000000001',
   id = '78000000-0000-4000-8000-000000000002',
   line = '78000000-0000-4000-8000-000000000003';
@@ -95,7 +96,7 @@ test('F4 partial GR reversal preserves exact quantity, independent approval pres
   await page.getByLabel('Kata sandi', { exact: true }).fill('playwright-local-fixture');
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login$/);
-  await page.getByRole('link', { name: 'Purchasing', exact: true }).click();
+  await openPrimaryLink(page, 'Pembelian');
   await page.getByRole('link', { name: 'Goods Receipt', exact: true }).click();
   await page.getByRole('link', { name: 'TEST-GR-PARTIAL', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'TEST-GR-PARTIAL' })).toBeVisible();
@@ -145,7 +146,7 @@ test('F4 RETURNED PO offers revision/resubmit while REQUESTED remains immutable'
   await page.getByLabel('Kata sandi', { exact: true }).fill('playwright-local-fixture');
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login$/);
-  await page.getByRole('link', { name: 'Purchasing', exact: true }).click();
+  await openPrimaryLink(page, 'Pembelian');
   await page.getByRole('link', { name: 'Purchase Order', exact: true }).click();
   await page.getByRole('link', { name: 'TEST-PO-RETURN', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Edit draft' })).toBeVisible();
