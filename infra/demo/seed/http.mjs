@@ -62,6 +62,7 @@ export function client({ base, host }) {
     post: (token, path, body, options) => call(token, 'POST', path, body, options),
     put: (token, path, body, options) => call(token, 'PUT', path, body, options),
     patch: (token, path, body, options) => call(token, 'PATCH', path, body, options),
+    delete: (token, path, options) => call(token, 'DELETE', path, undefined, options),
     async login(username, password, label) {
       const data = await call(
         null,

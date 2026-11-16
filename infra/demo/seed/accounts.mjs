@@ -177,10 +177,14 @@ export const DEMO_ROLES = {
       'admin.counter.create',
       'admin.counter.read',
       'admin.counter.update',
+      'admin.branch.create',
       'admin.branch.read',
       'admin.branch.update',
+      'admin.warehouse.create',
       'admin.warehouse.read',
       'admin.warehouse.update',
+      'inventory.reservation.read',
+      'delivery.order.read',
       'approval.request.read',
       'audit.read',
       'report.read',
@@ -190,8 +194,9 @@ export const DEMO_ROLES = {
   },
 };
 
+// `branch`: the account may only work in that branch (BRANCH scope); without it the whole company.
 export const DEMO_USERS = [
-  { username: 'kasir', role: 'DEMO_KASIR', label: 'Kasir' },
+  { username: 'kasir', role: 'DEMO_KASIR', label: 'Kasir', branch: 'PST' },
   { username: 'pemeriksa', role: 'DEMO_PEMERIKSA', label: 'Pemeriksa' },
   { username: 'gudang', role: 'DEMO_GUDANG', label: 'Gudang' },
 ];
@@ -319,6 +324,105 @@ export async function withSeedAuthority({ db, sql, company, adminUserId, securit
   }
 }
 
+const scopeOf = (row) =>
+  `${row.scope_type}:${String(row.scope_id).toLowerCase()}:${row.effect ?? 'ALLOW'}`;
+
+/**
+ * Creates (or keeps) one demo account: activates it with a one-time password when it has none,
+ * gives it its place and its role.
+ *
+ * Place: the whole company, or — with `spec.branch` — the company with an explicit DENY on every
+ * other branch (F0-A: DENY wins). A BRANCH-only ALLOW is not enough today: endpoints marked
+ * `RequireCompanyContext` (cash sessions, payments, inventory, approvals, …) demand an ALLOW on the
+ * company itself (finding DEMO-B6). USER scopes outside the wanted set are revoked.
+ */
+export async function ensureDemoUser(ctx, spec) {
+  const { api, admin, db, sql, company, env, security, roles, onCredential, credentials, log } =
+    ctx;
+  const wantedScopes = [{ scope_type: 'COMPANY', scope_id: company, effect: 'ALLOW' }];
+  if (spec.branch) {
+    const branches = (
+      await sql`SELECT id, code FROM branches WHERE company_id=${company}::uuid
+        AND active AND deleted_at IS NULL ORDER BY code`.execute(db)
+    ).rows;
+    if (!branches.some((b) => b.code === spec.branch))
+      throw new Error(`cabang ${spec.branch} untuk ${spec.username} tidak ditemukan`);
+    for (const other of branches.filter((b) => b.code !== spec.branch))
+      wantedScopes.push({ scope_type: 'BRANCH', scope_id: other.id, effect: 'DENY' });
+  }
+  const users = await listAll(api, admin, '/api/v1/users');
+  let user = users.find((row) => row.username === spec.username);
+  if (!user) {
+    user = await api.post(
+      admin,
+      '/api/v1/users',
+      { username: spec.username },
+      { key: stepKey('user', spec.username) },
+    );
+    log(`pengguna dibuat: ${spec.username}`);
+  }
+  const reset = env.DEMO_RESET_PASSWORDS === '1';
+  const row = (
+    await sql`SELECT account_status, password_hash IS NULL AS no_password FROM users
+      WHERE company_id=${company}::uuid AND id=${user.id}::uuid`.execute(db)
+  ).rows[0];
+  if (row && (row.no_password || reset)) {
+    const secret = password();
+    const hash = await security.hashPassword(secret, env.PASSWORD_PEPPER, env.PASSWORD_PEPPER_ID);
+    await db.transaction().execute(async (trx) => {
+      const updated = await sql`UPDATE users SET password_hash=${hash},account_status='ACTIVE',
+          version_no=version_no+1,updated_at=clock_timestamp(),updated_by=${env.adminUserId}::uuid
+        WHERE company_id=${company}::uuid AND id=${user.id}::uuid
+          AND (password_hash IS NULL OR ${reset})`.execute(trx);
+      if (Number(updated.numAffectedRows ?? 0) !== 1)
+        throw new Error(`aktivasi ${spec.username} gagal`);
+      await security.appendAuditLog(trx, {
+        companyId: company,
+        actorUserId: env.adminUserId,
+        actorType: 'USER',
+        action: reset ? 'demo.user.password_reset' : 'demo.user.activated',
+        entityType: 'user',
+        entityId: user.id,
+        requestId: randomUUID(),
+        after: { username: spec.username, account_status: 'ACTIVE', seed: 'DEMO_ONLINE' },
+      });
+    });
+    const credential = { username: spec.username, label: spec.label, password: secret };
+    credentials.push(credential);
+    onCredential(credential);
+  }
+
+  const wanted = new Set(wantedScopes.map(scopeOf));
+  const scopes = ((await api.get(admin, `/api/v1/users/${user.id}/scopes`)) ?? []).filter(
+    (s) => s.source === 'USER',
+  );
+  const have = new Set(scopes.map(scopeOf));
+  // Keys include the current scope set: after a revoke, re-adding the same scope is a new request
+  // and must not replay the earlier one.
+  const state = [...have].sort().join('|');
+  for (const scope of wantedScopes.filter((w) => !have.has(scopeOf(w)))) {
+    const key = stepKey('user-scope', spec.username, scopeOf(scope), state);
+    await api.post(admin, `/api/v1/users/${user.id}/scopes`, scope, { key });
+    if (scope.effect === 'DENY') log(`${spec.username}: tidak boleh di cabang lain (DENY)`);
+  }
+  for (const extra of scopes.filter((s) => s.scope_key && !wanted.has(scopeOf(s)))) {
+    await api.delete(admin, `/api/v1/users/${user.id}/scopes/${extra.scope_key}`, {
+      key: stepKey('user-scope-revoke', spec.username, extra.scope_key, state),
+    });
+    log(`${spec.username}: akses ${extra.scope_type} ${extra.effect} lama dicabut`);
+  }
+  const roleId = roles.get(spec.role).id;
+  const current = await api.get(admin, `/api/v1/users/${user.id}/roles`);
+  if (!(current ?? []).some((r) => r.role_id === roleId && !r.effective_to))
+    await api.post(
+      admin,
+      `/api/v1/users/${user.id}/roles`,
+      { role_id: roleId, effective_from: new Date(Date.now() - 60_000).toISOString() },
+      { key: stepKey('user-role', spec.username, spec.role) },
+    );
+  return user;
+}
+
 export async function seedAccounts({
   api,
   db,
@@ -355,7 +459,7 @@ export async function seedAccounts({
       .filter((row) => row.effect === 'ALLOW')
       .map((row) => row.code)
       .sort();
-    if (JSON.stringify(have) !== JSON.stringify(wanted))
+    if (JSON.stringify(have) !== JSON.stringify(wanted)) {
       await api.put(
         admin,
         `/api/v1/roles/${role.id}/permissions`,
@@ -370,79 +474,39 @@ export async function seedAccounts({
           version: detail.version_no,
         },
       );
+      // Changing a role's permissions revokes its holders' sessions (F0-A); the admin holds
+      // DEMO_PEMILIK, so the seed signs in again.
+      if (code === 'DEMO_PEMILIK') admin = await relogin();
+    }
     roles.set(code, { ...role, ...detail });
   }
   log(`izin peran diperbarui: ${Object.keys(DEMO_ROLES).join(', ')}`);
 
-  const users = new Map((await listAll(api, admin, '/api/v1/users')).map((u) => [u.username, u]));
   const credentials = [];
   const since = new Date(Date.now() - 60_000).toISOString();
-  async function grant(userId, roleCode, label) {
-    const roleId = roles.get(roleCode).id;
-    const scopes = await api.get(admin, `/api/v1/users/${userId}/scopes`);
-    if (!(scopes ?? []).some((row) => row.scope_type === 'COMPANY' && row.effect === 'ALLOW'))
-      await api.post(
-        admin,
-        `/api/v1/users/${userId}/scopes`,
-        { scope_type: 'COMPANY', scope_id: company, effect: 'ALLOW' },
-        { key: stepKey('user-scope', label) },
-      );
-    const current = await api.get(admin, `/api/v1/users/${userId}/roles`);
-    if (!(current ?? []).some((row) => row.role_id === roleId && !row.effective_to)) {
-      await api.post(
-        admin,
-        `/api/v1/users/${userId}/roles`,
-        { role_id: roleId, effective_from: since },
-        { key: stepKey('user-role', label, roleCode) },
-      );
-      // A role change revokes that user's sessions (F0-A); the seed's own admin session included.
-      if (userId === env.adminUserId) admin = await relogin();
-    }
+  const context = { api, db, sql, company, env, security, roles, onCredential, credentials, log };
+  for (const spec of DEMO_USERS) await ensureDemoUser({ ...context, admin }, spec);
+  // The Owner (bootstrap admin) keeps the whole company in view.
+  const adminScopes = await api.get(admin, `/api/v1/users/${env.adminUserId}/scopes`);
+  if (!(adminScopes ?? []).some((row) => row.scope_type === 'COMPANY' && row.effect === 'ALLOW'))
+    await api.post(
+      admin,
+      `/api/v1/users/${env.adminUserId}/scopes`,
+      { scope_type: 'COMPANY', scope_id: company, effect: 'ALLOW' },
+      { key: stepKey('user-scope', 'admin') },
+    );
+  const ownerRole = roles.get('DEMO_PEMILIK').id;
+  const ownerRoles = await api.get(admin, `/api/v1/users/${env.adminUserId}/roles`);
+  if (!(ownerRoles ?? []).some((row) => row.role_id === ownerRole && !row.effective_to)) {
+    await api.post(
+      admin,
+      `/api/v1/users/${env.adminUserId}/roles`,
+      { role_id: ownerRole, effective_from: since },
+      { key: stepKey('user-role', 'admin', 'DEMO_PEMILIK') },
+    );
+    // A role change revokes that user's sessions (F0-A); the seed's own admin session included.
+    admin = await relogin();
   }
-  for (const spec of DEMO_USERS) {
-    let user = users.get(spec.username);
-    if (!user) {
-      user = await api.post(
-        admin,
-        '/api/v1/users',
-        { username: spec.username },
-        { key: stepKey('user', spec.username) },
-      );
-      log(`pengguna dibuat: ${spec.username}`);
-    }
-    const reset = env.DEMO_RESET_PASSWORDS === '1';
-    const row = (
-      await sql`SELECT account_status, password_hash IS NULL AS no_password FROM users
-        WHERE company_id=${company}::uuid AND id=${user.id}::uuid`.execute(db)
-    ).rows[0];
-    if (row && (row.no_password || reset)) {
-      const secret = password();
-      const hash = await security.hashPassword(secret, env.PASSWORD_PEPPER, env.PASSWORD_PEPPER_ID);
-      await db.transaction().execute(async (trx) => {
-        const updated = await sql`UPDATE users SET password_hash=${hash},account_status='ACTIVE',
-            version_no=version_no+1,updated_at=clock_timestamp(),updated_by=${env.adminUserId}::uuid
-          WHERE company_id=${company}::uuid AND id=${user.id}::uuid
-            AND (password_hash IS NULL OR ${reset})`.execute(trx);
-        if (Number(updated.numAffectedRows ?? 0) !== 1)
-          throw new Error(`aktivasi ${spec.username} gagal`);
-        await security.appendAuditLog(trx, {
-          companyId: company,
-          actorUserId: env.adminUserId,
-          actorType: 'USER',
-          action: reset ? 'demo.user.password_reset' : 'demo.user.activated',
-          entityType: 'user',
-          entityId: user.id,
-          requestId: randomUUID(),
-          after: { username: spec.username, account_status: 'ACTIVE', seed: 'DEMO_ONLINE' },
-        });
-      });
-      const credential = { username: spec.username, label: spec.label, password: secret };
-      credentials.push(credential);
-      onCredential(credential);
-    }
-    await grant(user.id, spec.role, spec.username);
-  }
-  await grant(env.adminUserId, 'DEMO_PEMILIK', 'admin');
   log('akun demo siap: kasir, pemeriksa, gudang (+ peran pemilik untuk admin)');
 
   const policies = await listAll(api, admin, '/api/v1/approval-policies');

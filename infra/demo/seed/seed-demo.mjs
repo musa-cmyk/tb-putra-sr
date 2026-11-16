@@ -10,6 +10,7 @@ import { client } from './http.mjs';
 import { seedAccounts, withSeedAuthority, withSeedChecker } from './accounts.mjs';
 import { approver, seedCatalog } from './catalog.mjs';
 import { seedConfiguration } from './config.mjs';
+import { seedBranches } from './branches.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const env = { ...process.env };
@@ -112,7 +113,7 @@ try {
       await withSeedChecker(
         { api, db, sql, admin: () => maker, company, security, env, log },
         async (checker) => {
-          await seedCatalog({
+          const catalog = await seedCatalog({
             api,
             maker: () => maker,
             approve: approver(api, checker),
@@ -132,6 +133,24 @@ try {
             security,
             log,
           });
+          await seedBranches(
+            {
+              api,
+              db,
+              sql,
+              maker: () => maker,
+              approve: approver(api, checker),
+              company,
+              env,
+              security,
+              log,
+            },
+            {
+              catalog,
+              accounts: { ...accounts, admin: () => maker },
+              onCredential,
+            },
+          );
         },
       );
       return accounts;
