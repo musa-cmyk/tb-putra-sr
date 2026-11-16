@@ -42,6 +42,8 @@ GCP staging (STG-6C), Cloud Run, Cloud SQL, billing, dan produksi tetap dilarang
 
 | ID | Topik | Keputusan Owner | Akibat untuk sistem |
 |---|---|---|---|
+| DEMO-ONLINE-3 | Tempat aplikasi berjalan (15 Nov 2026) | Render meminta kartu pembayaran saat membuat layanan dan Owner tidak memiliki kartu, jadi Owner memilih **laptop Owner + Tailscale Funnel** (gratis, tanpa kartu). | Image `infra/demo/Dockerfile` dijalankan di Docker Desktop laptop Owner; alamat tetap `https://<laptop>.<tailnet>.ts.net`; database tetap Supabase. Demo hanya bisa dibuka selama laptop menyala. Render tetap tersedia bila nanti ada kartu. |
+| DEMO-ONLINE-4 | Isi demo (15 Nov 2026) | Akun **Kasir + Pemeriksa + Gudang**; **data contoh dulu**, data asli menyusul. | `infra/demo/seed/` (tahap B). |
 | DEMO-ONLINE-2 | Izin yang dipakai kode tetapi tidak ada di katalog (temuan 15 Nov 2026) | **Perbaiki semua.** | Migrasi 000069 menambah 12 kode izin ke katalog resmi tanpa grant otomatis: `admin.document_sequence.create`, `master.payment_method.update`, `admin.branch.update`, `admin.warehouse.update`, `admin.counter.update`, `attachment.create`, `attachment.read`, `delivery.order.read`, `finance.receivable.read`, `reconciliation.read`, `report.generate`, `report.read`. Tes PostgreSQL mencegah celah serupa. |
 
 ## Status implementasi
@@ -49,4 +51,14 @@ GCP staging (STG-6C), Cloud Run, Cloud SQL, billing, dan produksi tetap dilarang
 | Tahap | Branch / PR | Isi |
 |---|---|---|
 | A | `feat/demo-render` | `render.yaml`, `infra/demo/` (Dockerfile, peluncur, alat kunci), panduan `09-runbooks/DEMO_ONLINE_RENDER_SUPABASE.md`, tes `pnpm demo:test`. |
-| B | — | Isian demo: akun kasir & pemeriksa, aturan persetujuan, pelanggan "Umum", pengaturan loket. |
+| B | `feat/demo-seed` | `infra/demo/seed/`: peran & akun Kasir/Pemeriksa/Gudang, 28 aturan persetujuan, 20 produk contoh + harga + stok awal, pelanggan Umum, alasan, loket KSR-01, kas Tunai, penomoran, penjualan LIVE. |
+
+## Temuan produk dari penyiapan demo (belum diperbaiki)
+
+| ID | Temuan | Dampak untuk go-live | Penanganan di demo |
+|---|---|---|---|
+| DEMO-B1 | Pengguna baru dari menu admin berstatus INVITED dan **tidak ada alur atur password**. | Admin tidak bisa membuat akun kasir yang bisa login. | Seed mengisi password lewat SQL (beraudit), sekali, ke file privat. |
+| DEMO-B3a | **Tidak ada API/bootstrap untuk membuat metode bayar** (mis. Tunai). | Pembayaran tunai tidak bisa dipakai di perusahaan baru. | Seed menyisipkan `CASH` lewat SQL (beraudit). |
+| DEMO-B3b | **Tidak ada API untuk penomoran `CASH_SESSION`** (dan PO/penerimaan barang di luar alat UAT lokal). | Sesi kas tidak bisa dibuka di perusahaan baru. | Seed menyisipkan penomoran `KAS/{BR}/{PERIOD}/{SEQ:4}` lewat SQL (beraudit). |
+| DEMO-B3c | Admin bawaan hanya punya izin IAM, dan F0-A melarang memberi izin di luar wewenang sendiri. | Admin tidak bisa membuat peran bisnis pertama tanpa alat khusus. | Seed memberi admin peran sementara beraudit, lalu mengakhirinya. |
+| DEMO-B3d | Template nomor struk wajib berisi `{SEQ}` persis, jadi tidak bisa memakai `{SEQ:4}`. | Nomor struk tidak rata (KW/PST/202611/1). | Diterima untuk demo. |
