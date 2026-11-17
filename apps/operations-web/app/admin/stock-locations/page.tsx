@@ -136,7 +136,7 @@ function CreateLocationForm({
 }: {
   warehouses: WarehouseOption[];
   t: Messages;
-  onCreated: () => void;
+  onCreated: () => Promise<void>;
 }) {
   const { accessToken, profile } = useSession();
   const [draft, setDraft] = useState({ warehouse_id: '', code: '', name: '', sellable: true });
@@ -157,7 +157,7 @@ function CreateLocationForm({
       intent.current = null;
       setDraft({ warehouse_id: draft.warehouse_id, code: '', name: '', sellable: true });
       setOutcome({ kind: 'done' });
-      onCreated();
+      void onCreated();
     } catch (error) {
       setOutcome(outcomeFor(error, t));
     }
@@ -244,7 +244,7 @@ function LocationRow({
   t: Messages;
   canUpdate: boolean;
   canDeactivate: boolean;
-  onChanged: () => void;
+  onChanged: () => Promise<void>;
 }) {
   const { accessToken, profile } = useSession();
   const context = { accessToken: accessToken!, companyId: profile!.session.context.company_id };
@@ -270,7 +270,7 @@ function LocationRow({
       });
       setSuccess(t.saved);
       setOutcome({ kind: 'done' });
-      onChanged();
+      void onChanged();
     } catch (error) {
       setOutcome(outcomeFor(error, t));
     }
@@ -285,7 +285,7 @@ function LocationRow({
       setSuccess(t.deactivated);
       setOutcome({ kind: 'done' });
       setConfirming(false);
-      onChanged();
+      void onChanged();
     } catch (error) {
       setConfirming(false);
       setOutcome(outcomeFor(error, t));
