@@ -12,7 +12,7 @@ import { cashPaymentPostSchema } from './cash-payment-contract.js';
 import { CashPaymentPostService } from './cash-payment-post.service.js';
 @UseGuards(SalesRuntimeGuard)
 @Controller('payment-receipts')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class CashPaymentPostController {
   constructor(private readonly service: CashPaymentPostService) {}
   @Post(':receiptId/post')

@@ -20,6 +20,7 @@ import { FilesReportingModule } from './modules/files-reporting/files-reporting.
 import { MigrationDemoModule } from './modules/migration-demo/migration.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { EmployeesModule } from './modules/employees/employees.module.js';
+import { StockLocationsModule } from './modules/stock-locations/stock-locations.module.js';
 import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PaymentConfigurationModule } from './modules/payments/payment-configuration.module.js';
@@ -44,6 +45,7 @@ import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module
     MigrationDemoModule,
     DeliveryModule,
     EmployeesModule,
+    StockLocationsModule,
     ReasonCodesModule,
     // SIP-06a (Owner 2026-11-14): payments follow the approved sales activation.
     PaymentConfigurationModule,

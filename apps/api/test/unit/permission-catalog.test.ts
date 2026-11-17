@@ -21,4 +21,17 @@ describe('permission catalog migration 000069', () => {
     expect(text).not.toMatch(/role_permissions|user_roles|user_scopes|UPDATE |DELETE /i);
     expect(text.match(/\('5a1e0000-/g)).toHaveLength(12);
   });
+
+  it('000070 stock location codes are catalog only and used by the API (LOC-01)', () => {
+    const text = readFileSync(
+      join(repositoryRoot, 'packages/database/migrations/000070_stock_location_permissions.sql'),
+      'utf8',
+    );
+    expect(text).not.toMatch(/role_permissions|user_roles|user_scopes|UPDATE |DELETE /i);
+    const codes = usedPermissionCodes();
+    for (const action of ['read', 'create', 'update', 'deactivate']) {
+      expect(text).toContain(`'admin.stock_location.${action}'`);
+      expect(codes.has(`admin.stock_location.${action}`)).toBe(true);
+    }
+  });
 });

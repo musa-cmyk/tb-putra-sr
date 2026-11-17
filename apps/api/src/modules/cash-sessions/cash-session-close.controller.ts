@@ -26,7 +26,7 @@ import {
 // CMD-13: POST /cash-sessions/{sessionId}/close.
 @UseGuards(SalesRuntimeGuard)
 @Controller('cash-sessions')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class CashSessionCloseController {
   constructor(
     private readonly service: CashSessionCloseService,

@@ -114,6 +114,11 @@ export function AppHeader() {
           label: t('warehouseTransfers'),
           visible: has('transfer.read'),
         },
+        {
+          href: '/admin/stock-locations',
+          label: en ? 'Stock locations' : 'Lokasi stok',
+          visible: has('admin.stock_location.read'),
+        },
       ],
     },
     {

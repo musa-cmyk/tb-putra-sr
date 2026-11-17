@@ -69,7 +69,7 @@ const listSchema = z
   .strict();
 
 @Controller('stock-adjustments')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class StockAdjustmentController {
   constructor(private readonly service: StockAdjustmentService) {}
 

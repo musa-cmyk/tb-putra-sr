@@ -82,6 +82,7 @@ export const DEMO_ROLES = {
     name: 'Gudang & pembelian (demo)',
     permissions: [
       ...READ_MASTER,
+      'admin.stock_location.read',
       'master.product.create',
       'master.product.update',
       'master.sku.create',
@@ -185,6 +186,10 @@ export const DEMO_ROLES = {
       'admin.warehouse.create',
       'admin.warehouse.read',
       'admin.warehouse.update',
+      'admin.stock_location.read',
+      'admin.stock_location.create',
+      'admin.stock_location.update',
+      'admin.stock_location.deactivate',
       'inventory.reservation.read',
       'delivery.order.read',
       'approval.request.read',

@@ -4,7 +4,7 @@ import { RequireCompanyContext, RequirePermission } from '../../common/decorator
 import { success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { CashReceiptListService } from './cash-receipt-list.service.js';
 @Controller('payment-receipts')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class CashReceiptListController {
   constructor(private readonly service: CashReceiptListService) {}
   @Get()

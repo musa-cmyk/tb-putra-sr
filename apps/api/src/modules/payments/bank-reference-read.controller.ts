@@ -4,7 +4,7 @@ import { RequireCompanyContext, RequirePermission } from '../../common/decorator
 import { success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { BankReferenceReadService } from './bank-reference-read.service.js';
 @Controller('banks')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class BankReferenceReadController {
   constructor(private readonly service: BankReferenceReadService) {}
   @Get()

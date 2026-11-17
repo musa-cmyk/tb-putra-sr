@@ -19,7 +19,7 @@ import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js
 // SIP-06: cancel an unposted draft receipt so the drawer can close.
 @UseGuards(SalesRuntimeGuard)
 @Controller('payment-receipts')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class PaymentReceiptCancelController {
   constructor(private readonly service: PaymentReceiptCancelService) {}
   @Get('cancel-reasons')

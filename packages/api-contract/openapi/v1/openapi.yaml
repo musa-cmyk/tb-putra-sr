@@ -94,6 +94,12 @@ paths:
     $ref: './employees.yaml#/paths/~1api~1v1~1employees'
   /api/v1/employees/{id}:
     $ref: './employees.yaml#/paths/~1api~1v1~1employees~1{id}'
+  /api/v1/stock-locations:
+    $ref: './stock-locations.yaml#/paths/~1api~1v1~1stock-locations'
+  /api/v1/stock-locations/{id}:
+    $ref: './stock-locations.yaml#/paths/~1api~1v1~1stock-locations~1{id}'
+  /api/v1/stock-locations/{id}/deactivate:
+    $ref: './stock-locations.yaml#/paths/~1api~1v1~1stock-locations~1{id}~1deactivate'
   /api/v1/delivery-orders:
     $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders'
   /api/v1/delivery-orders/{deliveryId}:
@@ -6053,6 +6059,14 @@ components:
       $ref: './employees.yaml#/components/schemas/EmployeeRecord'
     EmployeeCreated:
       $ref: './employees.yaml#/components/schemas/EmployeeCreated'
+    StockLocationRecord:
+      $ref: './stock-locations.yaml#/components/schemas/StockLocationRecord'
+    StockLocationReceipt:
+      $ref: './stock-locations.yaml#/components/schemas/StockLocationReceipt'
+    StockLocationCreateRequest:
+      $ref: './stock-locations.yaml#/components/schemas/StockLocationCreateRequest'
+    StockLocationUpdateRequest:
+      $ref: './stock-locations.yaml#/components/schemas/StockLocationUpdateRequest'
     DeliveryReadSummary:
       $ref: './delivery-read.yaml#/components/schemas/DeliveryReadSummary'
     DeliveryReadDetail:

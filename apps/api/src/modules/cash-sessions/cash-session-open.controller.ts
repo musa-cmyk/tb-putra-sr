@@ -7,7 +7,7 @@ import { CashSessionOpenService } from './cash-session-open.service.js';
 
 @UseGuards(SalesRuntimeGuard)
 @Controller('cash-sessions')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class CashSessionOpenController {
   constructor(private readonly service: CashSessionOpenService) {}
   @Post()

@@ -50,7 +50,7 @@ function purchasingSuccess<T>(req: AuthenticatedRequest, reply: FastifyReply, da
 }
 
 @Controller('master/suppliers')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class SupplierController {
   constructor(
     private readonly service: SupplierService,
@@ -204,7 +204,7 @@ export class SupplierController {
   }
 }
 @Controller('master/supplier-contacts')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class SupplierContactController {
   constructor(private readonly service: SupplierService) {}
   @Get() @RequirePermission('master.supplier_contact.read') async list(
@@ -302,7 +302,7 @@ export class SupplierContactController {
   }
 }
 @Controller('master/skus/:skuId/receipt-policies')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class SkuReceiptPolicyController {
   constructor(private readonly service: SkuReceiptPolicyService) {}
   @Get() @RequirePermission('master.sku_receipt_policy.read') async list(
@@ -373,7 +373,7 @@ export class SkuReceiptPolicyController {
   }
 }
 @Controller('purchase-orders')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class PurchaseOrderController {
   constructor(
     private readonly service: PurchaseOrderService,
@@ -536,7 +536,7 @@ export class PurchaseOrderController {
   }
 }
 @Controller('goods-receipts')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class GoodsReceiptController {
   constructor(
     private readonly service: GoodsReceiptService,
@@ -620,7 +620,7 @@ export class GoodsReceiptController {
   }
 }
 @Controller('supplier-invoices')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class SupplierInvoiceController {
   constructor(
     private readonly service: SupplierInvoiceService,
