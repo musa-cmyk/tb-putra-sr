@@ -1246,3 +1246,59 @@ button.master-select-card.is-selected {
     padding-left: 0;
   }
 }
+
+/* IMG-01: product photos (thumbnail in lists and POS, large on the product page). */
+.product-photo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--wash);
+  object-fit: cover;
+}
+.product-photo-thumb {
+  width: 48px;
+  height: 48px;
+}
+.product-photo-large {
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  height: auto;
+}
+.product-photo-empty {
+  color: var(--muted);
+  font-weight: 700;
+}
+.product-photo-thumb.product-photo-empty {
+  font-size: 1.1rem;
+}
+.product-photo-large.product-photo-empty {
+  font-size: 3rem;
+}
+.product-photo-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.product-photo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 32ch;
+}
+.product-photo-editor .photo-error {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+.product-photo-editor .photo-success {
+  flex-basis: 100%;
+}
+.product-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

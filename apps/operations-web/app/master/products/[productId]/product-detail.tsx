@@ -5,6 +5,7 @@ import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { AppHeader } from '../../../components/app-header';
+import { ProductPhotoEditor } from '../../../components/product-photo';
 import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
 import {
@@ -173,6 +174,11 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                 </div>
                 <StatusBadge>{product.data.active ? t('active') : t('inactive')}</StatusBadge>
               </div>
+              <ProductPhotoEditor
+                product={product.data}
+                canEdit={permissions.includes('master.product.update')}
+                onChanged={refreshAll}
+              />
               {editing ? (
                 <ProductEditForm
                   product={product.data}

@@ -9,6 +9,7 @@ import {
 import { ReferenceMasterService } from './reference-master.service.js';
 import { ProductsController, SkusController } from './product-sku.controller.js';
 import { ProductSkuService } from './product-sku.service.js';
+import { ProductImageService } from './product-image.service.js';
 import {
   SkuUnitLineageController,
   SkuUnitRevisionController,
@@ -39,6 +40,7 @@ import { BarcodeService } from './barcode.service.js';
   providers: [
     ReferenceMasterService,
     ProductSkuService,
+    ProductImageService,
     SkuUnitConversionService,
     SkuUnitApprovalAdapter,
     BarcodeService,

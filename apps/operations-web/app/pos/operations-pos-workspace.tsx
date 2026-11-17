@@ -146,6 +146,8 @@ interface Lookup {
   items: (CartOption & {
     category_id?: string | null;
     category_name?: string | null;
+    product_id?: string;
+    product_image_sha256?: string | null;
     reference_price: string | null;
     price_available: boolean;
     unavailable_reason: string | null;

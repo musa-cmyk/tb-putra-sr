@@ -103,8 +103,10 @@ export class ProductSkuService {
     const search = page.search ? `%${page.search.trim()}%` : undefined;
     const result = await sql<MasterRow>`SELECT
       p.id,p.company_id,p.code,p.name,p.alias,p.category_id,p.brand_id,p.description,
-      p.active,p.version_no,p.created_at,p.created_by,p.updated_at,p.updated_by,p.deleted_at
+      p.active,p.version_no,p.created_at,p.created_by,p.updated_at,p.updated_by,p.deleted_at,
+      trim(a.sha256) AS image_sha256
       FROM products p
+      LEFT JOIN attachments a ON a.company_id=p.company_id AND a.id=p.image_attachment_id
       WHERE p.company_id=${companyId} AND p.deleted_at IS NULL
         ${page.active === undefined ? sql`` : sql`AND p.active=${page.active}`}
         ${page.categoryId ? sql`AND p.category_id=${page.categoryId}` : sql``}
@@ -118,10 +120,11 @@ export class ProductSkuService {
   async product(companyId: string, id: string): Promise<MasterRow> {
     const result = await sql<MasterRow>`SELECT
       p.id,p.company_id,p.code,p.name,p.alias,p.category_id,p.brand_id,p.description,
-      p.active,p.version_no,p.created_at,p.created_by,p.updated_at,p.updated_by,p.deleted_at
-      FROM products p WHERE p.id=${id} AND p.company_id=${companyId} AND p.deleted_at IS NULL`.execute(
-      this.db,
-    );
+      p.active,p.version_no,p.created_at,p.created_by,p.updated_at,p.updated_by,p.deleted_at,
+      trim(a.sha256) AS image_sha256
+      FROM products p
+      LEFT JOIN attachments a ON a.company_id=p.company_id AND a.id=p.image_attachment_id
+      WHERE p.id=${id} AND p.company_id=${companyId} AND p.deleted_at IS NULL`.execute(this.db);
     if (!result.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
     return this.serialize(result.rows[0]);
   }

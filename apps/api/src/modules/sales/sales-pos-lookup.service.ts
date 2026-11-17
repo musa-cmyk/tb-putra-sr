@@ -30,6 +30,8 @@ interface OptionRow {
   sku_id: string;
   sku: string;
   product_name: string;
+  product_id: string;
+  product_image_sha256: string | null;
   category_id: string;
   category_name: string;
   unit_id: string;
@@ -91,7 +93,7 @@ export class SalesPosLookupService {
           ? sql`AND (p.name ILIKE ${'%' + search + '%'} ESCAPE '\' OR s.sku ILIKE ${'%' + search + '%'} ESCAPE '\' OR p.alias ILIKE ${'%' + search + '%'} ESCAPE '\')`
           : sql``;
         const rows = (
-          await sql<OptionRow>`SELECT su.id option_id,s.id sku_id,s.sku,p.name product_name,p.category_id,c.name category_name,
+          await sql<OptionRow>`SELECT su.id option_id,s.id sku_id,s.sku,p.name product_name,p.id product_id,trim(pi.sha256) product_image_sha256,p.category_id,c.name category_name,
         su.unit_id,u.code unit_code,u.decimal_scale unit_scale,su.revision_no sku_unit_revision,su.conversion_to_base::text,
         su.version_no,s.version_no sku_version,p.version_no product_version,bc.barcode,bc.target_type barcode_target,
         COALESCE(b.available_qty,0)::numeric(19,4)::text available_qty,b.version_no balance_version,
@@ -99,6 +101,7 @@ export class SalesPosLookupService {
         AND NOT EXISTS(SELECT 1 FROM stock_reservations sr WHERE sr.company_id=s.company_id AND sr.sku_id=s.id AND sr.stock_location_id=${location.id}::uuid AND sr.status IN ('ACTIVE','PARTIAL')))) known_stock
         FROM sku_units su JOIN product_skus s ON s.company_id=su.company_id AND s.id=su.sku_id
         JOIN products p ON p.company_id=s.company_id AND p.id=s.product_id JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
+        LEFT JOIN attachments pi ON pi.company_id=p.company_id AND pi.id=p.image_attachment_id AND pi.classification='PRODUCT_IMAGE'
         JOIN units u ON u.company_id=su.company_id AND u.id=su.unit_id
         LEFT JOIN stock_balances b ON b.company_id=s.company_id AND b.sku_id=s.id AND b.stock_location_id=${location.id}::uuid
         LEFT JOIN LATERAL(SELECT r.barcode,r.target_type FROM barcode_registry r WHERE r.company_id=s.company_id AND
