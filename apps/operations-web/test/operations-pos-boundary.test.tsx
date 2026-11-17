@@ -193,7 +193,7 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
       },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('receipt');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
     expect(screen.queryByText('DRAF-LAIN-SINTETIS', { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(state.request).toHaveBeenCalledTimes(2);

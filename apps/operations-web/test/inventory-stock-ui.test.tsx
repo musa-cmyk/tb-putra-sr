@@ -163,7 +163,7 @@ describe('F2-A.7a current stock UI', () => {
     vi.mocked(globalThis.fetch).mockImplementation(() => json(envelope([])));
     const user = userEvent.setup();
     render(<CurrentStockContent />, { wrapper: Wrapper });
-    expect(await screen.findByText('Belum ada saldo stok pada scope ini.')).toBeVisible();
+    expect(await screen.findByText('Belum ada saldo stok di cabang/gudang Anda.')).toBeVisible();
 
     await user.type(screen.getByLabelText('Cari produk atau SKU'), 'tidak ada');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
@@ -184,7 +184,7 @@ describe('F2-A.7a current stock UI', () => {
     );
     const { unmount } = render(<CurrentStockContent />, { wrapper: Wrapper });
     expect(
-      await screen.findByText('Anda tidak diizinkan melihat saldo stok pada scope ini.'),
+      await screen.findByText('Anda tidak diizinkan melihat saldo stok di cabang/gudang ini.'),
     ).toBeVisible();
     expect(screen.queryByText('SKU-SEMEN-001')).not.toBeInTheDocument();
     unmount();

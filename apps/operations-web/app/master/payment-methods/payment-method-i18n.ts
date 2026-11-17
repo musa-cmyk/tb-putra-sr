@@ -33,10 +33,10 @@ export const paymentMethodMessages = {
     current: 'Pembacaan saat ini',
     stale: 'Data ditandai STALE; ini bukan bukti konfigurasi operasional terbaru.',
     boundary:
-      'Master ini global. Status aktif dan flag metode tidak membuktikan metode tersedia pada cabang/counter atau boleh digunakan transaksi; availability, verifikasi dan approval tetap diperiksa pada alurnya.',
+      'Daftar ini berlaku untuk semua cabang. Status aktif belum berarti metode bisa dipakai di cabang/loket tertentu; ketersediaan, verifikasi, dan persetujuan tetap diperiksa saat transaksi.',
     inactiveFeature: 'Halaman baca Master Metode belum diaktifkan.',
     forbidden:
-      'Pembacaan memerlukan izin Master Metode Pembayaran dan company/context scope yang sesuai. Periksa sesi dan kewenangan terbaru.',
+      'Perlu izin melihat daftar Metode Pembayaran dan akses ke perusahaan/cabang terkait. Periksa sesi dan kewenangan Anda.',
     loading: 'Memuat metadata metode…',
     empty: 'Tidak ada metode dalam filter ini.',
     unavailable: 'Metadata metode tidak dapat dimuat.',

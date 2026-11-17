@@ -50,7 +50,7 @@ const messages = {
     active: 'Aktif',
     scheduled: 'Disetujui; di luar periode efektif',
     notice:
-      'Harga jual dan minimum diaktifkan bersama melalui maker-checker F0-B. Tanpa policy yang sah, aktivasi diblokir.',
+      'Harga jual dan harga minimum diaktifkan bersama lewat pengajuan dan persetujuan. Tanpa aturan persetujuan yang sah, aktivasi ditahan.',
     submit: 'Ajukan approval',
     reason: 'Alasan perubahan',
     pending: 'Pengajuan tersimpan; harga belum aktif.',

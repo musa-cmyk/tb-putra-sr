@@ -72,7 +72,7 @@ describe('F2-A session transport and safe conflict classification', () => {
 
   it.each([
     ['VERSION_CONFLICT', 'stale', 'Versi berubah'],
-    ['STATE_CONFLICT', 'No effective approval policy applies', 'Kebijakan approval belum tersedia'],
+    ['STATE_CONFLICT', 'No effective approval policy applies', 'Aturan persetujuan belum ada'],
     ['STATE_CONFLICT', 'Transfer is not receivable', 'status atau konfigurasi'],
     ['STATE_CONFLICT', 'Approval subject adapter is unavailable', 'status atau konfigurasi'],
     ['INSUFFICIENT_STOCK', 'internal stock row', 'Stok tersedia tidak cukup'],

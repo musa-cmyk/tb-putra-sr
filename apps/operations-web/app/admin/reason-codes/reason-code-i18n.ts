@@ -33,7 +33,7 @@ const id = {
   createTitle: 'Tambah kode alasan baru',
   createForm: 'Pendaftaran kode alasan',
   createHelp:
-    'Pilih kedua persyaratan secara eksplisit. Definisi lama tidak diubah. Policy approval yang berlaku menahan pembuatan; tidak ada jadwal berlaku atau approver bawaan.',
+    'Pilih kedua persyaratan dengan jelas. Definisi lama tidak diubah. Aturan persetujuan yang berlaku menahan pembuatan; tidak ada jadwal atau pemeriksa bawaan.',
   choose: 'Pilih…',
   create: 'Simpan kode alasan',
   pending: 'Menyimpan…',
@@ -43,21 +43,21 @@ const id = {
   createError: 'Kode alasan belum dapat disimpan. Periksa isian lalu coba lagi.',
   duplicate: 'Kombinasi modul dan kode tidak tersedia.',
   approval:
-    'Pembuatan ditahan oleh policy approval yang berlaku. Belum ada kode alasan yang diaktifkan dari permintaan ini.',
+    'Pembuatan ditahan oleh aturan persetujuan yang berlaku. Belum ada kode alasan yang diaktifkan dari permintaan ini.',
   created: 'Kode alasan tersimpan',
   another: 'Buat kode alasan lain',
   refreshError:
     'Kode tersimpan; tampilan belum berhasil diperbarui. Jangan kirim pembuatan baru untuk kode yang sama.',
   propose: 'Ajukan persetujuan',
   proposalError:
-    'Pengajuan belum dapat diterima. Periksa konfigurasi policy/approver dan isian; belum ada kode alasan yang diaktifkan.',
+    'Pengajuan belum dapat diterima. Periksa aturan persetujuan, pemeriksa, dan isian; belum ada kode alasan yang diaktifkan.',
   queued: 'Pengajuan diterima',
   queuedHelp:
-    'Ini receipt pengajuan awal, bukan bukti kode aktif atau status keputusan terkini. Buka persetujuan untuk meninjau hasilnya.',
+    'Ini tanda terima pengajuan, bukan bukti kode sudah aktif atau sudah diputuskan. Buka Persetujuan untuk melihat hasilnya.',
   openApproval: 'Buka persetujuan',
   predecessor: 'Request lama RETURNED/REJECTED (opsional)',
   predecessorHelp:
-    'Gunakan untuk pengajuan ulang; proposal lama tidak ditimpa. Request harus berada pada company dan lineage kode yang sama.',
+    'Pakai untuk pengajuan ulang; pengajuan lama tidak ditimpa. Permintaan harus dari perusahaan dan kode yang sama.',
 };
 export const reasonMessages: Record<'id-ID' | 'en-US', typeof id> = {
   'id-ID': id,

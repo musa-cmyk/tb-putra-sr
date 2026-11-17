@@ -38,7 +38,7 @@ export const purchasingWorkspaces = [
     href: '/purchasing/invoices',
     title: 'Invoice pemasok',
     permission: 'payable.invoice.read',
-    description: 'Draft dan matching komersial. Posting AP belum tersedia.',
+    description: 'Draf dan pencocokan dengan PO. Pencatatan hutang belum tersedia.',
   },
   {
     href: '/purchasing/receipt-policies',

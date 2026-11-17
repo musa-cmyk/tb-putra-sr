@@ -236,7 +236,7 @@ describe('Employee metadata OCC/conflict/original intent UI (synthetic)', () => 
         </LocaleProvider>
       </QueryClientProvider>,
     );
-    await screen.findByText('Izin atau scope karyawan tidak tersedia.');
+    await screen.findByText('Izin atau akses karyawan tidak tersedia.');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

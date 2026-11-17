@@ -158,7 +158,7 @@ describe('Organization deactivation UI with mocked API, no browser/database acce
       new ApiError('FORBIDDEN', 'RAW_INTERNAL_DETAIL', undefined, 403),
     );
     await u.click(screen.getByRole('button', { name: 'Ajukan penonaktifan' }));
-    await screen.findByText(/Kewenangan atau scope/);
+    await screen.findByText(/Kewenangan atau akses/);
     expect(screen.getByRole('button', { name: 'Ajukan penonaktifan' })).toBeDisabled();
     expect(screen.queryByText('RAW_INTERNAL_DETAIL')).not.toBeInTheDocument();
     expect(api.post).toHaveBeenCalledTimes(1);

@@ -145,7 +145,7 @@ const purchaseId = {
   },
   queue: 'Antrean penerimaan',
   queueNotice: 'Hanya PO APPROVED / PARTIAL_RECEIVED. Buka PO untuk membuat draft penerimaan.',
-  receiptNotice: 'Draft belum mengubah stok. Posting dan pembalikan mengikuti validasi server.',
+  receiptNotice: 'Draf belum mengubah stok. Posting dan pembalikan diperiksa sistem.',
   allStatuses: 'Semua status',
   statusLabel: 'Status',
   invoiceProgress: 'Progress invoice',
@@ -165,7 +165,8 @@ const purchaseId = {
   cancelledNotice: 'Permintaan persetujuan dibatalkan. Dokumen belum diaktifkan.',
   waitingNotice: 'Menunggu keputusan checker independen.',
   postingPolicy: 'Policy saat posting',
-  policySnapshot: 'Snapshot historis; perubahan policy sekarang tidak mengubah penerimaan ini.',
+  policySnapshot:
+    'Catatan saat penerimaan; perubahan aturan sekarang tidak mengubah penerimaan ini.',
   grLine: 'Baris GR',
   policy: 'Policy',
   batchRequired: 'Batch wajib',
@@ -182,7 +183,8 @@ const purchaseId = {
   closePO: 'Tutup PO',
   receiptForPO: 'Penerimaan untuk PO ini',
   partialReversal: 'Ajukan pembalikan parsial',
-  reversalNotice: 'GR asli tetap tersimpan. Stok baru berkurang setelah persetujuan checker.',
+  reversalNotice:
+    'Penerimaan barang (GR) asli tetap tersimpan. Stok baru berkurang setelah pemeriksa menyetujui.',
   reasonCode: 'Kode alasan Purchasing',
   chooseReason: 'Pilih alasan',
   noteRequired: 'catatan wajib',
@@ -198,8 +200,7 @@ const purchaseId = {
   scanBarcode: 'Scan barcode',
   findBarcode: 'Cari barcode',
   historicalBarcode: 'Barcode historis tidak dapat dipakai untuk pembelian baru.',
-  barcodeLineage:
-    'Pilih SKU/satuan efektif yang sesuai barcode. Barcode tidak mengganti lineage PO.',
+  barcodeLineage: 'Pilih barang/satuan yang sesuai barcode. Barcode tidak mengubah barang di PO.',
   product: 'Produk',
   supplier: 'Pemasok',
   purchaseUnit: 'Satuan pembelian',
@@ -221,14 +222,14 @@ const purchaseId = {
   addLine: 'Tambah baris',
   policyTitle: 'Policy batch / kedaluwarsa SKU',
   policyNotice:
-    'Konfigurasi wajib eksplisit. Tidak ada policy bawaan. Masa berlaku memakai waktu posting; histori GR tidak diubah.',
+    'Pengaturan harus dipilih jelas; tidak ada aturan bawaan. Masa berlaku dihitung dari waktu posting; riwayat penerimaan barang tidak diubah.',
   policyScope:
-    'Scope perusahaan mengikuti sesi aktif. Interval berlaku mulai inklusif, sampai eksklusif. Kedua pilihan boleh Tidak; policy tetap harus eksplisit dan tidak tumpang tindih.',
+    'Berlaku untuk perusahaan yang sedang dipilih. Tanggal mulai ikut dihitung, tanggal akhir tidak. Kedua pilihan boleh Tidak; aturan tetap harus dipilih jelas dan tidak boleh tumpang tindih.',
   reloadPolicy: 'Muat ulang policy',
   selectedPolicies: 'Policy SKU terpilih',
   serverEffective: 'Efektif menurut server',
   loadingPolicy: 'Memuat policy…',
-  emptyPolicy: 'Belum ada policy. Posting GR akan diblokir.',
+  emptyPolicy: 'Aturan belum diatur. Posting penerimaan barang (GR) akan ditahan.',
   noEnd: 'tanpa akhir',
   effective: 'efektif',
   notEffective: 'belum/tidak efektif',
@@ -522,14 +523,14 @@ const overviewId = {
   eyebrow: 'Operasional',
   title: 'Purchasing',
   notice:
-    'Approval dan posting adalah langkah terpisah. Semua status dan kuantitas berasal dari server.',
+    'Persetujuan dan posting adalah dua langkah terpisah. Semua status dan jumlah berasal dari sistem.',
   noAccess: 'Tidak ada workspace Purchasing yang dapat diakses dengan permission saat ini.',
   workflow: 'Alur Purchasing',
   steps: [
     'Lengkapi pemasok dan draft PO.',
-    'Ajukan PO untuk keputusan checker independen.',
-    'Buat GR dari antrean PO, lalu posting sesuai policy efektif.',
-    'Periksa matching invoice draft dan histori penerimaan.',
+    'Ajukan PO agar diputuskan oleh pemeriksa lain.',
+    'Buat penerimaan barang (GR) dari daftar PO, lalu posting sesuai aturan yang berlaku.',
+    'Periksa pencocokan faktur draf dan riwayat penerimaan.',
   ],
   immutableNotice:
     'GR posted immutable. Koreksi memakai pembalikan tertaut; stok berubah melalui command Inventory kanonis.',
@@ -538,7 +539,7 @@ const overviewId = {
     '/purchasing/orders': 'Draft, snapshot komersial, approval dan progres penerimaan.',
     '/purchasing/receiving': 'PO disetujui dengan sisa penerimaan terbuka.',
     '/purchasing/goods-receipts': 'Penerimaan, posting stok dan pembalikan tertaut.',
-    '/purchasing/invoices': 'Draft dan matching komersial. Posting AP belum tersedia.',
+    '/purchasing/invoices': 'Draf dan pencocokan dengan PO. Pencatatan hutang belum tersedia.',
     '/purchasing/receipt-policies': 'Persyaratan eksplisit per SKU dan interval efektif.',
   },
 };
@@ -568,9 +569,8 @@ const overviewEn: typeof overviewId = {
 };
 const invoiceId = {
   draftTitle: 'Draft Invoice pemasok',
-  listNotice: 'Invoice F4 terbatas pada DRAFT dan matching; tanpa posting AP.',
-  detailNotice:
-    'Draft dan hasil matching tersedia. Posting payable menunggu layanan Finance kanonis.',
+  listNotice: 'Faktur supplier saat ini hanya draf dan pencocokan; belum mencatat hutang.',
+  detailNotice: 'Draf dan hasil pencocokan tersedia. Pencatatan hutang menunggu modul Keuangan.',
   fields: {
     branch_id: 'Cabang',
     purchase_order_id: 'PO asal',

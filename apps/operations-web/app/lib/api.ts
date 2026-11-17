@@ -385,7 +385,7 @@ async function executeApiRequest<T>(
     if (!csrf)
       throw new ApiError(
         'AUTH_CSRF_FAILED',
-        'Sesi browser tidak memiliki token CSRF. Silakan masuk kembali.',
+        'Sesi browser sudah tidak lengkap. Silakan masuk kembali.',
       );
     headers.set('X-CSRF-Token', decodeURIComponent(csrf));
   }

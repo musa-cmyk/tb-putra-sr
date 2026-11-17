@@ -3,7 +3,7 @@ export const cashOpeningMessages = {
     title: 'Buka sesi kas',
     form: 'Pembukaan sesi kas',
     inactive: 'Fitur buka kas belum diaktifkan. Tidak ada perintah yang dikirim.',
-    context: 'Pilih cabang dan counter yang diizinkan melalui konteks sesi sebelum membuka kas.',
+    context: 'Pilih cabang dan loket Anda sebelum membuka kas.',
     branch: 'ID cabang',
     counter: 'ID counter',
     amount: 'Uang awal di laci (Rp)',
@@ -16,15 +16,14 @@ export const cashOpeningMessages = {
     unknown:
       'Hasil pembukaan belum diketahui. Nominal dan perintah dikunci agar tidak tercatat dua kali. Periksa ulang memakai perintah yang sama; jangan membuat pembukaan baru.',
     changed:
-      'Konteks atau kewenangan berubah. Hasil lama tidak ditampilkan. Kembali ke cabang dan counter asal dengan kewenangan terkini untuk memeriksa perintah yang sama.',
+      'Cabang atau kewenangan berubah. Hasil lama disembunyikan. Kembali ke cabang dan loket asal untuk memeriksa perintah yang sama.',
     approval:
       'Pembukaan ditahan karena membutuhkan persetujuan. Sesi belum dibuka dan tidak ada pengajuan persetujuan otomatis; mekanisme persetujuan harus tersedia terlebih dahulu.',
     forbidden:
       'Sesi atau kewenangan buka kas tidak tersedia. Periksa kewenangan terkini sebelum melanjutkan.',
     conflict:
       'Pembukaan belum dapat diproses karena konflik sesi kas atau konteks. Periksa sesi yang belum selesai sebelum melanjutkan.',
-    missing:
-      'Cabang atau counter tidak tersedia dalam lingkup yang diizinkan. Perbarui konteks sesi.',
+    missing: 'Cabang atau loket tidak termasuk akses Anda. Pilih ulang cabang dan loket.',
     error: 'Pembukaan ditolak. Periksa nominal dan konteks sesi sebelum mengirim kembali.',
     success: 'Bukti pembukaan diterima',
     receiptHelp:

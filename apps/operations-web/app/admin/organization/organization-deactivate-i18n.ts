@@ -15,7 +15,7 @@ export const organizationDeactivateMessages = {
       'Penonaktifan belum dapat diproses karena pembuktian kewajiban belum lengkap. Data yang tidak tersedia tidak dianggap nol.',
     conflict: 'Versi lokasi berubah. Muat versi terbaru dan konfirmasikan pengajuan kembali.',
     reload: 'Muat versi terbaru',
-    denied: 'Kewenangan atau scope tidak tersedia. Muat ulang konteks sebelum melanjutkan.',
+    denied: 'Kewenangan atau akses tidak tersedia. Pilih ulang cabang sebelum melanjutkan.',
     error: 'Pengajuan belum dapat diterima. Lokasi tidak dinyatakan nonaktif.',
     queued: 'Pengajuan penonaktifan tersimpan',
     queuedHelp:

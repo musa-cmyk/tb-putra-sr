@@ -78,7 +78,7 @@ const knownFields = [
   [
     'effective_to',
     'INVALID_PERIOD',
-    'Akhir periode policy harus setelah awalnya.',
+    'Akhir masa berlaku aturan harus setelah awalnya.',
     'Policy end must be after start.',
   ],
   [

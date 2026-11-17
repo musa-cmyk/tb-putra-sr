@@ -164,7 +164,9 @@ describe('F2-A.7b stock ledger history UI', () => {
     expect(
       await screen.findByText('Tidak ada pergerakan stok yang cocok dengan filter ini.'),
     ).toBeVisible();
-    expect(screen.queryByText('Belum ada pergerakan stok pada scope ini.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Belum ada pergerakan stok di cabang/gudang Anda.'),
+    ).not.toBeInTheDocument();
   });
 
   it('sends only canonical INV-02 filters and preserves stable cursor pagination', async () => {
@@ -226,7 +228,9 @@ describe('F2-A.7b stock ledger history UI', () => {
     vi.mocked(globalThis.fetch).mockImplementation(() => json(envelope([])));
     const user = userEvent.setup();
     render(<StockLedgerContent />, { wrapper: Wrapper });
-    expect(await screen.findByText('Belum ada pergerakan stok pada scope ini.')).toBeVisible();
+    expect(
+      await screen.findByText('Belum ada pergerakan stok di cabang/gudang Anda.'),
+    ).toBeVisible();
 
     await user.type(screen.getByLabelText('Cari produk atau SKU'), 'tidak ada');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
@@ -241,7 +245,7 @@ describe('F2-A.7b stock ledger history UI', () => {
     );
     const { unmount } = render(<StockLedgerContent />, { wrapper: Wrapper });
     expect(
-      await screen.findByText('Anda tidak diizinkan melihat ledger stok pada scope ini.'),
+      await screen.findByText('Anda tidak diizinkan melihat buku stok di cabang/gudang ini.'),
     ).toBeVisible();
     expect(screen.queryByText('corr-transfer-001')).not.toBeInTheDocument();
     unmount();

@@ -156,7 +156,7 @@ describe('F2-A overview and reservation workspaces', () => {
       vi.mocked(globalThis.fetch).mockImplementation(() => json(envelope([])));
       const mounted = render(<Content />, { wrapper: Wrapper });
       expect(
-        (await screen.findAllByText('Tidak ada evidence pada scope atau filter ini.')).length,
+        (await screen.findAllByText('Tidak ada bukti untuk akses atau filter ini.')).length,
       ).toBeGreaterThan(0);
       mounted.unmount();
       vi.mocked(globalThis.fetch).mockImplementation(() =>

@@ -23,7 +23,7 @@ export const nameCorrectionMessages = {
       'Versi sudah berubah. Muat data terbaru dan tinjau kembali koreksi sebelum mengirim intent baru.',
     refresh: 'Muat dan tinjau versi terbaru',
     approval:
-      'Koreksi langsung ditahan oleh policy approval atau pengajuan yang masih terbuka. Tidak ada perubahan nama. Selesaikan pengajuan yang ada atau ajukan koreksi melalui approval canonical; policy yang belum didukung tetap menahan pengajuan.',
+      'Koreksi langsung ditahan oleh aturan persetujuan atau pengajuan yang masih terbuka. Nama belum berubah. Selesaikan pengajuan yang ada atau ajukan koreksi lewat Persetujuan.',
     blocked:
       'Koreksi ditahan. Periksa kewenangan dan konteks asli; jangan mengganti permintaan yang hasilnya belum pasti.',
     invalid: 'Isi nama dan alasan koreksi, lalu pastikan makna tidak berubah.',

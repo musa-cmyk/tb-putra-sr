@@ -52,7 +52,7 @@ const receiptIdentitySchema = z.object({
 });
 const sameUuid = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
 function receiptMismatch() {
-  return Error('Identitas atau isi receipt draf tidak cocok. Muat ulang draf sebelum melanjutkan.');
+  return Error('Isi draf tidak cocok dengan yang tersimpan. Muat ulang draf sebelum melanjutkan.');
 }
 // Validasi identitas respons saja; tidak memberi permission atau menghitung nominal server.
 export function assertDraftReceiptIdentity(value: DraftReceipt, expectedId?: string): void {
@@ -428,7 +428,7 @@ function DraftSession({
       !heldId ||
       (dirty &&
         !window.confirm(
-          'Ada perubahan belum disimpan. Muat ulang draf server dan lepaskan perubahan lokal?',
+          'Ada perubahan belum disimpan. Muat ulang draf tersimpan dan buang perubahan di layar ini?',
         ))
     )
       return;
@@ -460,7 +460,7 @@ function DraftSession({
       setDirty(false);
       setEdits({});
       pending.current = null;
-      setAnnouncement('Draf dibuka kembali dengan UUID, nomor dan versi tersimpan yang sama.');
+      setAnnouncement('Draf dibuka kembali dengan kode, nomor, dan versi tersimpan yang sama.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Draf tidak dapat dibuka.');
     } finally {
@@ -469,7 +469,7 @@ function DraftSession({
   }
   function clear() {
     if (!canCreate) return;
-    if (!window.confirm('Kosongkan keranjang di layar? Draf server tetap tersimpan.')) return;
+    if (!window.confirm('Kosongkan keranjang di layar? Draf yang tersimpan tetap ada.')) return;
     setCart(createTemporaryCart(context));
     setReceipt(null);
     onOrderIdChange?.(null);
@@ -477,7 +477,7 @@ function DraftSession({
     setEdits({});
     setDirty(false);
     pending.current = null;
-    setAnnouncement('Keranjang dikosongkan. Draf server tidak dihapus.');
+    setAnnouncement('Keranjang dikosongkan. Draf yang tersimpan tidak dihapus.');
   }
   const Container = embedded ? 'section' : 'main';
   const Heading = embedded ? 'h2' : 'h1';

@@ -28,12 +28,12 @@ const messages = {
   scopeId: ['ID scope', 'Scope ID'],
   effect: ['Efek', 'Effect'],
   assignScope: [
-    'Tetapkan scope dan cabut sesi terdampak',
+    'Tetapkan wilayah akses dan keluarkan sesi yang terdampak',
     'Assign scope and revoke affected sessions',
   ],
   deactivate: ['Nonaktifkan pengguna', 'Deactivate user'],
   deactivateWarning: [
-    'Tindakan ini membuat akun tidak dapat dipakai dan mencabut seluruh sesi, token refresh, serta status browser yang terikat CSRF yang terdampak. SYSTEM_ADMIN terakhir yang masih dapat digunakan dilindungi oleh server.',
+    'Akun ini tidak akan bisa dipakai lagi dan semua sesinya dikeluarkan. Admin sistem terakhir yang masih aktif dilindungi dan tidak bisa dinonaktifkan.',
     'This makes the account unusable and revokes every affected session, refresh token, and CSRF-bound browser state. The last usable SYSTEM_ADMIN is protected by the server.',
   ],
   deactivateSelected: ['Nonaktifkan pengguna terpilih', 'Deactivate selected user'],
@@ -47,7 +47,7 @@ const messages = {
     'SYSTEM_ADMIN is the protected owner-equivalent role. Its authority cannot be replaced through this generic editor.',
   ],
   forbidden: [
-    'Perubahan akses tidak diizinkan untuk pengguna, peran, atau scope ini.',
+    'Perubahan akses tidak diizinkan untuk pengguna, peran, atau wilayah akses ini.',
     'This access change is not permitted for this user, role, or scope.',
   ],
   sessionExpired: [
@@ -63,7 +63,7 @@ const messages = {
     'Review the access administration fields.',
   ],
   unavailable: [
-    'Pengguna atau peran tidak tersedia pada scope ini.',
+    'Pengguna atau peran tidak tersedia di wilayah akses ini.',
     'The user or role is unavailable in this scope.',
   ],
 } as const;

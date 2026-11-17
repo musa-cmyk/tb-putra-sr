@@ -169,7 +169,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     });
     const user = userEvent.setup();
     render(<StockAdjustmentListContent />, { wrapper: Wrapper });
-    await screen.findByText('Belum ada penyesuaian stok pada scope ini.');
+    await screen.findByText('Belum ada penyesuaian stok di cabang/gudang Anda.');
     await user.click(screen.getByRole('button', { name: 'Buat draft' }));
     const editor = screen
       .getByRole('heading', { name: 'Buat draft', level: 2 })
@@ -282,7 +282,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     {
       button: 'Posting stok',
       command: 'post',
-      success: 'Penyesuaian berhasil diposting ke ledger stok.',
+      success: 'Penyesuaian berhasil dicatat ke buku stok.',
       initial: { status: 'APPROVED', effective_workflow_label: 'APPROVED' },
       result: {
         status: 'POSTED',
