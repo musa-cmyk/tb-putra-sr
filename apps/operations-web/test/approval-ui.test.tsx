@@ -391,7 +391,7 @@ describe('APR-01 approval UI', () => {
     );
     render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
     expect(
-      await screen.findByText('Permintaan tidak ditemukan atau tidak terlihat dalam scope Anda.'),
+      await screen.findByText('Permintaan tidak ditemukan atau di luar akses Anda.'),
     ).toBeVisible();
     expect(screen.queryByText('APR-2026-0001')).not.toBeInTheDocument();
   });
@@ -434,7 +434,7 @@ describe('APR-01 approval UI', () => {
     render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
     await user.click(await screen.findByRole('button', { name: 'Setujui' }));
     await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
-    expect(await screen.findByText(/Hasil jaringan belum diketahui/)).toBeVisible();
+    expect(await screen.findByText(/Hasilnya belum pasti karena jaringan/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Ulangi tindakan yang sama' }));
     expect(await screen.findByText('Tindakan persetujuan berhasil dicatat.')).toBeVisible();
     expect(keys).toHaveLength(2);
@@ -556,7 +556,7 @@ describe('APR-01 approval UI', () => {
     await user.click(await screen.findByRole('button', { name: 'Tolak' }));
     await user.type(screen.getByLabelText('Komentar keputusan'), 'Alasan asli');
     await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
-    await screen.findByText(/Hasil jaringan belum diketahui/);
+    await screen.findByText(/Hasilnya belum pasti karena jaringan/);
     version = 4;
     await act(async () => {
       await client.invalidateQueries({ queryKey: ['approval-request'] });

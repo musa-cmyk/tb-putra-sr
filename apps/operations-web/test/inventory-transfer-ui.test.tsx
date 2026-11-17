@@ -200,7 +200,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     });
     const user = userEvent.setup();
     render(<StockTransferListContent />, { wrapper: Wrapper });
-    await screen.findByText('Belum ada transfer gudang pada scope ini.');
+    await screen.findByText('Belum ada transfer gudang di cabang/gudang Anda.');
     await user.click(screen.getByRole('button', { name: 'Buat draft transfer' }));
     const editor = screen.getByRole('heading', { name: 'Buat draft transfer' }).closest('section')!;
     // Pasting opaque IDs exercises input events without 252 per-character timer delays.
@@ -286,7 +286,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     vi.mocked(globalThis.fetch).mockImplementation((input) => detailResponse(input, shipped));
     render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
 
-    expect(await screen.findByText(/Dispatch sebagian telah terjadi/)).toBeVisible();
+    expect(await screen.findByText(/Sebagian barang sudah dikirim/)).toBeVisible();
     expect(screen.getAllByText('4.1250').length).toBeGreaterThan(0);
     expect(screen.getAllByText('6.0000').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Dispatch' })).toBeVisible();
@@ -540,12 +540,12 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       resolution_code: 'CONFIRM_SHORTAGE',
     });
     expect(screen.queryByRole('button', { name: /Setujui|Approve/ })).not.toBeInTheDocument();
-    expect(await screen.findByText(/Stok belum berubah sebelum checker/)).toBeVisible();
+    expect(await screen.findByText(/Stok belum berubah sampai pemeriksa/)).toBeVisible();
   });
 
   it.each([
     ['VERSION_CONFLICT', 'stale', /Versi berubah/],
-    ['STATE_CONFLICT', 'No effective approval policy applies', /Kebijakan approval belum tersedia/],
+    ['STATE_CONFLICT', 'No effective approval policy applies', /Aturan persetujuan belum ada/],
   ])('distinguishes %s in command feedback', async (code, message, expected) => {
     vi.mocked(globalThis.fetch).mockImplementation((input, init) =>
       init?.method === 'POST'

@@ -3,13 +3,13 @@ export const cashContextMessages = {
     title: 'Pengajuan konteks CASH',
     form: 'Ajukan ketersediaan CASH',
     inactive: 'Fitur pengajuan konteks CASH belum aktif.',
-    help: 'Pilih metode CASH canonical dan counter pada cabang aktif. Metode aktif global bukan bukti tersedia pada counter. Pengajuan tidak mengaktifkan konfigurasi tanpa approval yang sah.',
+    help: 'Pilih metode Tunai dan loket di cabang aktif. Metode yang aktif belum tentu tersedia di loket ini. Pengajuan tidak mengaktifkan pengaturan tanpa persetujuan.',
     forbidden:
-      'Diperlukan izin ubah metode pembayaran, baca Master Metode, baca counter, serta scope perusahaan/cabang yang sesuai. Tidak ada grant baru dari form ini.',
+      'Diperlukan izin mengubah metode pembayaran, melihat daftar metode, melihat loket, serta akses ke perusahaan/cabang terkait. Formulir ini tidak memberi izin baru.',
     method: 'Metode CASH',
     counter: 'Counter',
     searchMethod: 'Cari kode atau nama metode',
-    searchCounter: 'Cari kode atau nama counter',
+    searchCounter: 'Cari kode atau nama loket',
     findMethod: 'Cari metode',
     findCounter: 'Cari counter',
     pick: 'Pilih dari data canonical',
@@ -31,12 +31,12 @@ export const cashContextMessages = {
     submit: 'Ajukan melalui approval',
     pending: 'Memeriksa metadata dan mengirim pengajuan…',
     validation:
-      'Pilih metode dan counter yang sah; isi waktu mulai dan akhir, atau pilih tanpa akhir secara eksplisit.',
+      'Pilih metode dan loket yang benar; isi waktu mulai dan akhir, atau pilih tanpa akhir.',
     stale:
-      'Metadata, konfigurasi atau policy berubah/tidak tersedia. Baca dan pilih ulang data terbaru; versi tidak diganti otomatis.',
+      'Data, pengaturan, atau aturan berubah atau tidak tersedia. Muat ulang dan pilih lagi data terbaru.',
     error: 'Pengajuan belum dapat diterima. Tinjau isian dan kewenangan.',
     unknown:
-      'Hasil pengajuan belum diketahui. Retry hanya mengirim payload, method version dan key asli; jangan membuat pengajuan pengganti.',
+      'Hasil pengajuan belum pasti. Ulangi dengan tombol yang sama (isian tetap sama); jangan membuat pengajuan baru.',
     retry: 'Ulangi pengajuan yang sama',
     held: 'Sesi/konteks berubah. Intent lama ditahan sampai konteks asal dan kewenangan sesuai.',
     changed: 'Konteks berubah; mulai form kosong untuk konteks aktif.',

@@ -29,7 +29,7 @@ export const bankReferenceMessages = {
       'Direktori ini hanya referensi kode, nama dan cabang. Nomor dan pemilik rekening tidak ditampilkan. Status aktif tidak membuktikan rekening telah diverifikasi atau boleh menjadi tujuan transaksi.',
     inactiveFeature: 'Direktori referensi Bank belum diaktifkan.',
     forbidden:
-      'Pembacaan memerlukan izin referensi Bank dan scope yang sesuai. Periksa sesi dan kewenangan terkini.',
+      'Perlu izin melihat daftar Bank dan akses yang sesuai. Periksa sesi dan kewenangan Anda.',
     loading: 'Memuat referensi bank…',
     empty: 'Tidak ada referensi bank dalam filter ini.',
     unavailable: 'Referensi bank belum dapat dimuat.',

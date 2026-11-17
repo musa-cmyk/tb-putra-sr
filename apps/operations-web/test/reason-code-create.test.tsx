@@ -171,7 +171,7 @@ describe('PRD-ADM canonical new reason definition UI (synthetic)', () => {
     );
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Simpan kode alasan' }));
-    await screen.findByText(/Pembuatan ditahan oleh policy/);
+    await screen.findByText(/Pembuatan ditahan oleh aturan/);
     expect(screen.queryByText('private internal details')).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Simpan kode alasan' }));

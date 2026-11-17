@@ -67,7 +67,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
   it('menolak resume dengan UUID receipt yang berbeda dari draf yang diminta', async () => {
     const { port } = show({ ...receipt(), id: id(99) });
     fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('receipt');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Jumlah baris 1')).not.toBeInTheDocument();
     expect(port.read).toHaveBeenCalledWith(orderId);
@@ -91,7 +91,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
       id: id(99),
     });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('receipt');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
     expect(screen.getByTestId('draft-id')).toHaveTextContent(orderId);
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('2');
     expect(onOrderIdChange).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
     await resume();
     port.update.mockResolvedValueOnce(receipt([{ ...receipt().items[0]!, id: id(99) }]));
     fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('receipt');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
     expect(screen.getByTestId('draft-id')).toHaveTextContent(orderId);
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
     expect(port.update.mock.calls[0]?.[2]).toEqual({ items: receipt().items });
@@ -125,7 +125,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
       ]),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('receipt');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
     expect(screen.getByLabelText('Jumlah baris 2')).toHaveValue('1.0000');
@@ -136,7 +136,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tambah barang' }));
     port.create.mockResolvedValueOnce(receipt([{ ...receipt().items[0]!, qty: '9.0000' }]));
     fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('receipt');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
     expect(onOrderIdChange).not.toHaveBeenCalled();
@@ -167,7 +167,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
       if (kind === 'line UUID') value.items[0]!.id = 'invalid';
       if (kind === 'unsafe version') value.version_no = Number.MAX_SAFE_INTEGER + 1;
       if (kind === 'duplicate line UUID') value.items.push({ ...value.items[0]! });
-      expect(() => assertDraftReceiptIdentity(value)).toThrow('receipt');
+      expect(() => assertDraftReceiptIdentity(value)).toThrow('Isi draf tidak cocok');
     },
   );
   it('perbandingan UUID tidak membedakan huruf besar dan kecil dan menerima versi positif', () => {

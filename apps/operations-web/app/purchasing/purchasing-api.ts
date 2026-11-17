@@ -127,7 +127,10 @@ const fieldMessages: ReadonlyMap<string, { id: string; en: string }> = new Map([
   ],
   [
     'effective_to:INVALID_PERIOD',
-    { id: 'Akhir periode policy harus setelah awalnya.', en: 'Policy end must be after start.' },
+    {
+      id: 'Akhir masa berlaku aturan harus setelah awalnya.',
+      en: 'Policy end must be after start.',
+    },
   ],
   [
     'receiving_queue:INVALID_RESOURCE',
@@ -151,13 +154,13 @@ export function purchasingError(error: unknown, locale: Locale = 'id-ID'): strin
   const messages: Record<string, string> = {
     VERSION_CONFLICT: 'Versi berubah. Muat ulang dokumen sebelum mengirim perubahan.',
     STATE_CONFLICT:
-      'Aturan atau konfigurasi belum mengizinkan tindakan ini. Periksa status, policy approval dan policy batch/kedaluwarsa SKU.',
+      'Aturan atau pengaturan belum mengizinkan tindakan ini. Periksa status, aturan persetujuan, dan aturan batch/kedaluwarsa barang.',
     FORBIDDEN: 'Anda tidak memiliki izin tindakan ini.',
     SCOPE_FORBIDDEN: 'Konteks perusahaan atau gudang di luar kewenangan Anda.',
     VALIDATION_FAILED: 'Periksa isian dan kuantitas dokumen.',
     DEPENDENCY_UNAVAILABLE:
       'Layanan domain yang diperlukan belum tersedia. Dokumen tidak diposting.',
-    INSUFFICIENT_STOCK: 'Stok kanonis tidak mencukupi untuk pembalikan.',
+    INSUFFICIENT_STOCK: 'Stok tercatat tidak cukup untuk pembalikan.',
     AUTH_SESSION_CHANGED: 'Sesi atau konteks berubah. Muat ulang halaman.',
     AUTHENTICATION_REQUIRED: 'Silakan masuk kembali.',
     DUPLICATE_BUSINESS_KEY: 'Nomor atau referensi bisnis sudah dipakai.',

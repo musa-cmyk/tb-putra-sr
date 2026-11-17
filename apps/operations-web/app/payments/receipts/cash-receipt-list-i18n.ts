@@ -9,7 +9,7 @@ export const receiptListMessages = {
     customerClear: 'Hapus filter pelanggan',
     customerInactive: 'Nonaktif',
     customerForbidden:
-      'Pencarian pelanggan memerlukan izin baca Master Pelanggan dan scope perusahaan yang sesuai. Filter receipt lainnya tetap tersedia.',
+      'Mencari pelanggan perlu izin melihat data Pelanggan dan akses perusahaan yang sesuai. Filter tanda terima lainnya tetap bisa dipakai.',
     customerDisabled: 'Pencarian pelanggan belum aktif.',
     customerLoading: 'Memuat pelanggan…',
     customerEmpty: 'Tidak ada pelanggan yang cocok.',

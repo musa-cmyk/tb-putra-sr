@@ -194,7 +194,7 @@ test('F2-A.7c3 warehouse transfer list/detail is accessible and responsive', asy
     page.waitForURL(new RegExp(`/inventory/transfers/${ids.transfer}$`), { timeout: 15_000 }),
     page.getByRole('link', { name: 'Lihat detail' }).click(),
   ]);
-  await expect(page.getByText(/Dispatch sebagian telah terjadi/)).toBeVisible();
+  await expect(page.getByText(/Sebagian barang sudah dikirim/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dispatch' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Terima barang' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Batalkan transfer' })).toHaveCount(0);
@@ -407,7 +407,7 @@ test('F2-A closure dispatch, receiving workspace and discrepancy proposal preser
   await expect(page.getByText('Penerimaan berhasil dicatat.')).toBeVisible();
   await page.getByLabel('Kode resolusi').selectOption('CONFIRM_SHORTAGE');
   await page.getByRole('button', { name: 'Ajukan resolusi untuk approval' }).click();
-  await expect(page.getByText(/Resolusi diajukan. Stok belum berubah/)).toBeVisible();
+  await expect(page.getByText(/Penyelesaian diajukan. Stok belum berubah/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Buka persetujuan discrepancy' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Setujui|Tolak/ })).toHaveCount(0);
   expect(document.lines[0]!.remaining_in_transit_qty_base).toBe('1.1250');
@@ -629,7 +629,7 @@ for (const width of [360, 390, 820, 1280]) {
         await probe.navigate('trf-06-blocked', 'Completion & audit', /\/complete$/);
         await probe.measure('trf-06-blocked', 'readiness', async () => {
           await expect(
-            page.getByRole('heading', { name: 'Kesiapan completion dari data server' }),
+            page.getByRole('heading', { name: 'Kesiapan penyelesaian menurut data sistem' }),
           ).toBeVisible();
           await expect(page.getByRole('button', { name: 'Selesaikan transfer' })).toHaveCount(0);
         });

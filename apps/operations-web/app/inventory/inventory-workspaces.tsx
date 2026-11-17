@@ -23,7 +23,7 @@ export function useWorkspaceText() {
     reservations: 'Reservation stok',
     reconciliation: 'Rekonsiliasi dokumen',
     loading: 'Memuat inventory…',
-    empty: 'Tidak ada evidence pada scope atau filter ini.',
+    empty: 'Tidak ada bukti untuk akses atau filter ini.',
     failure: 'Inventory tidak dapat dimuat.',
     retry: 'Coba lagi',
     search: 'Cari SKU atau dokumen',
@@ -46,7 +46,7 @@ export function useWorkspaceText() {
     available: 'Available',
     transit: 'In transit',
     anomaly: 'Peringatan: stok negatif',
-    discrepancy: 'Discrepancy belum selesai',
+    discrepancy: 'Selisih belum selesai',
     stock: 'Stok per lokasi',
     ledger: 'Ledger stok',
     adjustments: 'Adjustment',
@@ -55,9 +55,9 @@ export function useWorkspaceText() {
     custody:
       'Stok in-transit/custody tidak tersedia di gudang sumber maupun tujuan. Reserved mengurangi available, bukan on hand.',
     mutation:
-      'Cadangan transfer berubah melalui persetujuan, dispatch, atau pembatalan yang diizinkan. Cadangan penjualan dibuat saat konfirmasi delivery dan dilepas melalui pembatalan pesanan resmi.',
+      'Stok yang dicadangkan untuk transfer berubah lewat persetujuan, pengiriman, atau pembatalan yang diizinkan. Cadangan penjualan dibuat saat pengiriman dikonfirmasi dan dilepas bila pesanan dibatalkan.',
     freshness:
-      'Saldo ini hanya informasi. Server memvalidasi ulang stok saat command; muat ulang setelah posting.',
+      'Saldo ini hanya informasi. Sistem memeriksa ulang stok saat tindakan dijalankan; muat ulang setelah posting.',
   } as const;
   const en: Record<keyof typeof id, string> = {
     overview: 'Inventory overview',

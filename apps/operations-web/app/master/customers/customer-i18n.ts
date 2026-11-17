@@ -31,7 +31,7 @@ const id = {
   noTypes:
     'Belum ada tipe aktif yang dapat dipilih. Konfigurasikan tipe pelanggan terlebih dahulu.',
   select: 'Pilih tipe',
-  forbidden: 'Izin atau scope perusahaan tidak tersedia.',
+  forbidden: 'Izin atau akses perusahaan tidak tersedia.',
   typeAccess: 'Izin membaca tipe pelanggan diperlukan untuk formulir ini.',
   unavailable: 'Data tidak dapat dimuat.',
   retry: 'Muat ulang',
@@ -43,7 +43,7 @@ const id = {
   expired: 'Sesi tidak berlaku. Silakan masuk kembali.',
   finance: 'Kredit, exposure, piutang dan deposit belum tersedia — membutuhkan Finance.',
   deferred:
-    'Penonaktifan diblokir sampai reason dan pemeriksaan referensi kanonis tersedia. Merge dan import tersedia pada batch lanjutan.',
+    'Penonaktifan ditahan sampai alasan dan pemeriksaan pemakaian tersedia. Penggabungan dan impor menyusul pada tahap berikutnya.',
   contacts: 'Kontak',
   addresses: 'Alamat',
   addContact: 'Tambah kontak',

@@ -124,7 +124,7 @@ function ConfirmSession() {
     );
   const load = async () => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) {
-      setMessage('Isi UUID order dari draf tersimpan.');
+      setMessage('Isi kode pesanan dari draf tersimpan.');
       return;
     }
     setBusy(true);

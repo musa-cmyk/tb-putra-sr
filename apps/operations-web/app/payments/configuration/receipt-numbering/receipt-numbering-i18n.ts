@@ -6,7 +6,7 @@ export const numberingMessages = {
     scope:
       'Pengajuan memakai cabang pada konteks aktif. Pilih cabang yang benar melalui menu Konteks sebelum mengisi.',
     forbidden:
-      'Pengajuan memerlukan sesi aktif, izin membuat konfigurasi penomoran, dan scope cabang yang sesuai. Periksa sesi serta kewenangan terbaru.',
+      'Pengajuan perlu sesi aktif, izin mengatur penomoran, dan akses ke cabang terkait. Periksa sesi dan kewenangan Anda.',
     template: 'Template nomor receipt',
     period: 'Periode penomoran',
     choose: 'Pilih periode secara eksplisit',
@@ -17,19 +17,19 @@ export const numberingMessages = {
     until: 'Berlaku sebelum (UTC)',
     noEnd: 'Saya memilih tanpa batas akhir',
     syntax:
-      'Token yang didukung: {SEQ} wajib; {BR} dan {PERIOD} opsional. Periode tahunan/bulanan wajib memakai {PERIOD}. Panjang akhir, konflik dan waktu berlaku diperiksa kembali oleh server.',
+      'Kode yang bisa dipakai: {SEQ} wajib; {BR} dan {PERIOD} opsional. Periode tahunan/bulanan wajib memakai {PERIOD}. Panjang nomor, bentrok, dan waktu berlaku diperiksa lagi oleh sistem.',
     submit: 'Ajukan melalui approval',
     pending: 'Mengirim pengajuan…',
     validation:
       'Periksa template, periode dan waktu UTC. Isi batas akhir atau pilih tanpa batas akhir; batas akhir harus setelah awal.',
     unknown:
-      'Hasil pengajuan belum diketahui. Payload asli dipertahankan; ulangi hanya pengajuan yang sama setelah konteks dan kewenangan sesuai.',
+      'Hasil pengajuan belum pasti. Isian asli disimpan; ulangi pengajuan yang sama setelah cabang dan kewenangan Anda sesuai.',
     retry: 'Ulangi pengajuan yang sama',
     held: 'Konteks atau sesi berubah. Pengajuan lama ditahan; jangan membuat pengajuan baru untuk mengganti hasil yang belum pasti.',
     changed: 'Konteks berubah. Mulai form kosong untuk cabang aktif sebelum mengajukan.',
     reset: 'Mulai form untuk konteks ini',
     conflict:
-      'Pengajuan ditahan karena konfigurasi, policy approval atau dependensinya belum tersedia atau berubah. Tinjau data dan konfigurasi yang sah.',
+      'Pengajuan ditahan karena pengaturan atau aturan persetujuan belum tersedia atau berubah. Periksa kembali data dan pengaturannya.',
     error: 'Pengajuan tidak dapat diterima. Tinjau isian dan kewenangan sebelum mengirim kembali.',
     saved:
       'Bukti pengajuan tersimpan. Ini bukan konfigurasi aktif; status approval terbaru harus dibaca pada permintaan terkait.',

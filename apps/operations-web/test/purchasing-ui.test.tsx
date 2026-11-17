@@ -387,7 +387,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
   });
   it.each([
     ['VERSION_CONFLICT', 'Versi berubah.'],
-    ['STATE_CONFLICT', 'Aturan atau konfigurasi'],
+    ['STATE_CONFLICT', 'Aturan atau pengaturan'],
     ['FORBIDDEN', 'Anda tidak memiliki izin'],
   ])('distinguishes %s failure', async (code, message) => {
     vi.mocked(fetch).mockImplementation(async () =>
@@ -400,7 +400,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     document = { id, version_no: 1, status: 'DRAFT', supplier_invoice_no: 'TEST-INV' };
     state.profile.permissions.push('payable.invoice.read');
     render(<PurchasingDetail kind="invoices" id={id} />, { wrapper: Wrapper });
-    expect(await screen.findByText(/Posting payable menunggu layanan Finance/)).toBeVisible();
+    expect(await screen.findByText(/Pencatatan hutang menunggu modul Keuangan/)).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /Posting invoice|Posting payable/ }),
     ).not.toBeInTheDocument();
@@ -501,7 +501,9 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     await user.selectOptions(await screen.findByLabelText('Produk'), id);
     await screen.findByRole('option', { name: 'SKU-F4' });
     await user.selectOptions(await screen.findByLabelText('SKU'), line);
-    expect(await screen.findByText('Belum ada policy. Posting GR akan diblokir.')).toBeVisible();
+    expect(
+      await screen.findByText('Aturan belum diatur. Posting penerimaan barang (GR) akan ditahan.'),
+    ).toBeVisible();
     expect(screen.getByLabelText('Batch wajib')).toHaveValue('');
     expect(screen.getByLabelText('Kedaluwarsa wajib')).toHaveValue('');
     fireEvent.submit(screen.getByRole('form', { name: 'Policy SKU' }));

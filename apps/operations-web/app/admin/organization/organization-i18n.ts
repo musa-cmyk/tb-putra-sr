@@ -1,7 +1,7 @@
 export const organizationMessages = {
   'id-ID': {
     navigation: 'Organisasi',
-    title: 'Cabang, gudang, dan counter',
+    title: 'Cabang, gudang, dan loket',
     description: 'Direktori organisasi dalam kewenangan Anda. Perubahan nama tersedia sesuai izin.',
     branch: 'Cabang',
     warehouse: 'Gudang',
@@ -13,10 +13,10 @@ export const organizationMessages = {
     active: 'Aktif',
     inactive: 'Nonaktif',
     loading: 'Memuat direktori…',
-    empty: 'Tidak ada data yang sesuai filter dan scope Anda.',
+    empty: 'Tidak ada data yang sesuai filter dan akses Anda.',
     error: 'Direktori belum dapat dimuat.',
     forbidden: 'Anda tidak memiliki izin membaca bagian ini.',
-    missing: 'Data tidak ditemukan atau tidak berada dalam scope Anda.',
+    missing: 'Data tidak ditemukan atau di luar akses Anda.',
     retry: 'Coba lagi',
     previous: 'Sebelumnya',
     next: 'Berikutnya',

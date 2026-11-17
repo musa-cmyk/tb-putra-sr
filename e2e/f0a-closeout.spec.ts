@@ -349,7 +349,7 @@ test('AC-ADM-01-01/06 exercises authorized access, semantic controls, audit, imp
   await signIn(page);
   await openPrimaryLink(page, 'Akses');
   await expect(
-    page.getByRole('heading', { name: 'Pengguna, peran, izin, dan scope' }),
+    page.getByRole('heading', { name: 'Pengguna, peran, izin, dan wilayah akses' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Lihat akses' }).nth(1).click();
   await expect(page.getByRole('heading', { name: 'Pratinjau akses efektif' })).toBeVisible();
@@ -439,7 +439,7 @@ test('AC-ADM-01-02 hides unauthorized actions and direct API mutation fails clos
   await signIn(page);
   await openPrimaryLink(page, 'Akses');
   await expect(
-    page.getByRole('heading', { name: 'Pengguna, peran, izin, dan scope' }),
+    page.getByRole('heading', { name: 'Pengguna, peran, izin, dan wilayah akses' }),
   ).toBeVisible();
   await expect(page.getByText('Undang pengguna')).toHaveCount(0);
   await expect(page.getByText('Buat peran')).toHaveCount(0);

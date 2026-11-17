@@ -8,12 +8,12 @@ const id = {
   state:
     'Tindakan belum dapat dilakukan pada status atau konfigurasi saat ini. Tinjau dokumen dan approval terkait.',
   policy:
-    'Kebijakan approval belum tersedia untuk tindakan dan scope ini. Minta administrator menyiapkan kebijakan yang berlaku, lalu ajukan kembali.',
+    'Aturan persetujuan belum ada untuk tindakan ini di cabang/gudang tersebut. Minta administrator menyiapkannya, lalu ajukan kembali.',
   stock:
     'Stok tersedia tidak cukup. Muat ulang saldo dan tinjau quantity sebelum mengajukan kembali.',
   validation:
     'Periksa isian, satuan, jumlah, alasan, dan referensi pada formulir. Data belum diterapkan.',
-  forbidden: 'Anda tidak diizinkan melakukan tindakan pada scope ini.',
+  forbidden: 'Anda tidak diizinkan melakukan tindakan ini di cabang/gudang tersebut.',
   session:
     'Sesi telah berakhir atau berubah. Masuk kembali atau muat ulang konteks sebelum melanjutkan.',
   idempotency:

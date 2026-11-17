@@ -31,7 +31,7 @@ test('PRD-ADM-008 tema formulir transfer: loading/error/validasi lokal tanpa com
     f.recoverRead();
     await page.getByRole('button', { name: 'Coba lagi', exact: true }).click();
     await expect(
-      page.getByText('Belum ada transfer gudang pada scope ini.', { exact: true }),
+      page.getByText('Belum ada transfer gudang di cabang/gudang Anda.', { exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Buat draft transfer', exact: true }).click();
     const form = page.locator('form.adjustment-form');

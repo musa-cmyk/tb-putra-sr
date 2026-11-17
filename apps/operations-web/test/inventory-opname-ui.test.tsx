@@ -181,7 +181,7 @@ describe('F2-A.7c2 stock opname UI', () => {
     });
     const user = userEvent.setup();
     render(<StockOpnameListContent />, { wrapper: Wrapper });
-    await screen.findByText('Belum ada stok opname pada scope ini.');
+    await screen.findByText('Belum ada stok opname di cabang/gudang Anda.');
     await user.click(screen.getByRole('button', { name: 'Buat opname' }));
     const editor = screen
       .getByRole('heading', { name: 'Buat opname', level: 2 })
@@ -207,7 +207,7 @@ describe('F2-A.7c2 stock opname UI', () => {
     vi.mocked(globalThis.fetch).mockImplementation(() => json(envelope([])));
     const user = userEvent.setup();
     render(<StockOpnameListContent />, { wrapper: Wrapper });
-    await screen.findByText('Belum ada stok opname pada scope ini.');
+    await screen.findByText('Belum ada stok opname di cabang/gudang Anda.');
     await user.click(screen.getByRole('button', { name: 'Buat opname' }));
     const editor = screen
       .getByRole('heading', { name: 'Buat opname', level: 2 })
@@ -303,7 +303,7 @@ describe('F2-A.7c2 stock opname UI', () => {
         effective_workflow_label: 'APPROVED',
         approval_status: 'APPROVED',
       },
-      success: 'Selisih opname berhasil diposting ke ledger stok.',
+      success: 'Selisih opname berhasil dicatat ke buku stok.',
     },
   ])('executes $command only through the canonical endpoint', async (scenario) => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);

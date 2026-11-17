@@ -45,6 +45,8 @@ kunci-kunci, dan `BOOTSTRAP_ADMIN_PASSWORD`).
    berubah. Saat menjalankan ulang, salin ke **nama file baru** (mis. `akun-demo-2.txt`) supaya
    `akun-demo.txt` yang lama tidak tertimpa. Jika akun sudah ada, password tidak
    berubah; `docker exec -e DEMO_RESET_PASSWORDS=1 …` membuat password baru.
+   Bila seed menulis `tidak ada password baru (akun sudah aktif)`, file akun **tidak** dibuat dan
+   perintah `docker cp` menampilkan `Could not find the file` — itu normal; pakai file akun lama.
 5. Docker Desktop dan HDD eksternal harus menyala/tercolok saat demo (lokasi data Docker ada di HDD).
 
 ### Alur yang bisa dicoba client
