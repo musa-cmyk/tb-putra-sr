@@ -6,7 +6,7 @@ import { success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { DeliveryReadService, deliveryPageSchema } from './delivery-read.service.js';
 
 @Controller('delivery-orders')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 @RequirePermission('delivery.order.read')
 export class DeliveryReadController {
   constructor(private readonly service: DeliveryReadService) {}

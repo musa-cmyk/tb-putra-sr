@@ -91,7 +91,7 @@ const reservationQuery = z
   .strict();
 
 @Controller()
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class InventoryReadController {
   constructor(private readonly service: InventoryReadService) {}
 

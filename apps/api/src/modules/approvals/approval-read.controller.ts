@@ -114,7 +114,7 @@ function pageLinks(
 }
 
 @Controller('approval-requests')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 @RequirePermission('approval.request.read')
 export class ApprovalReadController {
   constructor(private readonly service: ApprovalReadService) {}

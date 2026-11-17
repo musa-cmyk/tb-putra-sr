@@ -133,6 +133,55 @@ export class AccessPolicyService {
     return this.isContextAllowed(await this.scopes(actor, executor), actor.companyId);
   }
 
+  /**
+   * Company scope, or — for an actor limited to part of the company — the branch/warehouse/counter
+   * context selected in the current session is allowed (DENY wins). Without a selected branch a
+   * branch-scoped actor is outside every branch-scoped endpoint.
+   */
+  async hasSelectedContextScope(
+    actor: ActorContext,
+    executor: DatabaseExecutor = this.db,
+  ): Promise<boolean> {
+    const scopes = await this.scopes(actor, executor);
+    if (this.isContextAllowed(scopes, actor.companyId)) return true;
+    return this.isSelectedContextAllowed(
+      scopes,
+      actor.companyId,
+      (
+        await sql<{
+          selected_branch_id: string | null;
+          selected_warehouse_id: string | null;
+          selected_counter_id: string | null;
+        }>`SELECT selected_branch_id,selected_warehouse_id,selected_counter_id FROM user_sessions
+        WHERE company_id=${actor.companyId} AND id=${actor.sessionId} AND user_id=${actor.userId}
+          AND status='ACTIVE'`.execute(executor)
+      ).rows[0],
+    );
+  }
+
+  /** Pure part of `hasSelectedContextScope`: a session without a selected branch is never enough. */
+  isSelectedContextAllowed(
+    scopes: EffectiveScope[],
+    companyId: string,
+    selected:
+      | {
+          selected_branch_id: string | null;
+          selected_warehouse_id: string | null;
+          selected_counter_id: string | null;
+        }
+      | undefined,
+  ): boolean {
+    if (this.isContextAllowed(scopes, companyId)) return true;
+    if (!selected?.selected_branch_id) return false;
+    return this.isContextAllowed(
+      scopes,
+      companyId,
+      selected.selected_branch_id,
+      selected.selected_warehouse_id,
+      selected.selected_counter_id,
+    );
+  }
+
   async profile(actor: ActorContext): Promise<Record<string, JsonValue>> {
     const result = await sql<{
       user_id: string;

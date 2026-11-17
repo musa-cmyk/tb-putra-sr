@@ -5,7 +5,7 @@ import { success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { CashSessionReadService } from './cash-session-read.service.js';
 
 @Controller('cash-sessions')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class CashSessionReadController {
   constructor(private readonly service: CashSessionReadService) {}
   @Get()
