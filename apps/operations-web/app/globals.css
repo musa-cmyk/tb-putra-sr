@@ -608,6 +608,33 @@ button.sidebar-logout:hover {
   flex-wrap: wrap;
   gap: 0.65rem;
 }
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+.inline-check input {
+  width: auto;
+  min-height: 0;
+}
+.location-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.location-row {
+  padding: 0.85rem 0 0.25rem;
+  border-top: 1px solid var(--line);
+}
+.location-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

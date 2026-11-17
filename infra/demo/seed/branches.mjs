@@ -1,10 +1,8 @@
 // Stage B4 of the online demo seed: a second store (branch) with its own warehouse, stock location,
 // cashier counter, cash numbering, opening stock and a cashier who may only work in that branch
 // (Owner decision DEMO-ONLINE-5, 16 Nov 2026). The bootstrap admin keeps the whole company in view.
-// Branch, warehouse and counter go through the F0-B organization creation requests; the product has
-// no API yet to add a stock location to a new warehouse (finding DEMO-B5), so the seed inserts that
-// one row in SQL with an audit entry, mirroring what the operations bootstrap does for Toko Pusat.
-import { randomUUID } from 'node:crypto';
+// Branch, warehouse and counter go through the F0-B organization creation requests; the stock
+// location ("rak") goes through the stock-locations API (LOC-01, formerly finding DEMO-B5).
 import { stepKey } from './http.mjs';
 import { ensureOpeningStock, pages } from './catalog.mjs';
 import { ensureBranchCash } from './config.mjs';
@@ -73,32 +71,22 @@ export async function seedBranches(ctx, { catalog, accounts, onCredential }) {
       `warehouse-${spec.warehouse.code}`,
     );
 
-    // DEMO-B5: stock location for the new warehouse (SQL, audited, idempotent).
-    const location = await db.transaction().execute(async (trx) => {
-      const existing = (
-        await sql`SELECT id FROM stock_locations WHERE company_id=${company}::uuid
-          AND warehouse_id=${warehouse.id}::uuid AND code=${spec.location.code}`.execute(trx)
-      ).rows[0];
-      if (existing) return existing;
-      const row = (
-        await sql`INSERT INTO stock_locations(id,company_id,branch_id,warehouse_id,location_type,code,name,
-            sellable,active,created_by,updated_by)
-          VALUES (${randomUUID()}::uuid,${company}::uuid,${branch.id}::uuid,${warehouse.id}::uuid,'WAREHOUSE',
-            ${spec.location.code},${spec.location.name},true,true,${env.adminUserId}::uuid,${env.adminUserId}::uuid)
-          RETURNING id,code,name,warehouse_id`.execute(trx)
-      ).rows[0];
-      await security.appendAuditLog(trx, {
-        companyId: company,
-        actorUserId: env.adminUserId,
-        actorType: 'USER',
-        action: 'demo.stock_location.created',
-        entityType: 'stock_location',
-        entityId: row.id,
-        requestId: randomUUID(),
-        after: { ...row, seed: 'DEMO_ONLINE' },
-      });
-      return row;
-    });
+    // LOC-01 (was DEMO-B5): the warehouse's stock location through the stock-locations API.
+    let location = (
+      await pages(api, maker(), `/api/v1/stock-locations?warehouse_id=${warehouse.id}`, 'limit')
+    ).find((row) => row.code === spec.location.code);
+    if (!location)
+      location = await api.post(
+        maker(),
+        '/api/v1/stock-locations',
+        {
+          warehouse_id: warehouse.id,
+          code: spec.location.code,
+          name: spec.location.name,
+          sellable: true,
+        },
+        { key: stepKey('stock-location', spec.location.code) },
+      );
 
     const counter = await createdThroughApproval(
       api,

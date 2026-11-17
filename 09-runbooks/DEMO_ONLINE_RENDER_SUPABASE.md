@@ -121,6 +121,6 @@ Data API publik, dan memasang ekstensi yang dibutuhkan. Bapak tinggal:
   `seed-pemeriksa` yang hanya aktif selama seed lalu dikunci. Hanya password akun baru, metode bayar
   Tunai dan penomoran `CASH_SESSION` yang ditulis lewat SQL (temuan DEMO-B1/B3a/B3b); sisanya lewat
   API kanonik dengan kunci idempoten tetap. Cabang (`branches.mjs`, DEMO-ONLINE-5): cabang, gudang
-  dan loket lewat permintaan pembuatan F0-B; lokasi stok lewat SQL beraudit (DEMO-B5); kasir cabang
+  dan loket lewat permintaan pembuatan F0-B; lokasi stok lewat API `stock-locations` (LOC-01); kasir cabang
   = izin perusahaan + DENY cabang lain (DEMO-B6).
 - Tes: `pnpm demo:test`.
