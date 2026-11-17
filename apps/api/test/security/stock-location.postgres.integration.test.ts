@@ -86,7 +86,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')('LOC-01 stock l
   });
 
   const list = (actor: ActorContext, filters: Record<string, unknown> = {}) =>
-    service.read(actor, { limit: 100, ...filters } as never);
+    service.read(actor, { limit: 100, ...filters });
 
   it('creates once per idempotency key, normalises the code, and writes audit + outbox', async () => {
     const key = randomUUID();
@@ -141,7 +141,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')('LOC-01 stock l
     expect(visible).toContain('RAK-SMU-1');
     expect(visible).not.toContain('RAK-A1');
     const pstRow = (await list(owner, { warehouse_id: warehouse.pst })).items[0]!;
-    await expect(service.read(smuOnly, { limit: 1 } as never, pstRow.id)).rejects.toMatchObject({
+    await expect(service.read(smuOnly, { limit: 1 }, pstRow.id)).rejects.toMatchObject({
       status: 404,
     });
     await expect(
@@ -175,7 +175,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')('LOC-01 stock l
     await expect(
       service.update(owner, created.id, randomUUID(), 1, { name: 'Basi', sellable: true }),
     ).rejects.toMatchObject({ status: 409, code: 'VERSION_CONFLICT' });
-    const row = (await service.read(owner, { limit: 1 } as never, created.id)).items[0]!;
+    const row = (await service.read(owner, { limit: 1 }, created.id)).items[0]!;
     expect(row).toMatchObject({ name: 'Rak B (display)', sellable: false, version_no: 2 });
   });
 
