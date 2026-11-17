@@ -25,7 +25,7 @@ const actionSchema = z
   });
 
 @Controller('approval-requests')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class ApprovalActionController {
   constructor(private readonly service: ApprovalActionService) {}
 

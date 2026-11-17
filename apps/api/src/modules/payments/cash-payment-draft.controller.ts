@@ -6,7 +6,7 @@ import { success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { CashPaymentDraftService } from './cash-payment-draft.service.js';
 @UseGuards(SalesRuntimeGuard)
 @Controller('payment-receipts')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class CashPaymentDraftController {
   constructor(private readonly service: CashPaymentDraftService) {}
   @Post()

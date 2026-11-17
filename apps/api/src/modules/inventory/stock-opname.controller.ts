@@ -71,7 +71,7 @@ const listSchema = z
   .strict();
 
 @Controller('stock-opnames')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class StockOpnameController {
   constructor(private readonly service: StockOpnameService) {}
 

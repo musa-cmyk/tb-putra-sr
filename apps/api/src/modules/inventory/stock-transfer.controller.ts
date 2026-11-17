@@ -132,7 +132,7 @@ const resolution = z
   .strict();
 
 @Controller('stock-transfers')
-@RequireCompanyContext()
+@RequireCompanyContext({ allowBranchScope: true })
 export class StockTransferController {
   constructor(private readonly service: StockTransferService) {}
   @Get() @RequirePermission('transfer.read') async list(

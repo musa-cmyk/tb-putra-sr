@@ -55,14 +55,17 @@ export class AuthorizationGuard implements CanActivate {
       return true;
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const actor = request.actor;
-    if (
-      this.reflector.getAllAndOverride<boolean>(REQUIRE_COMPANY_HEADER, [
-        context.getHandler(),
-        context.getClass(),
-      ])
-    ) {
+    const companyContext = this.reflector.getAllAndOverride<boolean | 'BRANCH_CONTEXT'>(
+      REQUIRE_COMPANY_HEADER,
+      [context.getHandler(), context.getClass()],
+    );
+    if (companyContext) {
       const selectedCompany = request.headers['x-company-id'];
-      if (selectedCompany !== actor.companyId || !(await this.access.hasCompanyScope(actor))) {
+      const inScope =
+        companyContext === 'BRANCH_CONTEXT'
+          ? await this.access.hasSelectedContextScope(actor)
+          : await this.access.hasCompanyScope(actor);
+      if (selectedCompany !== actor.companyId || !inScope) {
         await this.auditDenial(request, 'SCOPE_FORBIDDEN');
         throw new AppError(403, 'SCOPE_FORBIDDEN', 'Resource is outside the effective scope');
       }
