@@ -358,6 +358,57 @@ export interface paths {
         patch: operations["updateEmployeeMetadata"];
         trace?: never;
     };
+    "/api/v1/stock-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listStockLocations"];
+        put?: never;
+        /** @description Adds a WAREHOUSE location to an active warehouse inside the actor's scope (missing and out-of-scope warehouses both return 404). Code is upper-cased and unique per company. A matching approval policy holds the direct route. Writes location, audit, outbox and idempotency receipt in one transaction. */
+        post: operations["createStockLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockLocation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Changes name and sellable flag of an active location. Code, warehouse and type are immutable. Requires strong If-Match and idempotency key; replay precedes optimistic concurrency. */
+        patch: operations["updateStockLocation"];
+        trace?: never;
+    };
+    "/api/v1/stock-locations/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Explicit status command. Fails with 409 LOCATION_IN_USE while the location holds stock or reservations, or open adjustments, opnames, sales orders or goods receipts still use it. */
+        post: operations["deactivateStockLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-orders": {
         parameters: {
             query?: never;
@@ -4464,6 +4515,45 @@ export interface components {
             employee_no: string;
             version_no: number;
         };
+        StockLocationRecord: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @constant */
+            location_type: "WAREHOUSE";
+            sellable: boolean;
+            active: boolean;
+            /** Format: uuid */
+            branch_id: string;
+            branch_code: string;
+            branch_name: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            warehouse_code: string;
+            warehouse_name: string;
+            version_no: number;
+        };
+        StockLocationReceipt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            active: boolean;
+            version_no: number;
+        };
+        StockLocationCreateRequest: {
+            /** Format: uuid */
+            warehouse_id: string;
+            code: string;
+            name: string;
+            /** @default true */
+            sellable: boolean;
+        };
+        StockLocationUpdateRequest: {
+            name: string;
+            sellable: boolean;
+            expected_version?: number;
+        };
         DeliveryReadSummary: {
             /** Format: uuid */
             id: string;
@@ -7294,6 +7384,21 @@ export interface components {
             data: components["schemas"]["EmployeeRecord"];
             meta: components["schemas"]["Meta"];
         };
+        StockLocationPage: {
+            data: components["schemas"]["StockLocationRecord"][];
+            meta: components["schemas"]["Meta"];
+        };
+        StockLocationReceiptEnvelope: {
+            data: components["schemas"]["StockLocationReceipt"];
+            meta: components["schemas"]["Meta"];
+        };
+        StockLocationDetailEnvelope: {
+            data: components["schemas"]["StockLocationRecord"];
+            meta: components["schemas"]["Meta"];
+        };
+        StockLocationDeactivateRequest: {
+            expected_version?: number;
+        };
         /** @enum {string} */
         DeliveryReadStatus: "WAITING" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "PARTIAL_DELIVERED" | "DELIVERED" | "FAILED" | "RETURNING" | "RETURNED" | "CLOSED" | "CANCELLED";
         DeliveryReadPage: {
@@ -10027,6 +10132,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmployeeMetadataEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listStockLocations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                warehouse_id?: string;
+                branch_id?: string;
+                search?: string;
+                active?: boolean;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped list ordered by warehouse code and location code; cursor bound to actor, filters and effective scope */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createStockLocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLocationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Original creation receipt; duplicate retries return the same receipt */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationReceiptEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getStockLocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current scoped location; absent and hidden IDs both return 404 */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDetailEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateStockLocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLocationUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Command receipt after commit */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationReceiptEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deactivateStockLocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StockLocationDeactivateRequest"];
+            };
+        };
+        responses: {
+            /** @description Command receipt after commit */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationReceiptEnvelope"];
                 };
             };
             401: components["responses"]["Error"];

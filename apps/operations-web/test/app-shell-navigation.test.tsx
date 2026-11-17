@@ -102,6 +102,7 @@ describe('UI-SHELL-01 app navigation', () => {
       'inventory.adjustment.read',
       'inventory.opname.read',
       'transfer.read',
+      'admin.stock_location.read',
       'admin.branch.read',
       'audit.read',
     ];
@@ -124,6 +125,7 @@ describe('UI-SHELL-01 app navigation', () => {
         '/inventory/adjustments',
         '/inventory/opname',
         '/inventory/transfers',
+        '/admin/stock-locations',
         '/purchasing',
         '/master/products',
         '/master/customers',

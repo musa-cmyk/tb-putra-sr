@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: Warehouse stock locations
+  version: 0.1.0
+  description: LOC-01 (Owner decision 2026-11-17). Locked 05-api §5 master pattern for `stock-locations` with permission prefix `admin.stock_location`. Only WAREHOUSE locations; virtual in-transit/quarantine rows are system-owned. Rows are visible and writable only inside the actor's company, branch or warehouse scope (DENY wins); an actor scoped to part of the company needs a selected context inside it.
+paths:
+  /api/v1/stock-locations:
+    get:
+      operationId: listStockLocations
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.stock_location.read
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 2048 } }
+        - { name: warehouse_id, in: query, schema: { type: string, format: uuid } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+        - { name: search, in: query, schema: { type: string, maxLength: 160 } }
+        - { name: active, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Scoped list ordered by warehouse code and location code; cursor bound to actor, filters and effective scope
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            { application/json: { schema: { $ref: '#/components/schemas/StockLocationPage' } } }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+    post:
+      operationId: createStockLocation
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.stock_location.create
+      description: Adds a WAREHOUSE location to an active warehouse inside the actor's scope (missing and out-of-scope warehouses both return 404). Code is upper-cased and unique per company. A matching approval policy holds the direct route. Writes location, audit, outbox and idempotency receipt in one transaction.
+      parameters:
+        - *company
+        - &key {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/StockLocationCreateRequest' } },
+          }
+      responses:
+        '201':
+          description: Original creation receipt; duplicate retries return the same receipt
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockLocationReceiptEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+  /api/v1/stock-locations/{id}:
+    get:
+      operationId: getStockLocation
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.stock_location.read
+      parameters:
+        - *company
+        - &id { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Current scoped location; absent and hidden IDs both return 404
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockLocationDetailEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+    patch:
+      operationId: updateStockLocation
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.stock_location.update
+      description: Changes name and sellable flag of an active location. Code, warehouse and type are immutable. Requires strong If-Match and idempotency key; replay precedes optimistic concurrency.
+      parameters:
+        - *company
+        - *id
+        - &ifmatch {
+            name: If-Match,
+            in: header,
+            required: true,
+            schema: { type: string, pattern: '^"v[1-9]\d*"$' },
+          }
+        - *key
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/StockLocationUpdateRequest' } },
+          }
+      responses:
+        '200': &receipt
+          description: Command receipt after commit
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            ETag: { schema: { type: string } }
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/StockLocationReceiptEnvelope' } },
+            }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+  /api/v1/stock-locations/{id}/deactivate:
+    post:
+      operationId: deactivateStockLocation
+      security: [{ bearerAuth: [] }]
+      x-required-permission: admin.stock_location.deactivate
+      description: Explicit status command. Fails with 409 LOCATION_IN_USE while the location holds stock or reservations, or open adjustments, opnames, sales orders or goods receipts still use it.
+      parameters:
+        - *company
+        - *id
+        - *ifmatch
+        - *key
+      requestBody:
+        required: false
+        content:
+          {
+            application/json:
+              { schema: { $ref: '#/components/schemas/StockLocationDeactivateRequest' } },
+          }
+      responses:
+        '200': *receipt
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
+components:
+  schemas:
+    StockLocationCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [warehouse_id, code, name]
+      properties:
+        warehouse_id: { type: string, format: uuid }
+        code: { type: string, minLength: 1, maxLength: 48, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$' }
+        name: { type: string, minLength: 1, maxLength: 160, pattern: '^[^\u0000]*$' }
+        sellable: { type: boolean, default: true }
+    StockLocationUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, sellable]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 160, pattern: '^[^\u0000]*$' }
+        sellable: { type: boolean }
+        expected_version: { type: integer, minimum: 1, maximum: 2147483646 }
+    StockLocationDeactivateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version: { type: integer, minimum: 1, maximum: 2147483646 }
+    StockLocationRecord:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          code,
+          name,
+          location_type,
+          sellable,
+          active,
+          branch_id,
+          branch_code,
+          branch_name,
+          warehouse_id,
+          warehouse_code,
+          warehouse_name,
+          version_no,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        location_type: { type: string, const: WAREHOUSE }
+        sellable: { type: boolean }
+        active: { type: boolean }
+        branch_id: { type: string, format: uuid }
+        branch_code: { type: string }
+        branch_name: { type: string }
+        warehouse_id: { type: string, format: uuid }
+        warehouse_code: { type: string }
+        warehouse_name: { type: string }
+        version_no: { type: integer, minimum: 1 }
+    StockLocationReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, code, active, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        active: { type: boolean }
+        version_no: { type: integer, minimum: 1 }
+    StockLocationPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          {
+            type: array,
+            maxItems: 100,
+            items: { $ref: '#/components/schemas/StockLocationRecord' },
+          }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    StockLocationDetailEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/StockLocationRecord' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+    StockLocationReceiptEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/StockLocationReceipt' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
