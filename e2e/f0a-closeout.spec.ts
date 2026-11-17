@@ -361,7 +361,7 @@ test('AC-ADM-01-01/06 exercises authorized access, semantic controls, audit, imp
   await expect(page.getByText(/DENY WAREHOUSE/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Riwayat audit' })).toBeVisible();
   await expect(page.getByText('iam.user_scope.assigned')).toBeVisible();
-  await expect(page.getByText(/mencabut seluruh sesi/)).toBeVisible();
+  await expect(page.getByText(/semua sesinya dikeluarkan/)).toBeVisible();
 
   await page.getByLabel('Peran', { exact: true }).selectOption(cashierRoleId);
   await page.getByLabel('Berlaku mulai').fill('2026-09-14T08:00');
