@@ -2667,6 +2667,34 @@ export interface paths {
         patch: operations["updateProduct"];
         trace?: never;
     };
+    "/api/v1/master/products/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current product photo bytes (IMG-01)
+         * @description Bytes are served only when their signature is JPEG, PNG or WebP and still match the recorded SHA-256. Private cache with the digest as ETag; If-None-Match returns 304.
+         */
+        get: operations["getProductImage"];
+        /**
+         * Set or replace the product photo (IMG-01)
+         * @description Raw JPEG/PNG/WebP bytes, at most 524288. The type comes from the file signature, never from the client. Creates a PRODUCT_IMAGE attachment with immutable stored content, points the product at it and increments the product version; audit, outbox and idempotency receipt in one transaction. The previous photo stays in history.
+         */
+        put: operations["setProductImage"];
+        post?: never;
+        /**
+         * Remove the product photo (IMG-01)
+         * @description Unlinks the current photo (history is kept) and increments the product version. 409 when the product has no photo.
+         */
+        delete: operations["removeProductImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/master/products/{id}/activate": {
         parameters: {
             query?: never;
@@ -5829,6 +5857,17 @@ export interface components {
             /** Format: uuid */
             brand_id: string | null;
             description: string | null;
+            /** Format: uuid */
+            image_attachment_id?: string | null;
+            image_sha256?: string | null;
+        };
+        ProductImageReceipt: {
+            /** Format: uuid */
+            product_id: string;
+            version_no: number;
+            /** Format: uuid */
+            image_attachment_id: string | null;
+            image_sha256: string | null;
         };
         BaseSkuUnit: {
             /** Format: uuid */
@@ -7501,6 +7540,10 @@ export interface components {
             sku_id: string;
             sku: string;
             product_name: string;
+            /** Format: uuid */
+            product_id: string;
+            /** @description Sidik foto produk; null bila belum ada foto */
+            product_image_sha256: string | null;
             /** Format: uuid */
             category_id: string;
             category_name: string;
@@ -16749,6 +16792,121 @@ export interface operations {
         };
         responses: {
             200: components["responses"]["ProductSuccess"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getProductImage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo bytes */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: "private, max-age=300";
+                    "X-Content-Type-Options"?: "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    setProductImage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Product image receipt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductImageReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    removeProductImage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Product image receipt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProductImageReceipt"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];

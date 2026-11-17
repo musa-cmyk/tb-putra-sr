@@ -46,7 +46,12 @@
   overflow-wrap: anywhere;
 }
 .productGrid h3 {
-  margin-top: 0;
+  margin: 0;
+}
+.productHeading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 .productGrid dd {
   margin-left: 0;

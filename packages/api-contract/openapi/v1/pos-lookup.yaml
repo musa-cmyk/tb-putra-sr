@@ -65,6 +65,8 @@ components:
           sku_id,
           sku,
           product_name,
+          product_id,
+          product_image_sha256,
           category_id,
           category_name,
           unit_id,
@@ -91,6 +93,13 @@ components:
         sku_id: *uuid
         sku: { type: string }
         product_name: { type: string }
+        product_id: *uuid
+        product_image_sha256:
+          {
+            type: [string, 'null'],
+            pattern: '^[0-9a-f]{64}$',
+            description: Sidik foto produk; null bila belum ada foto,
+          }
         category_id: *uuid
         category_name: { type: string }
         unit_id: *uuid

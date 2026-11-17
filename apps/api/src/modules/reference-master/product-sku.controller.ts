@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -14,12 +16,14 @@ import {
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import {
+  AppError,
   parseExpectedVersion,
   success,
   type AuthenticatedRequest,
 } from '../../common/contracts.js';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import { ProductSkuService } from './product-sku.service.js';
+import { ProductImageService } from './product-image.service.js';
 
 const uuid = z.string().uuid();
 const activeQuery = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -81,7 +85,72 @@ function etag(reply: FastifyReply, version: number): void {
 @Controller('master/products')
 @RequireCompanyContext()
 export class ProductsController {
-  constructor(private readonly service: ProductSkuService) {}
+  constructor(
+    private readonly service: ProductSkuService,
+    private readonly images: ProductImageService,
+  ) {}
+
+  // IMG-01: current product photo as bytes (signature-checked type, no sniffing, no scripts).
+  @Get(':id/image')
+  @RequirePermission('master.product.read')
+  async image(
+    @Req() request: AuthenticatedRequest,
+    @Res() reply: FastifyReply,
+    @Param('id') id: string,
+  ) {
+    const image = await this.images.read(request.actor.companyId, uuid.parse(id));
+    const tag = `"${image.sha256}"`;
+    reply
+      .header('Cache-Control', 'private, max-age=300')
+      .header('ETag', tag)
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; sandbox")
+      .header('Content-Disposition', 'inline');
+    if (request.headers['if-none-match'] === tag) return reply.code(304).send();
+    return reply.type(image.mime).send(image.bytes);
+  }
+
+  @Put(':id/image')
+  @RequirePermission('master.product.update')
+  async setImage(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    if (!Buffer.isBuffer(body) || request.headers['content-type'] !== 'application/octet-stream')
+      throw AppError.validation('file', 'RAW_BYTES_REQUIRED', 'Send the photo as raw bytes');
+    const result = await this.images.set(
+      request.actor,
+      key,
+      uuid.parse(id),
+      parseExpectedVersion(request),
+      body,
+    );
+    reply.header('Cache-Control', 'no-store');
+    etag(reply, result.version_no);
+    return success(request, result);
+  }
+
+  @Delete(':id/image')
+  @RequirePermission('master.product.update')
+  async removeImage(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+  ) {
+    const result = await this.images.remove(
+      request.actor,
+      key,
+      uuid.parse(id),
+      parseExpectedVersion(request),
+    );
+    reply.header('Cache-Control', 'no-store');
+    etag(reply, result.version_no);
+    return success(request, result);
+  }
 
   @Get()
   @RequirePermission('master.product.read')

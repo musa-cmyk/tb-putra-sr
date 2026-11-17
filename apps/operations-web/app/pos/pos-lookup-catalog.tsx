@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import { ProductPhoto } from '../components/product-photo';
 import { formatSalesDecimal } from '../sales/orders/sales-decimal';
 import styles from './operations-pos.module.css';
 
@@ -7,6 +8,8 @@ export interface PosCatalogItem {
   option_id: string;
   sku: string;
   product_name: string;
+  product_id?: string;
+  product_image_sha256?: string | null;
   unit_code: string;
   category_id?: string | null;
   category_name?: string | null;
@@ -54,7 +57,16 @@ export function PosLookupCatalog({
       <ul aria-label="Barang hasil pencarian" className={styles.productGrid}>
         {visible.map((row) => (
           <li key={row.option_id}>
-            <h3>{row.product_name}</h3>
+            <div className={styles.productHeading}>
+              {row.product_id ? (
+                <ProductPhoto
+                  productId={row.product_id}
+                  sha256={row.product_image_sha256}
+                  name={row.product_name}
+                />
+              ) : null}
+              <h3>{row.product_name}</h3>
+            </div>
             <p>
               {row.sku} · {row.unit_code}
             </p>

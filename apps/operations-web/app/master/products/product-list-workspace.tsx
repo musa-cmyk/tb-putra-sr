@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
+import { ProductPhoto } from '../../components/product-photo';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
 import {
@@ -240,7 +241,16 @@ function ProductListWorkspace() {
                     <td>
                       <Link href={`/master/products/${item.id}` as Route}>{item.code}</Link>
                     </td>
-                    <td>{item.name}</td>
+                    <td>
+                      <span className="product-name-cell">
+                        <ProductPhoto
+                          productId={item.id}
+                          sha256={item.image_sha256}
+                          name={item.name}
+                        />
+                        <span>{item.name}</span>
+                      </span>
+                    </td>
                     <td>{categoryNames.get(item.category_id) ?? item.category_id}</td>
                     <td>
                       {item.brand_id ? (brandNames.get(item.brand_id) ?? item.brand_id) : '—'}

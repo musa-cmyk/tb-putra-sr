@@ -2308,6 +2308,87 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/master/products/{id}/image:
+    get:
+      operationId: getProductImage
+      summary: Current product photo bytes (IMG-01)
+      description: Bytes are served only when their signature is JPEG, PNG or WebP and still match the recorded SHA-256. Private cache with the digest as ETag; If-None-Match returns 304.
+      x-required-permission: master.product.read
+      x-scope-enforcement: verified-company-deny-wins
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/Id' }
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses:
+        '200':
+          description: Photo bytes
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, const: 'private, max-age=300' } }
+            X-Content-Type-Options: { schema: { type: string, const: nosniff } }
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '304': { description: Not modified }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: setProductImage
+      summary: Set or replace the product photo (IMG-01)
+      description: Raw JPEG/PNG/WebP bytes, at most 524288. The type comes from the file signature, never from the client. Creates a PRODUCT_IMAGE attachment with immutable stored content, points the product at it and increments the product version; audit, outbox and idempotency receipt in one transaction. The previous photo stays in history.
+      x-required-permission: master.product.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary, maxLength: 524288 } }
+      responses:
+        '200': &productImageReceipt
+          description: Product image receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/ProductImageReceipt' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: removeProductImage
+      summary: Remove the product photo (IMG-01)
+      description: Unlinks the current photo (history is kept) and increments the product version. 409 when the product has no photo.
+      x-required-permission: master.product.update
+      x-scope-enforcement: verified-company-deny-wins
+      x-idempotency-required: true
+      tags: [Reference Master]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/IfMatch' }
+      responses:
+        '200': *productImageReceipt
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/master/products/{id}/activate:
     post:
       operationId: activateProduct
@@ -7804,6 +7885,17 @@ components:
             category_id: { type: string, format: uuid }
             brand_id: { type: [string, 'null'], format: uuid }
             description: { type: [string, 'null'] }
+            image_attachment_id: { type: [string, 'null'], format: uuid }
+            image_sha256: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$' }
+    ProductImageReceipt:
+      type: object
+      additionalProperties: false
+      required: [product_id, version_no, image_attachment_id, image_sha256]
+      properties:
+        product_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
+        image_attachment_id: { type: [string, 'null'], format: uuid }
+        image_sha256: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$' }
     BaseSkuUnit:
       type: object
       required:

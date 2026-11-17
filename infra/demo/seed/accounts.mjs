@@ -148,6 +148,8 @@ export const DEMO_ROLES = {
     name: 'Pemilik: pengaturan (demo)',
     permissions: [
       ...READ_MASTER,
+      // IMG-01: Gudang & Admin may set product photos (Owner decision 2026-11-17).
+      'master.product.update',
       'master.price_list.create',
       'master.price_list.update',
       'master.customer.create',
