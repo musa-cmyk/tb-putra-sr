@@ -29,6 +29,9 @@ Status: ACTIVE. Berlaku untuk aplikasi operasional (toko), bukan web publik.
 - `DELETE /api/v1/master/products/{id}/image` — melepas foto (versi produk naik).
 - `GET /api/v1/master/products/{id}/image` — mengirim foto hanya kepada pengguna yang masuk,
   dengan `X-Content-Type-Options: nosniff` dan CSP `sandbox`.
+- Respons produk (daftar/detail) dan pencarian kasir hanya menambah `image_sha256` (sidik foto)
+  agar layar tahu kapan foto berganti. ID lampiran internal tidak dikirim ke layar; batas F1-A
+  yang melarang `image_attachment_id`, harga, biaya dan margin pada skema Product tetap berlaku.
 - Tipe foto ditentukan dari isi file (tanda tangan byte), bukan nama file. SVG/HTML ditolak.
 - Batas 512 KiB per foto. Browser memperkecil foto ke maksimum 1024 px dan menyimpannya ulang
   sebagai JPEG sebelum dikirim, sehingga data lokasi kamera (GPS) ikut terbuang.

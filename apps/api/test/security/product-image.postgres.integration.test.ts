@@ -65,7 +65,6 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')('IMG-01 product
     expect(Buffer.compare(served.bytes, png)).toBe(0);
     const detail = await products.product(f.company, productId);
     expect(detail).toMatchObject({
-      image_attachment_id: first.image_attachment_id,
       image_sha256: digest(png),
       version_no: version,
     });
@@ -112,7 +111,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')('IMG-01 product
   it('removes the photo, then refuses to remove it twice', async () => {
     const removed = await images.remove(owner, randomUUID(), productId, version);
     version = removed.version_no;
-    expect(removed).toMatchObject({ image_attachment_id: null, image_sha256: null });
+    expect(removed).toMatchObject({ image_sha256: null });
+    expect(removed).not.toHaveProperty('image_attachment_id');
     await expect(images.read(f.company, productId)).rejects.toMatchObject({ status: 404 });
     await expect(images.remove(owner, randomUUID(), productId, version)).rejects.toMatchObject({
       status: 409,

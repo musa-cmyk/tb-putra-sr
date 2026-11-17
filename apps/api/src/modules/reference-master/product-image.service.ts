@@ -31,7 +31,6 @@ export function sniffProductImage(bytes: Uint8Array): ProductImageMime | null {
 export interface ProductImageReceipt extends Record<string, JsonValue> {
   product_id: string;
   version_no: number;
-  image_attachment_id: string | null;
   image_sha256: string | null;
 }
 
@@ -149,7 +148,6 @@ export class ProductImageService {
       const receipt: ProductImageReceipt = {
         product_id: productId,
         version_no: Number(updated.version_no),
-        image_attachment_id: attachment,
         image_sha256: sha256,
       };
       await this.finish(
@@ -160,7 +158,7 @@ export class ProductImageService {
         'IMAGE_SET',
         { image_attachment_id: before.image_attachment_id, version_no: Number(before.version_no) },
         receipt,
-        { mime_type: mime, byte_size: bytes.length },
+        { image_attachment_id: attachment, mime_type: mime, byte_size: bytes.length },
       );
       return receipt;
     });
@@ -199,7 +197,6 @@ export class ProductImageService {
       const receipt: ProductImageReceipt = {
         product_id: productId,
         version_no: Number(updated.version_no),
-        image_attachment_id: null,
         image_sha256: null,
       };
       await this.finish(

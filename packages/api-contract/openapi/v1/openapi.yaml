@@ -7885,16 +7885,14 @@ components:
             category_id: { type: string, format: uuid }
             brand_id: { type: [string, 'null'], format: uuid }
             description: { type: [string, 'null'] }
-            image_attachment_id: { type: [string, 'null'], format: uuid }
             image_sha256: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$' }
     ProductImageReceipt:
       type: object
       additionalProperties: false
-      required: [product_id, version_no, image_attachment_id, image_sha256]
+      required: [product_id, version_no, image_sha256]
       properties:
         product_id: { type: string, format: uuid }
         version_no: { type: integer, minimum: 1 }
-        image_attachment_id: { type: [string, 'null'], format: uuid }
         image_sha256: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$' }
     BaseSkuUnit:
       type: object

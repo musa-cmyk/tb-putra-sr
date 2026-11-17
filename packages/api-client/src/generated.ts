@@ -5857,16 +5857,12 @@ export interface components {
             /** Format: uuid */
             brand_id: string | null;
             description: string | null;
-            /** Format: uuid */
-            image_attachment_id?: string | null;
             image_sha256?: string | null;
         };
         ProductImageReceipt: {
             /** Format: uuid */
             product_id: string;
             version_no: number;
-            /** Format: uuid */
-            image_attachment_id: string | null;
             image_sha256: string | null;
         };
         BaseSkuUnit: {
