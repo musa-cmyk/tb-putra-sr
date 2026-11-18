@@ -104,7 +104,8 @@ const apiEnvironmentSchema = z
       context.addIssue({
         code: 'custom',
         path: ['MAIL_SMTP_HOST'],
-        message: 'MAIL_SMTP_USER, MAIL_SMTP_PASSWORD and MAIL_FROM are required with MAIL_SMTP_HOST',
+        message:
+          'MAIL_SMTP_USER, MAIL_SMTP_PASSWORD and MAIL_FROM are required with MAIL_SMTP_HOST',
       });
     }
     if (value.AUTH_SESSION_IDLE_SECONDS > value.AUTH_SESSION_ABSOLUTE_SECONDS) {
