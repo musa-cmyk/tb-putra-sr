@@ -8,6 +8,7 @@ import { AuthRateLimiter } from '../../src/modules/authentication/auth-rate-limi
 import {
   AuthTransportService,
   CSRF_COOKIE,
+  PERSIST_COOKIE,
   REFRESH_COOKIE,
 } from '../../src/modules/authentication/auth-transport.service.js';
 
@@ -102,6 +103,32 @@ describe('F0-A secure refresh transport', () => {
       expect.objectContaining({ secure: true, httpOnly: false, sameSite: 'strict', path: '/' }),
     );
     for (const call of setCookie.mock.calls) expect(call[2]).not.toHaveProperty('domain');
+  });
+
+  it('LOGIN-02 keeps cookies browser-only when the person does not ask to be remembered', () => {
+    const setCookie = vi.fn();
+    const reply = { setCookie } as unknown as FastifyReply;
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    transport.setSessionCookies(reply, 'refresh-secret', 'csrf-secret', expiresAt, false);
+    expect(setCookie).toHaveBeenCalledTimes(3);
+    for (const call of setCookie.mock.calls) {
+      expect(call[2]).not.toHaveProperty('expires');
+      expect(call[2]).not.toHaveProperty('maxAge');
+      expect(call[2]).toMatchObject({ secure: true, sameSite: 'strict', path: '/' });
+    }
+    expect(setCookie).toHaveBeenCalledWith(
+      PERSIST_COOKIE,
+      '0',
+      expect.objectContaining({ httpOnly: true }),
+    );
+    setCookie.mockClear();
+    transport.setSessionCookies(reply, 'refresh-secret', 'csrf-secret', expiresAt);
+    for (const call of setCookie.mock.calls) expect(call[2]).toHaveProperty('expires');
+    expect(setCookie).toHaveBeenCalledWith(PERSIST_COOKIE, '1', expect.anything());
+    const request = (cookies: Record<string, string>) => ({ cookies }) as unknown as FastifyRequest;
+    expect(transport.persistentFrom(request({ [PERSIST_COOKIE]: '0' }))).toBe(false);
+    expect(transport.persistentFrom(request({ [PERSIST_COOKIE]: '1' }))).toBe(true);
+    expect(transport.persistentFrom(request({}))).toBe(true);
   });
 
   it('rate-limits keyed login failures without blocking an independent source', () => {

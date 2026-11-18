@@ -8923,6 +8923,11 @@ components:
           password: { type: string, writeOnly: true },
           client_type: { enum: [OPERATIONS_WEB, POS_WEB, DRIVER_WEB] },
           client_name: { type: string, maxLength: 160 },
+          remember_device:
+            {
+              type: boolean,
+              description: 'LOGIN-02. false keeps the session cookies only until the browser closes; default true.',
+            },
         }
     PasswordForgotRequest:
       type: object
@@ -8968,6 +8973,11 @@ components:
           challenge_token: { type: string, writeOnly: true },
           method: { enum: [TOTP, RECOVERY] },
           code: { type: string, writeOnly: true },
+          remember_device:
+            {
+              type: boolean,
+              description: 'LOGIN-02. false keeps the session cookies only until the browser closes; default true.',
+            },
         }
     MfaChallengeEnvelope:
       type: object

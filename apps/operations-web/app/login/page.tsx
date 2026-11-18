@@ -4,9 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Field, Notice } from '@tbpsr/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { PasswordField } from '../components/password-field';
 import { ApiError, apiRequest } from '../lib/api';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
@@ -15,6 +16,26 @@ import { RequiredPasswordChange, requiredPasswordChangeTitle } from './required-
 interface LoginInput {
   username: string;
   password: string;
+}
+
+// LOGIN-02 (Owner request 2026-11-18): "Ingat saya" keeps the sign-in after the browser closes
+// and remembers only the username on this device. The password itself is never stored by the
+// app; the browser's own password manager may offer to save it.
+const REMEMBER_KEY = 'tbpsr.login.remember';
+function readRemembered(): string | null {
+  try {
+    return localStorage.getItem(REMEMBER_KEY);
+  } catch {
+    return null;
+  }
+}
+function writeRemembered(username: string | null) {
+  try {
+    if (username) localStorage.setItem(REMEMBER_KEY, username);
+    else localStorage.removeItem(REMEMBER_KEY);
+  } catch {
+    // Storage may be blocked; remembering is only a convenience.
+  }
 }
 interface LoginResult {
   access_token?: string;
@@ -43,11 +64,20 @@ export default function LoginPage() {
   const [mfaBusy, setMfaBusy] = useState(false);
   // DEMO-B1: credentials kept in memory only while the person replaces a temporary password.
   const [pendingChange, setPendingChange] = useState<LoginInput | null>(null);
+  const [remember, setRemember] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    setValue,
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
+  useEffect(() => {
+    const remembered = readRemembered();
+    if (remembered) {
+      setValue('username', remembered);
+      setRemember(true);
+    }
+  }, [setValue]);
 
   async function finish(accessToken: string) {
     await setAccessToken(accessToken);
@@ -60,8 +90,14 @@ export default function LoginPage() {
       const response = await apiRequest<LoginResult>('/api/v1/auth/login', {
         method: 'POST',
         idempotent: true,
-        body: { ...input, client_type: 'OPERATIONS_WEB', client_name: 'TB Putra SR Operations' },
+        body: {
+          ...input,
+          client_type: 'OPERATIONS_WEB',
+          client_name: 'TB Putra SR Operations',
+          remember_device: remember,
+        },
       });
+      writeRemembered(remember ? input.username.trim() : null);
       if (response.data.access_token) await finish(response.data.access_token);
       else setChallenge(response.data);
     } catch (error) {
@@ -91,6 +127,7 @@ export default function LoginPage() {
           challenge_token: challenge.challenge_token,
           method,
           code: mfaCode.trim(),
+          remember_device: remember,
         },
       });
       if (!response.data.access_token) throw new ApiError('AUTH_MFA_INVALID', t('mfaNoSession'));
@@ -163,14 +200,28 @@ export default function LoginPage() {
                 {...register('username')}
                 error={errors.username?.message}
               />
-              <Field
+              <PasswordField
                 id="password"
                 label={t('password')}
-                type="password"
                 autoComplete="current-password"
                 {...register('password')}
                 error={errors.password?.message}
               />
+              <div className="remember-device">
+                <input
+                  id="remember-device"
+                  type="checkbox"
+                  checked={remember}
+                  aria-describedby="remember-device-hint"
+                  onChange={(event) => setRemember(event.target.checked)}
+                />
+                <div>
+                  <label htmlFor="remember-device">{t('rememberDevice')}</label>
+                  <p id="remember-device-hint" className="field-hint">
+                    {t('rememberDeviceHint')}
+                  </p>
+                </div>
+              </div>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? t('checking') : t('signIn')}
               </Button>

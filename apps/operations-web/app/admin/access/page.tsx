@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Field, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useState } from 'react';
 import { AppHeader } from '../../components/app-header';
+import { PasswordField } from '../../components/password-field';
 import { Protected } from '../../components/protected';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
@@ -761,10 +762,9 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                 ) : (
                   <>
                     <p className="muted">{a('temporaryPasswordHelp')}</p>
-                    <Field
+                    <PasswordField
                       id="temporary-password"
                       label={a('temporaryPassword')}
-                      type="password"
                       autoComplete="new-password"
                       value={temporaryPassword}
                       onChange={(event) => setTemporaryPassword(event.target.value)}

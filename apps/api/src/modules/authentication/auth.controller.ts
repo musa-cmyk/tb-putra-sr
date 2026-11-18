@@ -15,6 +15,7 @@ const loginSchema = z
     password: z.string().min(1).max(1024),
     client_type: z.enum(['OPERATIONS_WEB', 'POS_WEB', 'DRIVER_WEB']),
     client_name: z.string().trim().min(1).max(160).optional(),
+    remember_device: z.boolean().optional(),
   })
   .strict();
 
@@ -24,6 +25,7 @@ const mfaSchema = z
     challenge_token: z.string().min(32).max(1024),
     method: z.enum(['TOTP', 'RECOVERY']),
     code: z.string().min(6).max(64),
+    remember_device: z.boolean().optional(),
   })
   .strict();
 
@@ -130,6 +132,7 @@ export class AuthController {
         result.refreshToken,
         result.csrfToken,
         result.data.refresh_expires_at as string,
+        input.remember_device ?? true,
       );
     }
     reply.status(result.status);
@@ -145,18 +148,15 @@ export class AuthController {
   ) {
     this.transport.assertTrustedBrowserRequest(request, false);
     const tenant = await this.hostnames.fromTrustedRequest(request, 'OPERATIONS');
-    const result = await this.auth.verifyMfa(
-      tenant.company_id,
-      request.id,
-      key,
-      mfaSchema.parse(body),
-    );
+    const { remember_device: remember, ...mfaInput } = mfaSchema.parse(body);
+    const result = await this.auth.verifyMfa(tenant.company_id, request.id, key, mfaInput);
     if (result.status === 200 && result.refreshToken && result.csrfToken) {
       this.transport.setSessionCookies(
         reply,
         result.refreshToken,
         result.csrfToken,
         result.data.refresh_expires_at as string,
+        remember ?? true,
       );
     }
     reply.status(result.status);
@@ -185,6 +185,7 @@ export class AuthController {
       result.refreshToken,
       result.csrfToken ?? csrfToken,
       result.data.refresh_expires_at as string,
+      this.transport.persistentFrom(request),
     );
     return success(request, result.data);
   }

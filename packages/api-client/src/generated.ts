@@ -6569,6 +6569,8 @@ export interface components {
             /** @enum {unknown} */
             client_type: "OPERATIONS_WEB" | "POS_WEB" | "DRIVER_WEB";
             client_name?: string;
+            /** @description LOGIN-02. false keeps the session cookies only until the browser closes; default true. */
+            remember_device?: boolean;
         };
         PasswordForgotRequest: {
             identifier: string;
@@ -6594,6 +6596,8 @@ export interface components {
             /** @enum {unknown} */
             method: "TOTP" | "RECOVERY";
             code: string;
+            /** @description LOGIN-02. false keeps the session cookies only until the browser closes; default true. */
+            remember_device?: boolean;
         };
         MfaChallengeEnvelope: {
             data: {
