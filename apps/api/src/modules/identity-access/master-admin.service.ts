@@ -40,12 +40,13 @@ export class MasterAdminService {
       last_login_at: Date | null;
       mfa_enabled: boolean;
       active: boolean;
+      password_change_required: boolean;
       version_no: number;
       created_at: Date;
       updated_at: Date;
     }>`
       SELECT id, employee_id, username, email, account_status, last_login_at, mfa_enabled,
-             active, version_no, created_at, updated_at
+             active, password_change_required, version_no, created_at, updated_at
       FROM users
       WHERE company_id=${companyId} AND deleted_at IS NULL ${page.cursor ? sql`AND id > ${page.cursor}` : sql``}
       ORDER BY id LIMIT ${page.limit + 1}
@@ -63,12 +64,13 @@ export class MasterAdminService {
       last_login_at: Date | null;
       mfa_enabled: boolean;
       active: boolean;
+      password_change_required: boolean;
       version_no: number;
       created_at: Date;
       updated_at: Date;
     }>`
       SELECT id, employee_id, username, email, account_status, last_login_at, mfa_enabled,
-             active, version_no, created_at, updated_at
+             active, password_change_required, version_no, created_at, updated_at
       FROM users WHERE id=${id} AND company_id=${companyId} AND deleted_at IS NULL
     `.execute(this.db);
     const row = result.rows[0];

@@ -16,6 +16,7 @@ interface UserRow {
   username: string;
   email: string | null;
   account_status: string;
+  password_change_required?: boolean;
   active: boolean;
   version_no: number;
 }
@@ -186,6 +187,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
   );
   const [scopeId, setScopeId] = useState('');
   const [scopeEffect, setScopeEffect] = useState<PermissionEffect>('ALLOW');
+  const [temporaryPassword, setTemporaryPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<
     { kind: 'success' } | { kind: 'error'; error: unknown } | null
@@ -317,6 +319,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
   const canRevokeScope = hasPermission('admin.user_scope.revoke');
   const canManagePermissions = hasPermission('admin.role_permission.manage');
   const canDeactivateUser = hasPermission('admin.user.deactivate');
+  const canSetTemporaryPassword = hasPermission('admin.user.update');
 
   return (
     <>
@@ -696,6 +699,48 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                 >
                   {a('assignScope')}
                 </Button>
+              </fieldset>
+            ) : null}
+
+            {canSetTemporaryPassword && selectedUserRow.active ? (
+              <fieldset className="stack" aria-label={a('temporaryPassword')}>
+                <legend>{a('temporaryPassword')}</legend>
+                {selectedUserRow.password_change_required ? (
+                  <Notice>{a('temporaryPasswordPending')}</Notice>
+                ) : null}
+                {selectedUser === profile?.user.id ? (
+                  <p className="muted">{a('temporaryPasswordSelf')}</p>
+                ) : (
+                  <>
+                    <p className="muted">{a('temporaryPasswordHelp')}</p>
+                    <Field
+                      id="temporary-password"
+                      label={a('temporaryPassword')}
+                      type="password"
+                      autoComplete="new-password"
+                      value={temporaryPassword}
+                      onChange={(event) => setTemporaryPassword(event.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      disabled={busy || userDetail.isFetching || temporaryPassword.length < 12}
+                      onClick={() =>
+                        void command(`/api/v1/users/${selectedUser}/temporary-password`, {
+                          body: {
+                            temporary_password: temporaryPassword,
+                            expected_version: selectedUserRow.version_no,
+                          },
+                          expectedVersion: selectedUserRow.version_no,
+                          invalidations: ['users', 'access-audit'],
+                        }).then((saved) => {
+                          if (saved) setTemporaryPassword('');
+                        })
+                      }
+                    >
+                      {a('temporaryPasswordSet')}
+                    </Button>
+                  </>
+                )}
               </fieldset>
             ) : null}
 

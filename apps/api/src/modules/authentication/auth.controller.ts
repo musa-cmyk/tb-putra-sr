@@ -6,6 +6,7 @@ import { AppError, success, type ActorContext } from '../../common/contracts.js'
 import { HostnameResolutionService } from '../hostname-resolution/hostname-resolution.service.js';
 import { AuthTransportService, CSRF_COOKIE, REFRESH_COOKIE } from './auth-transport.service.js';
 import { AuthService } from './auth.service.js';
+import { PasswordChangeService } from './password-change.service.js';
 
 const loginSchema = z
   .object({
@@ -27,6 +28,14 @@ const mfaSchema = z
 
 const emptySchema = z.object({}).strict().optional();
 
+const passwordChangeSchema = z
+  .object({
+    username: z.string().trim().min(1).max(96),
+    current_password: z.string().min(1).max(1024),
+    new_password: z.string().min(1).max(1024),
+  })
+  .strict();
+
 @Controller('auth')
 @Public()
 export class AuthController {
@@ -34,7 +43,25 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly transport: AuthTransportService,
     private readonly hostnames: HostnameResolutionService,
+    private readonly passwords: PasswordChangeService,
   ) {}
+
+  // DEMO-B1: replace a temporary password; no session is issued here, the client signs in next.
+  @Post('password/change-required')
+  @HttpCode(200)
+  async changeRequiredPassword(
+    @Req() request: FastifyRequest,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    this.transport.assertTrustedBrowserRequest(request, false);
+    const tenant = await this.hostnames.fromTrustedRequest(request, 'OPERATIONS');
+    const input = passwordChangeSchema.parse(body);
+    return success(
+      request,
+      await this.passwords.changeRequired(tenant.company_id, request.id, request.ip, key, input),
+    );
+  }
 
   @Post('login')
   async login(

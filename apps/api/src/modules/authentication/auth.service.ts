@@ -36,6 +36,7 @@ interface LoginUserRow {
   account_status: string;
   active: boolean;
   mfa_enabled: boolean;
+  password_change_required: boolean;
 }
 
 interface SessionIssue {
@@ -106,7 +107,8 @@ export class AuthService {
   ): Promise<AuthFlowResult> {
     this.rateLimiter.checkLogin(input.username, sourceRiskKey);
     const selected = await sql<LoginUserRow>`
-      SELECT id, company_id, username, password_hash, account_status, active, mfa_enabled
+      SELECT id, company_id, username, password_hash, account_status, active, mfa_enabled,
+             password_change_required
       FROM users
       WHERE company_id = ${companyId} AND lower(username) = ${input.username.toLowerCase()}
       LIMIT 1
@@ -117,6 +119,22 @@ export class AuthService {
           [this.config.password.pepperId]: this.config.password.pepper,
         })
       : false;
+    // DEMO-B1: a temporary password is correct but never yields a session; the person must
+    // choose their own password first (POST /auth/password/change-required).
+    if (
+      user &&
+      validPassword &&
+      user.active &&
+      user.password_change_required &&
+      (user.account_status === 'ACTIVE' || user.account_status === 'INVITED')
+    ) {
+      this.rateLimiter.clearLoginFailures(input.username, sourceRiskKey);
+      throw new AppError(
+        403,
+        'PASSWORD_CHANGE_REQUIRED',
+        'Choose a new password before signing in',
+      );
+    }
     if (!user || !validPassword || !user.active || user.account_status !== 'ACTIVE') {
       this.rateLimiter.recordLoginFailure(input.username, sourceRiskKey);
       await this.auditLoginFailure(companyId, user?.id ?? randomUUID(), requestId);
@@ -276,12 +294,14 @@ export class AuthService {
         active: boolean;
         username: string;
         password_hash: string | null;
+        password_change_required: boolean;
         mfa_enabled: boolean;
       }>`
         SELECT ch.id, ch.user_id, ch.user_mfa_factor_id, ch.status, ch.attempt_count,
                ch.max_attempts, ch.expires_at, ch.purpose, f.secret_ciphertext,
                f.status AS factor_status, f.last_used_at AS factor_last_used_at,
-               u.account_status, u.active, u.username, u.password_hash, u.mfa_enabled
+               u.account_status, u.active, u.username, u.password_hash, u.mfa_enabled,
+               u.password_change_required
         FROM auth_challenges ch
         JOIN users u ON u.id = ch.user_id AND u.company_id = ch.company_id
         JOIN user_mfa_factors f ON f.id = ch.user_mfa_factor_id AND f.company_id = ch.company_id
@@ -365,7 +385,12 @@ export class AuthService {
         await this.idempotency.abandon(trx, claim.id);
         return authError(401, 'AUTH_MFA_INVALID', 'MFA verification failed');
       }
-      if (!challenge.active || challenge.account_status !== 'ACTIVE' || !challenge.password_hash) {
+      if (
+        !challenge.active ||
+        challenge.account_status !== 'ACTIVE' ||
+        !challenge.password_hash ||
+        challenge.password_change_required
+      ) {
         await this.idempotency.abandon(trx, claim.id);
         return authError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid credentials');
       }
@@ -396,6 +421,7 @@ export class AuthService {
         account_status: challenge.account_status,
         active: challenge.active,
         mfa_enabled: challenge.mfa_enabled,
+        password_change_required: challenge.password_change_required,
       };
       const issue = await this.issueSession(
         trx,

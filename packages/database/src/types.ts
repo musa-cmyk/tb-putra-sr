@@ -50,6 +50,8 @@ export interface UsersTable {
   account_status: string;
   last_login_at: Timestamp | null;
   mfa_enabled: Generated<boolean>;
+  password_change_required: Generated<boolean>;
+  password_changed_at: Timestamp | null;
   active: Generated<boolean>;
   version_no: Generated<number>;
   created_at: Generated<Timestamp>;

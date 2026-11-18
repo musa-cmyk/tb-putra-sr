@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { ApiError, apiRequest } from '../lib/api';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { RequiredPasswordChange, requiredPasswordChangeTitle } from './required-password-change';
 
 interface LoginInput {
   username: string;
@@ -25,7 +26,7 @@ interface LoginResult {
 export default function LoginPage() {
   const router = useRouter();
   const { setAccessToken } = useSession();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const loginSchema = useMemo(
     () =>
       z.object({
@@ -39,6 +40,8 @@ export default function LoginPage() {
   const [mfaCode, setMfaCode] = useState('');
   const [method, setMethod] = useState<'TOTP' | 'RECOVERY'>('TOTP');
   const [mfaBusy, setMfaBusy] = useState(false);
+  // DEMO-B1: credentials kept in memory only while the person replaces a temporary password.
+  const [pendingChange, setPendingChange] = useState<LoginInput | null>(null);
   const {
     register,
     handleSubmit,
@@ -61,6 +64,10 @@ export default function LoginPage() {
       if (response.data.access_token) await finish(response.data.access_token);
       else setChallenge(response.data);
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'PASSWORD_CHANGE_REQUIRED') {
+        setPendingChange(input);
+        return;
+      }
       const apiError =
         error instanceof ApiError ? error : new ApiError('INTERNAL_ERROR', t('loginFailed'));
       setFailure({
@@ -113,7 +120,13 @@ export default function LoginPage() {
           <LanguageSwitch />
           <div>
             <p className="eyebrow">AUTH-01</p>
-            <h2 id="login-heading">{challenge ? t('verifyMfa') : t('signIn')}</h2>
+            <h2 id="login-heading">
+              {pendingChange
+                ? requiredPasswordChangeTitle(locale)
+                : challenge
+                  ? t('verifyMfa')
+                  : t('signIn')}
+            </h2>
           </div>
           {failure ? (
             <Notice kind="error">
@@ -123,7 +136,18 @@ export default function LoginPage() {
               ) : null}
             </Notice>
           ) : null}
-          {!challenge ? (
+          {pendingChange ? (
+            <RequiredPasswordChange
+              username={pendingChange.username}
+              temporaryPassword={pendingChange.password}
+              onCancel={() => setPendingChange(null)}
+              onChanged={async (newPassword) => {
+                const credentials = { username: pendingChange.username, password: newPassword };
+                setPendingChange(null);
+                await login(credentials);
+              }}
+            />
+          ) : !challenge ? (
             <form
               className="form-stack"
               onSubmit={(event) => {

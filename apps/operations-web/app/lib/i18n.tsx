@@ -125,7 +125,8 @@ const messages = {
     changeSaved: 'Perubahan tersimpan dan dicatat dalam audit.',
     changeFailed: 'Perubahan gagal.',
     inviteUser: 'Undang pengguna',
-    invitedNoDemoPassword: 'Pengguna baru dibuat dalam status INVITED tanpa kata sandi demo.',
+    invitedNoDemoPassword:
+      'Pengguna baru berstatus Diundang. Setelah dibuat, pilih penggunanya lalu atur kata sandi sementara.',
     optionalEmail: 'Email opsional',
     createInvitation: 'Buat undangan',
     createRole: 'Buat peran',
@@ -372,7 +373,8 @@ const messages = {
     changeSaved: 'The change was saved and recorded in the audit trail.',
     changeFailed: 'The change failed.',
     inviteUser: 'Invite user',
-    invitedNoDemoPassword: 'A new user is created with INVITED status and no demo password.',
+    invitedNoDemoPassword:
+      'A new user starts as Invited. After creating it, select the user and set a temporary password.',
     optionalEmail: 'Optional email',
     createInvitation: 'Create invitation',
     createRole: 'Create role',
