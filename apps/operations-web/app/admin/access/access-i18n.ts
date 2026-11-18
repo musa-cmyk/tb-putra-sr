@@ -31,6 +31,20 @@ const messages = {
     'Tetapkan wilayah akses dan keluarkan sesi yang terdampak',
     'Assign scope and revoke affected sessions',
   ],
+  temporaryPassword: ['Kata sandi sementara', 'Temporary password'],
+  temporaryPasswordHelp: [
+    'Ketik kata sandi sementara (minimal 12 karakter) lalu beri tahu karyawan. Saat masuk berikutnya ia wajib membuat kata sandi sendiri. Semua sesi lamanya dikeluarkan.',
+    'Type a temporary password (at least 12 characters) and tell it to the employee. At their next sign-in they must choose their own. All their sessions are signed out.',
+  ],
+  temporaryPasswordSet: ['Atur kata sandi sementara', 'Set temporary password'],
+  temporaryPasswordPending: [
+    'Menunggu karyawan membuat kata sandi sendiri.',
+    'Waiting for the employee to choose their own password.',
+  ],
+  temporaryPasswordSelf: [
+    'Kata sandi Anda sendiri tidak bisa diatur dari sini.',
+    'You cannot set your own password here.',
+  ],
   deactivate: ['Nonaktifkan pengguna', 'Deactivate user'],
   deactivateWarning: [
     'Akun ini tidak akan bisa dipakai lagi dan semua sesinya dikeluarkan. Admin sistem terakhir yang masih aktif dilindungi dan tidak bisa dinonaktifkan.',

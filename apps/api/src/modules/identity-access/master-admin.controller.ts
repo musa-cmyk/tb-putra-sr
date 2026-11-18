@@ -19,6 +19,7 @@ import {
   type AuthenticatedRequest,
 } from '../../common/contracts.js';
 import { MasterAdminService } from './master-admin.service.js';
+import { UserPasswordService } from './user-password.service.js';
 
 const uuid = z.string().uuid();
 const pageSchema = z
@@ -99,6 +100,12 @@ const approvalUpdateSchema = z
   .refine((value) => Object.keys(value).some((key) => key !== 'expected_version'), {
     message: 'At least one mutable field is required',
   });
+const temporaryPasswordSchema = z
+  .object({
+    temporary_password: z.string().min(1).max(1024),
+    expected_version: z.number().int().positive().optional(),
+  })
+  .strict();
 const stepSchema = z
   .object({
     step_no: z.number().int().positive(),
@@ -125,7 +132,33 @@ const stepUpdateSchema = z
 @Controller('users')
 @RequireCompanyContext()
 export class UsersController {
-  constructor(private readonly service: MasterAdminService) {}
+  constructor(
+    private readonly service: MasterAdminService,
+    private readonly passwords: UserPasswordService,
+  ) {}
+
+  // DEMO-B1: temporary password; the employee must replace it at their next sign-in.
+  @Post(':id/temporary-password')
+  @HttpCode(200)
+  @RequirePermission('admin.user.update')
+  async temporaryPassword(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    const input = temporaryPasswordSchema.parse(body);
+    return success(
+      request,
+      await this.passwords.setTemporaryPassword(
+        request.actor,
+        key,
+        uuid.parse(id),
+        parseExpectedVersion(request, input.expected_version),
+        input.temporary_password,
+      ),
+    );
+  }
 
   @Get()
   @RequirePermission('admin.user.read')

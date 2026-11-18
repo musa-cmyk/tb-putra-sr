@@ -888,6 +888,43 @@ paths:
         '200': { $ref: '#/components/responses/AccessSuccess' }
         '202': { $ref: '#/components/responses/MfaChallengeSuccess' }
         '401': { $ref: '#/components/responses/Error' }
+        '403':
+          {
+            description: 'PASSWORD_CHANGE_REQUIRED (DEMO-B1): the password is a temporary one. No session is issued; call AUTH-PASSWORD-CHANGE first.',
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } },
+          }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/password/change-required:
+    post:
+      operationId: AUTH-PASSWORD-CHANGE
+      description: >-
+        DEMO-B1 (Owner decision 2026-11-18). Replace a temporary password set by an administrator.
+        Checked like a sign-in (same rate limit and generic 401). Issues no session; the client
+        signs in with the new password afterwards.
+      x-authorization: anonymous-on-verified-operations-hostname
+      x-idempotency-required: true
+      tags: [Authentication]
+      security: []
+      parameters:
+        [
+          { $ref: '#/components/parameters/IdempotencyKey' },
+          { $ref: '#/components/parameters/RequestId' },
+        ]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                { schema: { $ref: '#/components/schemas/PasswordChangeRequiredRequest' } },
+            },
+        }
+      responses:
+        '200': { $ref: '#/components/responses/ObjectSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
   /api/v1/auth/refresh:
@@ -1352,6 +1389,39 @@ paths:
           {
             '200': { $ref: '#/components/responses/ObjectSuccess' },
             '409': { $ref: '#/components/responses/Error' },
+          },
+      }
+  /api/v1/users/{id}/temporary-password:
+    post:
+      {
+        operationId: setUserTemporaryPassword,
+        description: "DEMO-B1 (Owner decision 2026-11-18). Set a temporary password the user must replace at their next sign-in. Revokes the user's sessions. Refused for the actor themselves and for users holding permissions outside the actor's authority.",
+        x-required-permission: admin.user.update,
+        x-idempotency-required: true,
+        tags: [Administration],
+        parameters:
+          [
+            { $ref: '#/components/parameters/Id' },
+            { $ref: '#/components/parameters/CompanyId' },
+            { $ref: '#/components/parameters/IdempotencyKey' },
+            { $ref: '#/components/parameters/IfMatch' },
+          ],
+        requestBody:
+          {
+            required: true,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: '#/components/schemas/TemporaryPasswordRequest' } },
+              },
+          },
+        responses:
+          {
+            '200': { $ref: '#/components/responses/ObjectSuccess' },
+            '403': { $ref: '#/components/responses/Error' },
+            '404': { $ref: '#/components/responses/Error' },
+            '409': { $ref: '#/components/responses/Error' },
+            '422': { $ref: '#/components/responses/Error' },
           },
       }
   /api/v1/users/{id}/deactivate:
@@ -8797,6 +8867,25 @@ components:
           password: { type: string, writeOnly: true },
           client_type: { enum: [OPERATIONS_WEB, POS_WEB, DRIVER_WEB] },
           client_name: { type: string, maxLength: 160 },
+        }
+    PasswordChangeRequiredRequest:
+      type: object
+      additionalProperties: false
+      required: [username, current_password, new_password]
+      properties:
+        {
+          username: { type: string, maxLength: 96 },
+          current_password: { type: string, writeOnly: true, maxLength: 1024 },
+          new_password: { type: string, writeOnly: true, minLength: 12, maxLength: 1024 },
+        }
+    TemporaryPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [temporary_password]
+      properties:
+        {
+          temporary_password: { type: string, writeOnly: true, minLength: 12, maxLength: 1024 },
+          expected_version: { type: integer, minimum: 1 },
         }
     MfaVerifyRequest:
       type: object

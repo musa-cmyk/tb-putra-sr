@@ -1884,6 +1884,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password/change-required": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DEMO-B1 (Owner decision 2026-11-18). Replace a temporary password set by an administrator. Checked like a sign-in (same rate limit and generic 401). Issues no session; the client signs in with the new password afterwards. */
+        post: operations["AUTH-PASSWORD-CHANGE"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -2222,6 +2239,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateUser"];
+        trace?: never;
+    };
+    "/api/v1/users/{id}/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DEMO-B1 (Owner decision 2026-11-18). Set a temporary password the user must replace at their next sign-in. Revokes the user's sessions. Refused for the actor themselves and for users holding permissions outside the actor's authority. */
+        post: operations["setUserTemporaryPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/users/{id}/deactivate": {
@@ -6501,6 +6535,15 @@ export interface components {
             /** @enum {unknown} */
             client_type: "OPERATIONS_WEB" | "POS_WEB" | "DRIVER_WEB";
             client_name?: string;
+        };
+        PasswordChangeRequiredRequest: {
+            username: string;
+            current_password: string;
+            new_password: string;
+        };
+        TemporaryPasswordRequest: {
+            temporary_password: string;
+            expected_version?: number;
         };
         MfaVerifyRequest: {
             /** Format: uuid */
@@ -15595,6 +15638,38 @@ export interface operations {
             200: components["responses"]["AccessSuccess"];
             202: components["responses"]["MfaChallengeSuccess"];
             401: components["responses"]["Error"];
+            /** @description PASSWORD_CHANGE_REQUIRED (DEMO-B1): the password is a temporary one. No session is issued; call AUTH-PASSWORD-CHANGE first. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    "AUTH-PASSWORD-CHANGE": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeRequiredRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ObjectSuccess"];
+            401: components["responses"]["Error"];
+            409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             429: components["responses"]["Error"];
         };
@@ -16087,6 +16162,33 @@ export interface operations {
         responses: {
             200: components["responses"]["ObjectSuccess"];
             409: components["responses"]["Error"];
+        };
+    };
+    setUserTemporaryPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required unless expected_version is supplied in the request body. */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemporaryPasswordRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ObjectSuccess"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     deactivateUser: {

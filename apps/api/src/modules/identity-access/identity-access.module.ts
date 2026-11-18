@@ -11,6 +11,7 @@ import {
   UsersController,
 } from './master-admin.controller.js';
 import { MasterAdminService } from './master-admin.service.js';
+import { UserPasswordService } from './user-password.service.js';
 
 @Module({
   imports: [AuthenticationModule, ControlPlaneModule],
@@ -21,6 +22,7 @@ import { MasterAdminService } from './master-admin.service.js';
     AuthorizationGuard,
     IamAdministrationService,
     MasterAdminService,
+    UserPasswordService,
   ],
   exports: [AccessPolicyService, AuthenticationGuard, AuthorizationGuard],
 })
