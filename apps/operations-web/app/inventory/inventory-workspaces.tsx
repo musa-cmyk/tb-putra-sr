@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useLocale } from '../lib/i18n';
+import { Quantity } from '../components/quantity';
 import { useSession } from '../providers';
 import {
   listInventoryReconciliation,
@@ -19,21 +20,21 @@ import { useInventoryErrorMessage } from './inventory-errors';
 export function useWorkspaceText() {
   const { locale } = useLocale();
   const id = {
-    overview: 'Ringkasan inventory',
-    reservations: 'Reservation stok',
+    overview: 'Ringkasan persediaan',
+    reservations: 'Stok dicadangkan',
     reconciliation: 'Rekonsiliasi dokumen',
-    loading: 'Memuat inventory…',
+    loading: 'Memuat persediaan…',
     empty: 'Tidak ada bukti untuk akses atau filter ini.',
-    failure: 'Inventory tidak dapat dimuat.',
+    failure: 'Persediaan tidak dapat dimuat.',
     retry: 'Coba lagi',
     search: 'Cari SKU atau dokumen',
     warehouse: 'ID gudang',
     sku: 'SKU',
     location: 'Lokasi',
     document: 'Dokumen sumber',
-    reserved: 'Reserved (UOM dasar)',
+    reserved: 'Dicadangkan (satuan dasar)',
     consumed: 'Dikonsumsi',
-    remaining: 'Reservation aktif tersisa',
+    remaining: 'Cadangan aktif tersisa',
     status: 'Status',
     all: 'Semua status',
     apply: 'Terapkan filter',
@@ -42,18 +43,18 @@ export function useWorkspaceText() {
     asOf: 'Data per',
     current: 'Terkini',
     stale: 'Data mungkin tidak terkini',
-    onHand: 'On hand',
-    available: 'Available',
-    transit: 'In transit',
+    onHand: 'Stok fisik',
+    available: 'Tersedia',
+    transit: 'Dalam perjalanan',
     anomaly: 'Peringatan: stok negatif',
     discrepancy: 'Selisih belum selesai',
     stock: 'Stok per lokasi',
     ledger: 'Buku stok',
-    adjustments: 'Adjustment',
+    adjustments: 'Penyesuaian',
     opname: 'Opname',
     transfers: 'Transfer',
     custody:
-      'Stok in-transit/custody tidak tersedia di gudang sumber maupun tujuan. Reserved mengurangi available, bukan on hand.',
+      'Stok yang sedang dikirim antar gudang tidak dihitung di gudang asal maupun tujuan. Stok dicadangkan mengurangi stok tersedia, bukan stok fisik.',
     mutation:
       'Stok yang dicadangkan untuk transfer berubah lewat persetujuan, pengiriman, atau pembatalan yang diizinkan. Cadangan penjualan dibuat saat pengiriman dikonfirmasi dan dilepas bila pesanan dibatalkan.',
     freshness:
@@ -263,21 +264,31 @@ export function InventoryOverviewContent() {
                   <dl className="adjustment-metadata">
                     <div>
                       <dt>{t('onHand')}</dt>
-                      <dd className="mono">{item.on_hand}</dd>
+                      <dd>
+                        <Quantity value={item.on_hand} />
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('reserved')}</dt>
-                      <dd className="mono">{item.reserved}</dd>
+                      <dd>
+                        <Quantity value={item.reserved} />
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('available')}</dt>
-                      <dd className="mono">
-                        {item.location_type === 'WAREHOUSE' ? item.available : '—'}
+                      <dd>
+                        {item.location_type === 'WAREHOUSE' ? (
+                          <Quantity value={item.available} />
+                        ) : (
+                          '—'
+                        )}
                       </dd>
                     </div>
                     <div>
                       <dt>{t('transit')}</dt>
-                      <dd className="mono">{item.in_transit}</dd>
+                      <dd>
+                        <Quantity value={item.in_transit} />
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('discrepancy')}</dt>
@@ -448,15 +459,21 @@ export function StockReservationsContent() {
                     </div>
                     <div>
                       <dt>{t('reserved')}</dt>
-                      <dd className="mono">{item.quantity_reserved_base}</dd>
+                      <dd>
+                        <Quantity value={item.quantity_reserved_base} />
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('consumed')}</dt>
-                      <dd className="mono">{item.quantity_consumed_base}</dd>
+                      <dd>
+                        <Quantity value={item.quantity_consumed_base} />
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('remaining')}</dt>
-                      <dd className="mono">{item.quantity_remaining_base}</dd>
+                      <dd>
+                        <Quantity value={item.quantity_remaining_base} />
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('document')}</dt>

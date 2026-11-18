@@ -172,7 +172,7 @@ const messages = {
     masterData: 'Data master',
     inventory: 'Persediaan',
     inventoryLedger: 'Kartu stok',
-    inventoryReservations: 'Reservation stok',
+    inventoryReservations: 'Stok dicadangkan',
     stockAdjustments: 'Penyesuaian stok',
     stockOpname: 'Stok opname',
     warehouseTransfers: 'Transfer gudang',

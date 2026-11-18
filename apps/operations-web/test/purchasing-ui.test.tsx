@@ -121,8 +121,8 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     state.profile.permissions = ['master.sku_receipt_policy.read'];
     render(<PurchasingOverview />, { wrapper: Wrapper });
     expect(screen.getByRole('link', { name: 'Pembelian' })).toBeVisible();
-    expect(screen.getByRole('link', { name: /Policy batch/ })).toBeVisible();
-    expect(screen.queryByRole('link', { name: /Purchase Order/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Aturan batch/ })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /Pesanan pembelian/ })).not.toBeInTheDocument();
   });
   it.each(['suppliers', 'orders', 'receipts', 'invoices'] as const)(
     'P07 %s read denial issues no resource query or command',
@@ -506,7 +506,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     ).toBeVisible();
     expect(screen.getByLabelText('Batch wajib')).toHaveValue('');
     expect(screen.getByLabelText('Kedaluwarsa wajib')).toHaveValue('');
-    fireEvent.submit(screen.getByRole('form', { name: 'Policy SKU' }));
+    fireEvent.submit(screen.getByRole('form', { name: 'Aturan SKU' }));
     expect(commands).toHaveLength(0);
     await user.selectOptions(screen.getByLabelText('Batch wajib'), 'false');
     await user.selectOptions(screen.getByLabelText('Kedaluwarsa wajib'), 'false');

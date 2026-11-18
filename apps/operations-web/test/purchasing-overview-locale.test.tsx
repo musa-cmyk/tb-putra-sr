@@ -45,7 +45,7 @@ function english() {
   });
 }
 function overviewNav() {
-  return within(screen.getByRole('navigation', { name: 'Purchasing' }));
+  return within(screen.getByRole('navigation', { name: /^(Pembelian|Purchasing)$/ }));
 }
 beforeEach(() => {
   localStorage.clear();
@@ -110,7 +110,7 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
     fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
       target: { value: 'id-ID' },
     });
-    expect(screen.getByRole('heading', { name: 'Alur Purchasing' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Alur pembelian' })).toBeInTheDocument();
     expect(overviewNav().getByRole('link', { name: 'Antrean penerimaan' })).toHaveAttribute(
       'href',
       '/purchasing/receiving',
@@ -124,7 +124,9 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
     expect(
       overviewNav().getByRole('link', { name: 'SKU batch / expiry policies' }),
     ).toHaveAttribute('href', '/purchasing/receipt-policies');
-    expect(overviewNav().queryByRole('link', { name: 'Purchase Order' })).not.toBeInTheDocument();
+    expect(
+      overviewNav().queryByRole('link', { name: /Purchase Order|Pesanan pembelian/ }),
+    ).not.toBeInTheDocument();
     expect(
       overviewNav().queryByText('Supplier profiles, terms and contacts.'),
     ).not.toBeInTheDocument();

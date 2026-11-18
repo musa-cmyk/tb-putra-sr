@@ -257,7 +257,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
   });
   it('invoice facts and boundary translate while server result, quantities, variance and source IDs stay unchanged', async () => {
     render(<PurchasingDetail kind="invoices" id="invoice-1" />, { wrapper: Wrapper });
-    await screen.findByRole('heading', { name: 'Fakta matching' });
+    await screen.findByRole('heading', { name: 'Rincian pencocokan' });
     await waitFor(() => expect(client.isFetching()).toBe(0));
     const count = state.read.mock.calls.length;
     english();
@@ -287,7 +287,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
     expect(state.read).toHaveBeenCalledTimes(count);
     expect(state.command).not.toHaveBeenCalled();
     indonesian();
-    expect(screen.getByRole('heading', { name: 'Fakta matching' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Rincian pencocokan' })).toBeInTheDocument();
     expect(screen.getByText('SERVER_MATCH_RESULT')).toBeInTheDocument();
   });
   it('invoice form keeps source GR, branch, dates and exact decimal input across both language directions', async () => {
@@ -417,7 +417,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
   });
   it('invoice scope error removes cached metadata and uses English wrapper guidance without resending commands', async () => {
     render(<PurchasingDetail kind="invoices" id="invoice-1" />, { wrapper: Wrapper });
-    await screen.findByRole('heading', { name: 'Fakta matching' });
+    await screen.findByRole('heading', { name: 'Rincian pencocokan' });
     english();
     state.read.mockRejectedValueOnce(
       new ApiError('SCOPE_FORBIDDEN', 'synthetic scope error', 'synthetic-reference', 403),
@@ -681,10 +681,10 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: PO, GR and policy presentation only'
     fireEvent.change(screen.getByLabelText('Produk'), { target: { value: 'product-1' } });
     await screen.findByRole('option', { name: 'SYNTHETIC-SKU' });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'sku-1' } });
-    await screen.findByRole('form', { name: 'Policy SKU' });
+    await screen.findByRole('form', { name: 'Aturan SKU' });
     expect(screen.getByLabelText('Batch wajib')).toHaveValue('');
     expect(screen.getByLabelText('Kedaluwarsa wajib')).toHaveValue('');
-    fireEvent.submit(screen.getByRole('form', { name: 'Policy SKU' }));
+    fireEvent.submit(screen.getByRole('form', { name: 'Aturan SKU' }));
     expect(state.command).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Batch wajib'), { target: { value: 'false' } });
     fireEvent.change(screen.getByLabelText('Kedaluwarsa wajib'), { target: { value: 'true' } });
@@ -731,7 +731,7 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: PO, GR and policy presentation only'
     fireEvent.change(screen.getByLabelText('Produk'), { target: { value: 'product-1' } });
     await screen.findByRole('option', { name: 'SYNTHETIC-SKU' });
     fireEvent.change(screen.getByLabelText('SKU'), { target: { value: 'sku-1' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit policy' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ubah aturan' }));
     fireEvent.change(screen.getByLabelText('Berlaku sampai (kosong tanpa akhir)'), {
       target: { value: '2026-12-01T00:00:00+07:00' },
     });

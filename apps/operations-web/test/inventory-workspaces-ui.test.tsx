@@ -105,14 +105,17 @@ describe('F2-A overview and reservation workspaces', () => {
   });
   it('renders exact stock quantities, custody guidance, freshness and permission-aware navigation', async () => {
     render(<InventoryOverviewContent />, { wrapper: Wrapper });
-    expect(await screen.findByText('900719925474099.1234')).toBeVisible();
-    expect(screen.getByText(/Stok in-transit\/custody tidak tersedia/)).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Reservation stok' })).toHaveAttribute(
+    expect(await screen.findByText('900.719.925.474.099,1234')).toHaveAttribute(
+      'title',
+      '900719925474099.1234',
+    );
+    expect(screen.getByText(/Stok yang sedang dikirim antar gudang tidak dihitung/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Stok dicadangkan' })).toHaveAttribute(
       'href',
       '/inventory/reservations',
     );
     expect(screen.getByText(/Data per/)).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Adjustment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Penyesuaian' })).not.toBeInTheDocument();
   });
   it('renders reservation lineage, base quantities and history without any release/stock command', async () => {
     render(<StockReservationsContent />, { wrapper: Wrapper });
@@ -120,7 +123,7 @@ describe('F2-A overview and reservation workspaces', () => {
       'href',
       `/inventory/transfers/${reservation.stock_transfer_id}`,
     );
-    expect(screen.getByText('4.0000')).toBeVisible();
+    expect(screen.getByText('4')).toHaveAttribute('title', '4.0000');
     expect(screen.getByText('PARTIAL', { selector: 'span' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /release|lepaskan|post/i }),
@@ -177,7 +180,7 @@ describe('F2-A overview and reservation workspaces', () => {
         }),
     );
     render(<StockReservationsContent />, { wrapper: Wrapper });
-    expect(screen.getByText('Memuat inventory…')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('Memuat persediaan…')).toHaveAttribute('role', 'status');
     resolve(
       new Response(
         JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'private details' } }),

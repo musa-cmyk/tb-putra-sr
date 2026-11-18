@@ -273,16 +273,16 @@ for (const width of [1280, 820, 390]) {
       await page.screenshot({ path: testInfo.outputPath(`${name}-${width}.png`), fullPage: true });
     }
     for (const [route, heading] of [
-      ['/purchasing', 'Purchasing'],
+      ['/purchasing', 'Pembelian'],
       ['/purchasing/suppliers', 'Pemasok'],
       [`/purchasing/suppliers/${id}`, 'Fixture supplier'],
-      ['/purchasing/orders', 'Purchase Order'],
+      ['/purchasing/orders', 'Pesanan pembelian (PO)'],
       [`/purchasing/orders/${id}`, 'TEST-P07-PO'],
       ['/purchasing/receiving', 'Antrean penerimaan'],
-      ['/purchasing/goods-receipts', 'Goods Receipt'],
+      ['/purchasing/goods-receipts', 'Penerimaan barang (GR)'],
       [`/purchasing/goods-receipts/${id}`, 'TEST-P07-GR'],
-      ['/purchasing/invoices', 'Invoice pemasok'],
-      [`/purchasing/invoices/${id}`, 'Invoice pemasok'],
+      ['/purchasing/invoices', 'Tagihan pemasok'],
+      [`/purchasing/invoices/${id}`, 'Tagihan pemasok'],
     ]) {
       await openWorkspace(page, route!);
       await expect(page.getByRole('heading', { name: heading!, exact: true })).toBeVisible();

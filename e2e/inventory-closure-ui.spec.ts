@@ -117,17 +117,19 @@ test('F2-A closure overview and read-only reservation lineage are responsive and
   await signIn(page);
   await openPrimaryLink(page, 'Persediaan');
   await expect(page).toHaveURL(/\/inventory$/);
-  await expect(page.getByRole('heading', { name: 'Ringkasan inventory' })).toBeVisible();
-  await expect(page.getByText('900719925474099.1234')).toBeVisible();
-  await expect(page.getByText(/Stok in-transit\/custody tidak tersedia/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ringkasan persediaan' })).toBeVisible();
+  await expect(page.getByText('900.719.925.474.099,1234')).toBeVisible();
+  await expect(
+    page.getByText(/Stok yang sedang dikirim antar gudang tidak dihitung/),
+  ).toBeVisible();
   // The header and workspace both offer the permission-aware reservation link.
-  await page.getByRole('link', { name: 'Reservation stok', exact: true }).last().click();
+  await page.getByRole('link', { name: 'Stok dicadangkan', exact: true }).last().click();
   await expect(page).toHaveURL(/\/inventory\/reservations$/);
   await expect(page.getByRole('link', { name: 'TRF-BROWSER' })).toHaveAttribute(
     'href',
     `/inventory/transfers/${transfer}`,
   );
-  await expect(page.getByText('4.0000')).toBeVisible();
+  await expect(page.getByTitle('4.0000', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /release|lepaskan|post/i })).toHaveCount(0);
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -148,7 +150,7 @@ test('F2-A closure reservation failure is safe and retryable', async ({ page }) 
       }),
     }),
   );
-  await openPrimaryLink(page, 'Reservation stok');
+  await openPrimaryLink(page, 'Stok dicadangkan');
   await expect(page.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
   await expect(page.getByText('private database detail')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'TRF-BROWSER' })).toHaveCount(0);
