@@ -18,7 +18,7 @@ export const purchasingWorkspaces = [
   },
   {
     href: '/purchasing/orders',
-    title: 'Purchase Order',
+    title: 'Pesanan pembelian (PO)',
     permission: 'purchase.order.read',
     description: 'Draf, catatan harga saat itu, persetujuan, dan progres penerimaan.',
   },
@@ -30,19 +30,19 @@ export const purchasingWorkspaces = [
   },
   {
     href: '/purchasing/goods-receipts',
-    title: 'Goods Receipt',
+    title: 'Penerimaan barang (GR)',
     permission: 'purchase.receipt.read',
     description: 'Penerimaan, posting stok dan pembalikan tertaut.',
   },
   {
     href: '/purchasing/invoices',
-    title: 'Invoice pemasok',
+    title: 'Tagihan pemasok',
     permission: 'payable.invoice.read',
     description: 'Draf dan pencocokan dengan PO. Pencatatan hutang belum tersedia.',
   },
   {
     href: '/purchasing/receipt-policies',
-    title: 'Policy batch / kedaluwarsa SKU',
+    title: 'Aturan batch & kedaluwarsa',
     permission: 'master.sku_receipt_policy.read',
     description: 'Persyaratan eksplisit per SKU dan interval efektif.',
   },

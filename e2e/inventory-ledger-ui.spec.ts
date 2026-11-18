@@ -113,8 +113,8 @@ test('F2-A.7b INV-02 stock ledger is accessible and responsive', async ({ page }
     : page.locator('.inventory-ledger-table');
   await expect(visibleLedger).toBeVisible();
   await expect(visibleLedger.getByText('SKU-SEMEN-001')).toBeVisible();
-  await expect(visibleLedger.getByText('10.2500')).toBeVisible();
-  await expect(visibleLedger.getByText('20.5000')).toBeVisible();
+  await expect(visibleLedger.getByText('10,25', { exact: true })).toBeVisible();
+  await expect(visibleLedger.getByText('20,5', { exact: true })).toBeVisible();
   await expect(visibleLedger.getByText('STOCK_TRANSFER')).toBeVisible();
   await expect(visibleLedger.getByText('corr-ledger-e2e')).toBeVisible();
   if (!mobile) {

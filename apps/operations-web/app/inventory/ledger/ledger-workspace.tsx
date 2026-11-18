@@ -8,6 +8,7 @@ import { Suspense, useMemo, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useLocale } from '../../lib/i18n';
+import { Quantity } from '../../components/quantity';
 import { useSession } from '../../providers';
 import {
   InventoryApiError,
@@ -58,10 +59,6 @@ const initialFilters: LedgerFilters = {
 
 function toApiDateTime(value: string) {
   return value ? new Date(value).toISOString() : undefined;
-}
-
-function Quantity({ value }: { value: string }) {
-  return <span className="quantity mono">{value}</span>;
 }
 
 function SourceDocument({ item }: { item: InventoryLedgerEntry }) {

@@ -112,8 +112,11 @@ describe('F2-A.7b stock ledger history UI', () => {
     expect(await screen.findAllByText('SKU-SEMEN-001')).not.toHaveLength(0);
     expect(screen.getAllByText('Semen Portland')).not.toHaveLength(0);
     expect(screen.getAllByText('TRANSFER_IN')).not.toHaveLength(0);
-    expect(screen.getAllByText('9007199254740991.1234')).not.toHaveLength(0);
-    expect(screen.getAllByText('-0.0001')).not.toHaveLength(0);
+    expect(screen.getAllByText('9.007.199.254.740.991,1234')[0]).toHaveAttribute(
+      'title',
+      '9007199254740991.1234',
+    );
+    expect(screen.getAllByText('-0,0001')).not.toHaveLength(0);
     expect(screen.getAllByText('STOCK_TRANSFER')).not.toHaveLength(0);
     expect(screen.getAllByText(ledgerEntry.reference_id)).not.toHaveLength(0);
     expect(screen.getAllByText('corr-transfer-001')).not.toHaveLength(0);

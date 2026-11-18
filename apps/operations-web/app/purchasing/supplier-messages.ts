@@ -53,11 +53,11 @@ const id = {
   },
   navigationTitles: {
     '/purchasing/suppliers': 'Pemasok',
-    '/purchasing/orders': 'Purchase Order',
+    '/purchasing/orders': 'Pesanan pembelian (PO)',
     '/purchasing/receiving': 'Antrean penerimaan',
-    '/purchasing/goods-receipts': 'Goods Receipt',
-    '/purchasing/invoices': 'Invoice pemasok',
-    '/purchasing/receipt-policies': 'Policy batch / kedaluwarsa SKU',
+    '/purchasing/goods-receipts': 'Penerimaan barang (GR)',
+    '/purchasing/invoices': 'Tagihan pemasok',
+    '/purchasing/receipt-policies': 'Aturan batch & kedaluwarsa',
   },
 };
 const en: typeof id = {
@@ -124,9 +124,9 @@ const en: typeof id = {
 const purchaseId = {
   titles: {
     suppliers: 'Pemasok',
-    orders: 'Purchase Order',
-    receipts: 'Goods Receipt',
-    invoices: 'Invoice pemasok',
+    orders: 'Pesanan pembelian (PO)',
+    receipts: 'Penerimaan barang (GR)',
+    invoices: 'Tagihan pemasok',
   },
   statuses: {
     DRAFT: 'Draft',
@@ -160,15 +160,15 @@ const purchaseId = {
   returnedNotice: 'PO dapat direvisi. Kirim ulang untuk mengajukan persetujuan baru.',
   rejectedNotice: 'Approval ditolak. Dokumen belum diaktifkan.',
   approvalReturnedNotice: 'Approval dikembalikan. Dokumen belum diaktifkan.',
-  approvedNotice: 'Approval selesai. Penerimaan dapat diposting.',
+  approvedNotice: 'Persetujuan selesai. Penerimaan dapat diposting.',
   expiredNotice: 'Permintaan persetujuan kedaluwarsa. Dokumen belum diaktifkan.',
   cancelledNotice: 'Permintaan persetujuan dibatalkan. Dokumen belum diaktifkan.',
   waitingNotice: 'Menunggu keputusan pemeriksa lain.',
-  postingPolicy: 'Policy saat posting',
+  postingPolicy: 'Aturan saat posting',
   policySnapshot:
     'Catatan saat penerimaan; perubahan aturan sekarang tidak mengubah penerimaan ini.',
   grLine: 'Baris GR',
-  policy: 'Policy',
+  policy: 'Aturan',
   batchRequired: 'Batch wajib',
   expiryRequired: 'Kedaluwarsa wajib',
   evaluated: 'Dievaluasi',
@@ -207,7 +207,7 @@ const purchaseId = {
   chooseUnit: 'Pilih satuan',
   snapshotUnit: 'Satuan snapshot PO',
   factor: 'faktor',
-  masterPermission: 'Pemilihan SKU/satuan memerlukan permission baca master yang sesuai.',
+  masterPermission: 'Pemilihan SKU/satuan memerlukan izin melihat data master.',
   unitsUnavailable: 'Pilihan SKU/satuan belum tersedia.',
   choose: 'Pilih',
   warehouse: 'Gudang tujuan',
@@ -220,24 +220,24 @@ const purchaseId = {
   damaged: 'Rusak / karantina',
   removeLine: 'Hapus baris',
   addLine: 'Tambah baris',
-  policyTitle: 'Policy batch / kedaluwarsa SKU',
+  policyTitle: 'Aturan batch & kedaluwarsa',
   policyNotice:
     'Pengaturan harus dipilih jelas; tidak ada aturan bawaan. Masa berlaku dihitung dari waktu posting; riwayat penerimaan barang tidak diubah.',
   policyScope:
     'Berlaku untuk perusahaan yang sedang dipilih. Tanggal mulai ikut dihitung, tanggal akhir tidak. Kedua pilihan boleh Tidak; aturan tetap harus dipilih jelas dan tidak boleh tumpang tindih.',
-  reloadPolicy: 'Muat ulang policy',
-  selectedPolicies: 'Policy SKU terpilih',
+  reloadPolicy: 'Muat ulang aturan',
+  selectedPolicies: 'Aturan SKU terpilih',
   serverEffective: 'Efektif menurut server',
-  loadingPolicy: 'Memuat policy…',
+  loadingPolicy: 'Memuat aturan…',
   emptyPolicy: 'Aturan belum diatur. Posting penerimaan barang (GR) akan ditahan.',
   noEnd: 'tanpa akhir',
   effective: 'efektif',
   notEffective: 'belum/tidak efektif',
-  editPolicy: 'Edit policy',
+  editPolicy: 'Ubah aturan',
   deactivatePolicy: 'Nonaktifkan',
-  policyForm: 'Policy SKU',
-  editExplicitPolicy: 'Ubah policy eksplisit',
-  createExplicitPolicy: 'Buat policy eksplisit',
+  policyForm: 'Aturan SKU',
+  editExplicitPolicy: 'Ubah aturan',
+  createExplicitPolicy: 'Buat aturan',
   chooseDecision: 'Pilih keputusan',
   yes: 'Ya',
   no: 'Tidak',
@@ -521,11 +521,11 @@ const purchaseEn: typeof purchaseId = {
 };
 const overviewId = {
   eyebrow: 'Operasional',
-  title: 'Purchasing',
+  title: 'Pembelian',
   notice:
     'Persetujuan dan posting adalah dua langkah terpisah. Semua status dan jumlah berasal dari sistem.',
   noAccess: 'Tidak ada workspace Purchasing yang dapat diakses dengan permission saat ini.',
-  workflow: 'Alur Purchasing',
+  workflow: 'Alur pembelian',
   steps: [
     'Lengkapi pemasok dan draft PO.',
     'Ajukan PO agar diputuskan oleh pemeriksa lain.',
@@ -568,7 +568,7 @@ const overviewEn: typeof overviewId = {
   },
 };
 const invoiceId = {
-  draftTitle: 'Draft Invoice pemasok',
+  draftTitle: 'Draft tagihan pemasok',
   listNotice: 'Faktur supplier saat ini hanya draf dan pencocokan; belum mencatat hutang.',
   detailNotice: 'Draf dan hasil pencocokan tersedia. Pencatatan hutang menunggu modul Keuangan.',
   fields: {
@@ -587,9 +587,9 @@ const invoiceId = {
   },
   evidenceFields: {
     original_amount: 'Nilai invoice',
-    match_status: 'Hasil matching',
+    match_status: 'Hasil pencocokan',
   },
-  facts: 'Fakta matching',
+  facts: 'Rincian pencocokan',
   remainingBillable: 'Sisa dapat ditagih',
   priorInvoiced: 'Sudah ditagih',
   commercialVerification: 'Verifikasi komersial',

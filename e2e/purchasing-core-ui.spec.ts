@@ -97,7 +97,7 @@ test('F4 partial GR reversal preserves exact quantity, independent approval pres
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login$/);
   await openPrimaryLink(page, 'Pembelian');
-  await page.getByRole('link', { name: 'Goods Receipt', exact: true }).click();
+  await page.getByRole('link', { name: 'Penerimaan barang (GR)', exact: true }).click();
   await page.getByRole('link', { name: 'TEST-GR-PARTIAL', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'TEST-GR-PARTIAL' })).toBeVisible();
   await page.getByLabel('Alasan wajib').fill('F4 correction');
@@ -147,7 +147,7 @@ test('F4 RETURNED PO offers revision/resubmit while REQUESTED remains immutable'
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login$/);
   await openPrimaryLink(page, 'Pembelian');
-  await page.getByRole('link', { name: 'Purchase Order', exact: true }).click();
+  await page.getByRole('link', { name: 'Pesanan pembelian (PO)', exact: true }).click();
   await page.getByRole('link', { name: 'TEST-PO-RETURN', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Edit draft' })).toBeVisible();
   await page.getByRole('button', { name: 'Kirim ulang' }).click();

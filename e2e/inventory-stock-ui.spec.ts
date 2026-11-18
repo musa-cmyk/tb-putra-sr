@@ -118,7 +118,7 @@ test('AC-INV-01-01/02/04/06 PASS_F2A7A_SCOPE current stock is accessible and res
     : page.locator('.inventory-stock-table');
   await expect(visibleStock).toBeVisible();
   await expect(visibleStock.getByText('SKU-SEMEN-001')).toBeVisible();
-  await expect(visibleStock.getByText('-0.0001')).toBeVisible();
+  await expect(visibleStock.getByText('-0,0001')).toBeVisible();
   await expect(visibleStock.getByText('Peringatan: stok negatif')).toBeVisible();
 
   const widths = await page.evaluate(() => ({

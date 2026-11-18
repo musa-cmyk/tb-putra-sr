@@ -113,9 +113,12 @@ describe('F2-A.7a current stock UI', () => {
     expect(screen.getAllByText('Semen Portland')).not.toHaveLength(0);
     expect(screen.getAllByText('GDG-01 — Gudang Utama')).not.toHaveLength(0);
     expect(screen.getAllByText('SELLABLE — Rak Penjualan')).not.toHaveLength(0);
-    expect(screen.getAllByText('9007199254740991.1234')).not.toHaveLength(0);
-    expect(screen.getAllByText('0.1000')).not.toHaveLength(0);
-    expect(screen.getAllByText('-0.0001')).not.toHaveLength(0);
+    expect(screen.getAllByText('9.007.199.254.740.991,1234')[0]).toHaveAttribute(
+      'title',
+      '9007199254740991.1234',
+    );
+    expect(screen.getAllByText('0,1')).not.toHaveLength(0);
+    expect(screen.getAllByText('-0,0001')).not.toHaveLength(0);
     expect(screen.getAllByText('Peringatan: stok negatif')).not.toHaveLength(0);
     expect(screen.getByText(/Data per/)).toHaveTextContent('Terkini');
   });

@@ -1426,3 +1426,21 @@ p + .card {
     font-size: 1rem;
   }
 }
+
+/* UI-POLISH-2 (Owner feedback 2026-11-18): the "previous / next" buttons under a reference
+   picker (Kategori, Merek, ...) are small helpers, so they sit side by side at a compact size
+   instead of stacking as two full-size buttons. */
+.reference-pager {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+  margin-top: 0.35rem;
+}
+@media (min-width: 761px) {
+  .reference-pager button {
+    min-height: 2.1rem;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}

@@ -160,7 +160,7 @@ function ReferenceSelectInput({
           </button>
         </Notice>
       ) : null}
-      <div className="page-actions">
+      <div className="reference-pager">
         <button
           type="button"
           className="secondary"

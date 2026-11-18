@@ -3,6 +3,7 @@ import { useInventoryErrorMessage } from '../inventory-errors';
 
 import Link from 'next/link';
 import { useLocale } from '../../lib/i18n';
+import { Quantity } from '../../components/quantity';
 import { useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useMemo, useState, type FormEvent } from 'react';
@@ -38,10 +39,6 @@ function displayWarehouse(item: StockBalance, fallback: string) {
   return item.warehouse_name
     ? `${item.warehouse_code ?? ''} — ${item.warehouse_name}`.replace(/^ — /, '')
     : (item.warehouse_code ?? item.warehouse_id);
-}
-
-function Quantity({ value }: { value: string }) {
-  return <span className="quantity mono">{value}</span>;
 }
 
 function StockState({ item }: { item: StockBalance }) {
