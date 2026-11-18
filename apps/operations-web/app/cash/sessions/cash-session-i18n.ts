@@ -5,7 +5,7 @@ export const cashOpeningMessages = {
     inactive: 'Fitur buka kas belum diaktifkan. Tidak ada perintah yang dikirim.',
     context: 'Pilih cabang dan loket Anda sebelum membuka kas.',
     branch: 'ID cabang',
-    counter: 'ID counter',
+    counter: 'ID loket',
     amount: 'Uang awal di laci (Rp)',
     help: 'Wajib diisi, termasuk 0 jika kosong. Tanpa pemisah ribuan; gunakan koma atau titik untuk maksimal dua angka desimal.',
     invalid:

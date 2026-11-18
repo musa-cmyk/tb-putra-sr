@@ -40,7 +40,7 @@ export const receiptListMessages = {
     invalid: 'Periksa filter. Akhir waktu harus setelah awal waktu.',
     inactive: 'Fitur belum diaktifkan.',
     coverage:
-      'Hanya draf tunai satu invoice dari alur ini. Halaman dibaca langsung; bukan snapshot laporan lintas halaman.',
+      'Hanya draf tunai untuk satu faktur dari alur ini. Data halaman ini langsung, bukan laporan gabungan.',
     amount: 'Jumlah diterima bersih',
     method: 'Metode',
     invoice: 'Invoice',

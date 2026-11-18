@@ -151,6 +151,6 @@ test('F4 RETURNED PO offers revision/resubmit while REQUESTED remains immutable'
   await page.getByRole('link', { name: 'TEST-PO-RETURN', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Edit draft' })).toBeVisible();
   await page.getByRole('button', { name: 'Kirim ulang' }).click();
-  await expect(page.getByText('Menunggu keputusan checker independen.')).toBeVisible();
+  await expect(page.getByText('Menunggu keputusan pemeriksa lain.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit draft' })).toHaveCount(0);
 });

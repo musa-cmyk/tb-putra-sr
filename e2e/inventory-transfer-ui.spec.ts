@@ -199,7 +199,7 @@ test('F2-A.7c3 warehouse transfer list/detail is accessible and responsive', asy
   await expect(page.getByRole('button', { name: 'Terima barang' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Batalkan transfer' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Setujui|Tolak/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Buka persetujuan discrepancy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buka persetujuan selisih' })).toBeVisible();
 
   const mobile = (page.viewportSize()?.width ?? 1024) <= 760;
   const visibleLines = mobile
@@ -408,7 +408,7 @@ test('F2-A closure dispatch, receiving workspace and discrepancy proposal preser
   await page.getByLabel('Kode resolusi').selectOption('CONFIRM_SHORTAGE');
   await page.getByRole('button', { name: 'Ajukan resolusi untuk approval' }).click();
   await expect(page.getByText(/Penyelesaian diajukan. Stok belum berubah/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Buka persetujuan discrepancy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Buka persetujuan selisih' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Setujui|Tolak/ })).toHaveCount(0);
   expect(document.lines[0]!.remaining_in_transit_qty_base).toBe('1.1250');
   expect(commands).toEqual([
@@ -601,7 +601,7 @@ for (const width of [360, 390, 820, 1280]) {
         await probe.check('trf-04', width);
         await probe.navigate('trf-05', 'Resolusi discrepancy', /\/discrepancy$/);
         await probe.measure('trf-05', 'readiness', async () => {
-          await page.getByRole('button', { name: 'Catat discrepancy' }).click();
+          await page.getByRole('button', { name: 'Catat selisih' }).click();
           await expect(page.getByLabel('Kuantitas discrepancy')).toBeVisible();
         });
         await probe.check('trf-05', width);
@@ -623,7 +623,7 @@ for (const width of [360, 390, 820, 1280]) {
         await openTransferDetail(page, probe);
         await probe.navigate('trf-05-entry', 'Resolusi discrepancy', /\/discrepancy$/);
         await probe.measure('trf-05-entry', 'readiness', async () => {
-          await page.getByRole('button', { name: 'Catat discrepancy' }).click();
+          await page.getByRole('button', { name: 'Catat selisih' }).click();
           await expect(page.getByLabel('Kuantitas discrepancy')).toBeVisible();
         });
         await probe.navigate('trf-06-blocked', 'Completion & audit', /\/complete$/);
@@ -657,7 +657,7 @@ for (const width of [360, 390, 820, 1280]) {
           await expect(page.getByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
           await expect(
             page.getByRole('button', {
-              name: /Dispatch|Terima barang|Selesaikan transfer|Catat discrepancy/,
+              name: /Dispatch|Terima barang|Selesaikan transfer|Catat selisih/,
             }),
           ).toHaveCount(0);
         });

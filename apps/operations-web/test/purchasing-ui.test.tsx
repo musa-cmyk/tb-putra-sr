@@ -294,7 +294,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
         ),
       ).toBeVisible();
       expect(screen.queryByText('Menunggu approval')).not.toBeInTheDocument();
-      expect(screen.queryByText('Menunggu keputusan checker independen.')).not.toBeInTheDocument();
+      expect(screen.queryByText('Menunggu keputusan pemeriksa lain.')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Posting penerimaan/ })).not.toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: 'Catat dikirim ke pemasok' }),
@@ -511,7 +511,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     await user.selectOptions(screen.getByLabelText('Batch wajib'), 'false');
     await user.selectOptions(screen.getByLabelText('Kedaluwarsa wajib'), 'false');
     await user.type(screen.getByLabelText(/Berlaku mulai/), '2020-01-01T00:00:00Z');
-    await user.click(screen.getByRole('button', { name: 'Simpan policy' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan aturan' }));
     await waitFor(() => expect(commands).toHaveLength(1));
     expect(commands[0]!.body).toEqual({
       batch_required: false,

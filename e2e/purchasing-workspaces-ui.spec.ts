@@ -359,7 +359,7 @@ test('P07 supplier create/contact update, receiving draft, posting and explicit 
     .getByRole('combobox', { name: 'Kedaluwarsa wajib', exact: true })
     .selectOption('false');
   await page.getByLabel(/Berlaku mulai/).fill('2031-01-01T00:00:00Z');
-  await page.getByRole('button', { name: 'Simpan policy' }).click();
+  await page.getByRole('button', { name: 'Simpan aturan' }).click();
   await expect
     .poll(() => writes.filter((write) => write.path.endsWith('/receipt-policies')).length)
     .toBe(1);

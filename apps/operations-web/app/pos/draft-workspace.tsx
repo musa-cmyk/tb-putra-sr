@@ -270,7 +270,7 @@ function DraftSession({
     scanFocusRequested.current = true;
     setCart(appendCartLine(cart, context, option, qty, crypto.randomUUID()));
     setDirty(true);
-    setAnnouncement('Barang ditambahkan. Total dihitung server saat menyimpan.');
+    setAnnouncement('Barang ditambahkan. Total dihitung sistem saat menyimpan.');
     scanRef.current?.focus();
   }
   function mergeDuplicate(lineRef: string) {
@@ -493,7 +493,7 @@ function DraftSession({
         Data sintetis lokal. Pajak latihan 10%. Belum menjadi penjualan. Hold tidak menahan stok.
       </p>
       <p>
-        Cabang dan counter mengikuti sesi aktif. Tahap ini tanpa diskon, biaya tambahan, atau
+        Cabang dan loket mengikuti pilihan saat masuk. Tahap ini tanpa diskon, biaya tambahan, atau
         perubahan harga manual.
       </p>
       <p role="status" aria-live="polite">
@@ -515,8 +515,7 @@ function DraftSession({
         <h2 id={id + '-context-title'}>Sebelum pindah konteks</h2>
         <p>
           Ada isi keranjang yang belum disimpan. Batal untuk tetap mengedit, bersihkan input di
-          layar, atau simpan draf terlebih dahulu. Draf yang sudah tersimpan di server tidak
-          dihapus.
+          layar, atau simpan draf terlebih dahulu. Draf yang sudah tersimpan tidak dihapus.
         </p>
         {error && <p role="alert">{error}</p>}
         <div className={styles.actions}>

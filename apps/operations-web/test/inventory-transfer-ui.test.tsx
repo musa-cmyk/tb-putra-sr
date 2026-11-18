@@ -425,7 +425,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     expect(await screen.findByText('Kurang saat penerimaan')).toBeVisible();
     expect(screen.getByText(/belum dapat diselesaikan/i)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Selesaikan transfer' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Buka persetujuan discrepancy' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Buka persetujuan selisih' })).toHaveAttribute(
       'href',
       `/approvals/${ids.approval}`,
     );
@@ -465,11 +465,11 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
     await screen.findByText('TRF-2026-0001');
     expect(await screen.findByRole('button', { name: 'Selesaikan transfer' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Catat discrepancy' }));
+    await user.click(screen.getByRole('button', { name: 'Catat selisih' }));
     await user.selectOptions(screen.getByLabelText('Baris'), ids.line);
     await user.type(screen.getByLabelText('Kuantitas discrepancy'), '0.5000');
     await user.type(screen.getByLabelText('ID alasan discrepancy'), ids.reason);
-    await user.click(screen.getByRole('button', { name: 'Catat discrepancy' }));
+    await user.click(screen.getByRole('button', { name: 'Catat selisih' }));
     await waitFor(() => expect(requests.length).toBe(1));
     expect((await requests[0]!.json()) as unknown).toMatchObject({
       expected_version: 9,
@@ -670,7 +670,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     for (const name of [
       'Dispatch',
       'Terima barang',
-      'Catat discrepancy',
+      'Catat selisih',
       'Selesaikan transfer',
       'Batalkan transfer',
     ])
