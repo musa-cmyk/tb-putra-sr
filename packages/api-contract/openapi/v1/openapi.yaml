@@ -1395,7 +1395,7 @@ paths:
     post:
       {
         operationId: setUserTemporaryPassword,
-        description: 'DEMO-B1 (Owner decision 2026-11-18). Set a temporary password the user must replace at their next sign-in. Revokes the user''s sessions. Refused for the actor themselves and for users holding permissions outside the actor''s authority.',
+        description: "DEMO-B1 (Owner decision 2026-11-18). Set a temporary password the user must replace at their next sign-in. Revokes the user's sessions. Refused for the actor themselves and for users holding permissions outside the actor's authority.",
         x-required-permission: admin.user.update,
         x-idempotency-required: true,
         tags: [Administration],
