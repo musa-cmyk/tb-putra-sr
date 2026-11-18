@@ -105,7 +105,7 @@ test('F2-A.7b INV-02 stock ledger is accessible and responsive', async ({ page }
   await signIn(page);
   await openPrimaryLink(page, 'Kartu stok');
   await expect(page).toHaveURL(/\/inventory\/ledger$/);
-  await expect(page.getByRole('heading', { name: 'Riwayat ledger stok' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Riwayat buku stok' })).toBeVisible();
 
   const mobile = (page.viewportSize()?.width ?? 1024) <= 760;
   const visibleLedger = mobile

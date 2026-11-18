@@ -6,7 +6,7 @@ export const cashReadMessages = {
     coverage:
       'Baru ringkasan sesi kas yang tersedia. Mutasi, hitung fisik, serah terima, dan pencocokan belum tersedia. Perkiraan saldo ini belum dicocokkan.',
     branch: 'ID cabang',
-    counter: 'ID counter',
+    counter: 'ID loket',
     cashier: 'ID kasir',
     status: 'Status',
     all: 'Semua status',

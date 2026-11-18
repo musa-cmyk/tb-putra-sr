@@ -23,7 +23,7 @@ const messages = {
     "Assigning or revoking access immediately revokes the affected user's sessions. The user must sign in again.",
   ],
   assignRole: ['Tetapkan peran terjadwal', 'Assign scheduled role'],
-  assignExplicitScope: ['Tetapkan scope eksplisit', 'Assign explicit scope'],
+  assignExplicitScope: ['Tetapkan wilayah akses', 'Assign explicit scope'],
   scopeType: ['Jenis scope', 'Scope type'],
   scopeId: ['ID scope', 'Scope ID'],
   effect: ['Efek', 'Effect'],

@@ -364,7 +364,7 @@ describe('F2-A.7c2 stock opname UI', () => {
     render(<StockOpnameDetailContent opnameId={ids.opname} />, { wrapper: Wrapper });
     await screen.findByText(/Persetujuan selesai/);
     await user.click(screen.getByRole('button', { name: 'Posting selisih stok' }));
-    expect(await screen.findByText(/Saldo stok berubah setelah snapshot/)).toBeVisible();
+    expect(await screen.findByText(/Saldo stok berubah setelah data dihitung/)).toBeVisible();
   });
 
   it('renders REJECTED as derived approval state while keeping counts revisable', async () => {

@@ -48,7 +48,7 @@ export function useWorkspaceText() {
     anomaly: 'Peringatan: stok negatif',
     discrepancy: 'Selisih belum selesai',
     stock: 'Stok per lokasi',
-    ledger: 'Ledger stok',
+    ledger: 'Buku stok',
     adjustments: 'Adjustment',
     opname: 'Opname',
     transfers: 'Transfer',

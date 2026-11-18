@@ -94,7 +94,7 @@ function ConfirmSession() {
   if (!context.branch_id || !context.warehouse_id || !context.counter_id)
     return (
       <Notice kind="error">
-        Pilih cabang, gudang dan counter. <Link href="/select-context">Pilih konteks kerja</Link>
+        Pilih cabang, gudang, dan loket. <Link href="/select-context">Pilih tempat kerja</Link>
       </Notice>
     );
   const request = <T,>(

@@ -20,7 +20,7 @@ export const purchasingWorkspaces = [
     href: '/purchasing/orders',
     title: 'Purchase Order',
     permission: 'purchase.order.read',
-    description: 'Draft, snapshot komersial, approval dan progres penerimaan.',
+    description: 'Draf, catatan harga saat itu, persetujuan, dan progres penerimaan.',
   },
   {
     href: '/purchasing/receiving',

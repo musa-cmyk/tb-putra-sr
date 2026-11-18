@@ -68,7 +68,7 @@ const id = {
   countRequired: 'Isi minimal satu kuantitas fisik untuk disimpan.',
   conflict: 'Versi atau status telah berubah. Data terbaru dimuat; tinjau sebelum mencoba lagi.',
   snapshotDrift:
-    'Saldo stok berubah setelah snapshot. Hitung ulang diperlukan sebelum opname dapat diposting.',
+    'Saldo stok berubah setelah data dihitung. Hitung ulang dulu sebelum opname bisa diposting.',
   pending:
     'Menunggu keputusan di modul Persetujuan. Tindakan setuju/tolak tidak tersedia di halaman ini.',
   rejected: 'Permintaan ditolak. Hitungan dapat direvisi lalu diajukan kembali.',

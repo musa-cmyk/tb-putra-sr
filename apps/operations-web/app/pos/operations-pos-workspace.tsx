@@ -109,8 +109,7 @@ export function OperationsPosWorkspace() {
             {!contextAvailable ? (
               <section aria-label="Konteks kasir">
                 <Notice kind="error">
-                  Pilih cabang, gudang dan counter yang tersedia untuk sesi Anda sebelum membuka
-                  keranjang.
+                  Pilih cabang, gudang, dan loket Anda sebelum membuka keranjang.
                 </Notice>
                 <Link href="/select-context">Pilih konteks kerja</Link>
               </section>
@@ -353,8 +352,8 @@ function PosLookupSession({
             Histori {history.document_no} — versi {history.version_no}
           </h2>
           <p>
-            Isi dari server saat terakhir dibuka. Barang/satuan yang tidak tersedia tetap menjadi
-            histori dan tidak dialihkan ke pilihan baru.
+            Isi saat terakhir dibuka. Barang/satuan yang tidak tersedia tetap menjadi histori dan
+            tidak dialihkan ke pilihan baru.
           </p>
           <table>
             <caption>Isi draf tersimpan</caption>

@@ -5,7 +5,7 @@ export const organizationMessages = {
     description: 'Direktori organisasi dalam kewenangan Anda. Perubahan nama tersedia sesuai izin.',
     branch: 'Cabang',
     warehouse: 'Gudang',
-    counter: 'Counter',
+    counter: 'Loket',
     search: 'Cari kode atau nama',
     apply: 'Cari',
     status: 'Status',

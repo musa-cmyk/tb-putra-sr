@@ -262,8 +262,6 @@ describe('F2-A.7b stock ledger history UI', () => {
   it('announces the loading state', () => {
     vi.mocked(globalThis.fetch).mockImplementation(() => new Promise<Response>(() => undefined));
     render(<StockLedgerContent />, { wrapper: Wrapper });
-    expect(screen.getByRole('status', { name: '' })).toHaveTextContent(
-      'Memuat riwayat ledger stok…',
-    );
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Memuat riwayat buku stok…');
   });
 });

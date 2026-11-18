@@ -69,7 +69,7 @@ const id = {
   barcodePermanent: 'Barcode dipertahankan permanen dan tidak dapat digunakan ulang.',
   barcodeLeadingZero: 'Nol di depan dipertahankan. Hanya spasi luar yang dihapus.',
   barcodeLookup: 'Cari barcode',
-  barcodeLookupHint: 'Cari pemilik barcode kanonis dalam perusahaan aktif.',
+  barcodeLookupHint: 'Cari barang pemilik barcode di perusahaan aktif.',
   barcodeOwner: 'Pemilik barcode',
   associationState: 'Status hubungan',
   conversion: 'Konversi unit',
