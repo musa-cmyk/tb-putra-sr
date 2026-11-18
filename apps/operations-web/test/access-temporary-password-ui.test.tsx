@@ -230,4 +230,25 @@ describe('DEMO-B1 temporary password panel', () => {
     await screen.findByText('USER-2', { selector: 'td' });
     expect(screen.queryByRole('group', { name: 'Kata sandi sementara' })).not.toBeInTheDocument();
   });
+
+  it('saves the recovery email with the user version (PWD-02)', async () => {
+    const user = userEvent.setup();
+    render(<AccessAdministrationPage />, { wrapper: Wrapper });
+    await chooseUser(2);
+    const panel = await screen.findByRole('group', { name: 'Email untuk lupa kata sandi' });
+    const save = within(panel).getByRole('button', { name: 'Simpan email' });
+    expect(save).toBeDisabled();
+    await user.type(within(panel).getByLabelText('Email'), 'kasir@toko.test');
+    await user.click(save);
+    await waitFor(() =>
+      expect(
+        requests.some(
+          (request) => request.method === 'PATCH' && request.url.endsWith(`/users/${userId(2)}`),
+        ),
+      ).toBe(true),
+    );
+    const sent = requests.find((request) => request.method === 'PATCH')!;
+    expect(sent.headers.get('if-match')).toBe('"v9"');
+    expect(await sent.clone().json()).toEqual({ email: 'kasir@toko.test', expected_version: 9 });
+  });
 });

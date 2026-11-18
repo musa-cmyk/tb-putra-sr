@@ -32,6 +32,7 @@ const config = {
   encryption: { keyId: 'test', key: Buffer.alloc(32, 2) },
   password: { pepperId: 'test', pepper: 'test-pepper-long-enough-for-tests' },
   hostnameCache: { positiveTtlSeconds: 300, negativeTtlSeconds: 60 },
+  passwordReset: { codeTtlSeconds: 900, maxAttempts: 5 },
   auth: {
     sessionIdleSeconds: 43_200,
     sessionAbsoluteSeconds: 604_800,

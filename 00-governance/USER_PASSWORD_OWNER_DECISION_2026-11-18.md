@@ -27,6 +27,22 @@ Status: ACTIVE. Menambah (bukan mengganti) kontrak F0-A.
 - Syarat kata sandi baru: minimal 12 karakter, tanpa spasi di awal/akhir, tidak memuat username,
   minimal 4 karakter berbeda, dan tidak sama dengan kata sandi sementara.
 
+## Lupa kata sandi lewat email (PWD-02)
+
+- Pengirim: **Gmail toko** lewat SMTP dengan *App Password* (pilihan Owner 2026-11-18). Kredensial
+  hanya di variabel lingkungan `MAIL_SMTP_*`; tanpa itu fitur menjawab `503` "belum diaktifkan".
+- `POST /api/v1/auth/password/forgot` — jawaban selalu sama (`202`, masa berlaku kode) baik akun
+  ada atau tidak; satu kunci idempotensi tidak mengirim email kedua; dibatasi per pengenal+sumber.
+- Kode 6 digit, berlaku 15 menit (bisa diatur 5–60), sekali pakai, maksimal 5 percobaan lalu
+  terkunci; yang disimpan hanya HMAC terikat pengguna (tabel `password_reset_requests`, migration
+  `000073`). Permintaan baru menggantikan kode lama.
+- `POST /api/v1/auth/password/reset` — kode salah/kedaluwarsa/terpakai/terkunci dan akun tidak
+  dikenal semuanya `401 AUTH_RESET_INVALID`; sukses: kata sandi baru, akun `ACTIVE`, penanda kata
+  sandi sementara dihapus, semua sesi dikeluarkan, audit `auth.password_reset.completed`.
+- Email dikirim setelah jawaban diberikan sehingga lama respons tidak membocorkan akun; kegagalan
+  kirim dicatat di audit `auth.password_reset.delivery_failed` tanpa kode.
+- Admin bisa mengisi **Email untuk lupa kata sandi** di menu Akses.
+
 ## Skema
 
 Migration `000072_user_password_change_required.sql` hanya menambah kolom
@@ -35,5 +51,5 @@ bahwa penanda itu hanya boleh aktif bila hash ada. Pengguna lama tidak berubah p
 
 ## Di luar lingkup
 
-Kirim email, kedaluwarsa otomatis kata sandi sementara, kebijakan rotasi kata sandi, dan ubah kata
+Kedaluwarsa otomatis kata sandi sementara, kebijakan rotasi kata sandi, dan ubah kata
 sandi sendiri saat sudah masuk.

@@ -29,6 +29,7 @@
     "fastify": "catalog:",
     "kysely": "catalog:",
     "lru-cache": "catalog:",
+    "nodemailer": "catalog:",
     "pg": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
