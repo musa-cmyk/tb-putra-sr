@@ -61,7 +61,7 @@ describe('LOGIN-01/02 sign-in comfort', () => {
     mount();
     const password = screen.getByLabelText('Kata sandi');
     await user.type(password, 'Rahasia 2026');
-    const eye = screen.getByRole('button', { name: 'Tampilkan kata sandi' });
+    const eye = screen.getByRole('button', { name: 'Tampilkan ketikan' });
     expect(password).toHaveAttribute('type', 'password');
     expect(eye).toHaveAttribute('aria-pressed', 'false');
     await user.click(eye);

@@ -36,8 +36,8 @@ export function PasswordField({ id, label, error, ref, ...props }: Props) {
   const { locale } = useLocale();
   const [visible, setVisible] = useState(false);
   const errorId = `${id}-error`;
-  const show = locale === 'en-US' ? 'Show password' : 'Tampilkan kata sandi';
-  const hide = locale === 'en-US' ? 'Hide password' : 'Sembunyikan kata sandi';
+  const show = locale === 'en-US' ? 'Show typed text' : 'Tampilkan ketikan';
+  const hide = locale === 'en-US' ? 'Hide typed text' : 'Sembunyikan ketikan';
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
