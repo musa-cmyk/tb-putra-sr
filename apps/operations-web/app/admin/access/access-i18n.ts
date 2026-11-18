@@ -31,6 +31,10 @@ const messages = {
     'Tetapkan wilayah akses dan keluarkan sesi yang terdampak',
     'Assign scope and revoke affected sessions',
   ],
+  statusACTIVE: ['Aktif', 'Active'],
+  statusINVITED: ['Diundang', 'Invited'],
+  statusLOCKED: ['Terkunci', 'Locked'],
+  statusINACTIVE: ['Nonaktif', 'Inactive'],
   recoveryEmail: ['Email untuk lupa kata sandi', 'Email for forgotten passwords'],
   recoveryEmailHelp: [
     'Kode atur ulang kata sandi dikirim ke email ini. Menyimpan perubahan mengeluarkan semua sesi pengguna ini.',

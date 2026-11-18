@@ -47,7 +47,13 @@ const messages = {
     verifying: 'Memverifikasi…',
     verify: 'Verifikasi',
     back: 'Kembali',
-    loginFailed: 'Login tidak dapat diselesaikan.',
+    loginFailed: 'Login tidak dapat diselesaikan. Coba lagi sebentar.',
+    wrongCredentials: 'Username atau kata sandi salah.',
+    tooManyAttempts: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.',
+    tooManySessions:
+      'Akun ini sedang masuk di terlalu banyak perangkat. Tekan Keluar di perangkat lain, atau tunggu sesi lama berakhir.',
+    reloadPage: 'Halaman perlu dimuat ulang. Tekan F5 lalu coba lagi.',
+    supportCode: 'Kode bantuan',
     forgotPassword: 'Lupa kata sandi?',
     rememberDevice: 'Ingat saya di perangkat ini',
     rememberDeviceHint:
@@ -298,7 +304,13 @@ const messages = {
     verifying: 'Verifying…',
     verify: 'Verify',
     back: 'Back',
-    loginFailed: 'Sign in could not be completed.',
+    loginFailed: 'Sign in could not be completed. Try again shortly.',
+    wrongCredentials: 'Wrong username or password.',
+    tooManyAttempts: 'Too many attempts. Wait a few minutes and try again.',
+    tooManySessions:
+      'This account is signed in on too many devices. Sign out on another device or wait for old sessions to end.',
+    reloadPage: 'This page needs to be reloaded. Press F5 and try again.',
+    supportCode: 'Support code',
     forgotPassword: 'Forgot password?',
     rememberDevice: 'Remember me on this device',
     rememberDeviceHint:
