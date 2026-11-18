@@ -90,6 +90,30 @@ Data API publik, dan memasang ekstensi yang dibutuhkan. Bapak tinggal:
 2. Buka alamat aplikasi (tertera di atas halaman layanan Render) → login `admin` + kata sandi tadi.
 3. Akun admin hanya untuk Bapak. Akun untuk client dibuat pada tahap B.
 
+## Email untuk "Lupa kata sandi" (PWD-02, opsional)
+
+Tanpa langkah ini, tombol **Lupa kata sandi?** menampilkan "belum diaktifkan" dan admin tetap bisa
+memberi **kata sandi sementara** (menu Akses).
+
+1. Buat (atau pakai) **satu akun Gmail khusus toko**. Jangan memakai Gmail pribadi.
+2. Di akun Google itu, aktifkan **Verifikasi 2 Langkah** (Kelola Akun Google → Keamanan).
+3. Masih di Keamanan, buka **Sandi aplikasi (App Passwords)**, buat sandi baru bernama
+   `TB Putra SR`, lalu salin 16 hurufnya. Sandi ini hanya untuk aplikasi, bukan sandi Gmail.
+4. Tambahkan ke file rahasia `render-demo-lengkap.env` (jangan ke GitHub):
+
+   ```
+   MAIL_SMTP_HOST=smtp.gmail.com
+   MAIL_SMTP_PORT=465
+   MAIL_SMTP_USER=<alamat Gmail toko>
+   MAIL_SMTP_PASSWORD=<16 huruf sandi aplikasi, tanpa spasi>
+   MAIL_FROM=<alamat Gmail toko>
+   ```
+
+5. Jalankan ulang wadah demo (langkah `docker rm -f` lalu `docker run` yang sama).
+6. Di menu **Akses**, isi **Email untuk lupa kata sandi** pada setiap karyawan.
+
+Bila sandi aplikasi bocor, cabut di halaman Sandi aplikasi Google lalu buat yang baru.
+
 ## Sebelum demo ke client
 
 - Buka link **5 menit sebelum** demo: aplikasi gratis tidur setelah 15 menit tidak dipakai, dan

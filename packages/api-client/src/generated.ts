@@ -1901,6 +1901,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PWD-02 (Owner decision 2026-11-18). Ask for a 6-digit reset code sent to the email on the account matching the username or email. The answer is the same whether or not an account matches. 503 when no mail server is configured. */
+        post: operations["AUTH-PASSWORD-FORGOT"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PWD-02. Set a new password with the emailed code. Wrong, expired, used or locked codes and unknown accounts all answer 401 AUTH_RESET_INVALID. Issues no session; signs out every session of the account. */
+        post: operations["AUTH-PASSWORD-RESET"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -6535,6 +6569,14 @@ export interface components {
             /** @enum {unknown} */
             client_type: "OPERATIONS_WEB" | "POS_WEB" | "DRIVER_WEB";
             client_name?: string;
+        };
+        PasswordForgotRequest: {
+            identifier: string;
+        };
+        PasswordResetRequest: {
+            identifier: string;
+            code: string;
+            new_password: string;
         };
         PasswordChangeRequiredRequest: {
             username: string;
@@ -15670,6 +15712,50 @@ export interface operations {
             200: components["responses"]["ObjectSuccess"];
             401: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    "AUTH-PASSWORD-FORGOT": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordForgotRequest"];
+            };
+        };
+        responses: {
+            202: components["responses"]["ObjectSuccess"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    "AUTH-PASSWORD-RESET": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["ObjectSuccess"];
+            401: components["responses"]["Error"];
             422: components["responses"]["Error"];
             429: components["responses"]["Error"];
         };

@@ -84,9 +84,29 @@ const apiEnvironmentSchema = z
     AUTH_MFA_RATE_WINDOW_SECONDS: positiveInt.default(900),
     AUTH_SENSITIVE_RATE_LIMIT: positiveInt.default(5),
     AUTH_SENSITIVE_RATE_WINDOW_SECONDS: positiveInt.default(3_600),
+    // PWD-02 (Owner decision 2026-11-18): password-reset email over SMTP (Gmail app password).
+    // All optional; without MAIL_SMTP_HOST the reset request answers "unavailable".
+    MAIL_SMTP_HOST: z.string().trim().min(1).optional(),
+    MAIL_SMTP_PORT: port.default(465),
+    MAIL_SMTP_USER: z.string().trim().min(1).optional(),
+    MAIL_SMTP_PASSWORD: z.string().min(1).optional(),
+    MAIL_FROM: z.string().trim().email().optional(),
+    MAIL_FROM_NAME: z.string().trim().min(1).max(80).default('TB Putra SR'),
+    PASSWORD_RESET_CODE_TTL_SECONDS: positiveInt.min(300).max(3_600).default(900),
+    PASSWORD_RESET_MAX_ATTEMPTS: positiveInt.max(10).default(5),
   })
   .superRefine((value, context) => {
     rejectProductionLocalhostDatabase(value, context);
+    if (
+      value.MAIL_SMTP_HOST &&
+      (!value.MAIL_SMTP_USER || !value.MAIL_SMTP_PASSWORD || !value.MAIL_FROM)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['MAIL_SMTP_HOST'],
+        message: 'MAIL_SMTP_USER, MAIL_SMTP_PASSWORD and MAIL_FROM are required with MAIL_SMTP_HOST',
+      });
+    }
     if (value.AUTH_SESSION_IDLE_SECONDS > value.AUTH_SESSION_ABSOLUTE_SECONDS) {
       context.addIssue({
         code: 'custom',
@@ -264,6 +284,22 @@ export function loadApiConfig(environment: NodeJS.ProcessEnv = process.env) {
         sensitiveWindowSeconds: value.AUTH_SENSITIVE_RATE_WINDOW_SECONDS,
       },
     },
+    passwordReset: {
+      codeTtlSeconds: value.PASSWORD_RESET_CODE_TTL_SECONDS,
+      maxAttempts: value.PASSWORD_RESET_MAX_ATTEMPTS,
+    },
+    ...(value.MAIL_SMTP_HOST && value.MAIL_SMTP_USER && value.MAIL_SMTP_PASSWORD && value.MAIL_FROM
+      ? {
+          mail: {
+            host: value.MAIL_SMTP_HOST,
+            port: value.MAIL_SMTP_PORT,
+            user: value.MAIL_SMTP_USER,
+            password: value.MAIL_SMTP_PASSWORD,
+            from: value.MAIL_FROM,
+            fromName: value.MAIL_FROM_NAME,
+          },
+        }
+      : {}),
   } as const;
 }
 

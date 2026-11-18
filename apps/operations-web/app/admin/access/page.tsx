@@ -188,6 +188,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
   const [scopeId, setScopeId] = useState('');
   const [scopeEffect, setScopeEffect] = useState<PermissionEffect>('ALLOW');
   const [temporaryPassword, setTemporaryPassword] = useState('');
+  const [emailDraft, setEmailDraft] = useState<{ user: string; value: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<
     { kind: 'success' } | { kind: 'error'; error: unknown } | null
@@ -268,7 +269,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
   async function command(
     path: string,
     options: {
-      method?: 'POST' | 'PUT' | 'DELETE';
+      method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
       body?: unknown;
       expectedVersion?: number;
       invalidations: string[];
@@ -698,6 +699,53 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                   }
                 >
                   {a('assignScope')}
+                </Button>
+              </fieldset>
+            ) : null}
+
+            {canSetTemporaryPassword && selectedUserRow.active ? (
+              <fieldset className="stack" aria-label={a('recoveryEmail')}>
+                <legend>{a('recoveryEmail')}</legend>
+                <p className="muted">{a('recoveryEmailHelp')}</p>
+                <Field
+                  id="recovery-email"
+                  label={a('email')}
+                  type="email"
+                  autoComplete="off"
+                  value={
+                    emailDraft?.user === selectedUser
+                      ? emailDraft.value
+                      : (selectedUserRow.email ?? '')
+                  }
+                  onChange={(event) =>
+                    setEmailDraft({ user: selectedUser, value: event.target.value })
+                  }
+                />
+                <Button
+                  type="button"
+                  className="secondary"
+                  disabled={
+                    busy ||
+                    userDetail.isFetching ||
+                    emailDraft?.user !== selectedUser ||
+                    emailDraft.value.trim() === (selectedUserRow.email ?? '')
+                  }
+                  onClick={() =>
+                    void command(`/api/v1/users/${selectedUser}`, {
+                      method: 'PATCH',
+                      body: {
+                        email: emailDraft?.value.trim() || null,
+                        expected_version: selectedUserRow.version_no,
+                      },
+                      expectedVersion: selectedUserRow.version_no,
+                      invalidations: ['users', 'access-audit'],
+                      reauthenticateCurrentUser: requiresCurrentUserReauthentication(selectedUser),
+                    }).then((saved) => {
+                      if (saved) setEmailDraft(null);
+                    })
+                  }
+                >
+                  {a('recoveryEmailSave')}
                 </Button>
               </fieldset>
             ) : null}

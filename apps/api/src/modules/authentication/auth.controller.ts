@@ -7,6 +7,7 @@ import { HostnameResolutionService } from '../hostname-resolution/hostname-resol
 import { AuthTransportService, CSRF_COOKIE, REFRESH_COOKIE } from './auth-transport.service.js';
 import { AuthService } from './auth.service.js';
 import { PasswordChangeService } from './password-change.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 
 const loginSchema = z
   .object({
@@ -28,6 +29,15 @@ const mfaSchema = z
 
 const emptySchema = z.object({}).strict().optional();
 
+const forgotSchema = z.object({ identifier: z.string().trim().min(1).max(160) }).strict();
+const resetSchema = z
+  .object({
+    identifier: z.string().trim().min(1).max(160),
+    code: z.string().trim().min(1).max(12),
+    new_password: z.string().min(1).max(1024),
+  })
+  .strict();
+
 const passwordChangeSchema = z
   .object({
     username: z.string().trim().min(1).max(96),
@@ -44,7 +54,42 @@ export class AuthController {
     private readonly transport: AuthTransportService,
     private readonly hostnames: HostnameResolutionService,
     private readonly passwords: PasswordChangeService,
+    private readonly resets: PasswordResetService,
   ) {}
+
+  // PWD-02: ask for a reset code by email; the answer never reveals whether the account exists.
+  @Post('password/forgot')
+  @HttpCode(202)
+  async forgotPassword(
+    @Req() request: FastifyRequest,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    this.transport.assertTrustedBrowserRequest(request, false);
+    const tenant = await this.hostnames.fromTrustedRequest(request, 'OPERATIONS');
+    const input = forgotSchema.parse(body);
+    return success(
+      request,
+      await this.resets.request(tenant.company_id, request.id, request.ip, key, input.identifier),
+    );
+  }
+
+  // PWD-02: set a new password with the emailed code; no session is issued here.
+  @Post('password/reset')
+  @HttpCode(200)
+  async resetPassword(
+    @Req() request: FastifyRequest,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    this.transport.assertTrustedBrowserRequest(request, false);
+    const tenant = await this.hostnames.fromTrustedRequest(request, 'OPERATIONS');
+    const input = resetSchema.parse(body);
+    return success(
+      request,
+      await this.resets.reset(tenant.company_id, request.id, request.ip, key, input),
+    );
+  }
 
   // DEMO-B1: replace a temporary password; no session is issued here, the client signs in next.
   @Post('password/change-required')

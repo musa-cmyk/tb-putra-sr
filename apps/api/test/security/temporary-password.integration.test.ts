@@ -38,6 +38,7 @@ const config = {
   encryption: { keyId: 'test-envelope-v1', key: Buffer.alloc(32, 22) },
   password: { pepperId: 'test-pepper-v1', pepper: 'test-only-pepper-that-is-long-enough' },
   hostnameCache: { positiveTtlSeconds: 300, negativeTtlSeconds: 60 },
+  passwordReset: { codeTtlSeconds: 900, maxAttempts: 5 },
   auth: {
     sessionIdleSeconds: 43_200,
     sessionAbsoluteSeconds: 604_800,

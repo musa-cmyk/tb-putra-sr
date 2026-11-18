@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Field, Notice } from '@tbpsr/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -173,6 +174,7 @@ export default function LoginPage() {
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? t('checking') : t('signIn')}
               </Button>
+              <Link href="/forgot-password">{t('forgotPassword')}</Link>
             </form>
           ) : (
             <div className="form-stack">

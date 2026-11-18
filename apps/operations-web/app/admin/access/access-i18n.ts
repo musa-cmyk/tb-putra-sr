@@ -31,6 +31,12 @@ const messages = {
     'Tetapkan wilayah akses dan keluarkan sesi yang terdampak',
     'Assign scope and revoke affected sessions',
   ],
+  recoveryEmail: ['Email untuk lupa kata sandi', 'Email for forgotten passwords'],
+  recoveryEmailHelp: [
+    'Kode atur ulang kata sandi dikirim ke email ini. Menyimpan perubahan mengeluarkan semua sesi pengguna ini.',
+    'Password reset codes are sent to this email. Saving signs out every session of this user.',
+  ],
+  recoveryEmailSave: ['Simpan email', 'Save email'],
   temporaryPassword: ['Kata sandi sementara', 'Temporary password'],
   temporaryPasswordHelp: [
     'Ketik kata sandi sementara (minimal 12 karakter) lalu beri tahu karyawan. Saat masuk berikutnya ia wajib membuat kata sandi sendiri. Semua sesi lamanya dikeluarkan.',
