@@ -166,6 +166,10 @@ export default function AccessAdministrationPage() {
 
 function AccessAdministrationWorkspace({ scope }: { scope: string }) {
   const a = useAccessText();
+  const accountStatus = (status: string) =>
+    ['ACTIVE', 'INVITED', 'LOCKED', 'INACTIVE'].includes(status)
+      ? a(`status${status}` as 'statusACTIVE')
+      : status;
   const { accessToken, profile, logout } = useSession();
   const { t, formatDateTime } = useLocale();
   const companyId = profile?.session.context.company_id;
@@ -444,7 +448,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                   <tr key={user.id}>
                     <td>{user.username}</td>
                     <td>
-                      <StatusBadge>{user.account_status}</StatusBadge>
+                      <StatusBadge>{accountStatus(user.account_status)}</StatusBadge>
                     </td>
                     <td>{user.email ?? '—'}</td>
                     <td>
@@ -502,7 +506,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
               </div>
               <div>
                 <dt>{t('status')}</dt>
-                <dd>{selectedUserRow.account_status}</dd>
+                <dd>{accountStatus(selectedUserRow.account_status)}</dd>
               </div>
               <div>
                 <dt>{a('email')}</dt>

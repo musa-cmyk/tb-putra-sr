@@ -108,10 +108,19 @@ export default function LoginPage() {
       const apiError =
         error instanceof ApiError ? error : new ApiError('INTERNAL_ERROR', t('loginFailed'));
       setFailure({
-        message: apiError.message,
+        message: loginFailureText(apiError),
         ...(apiError.requestId ? { requestId: apiError.requestId } : {}),
       });
     }
+  }
+
+  // Plain-language messages; the server's technical text is never shown on this page.
+  function loginFailureText(error: ApiError): string {
+    if (error.code === 'AUTH_INVALID_CREDENTIALS') return t('wrongCredentials');
+    if (error.code === 'AUTH_RATE_LIMITED')
+      return /session/i.test(error.message) ? t('tooManySessions') : t('tooManyAttempts');
+    if (error.code === 'AUTH_CSRF_FAILED') return t('reloadPage');
+    return t('loginFailed');
   }
 
   async function verifyMfa() {
@@ -136,7 +145,10 @@ export default function LoginPage() {
       const apiError =
         error instanceof ApiError ? error : new ApiError('INTERNAL_ERROR', t('mfaFailed'));
       setFailure({
-        message: apiError.message,
+        message:
+          apiError.code === 'AUTH_MFA_INVALID' || apiError.code === 'VALIDATION_FAILED'
+            ? t('mfaFailed')
+            : loginFailureText(apiError),
         ...(apiError.requestId ? { requestId: apiError.requestId } : {}),
       });
     } finally {
@@ -157,7 +169,6 @@ export default function LoginPage() {
         <div className="card form-stack">
           <LanguageSwitch />
           <div>
-            <p className="eyebrow">AUTH-01</p>
             <h2 id="login-heading">
               {pendingChange
                 ? requiredPasswordChangeTitle(locale)
@@ -170,7 +181,10 @@ export default function LoginPage() {
             <Notice kind="error">
               {failure.message}
               {failure.requestId ? (
-                <small className="mono"> Request ID: {failure.requestId}</small>
+                <small className="muted">
+                  {' '}
+                  {t('supportCode')}: {failure.requestId}
+                </small>
               ) : null}
             </Notice>
           ) : null}

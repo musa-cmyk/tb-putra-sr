@@ -55,6 +55,11 @@ export function StatusBadge({ children }: { children: ReactNode }) {
   );
 }
 
+/** True for labels like "PAY-01", "F2-A / INV-03", "MST / Payment methods", "AUTH-08..13". */
+export function isRequirementCode(label: string): boolean {
+  return /[A-Z]{2,}[-_ ]?\d|^[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9.]+)?\s*\//.test(label.trim());
+}
+
 export function PageShell({
   title,
   eyebrow,
@@ -66,11 +71,14 @@ export function PageShell({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  // UI-POLISH-1 (Owner 2026-11-18): requirement codes such as "F2-A / INV-01" are for the team,
+  // not for people at the store; they stay on the page as a data attribute only.
+  const technical = isRequirementCode(eyebrow);
   return (
-    <main className="page-shell">
+    <main className="page-shell" data-requirement={technical ? eyebrow : undefined}>
       <header className="page-header">
         <div>
-          <p className="eyebrow">{eyebrow}</p>
+          {technical ? null : <p className="eyebrow">{eyebrow}</p>}
           <h1>{title}</h1>
         </div>
         {actions ? <div className="page-actions">{actions}</div> : null}

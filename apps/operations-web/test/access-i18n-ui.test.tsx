@@ -248,7 +248,7 @@ describe('PRD-ADM-008 / AC-ADM-01 bilingual access presentation', () => {
     expect(screen.getByRole('region', { name: 'Audit history table' })).toHaveTextContent(
       'user.role.assigned',
     );
-    expect(screen.getByRole('region', { name: 'Users table' })).toHaveTextContent('ACTIVE');
+    expect(screen.getByRole('region', { name: 'Users table' })).toHaveTextContent('Active');
     expect(routes).toHaveBeenCalledTimes(count);
     expect(mutations()).toHaveLength(0);
     await language('id-ID');
