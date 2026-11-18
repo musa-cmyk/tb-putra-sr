@@ -1302,3 +1302,56 @@ button.master-select-card.is-selected {
   align-items: center;
   gap: 10px;
 }
+
+/* LOGIN-01: password input with a show/hide eye button. */
+.password-input {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+.password-input input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 48px;
+}
+.password-toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover,
+.password-toggle[aria-pressed='true'] {
+  color: var(--ink);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -4px;
+}
+.remember-device {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.remember-device input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: var(--action);
+}
+.remember-device label {
+  display: block;
+  line-height: 1.4;
+}
+.remember-device .field-hint {
+  margin: 4px 0 0;
+}

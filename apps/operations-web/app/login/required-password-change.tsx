@@ -1,7 +1,8 @@
 'use client';
 
-import { Button, Field, Notice } from '@tbpsr/ui';
+import { Button, Notice } from '@tbpsr/ui';
 import { useRef, useState } from 'react';
+import { PasswordField } from '../components/password-field';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale } from '../lib/i18n';
 
@@ -112,18 +113,16 @@ export function RequiredPasswordChange({
     >
       <Notice>{t('intro')}</Notice>
       {problem ? <Notice kind="error">{t(problem)}</Notice> : null}
-      <Field
+      <PasswordField
         id="new-password"
         label={t('newPassword')}
-        type="password"
         autoComplete="new-password"
         value={next}
         onChange={(event) => setNext(event.target.value)}
       />
-      <Field
+      <PasswordField
         id="repeat-password"
         label={t('confirm')}
-        type="password"
         autoComplete="new-password"
         value={repeat}
         onChange={(event) => setRepeat(event.target.value)}

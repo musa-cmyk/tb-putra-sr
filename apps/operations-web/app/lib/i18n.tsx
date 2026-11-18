@@ -49,6 +49,9 @@ const messages = {
     back: 'Kembali',
     loginFailed: 'Login tidak dapat diselesaikan.',
     forgotPassword: 'Lupa kata sandi?',
+    rememberDevice: 'Ingat saya di perangkat ini',
+    rememberDeviceHint:
+      'Tetap masuk walau browser ditutup dan username diingat. Jangan dicentang di komputer bersama. Kata sandi bisa disimpan lewat fitur simpan sandi di browser.',
     mfaFailed: 'Verifikasi MFA gagal.',
     mfaNoSession: 'Verifikasi MFA tidak menghasilkan sesi.',
     chooseContext: 'Pilih konteks operasional',
@@ -297,6 +300,9 @@ const messages = {
     back: 'Back',
     loginFailed: 'Sign in could not be completed.',
     forgotPassword: 'Forgot password?',
+    rememberDevice: 'Remember me on this device',
+    rememberDeviceHint:
+      "Stay signed in after closing the browser and remember the username. Do not tick this on a shared computer. The browser's own password manager can save the password.",
     mfaFailed: 'MFA verification failed.',
     mfaNoSession: 'MFA verification did not create a session.',
     chooseContext: 'Choose operational context',

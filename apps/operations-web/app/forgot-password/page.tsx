@@ -3,6 +3,7 @@
 import { Button, Field, Notice } from '@tbpsr/ui';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { PasswordField } from '../components/password-field';
 import { ApiError, apiRequest } from '../lib/api';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
 
@@ -205,18 +206,16 @@ export default function ForgotPasswordPage() {
                 value={code}
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
               />
-              <Field
+              <PasswordField
                 id="reset-new-password"
                 label={t('newPassword')}
-                type="password"
                 autoComplete="new-password"
                 value={next}
                 onChange={(event) => setNext(event.target.value)}
               />
-              <Field
+              <PasswordField
                 id="reset-repeat-password"
                 label={t('confirm')}
-                type="password"
                 autoComplete="new-password"
                 value={repeat}
                 onChange={(event) => setRepeat(event.target.value)}
