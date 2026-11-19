@@ -32,6 +32,7 @@ export function client({ base, host }) {
       origin,
       ...(company ? { 'x-company-id': company } : {}),
       accept: 'application/json',
+      ...(options.bytes ? { 'content-type': 'application/octet-stream' } : {}),
       ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(options.key ? { 'idempotency-key': options.key } : {}),
@@ -42,6 +43,7 @@ export function client({ base, host }) {
       method,
       headers,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(options.bytes ? { body: options.bytes } : {}),
     });
     const text = await response.text();
     let parsed = null;
@@ -61,6 +63,9 @@ export function client({ base, host }) {
     get: (token, path) => call(token, 'GET', path),
     post: (token, path, body, options) => call(token, 'POST', path, body, options),
     put: (token, path, body, options) => call(token, 'PUT', path, body, options),
+    /** PUT raw bytes (for example a product photo); never JSON-encoded. */
+    putBytes: (token, path, bytes, options) =>
+      call(token, 'PUT', path, undefined, { ...options, bytes }),
     patch: (token, path, body, options) => call(token, 'PATCH', path, body, options),
     delete: (token, path, options) => call(token, 'DELETE', path, undefined, options),
     async login(username, password, label) {

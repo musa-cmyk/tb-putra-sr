@@ -11,6 +11,7 @@ import { seedAccounts, withSeedAuthority, withSeedChecker } from './accounts.mjs
 import { approver, seedCatalog } from './catalog.mjs';
 import { seedConfiguration } from './config.mjs';
 import { seedBranches } from './branches.mjs';
+import { seedProductPhotos } from './photos.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const env = { ...process.env };
@@ -122,6 +123,7 @@ try {
             location: place.location,
             log,
           });
+          await seedProductPhotos({ api, maker: () => maker, products: catalog.products, log });
           await seedConfiguration({
             api,
             db,
