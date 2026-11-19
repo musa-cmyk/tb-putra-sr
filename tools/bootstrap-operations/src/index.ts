@@ -2,6 +2,7 @@ import { loadOperationsBootstrapConfig } from '@tbpsr/config';
 import { createDatabase, createPool, type JsonValue } from '@tbpsr/database';
 import { z } from 'zod';
 import { bootstrapOperations } from './bootstrap.js';
+import { bootstrapOwnerAuthority } from './owner-authority.js';
 
 const code = (maximum: number) =>
   z
@@ -64,6 +65,12 @@ try {
     actorUsername: input.OPERATIONS_BOOTSTRAP_ACTOR_USERNAME,
   });
   process.stdout.write(`${JSON.stringify({ seed_class: 'BUSINESS_SEED', ...result })}\n`);
+  // SETUP-03 (Owner decision 2026-11-19): the store Owner holds every work permission.
+  const owner = await bootstrapOwnerAuthority(db, config, {
+    companyCode: input.OPERATIONS_BOOTSTRAP_COMPANY_CODE,
+    actorUsername: input.OPERATIONS_BOOTSTRAP_ACTOR_USERNAME,
+  });
+  process.stdout.write(`${JSON.stringify({ owner_authority: owner })}\n`);
 } finally {
   await db.destroy();
 }
