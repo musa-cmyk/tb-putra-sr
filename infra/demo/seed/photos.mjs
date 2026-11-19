@@ -1,4 +1,5 @@
-// DEMO-PHOTO-1 (Owner decision 2026-11-19): sample product photos for the online demo.
+// DEMO-PHOTO-1 (Owner decision 2026-11-19, 00-governance/DEMO_PRODUCT_PHOTOS_OWNER_DECISION_2026-11-19.md):
+// sample product photos for the online demo.
 // The pictures in ./photos are AI-generated sample images (Canva), one per demo product, named
 // after the product code and already shrunk to 640x640 JPEG without metadata. They are demo data
 // only: production never runs this seed. Each photo goes through the normal IMG-01 API
