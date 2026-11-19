@@ -7,6 +7,7 @@ import { DEMO_POLICIES, DEMO_ROLES, DEMO_USERS, ensureDemoUser } from '../seed/a
 import { DEMO_BRANCHES } from '../seed/branches.mjs';
 import { CATEGORIES, PRODUCTS, REASONS, UNITS } from '../seed/catalog.mjs';
 import { stepKey } from '../seed/http.mjs';
+import { PHOTO_DIR, PHOTO_MAX_BYTES, photoFiles, seedProductPhotos } from '../seed/photos.mjs';
 
 const root = new URL('../../../', import.meta.url).pathname;
 const migrations = readdirSync(join(root, 'packages/database/migrations'))
@@ -212,4 +213,62 @@ test('DEMO-ONLINE-5: a branch cashier gets company ALLOW plus DENY on every othe
     }),
     /cabang NOPE/,
   );
+});
+
+// DEMO-PHOTO-1: every demo product ships one small JPEG photo without metadata.
+test('demo product photos match the catalog and stay small', () => {
+  const files = photoFiles();
+  assert.deepEqual(
+    files.map(([code]) => code),
+    PRODUCTS.map(([code]) => code).sort(),
+  );
+  for (const [code, name] of files) {
+    const bytes = readFileSync(new URL(name, PHOTO_DIR));
+    assert.ok(bytes.length > 2_000 && bytes.length <= PHOTO_MAX_BYTES, `${code} size`);
+    assert.deepEqual([...bytes.subarray(0, 3)], [0xff, 0xd8, 0xff], `${code} is JPEG`);
+    assert.equal(bytes.includes(Buffer.from('Exif')), false, `${code} has no EXIF`);
+  }
+});
+
+test('photo seed sets missing photos once and skips identical ones', async () => {
+  const [[code, name]] = photoFiles();
+  const sha = (await import('node:crypto'))
+    .createHash('sha256')
+    .update(readFileSync(new URL(name, PHOTO_DIR)))
+    .digest('hex');
+  const run = async (current) => {
+    const calls = [];
+    const api = {
+      get: async (_token, path) => {
+        calls.push(['GET', path]);
+        return { id: 'p-1', version_no: 3, image_sha256: current };
+      },
+      putBytes: async (_token, path, bytes, options) => {
+        calls.push(['PUT', path, bytes.length, options]);
+        return {};
+      },
+    };
+    const logs = [];
+    const result = await seedProductPhotos({
+      api,
+      maker: () => 't',
+      products: new Map([[code, { id: 'p-1' }]]),
+      log: (line) => logs.push(line),
+    });
+    return { calls, result, logs };
+  };
+  const first = await run(null);
+  const put = first.calls.find(([method]) => method === 'PUT');
+  assert.equal(put[1], '/api/v1/master/products/p-1/image');
+  assert.equal(put[3].version, 3);
+  assert.equal(put[3].key, stepKey('product-photo', code, sha));
+  assert.equal(first.result.set, 1);
+  assert.ok(first.result.missing.length > 0, 'other products are not in this fake catalog');
+
+  const again = await run(sha);
+  assert.equal(
+    again.calls.some(([method]) => method === 'PUT'),
+    false,
+  );
+  assert.equal(again.result.same, 1);
 });
