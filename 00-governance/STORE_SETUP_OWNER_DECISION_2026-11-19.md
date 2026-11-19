@@ -30,3 +30,23 @@ Status: ACTIVE.
   pemegang izinnya (halamannya sudah ada, sebelumnya tanpa menu).
 - Seed demo tidak lagi menulis penomoran lewat SQL; penomoran kas, PO, penerimaan barang, dan
   pembatalannya dibuat lewat API yang sama dan disetujui Pemeriksa.
+
+## SETUP-03 — Pemilik toko memegang semua izin kerja (DEMO-B3c)
+
+Pertanyaan Owner (19 Nov 2026): admin bawaan toko baru hanya memegang izin akun/peran (F0-A), dan
+F0-A melarang memberi izin yang tidak dipegang sendiri, sehingga peran kasir/gudang pertama tidak
+bisa dibuat tanpa teknisi. Pilihan Owner: **"Akun Pemilik penuh"**.
+
+- `tools/bootstrap-operations` kini juga menjalankan langkah `bootstrapOwnerAuthority`: peran sistem
+  `BUSINESS_OWNER` ("Pemilik toko (semua izin kerja)") mendapat ALLOW untuk setiap izin di katalog
+  yang belum dimilikinya, lalu diberikan kepada SYSTEM_ADMIN bawaan toko (akun Pemilik).
+- Aturan F0-A tetap berlaku: Pemilik hanya bisa memberi izin yang ia pegang, dan maker-checker
+  tetap melarang menyetujui pengajuan sendiri (`allow_self_approval=false`). Persetujuan tetap
+  oleh orang lain (mis. Pemeriksa).
+- Baris izin yang sengaja dipasang untuk peran ini (termasuk DENY) tidak pernah diubah. Menjalankan
+  ulang hanya menambah izin yang baru masuk katalog, sehingga Pemilik tetap memegang semua izin
+  setelah pembaruan aplikasi.
+- Setiap perubahan dicatat di audit dan outbox, dan sesi Pemilik yang sedang aktif diakhiri
+  (F0-A: perubahan peran mengakhiri sesi).
+- Sama seperti bootstrap operasional, langkah ini ditolak untuk `APP_ENV=production`; pemasangan
+  produksi tetap memakai seremoni produksi yang disetujui.
