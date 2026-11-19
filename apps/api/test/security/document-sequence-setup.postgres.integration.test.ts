@@ -47,7 +47,14 @@ describe.skipIf(
       f.requests,
     );
   }, 120_000);
-  afterAll(async () => pg?.close());
+  afterAll(async () => {
+    // The shared CI database also checks that catalog permission 000069 is granted to nobody,
+    // so this disposable fixture removes its own test grant again.
+    if (f)
+      await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND permission_id IN
+        (SELECT id FROM permissions WHERE code='admin.document_sequence.create')`.execute(f.db);
+    await pg?.close();
+  });
 
   const startsSoon = () => new Date(Date.now() + 1500).toISOString();
   async function proposeAndApprove(body: Record<string, unknown>) {
