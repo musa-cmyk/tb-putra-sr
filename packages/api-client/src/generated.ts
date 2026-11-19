@@ -4312,6 +4312,12 @@ export interface components {
         ReceiptSequenceConfiguration: {
             /** Format: uuid */
             branch_id: string;
+            /**
+             * @description SETUP-01 (Owner decision 2026-11-19). Document whose numbering is proposed. Absent means PAYMENT_RECEIPT. Sales order/invoice numbering stays with the sales runtime activation.
+             * @enum {string}
+             */
+            document_type?: "PAYMENT_RECEIPT" | "CASH_SESSION" | "PURCHASE_ORDER" | "GOODS_RECEIPT" | "GOODS_RECEIPT_REVERSAL";
+            /** @description Exactly one sequence token, {SEQ} or zero-padded {SEQ:n} (n = 1..19); optional {BR} and {PERIOD}; no other tokens. */
             prefix_template: string;
             /** @enum {string} */
             period_pattern: "NONE" | "YYYY" | "YYYYMM";

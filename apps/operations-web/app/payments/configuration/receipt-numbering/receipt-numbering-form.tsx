@@ -10,6 +10,7 @@ import { paymentScope } from '../../receipts/cash-payment-api';
 import {
   emptySequenceDraft,
   sequenceDraftBody,
+  NUMBERED_DOCUMENTS,
   proposeReceiptNumbering,
   queuedSchema,
   uncertainProposal,
@@ -184,6 +185,20 @@ export function ReceiptNumberingForm({ enabled = false }: { enabled?: boolean })
           void submit();
         }}
       >
+        <label>
+          {t.document}
+          <select
+            value={values.document}
+            disabled={!visible || locked}
+            onChange={(e) => change('document', e.target.value as SequenceDraft['document'])}
+          >
+            {NUMBERED_DOCUMENTS.map((code) => (
+              <option key={code} value={code}>
+                {t.documents[code]}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           {t.template}
           <input

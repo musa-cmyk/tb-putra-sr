@@ -35,7 +35,18 @@ export class PaymentConfigurationProposalService {
     private readonly approvals: ApprovalRequestService,
   ) {}
   proposeSequence(actor: ActorContext, key: string, body: unknown) {
-    return this.propose(actor, key, 'RECEIPT_SEQUENCE', sequenceConfiguration.parse(body), null);
+    const { document_type: documentType, ...input } = sequenceConfiguration.parse(body);
+    // SETUP-01: a receipt proposal keeps its original payload shape (no document_type), so it
+    // hashes and approves exactly as before; other document types carry it explicitly.
+    return this.propose(
+      actor,
+      key,
+      'RECEIPT_SEQUENCE',
+      documentType && documentType !== 'PAYMENT_RECEIPT'
+        ? { ...input, document_type: documentType }
+        : input,
+      null,
+    );
   }
   proposeContext(actor: ActorContext, key: string, methodId: string, body: unknown) {
     return this.propose(

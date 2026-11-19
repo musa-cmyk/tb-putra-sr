@@ -13,6 +13,29 @@ interface Sequence {
   last_value: string;
 }
 
+/**
+ * SETUP-01 (DEMO-B3d): a numbering template has exactly one sequence token — {SEQ} or the
+ * zero-padded {SEQ:n} (n = 1..19) — and otherwise only {BR} and {PERIOD}; no control characters.
+ */
+export function isSupportedNumberTemplate(template: string): boolean {
+  return (
+    (template.match(/\{SEQ(?::(?:[1-9]|1[0-9]))?\}/gu) ?? []).length === 1 &&
+    !/\{(?!SEQ(?::(?:[1-9]|1[0-9]))?\}|BR\}|PERIOD\})/u.test(template) &&
+    // eslint-disable-next-line no-control-regex -- deliberately rejects control characters
+    !/[\u0000-\u001f\u007f]/u.test(template)
+  );
+}
+
+/** SETUP-01 (DEMO-B3b): document types whose numbering an administrator may propose. */
+export const PROPOSABLE_DOCUMENT_TYPES = [
+  'PAYMENT_RECEIPT',
+  'CASH_SESSION',
+  'PURCHASE_ORDER',
+  'GOODS_RECEIPT',
+  'GOODS_RECEIPT_REVERSAL',
+] as const;
+export type ProposableDocumentType = (typeof PROPOSABLE_DOCUMENT_TYPES)[number];
+
 export function renderDocumentNumber(
   template: string,
   value: string,

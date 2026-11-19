@@ -129,7 +129,20 @@ components:
         - effective_to
       properties:
         branch_id: *a3
+        document_type:
+          description: SETUP-01 (Owner decision 2026-11-19). Document whose numbering
+            is proposed. Absent means PAYMENT_RECEIPT. Sales order/invoice numbering
+            stays with the sales runtime activation.
+          type: string
+          enum:
+            - PAYMENT_RECEIPT
+            - CASH_SESSION
+            - PURCHASE_ORDER
+            - GOODS_RECEIPT
+            - GOODS_RECEIPT_REVERSAL
         prefix_template:
+          description: Exactly one sequence token, {SEQ} or zero-padded {SEQ:n}
+            (n = 1..19); optional {BR} and {PERIOD}; no other tokens.
           type: string
           minLength: 1
           maxLength: 64

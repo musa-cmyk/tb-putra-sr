@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { uuid } from './cash-payment-contract.js';
+import {
+  isSupportedNumberTemplate,
+  PROPOSABLE_DOCUMENT_TYPES,
+} from '../purchasing/document-number.service.js';
 const date = z
   .string()
   .datetime({ offset: true })
@@ -8,12 +12,10 @@ const window = { effective_from: date, effective_to: date.nullable() };
 export const sequenceConfiguration = z
   .object({
     branch_id: uuid,
-    prefix_template: z
-      .string()
-      .min(1)
-      .max(64)
-      // eslint-disable-next-line no-control-regex -- deliberately rejects control characters
-      .refine((v) => v.includes('{SEQ}') && !/[\u0000-\u001f\u007f]/u.test(v)),
+    // SETUP-01: absent means PAYMENT_RECEIPT, so receipts proposed before this change keep the
+    // exact payload their approval request stored.
+    document_type: z.enum(PROPOSABLE_DOCUMENT_TYPES).optional(),
+    prefix_template: z.string().min(1).max(64).refine(isSupportedNumberTemplate),
     period_pattern: z.enum(['NONE', 'YYYY', 'YYYYMM']),
     ...window,
   })
@@ -52,3 +54,7 @@ export const configurationQueued = z
     version_no: z.literal(1),
   })
   .strict();
+
+/** The document type a numbering proposal configures (absent = PAYMENT_RECEIPT). */
+export const proposedDocumentType = (p: { document_type?: string | undefined }) =>
+  p.document_type ?? 'PAYMENT_RECEIPT';
