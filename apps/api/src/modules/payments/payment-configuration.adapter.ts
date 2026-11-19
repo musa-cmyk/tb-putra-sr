@@ -15,6 +15,7 @@ import { renderDocumentNumber } from '../purchasing/document-number.service.js';
 import {
   configProposalSchema,
   configurationCode,
+  proposedDocumentType,
   type ConfigurationKind,
 } from './payment-configuration-contract.js';
 import { uuid } from './cash-payment-contract.js';
@@ -124,7 +125,9 @@ abstract class ConfigurationAdapter implements ApprovalSubjectAdapter, OnModuleI
         (p.counter_id !== a.counter_id || p.payment_method_id !== a.payment_method_id))
     )
       throw conflict('Configuration proposal binding differs');
-    return Promise.resolve(p);
+    if (p.kind === 'RECEIPT_SEQUENCE' && p.document_type === 'PAYMENT_RECEIPT')
+      throw conflict('Receipt numbering is proposed without an explicit document type');
+    return Promise.resolve(p as JsonValue);
   }
   async validateProposal(c: ApprovalAdapterContext, value: JsonValue, version: number) {
     if (
@@ -197,16 +200,16 @@ abstract class ConfigurationAdapter implements ApprovalSubjectAdapter, OnModuleI
         b.code,
         p.period_pattern === 'NONE' ? 'NONE' : p.period_pattern === 'YYYY' ? '9999' : '999912',
       );
-      if (preview.length > 64) throw conflict('Receipt number exceeds canonical length');
+      if (preview.length > 64) throw conflict('Document number exceeds canonical length');
       const used = (
         await sql<{
           used: boolean;
-        }>`SELECT EXISTS(SELECT 1 FROM document_sequences WHERE company_id=${c.actor.companyId} AND (id=${p.configuration_id}::uuid OR (branch_id=${p.branch_id}::uuid AND document_type='PAYMENT_RECEIPT' AND active AND deleted_at IS NULL AND tstzrange(effective_from,effective_to,'[)') && tstzrange(${p.effective_from}::timestamptz,${p.effective_to}::timestamptz,'[)')))) AS used`.execute(
+        }>`SELECT EXISTS(SELECT 1 FROM document_sequences WHERE company_id=${c.actor.companyId} AND (id=${p.configuration_id}::uuid OR (branch_id=${p.branch_id}::uuid AND document_type=${proposedDocumentType(p)} AND active AND deleted_at IS NULL AND tstzrange(effective_from,effective_to,'[)') && tstzrange(${p.effective_from}::timestamptz,${p.effective_to}::timestamptz,'[)')))) AS used`.execute(
           c.transaction,
         )
       ).rows[0];
       if (used?.used !== false)
-        throw conflict('Receipt sequence identity or effective range unavailable');
+        throw conflict('Document sequence identity or effective range unavailable');
     }
   }
   matchesPolicyCondition(_c: ApprovalAdapterContext, _p: JsonValue, condition: JsonValue) {
@@ -262,12 +265,17 @@ abstract class ConfigurationAdapter implements ApprovalSubjectAdapter, OnModuleI
           c.transaction,
         )
       ).rows;
-    else
+    else {
+      // Same canonical key as DocumentNumberService for this document type.
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`f4-number:${c.actor.companyId}:${proposedDocumentType(p)}`},0))`.execute(
+        c.transaction,
+      );
       rows = (
-        await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,reset_policy,effective_from,effective_to,last_value,active,created_by,updated_by,approval_request_id) VALUES(${p.configuration_id},${c.actor.companyId},${p.branch_id},'PAYMENT_RECEIPT',${p.prefix_template},${p.period_pattern},${p.period_pattern === 'NONE' ? 'NONE' : p.period_pattern === 'YYYY' ? 'YEARLY' : 'MONTHLY'},${p.effective_from}::timestamptz,${p.effective_to}::timestamptz,0,true,${c.actor.userId},${c.actor.userId},${requestId}) RETURNING id,version_no`.execute(
+        await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,reset_policy,effective_from,effective_to,last_value,active,created_by,updated_by,approval_request_id) VALUES(${p.configuration_id},${c.actor.companyId},${p.branch_id},${proposedDocumentType(p)},${p.prefix_template},${p.period_pattern},${p.period_pattern === 'NONE' ? 'NONE' : p.period_pattern === 'YYYY' ? 'YEARLY' : 'MONTHLY'},${p.effective_from}::timestamptz,${p.effective_to}::timestamptz,0,true,${c.actor.userId},${c.actor.userId},${requestId}) RETURNING id,version_no`.execute(
           c.transaction,
         )
       ).rows;
+    }
     const inserted = z
       .object({ id: uuid, version_no: z.literal(1) })
       .strict()
@@ -291,7 +299,7 @@ abstract class ConfigurationAdapter implements ApprovalSubjectAdapter, OnModuleI
         data: { ...(c.subject.data as State), existing: true },
       },
       safeResult: receipt,
-      audit: { action: event, after: { ...receipt, ...p } },
+      audit: { action: event, after: { ...receipt, ...p } as JsonValue },
       event: {
         aggregateType:
           this.kind === 'METHOD_CONTEXT' ? 'payment_method_context' : 'document_sequence',

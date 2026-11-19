@@ -27,9 +27,41 @@ async function auditedInsert({ db, sql, company, env, security }, action, entity
   });
 }
 
+// SETUP-01 (DEMO-B3b): numbering for cash sessions and purchasing documents per branch.
+export const DOCUMENT_NUMBERING = [
+  ['CASH_SESSION', 'KAS/{BR}/{PERIOD}/{SEQ:4}'],
+  ['PURCHASE_ORDER', 'PO/{BR}/{PERIOD}/{SEQ:4}'],
+  ['GOODS_RECEIPT', 'GR/{BR}/{PERIOD}/{SEQ:4}'],
+  ['GOODS_RECEIPT_REVERSAL', 'GRB/{BR}/{PERIOD}/{SEQ:4}'],
+];
+
+export async function ensureDocumentSequence(
+  { api, sql, db, maker, approve, company },
+  { branch, documentType, template, tag },
+) {
+  const exists = await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
+    AND branch_id=${branch}::uuid AND document_type=${documentType} AND active`.execute(db);
+  if (exists.rows.length) return false;
+  const request = await api.post(
+    maker(),
+    '/api/v1/document-sequences/creation-requests',
+    {
+      branch_id: branch,
+      document_type: documentType,
+      prefix_template: template,
+      period_pattern: 'YYYYMM',
+      effective_from: soon(30),
+      effective_to: null,
+    },
+    { key: stepKey('document-sequence', documentType, ...tag) },
+  );
+  await approve(request.approval_request_id, ['document-sequence', documentType, ...tag].join('-'));
+  return true;
+}
+
 /**
- * Cash setup for one branch and its counter: Tunai method (company), CASH_SESSION numbering for
- * the branch (SQL, DEMO-B3b), cash receipt numbering for the branch and the counter's cash context
+ * Cash setup for one branch and its counter: Tunai method (company), cash-session and purchasing
+ * numbering for the branch (SETUP-01, through the Pemeriksa), cash receipt numbering for the branch and the counter's cash context
  * (both through the Pemeriksa). `tag` keeps the original idempotency keys for Toko Pusat.
  */
 export async function ensureBranchCash(
@@ -47,23 +79,13 @@ export async function ensureBranchCash(
         RETURNING id,code,name,method_type`.execute(trx)
     ).rows[0];
   });
-  await auditedInsert(
-    context,
-    'demo.document_sequence.created',
-    'document_sequence',
-    async (trx) => {
-      const exists = await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
-      AND branch_id=${branch}::uuid AND document_type='CASH_SESSION' AND active`.execute(trx);
-      if (exists.rows.length) return null;
-      return (
-        await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,
-          period_pattern,reset_policy,effective_from,created_by)
-        VALUES (${randomUUID()}::uuid,${company}::uuid,${branch}::uuid,'CASH_SESSION',
-          'KAS/{BR}/{PERIOD}/{SEQ:4}','YYYYMM','MONTHLY',statement_timestamp(),${env.adminUserId}::uuid)
-        RETURNING id,document_type,prefix_template,branch_id`.execute(trx)
-      ).rows[0];
-    },
-  );
+  // SETUP-01: numbering goes through the maker-checker API (no SQL). A branch seeded before
+  // SETUP-01 keeps its existing CASH_SESSION row; missing PO/GR numbering is added.
+  for (const [documentType, template] of DOCUMENT_NUMBERING)
+    await ensureDocumentSequence(
+      { api, sql, db, maker, approve, company },
+      { branch, documentType, template, tag },
+    );
 
   const receiptSequence = (
     await sql`SELECT id FROM document_sequences WHERE company_id=${company}::uuid
@@ -75,7 +97,7 @@ export async function ensureBranchCash(
       '/api/v1/document-sequences/creation-requests',
       {
         branch_id: branch,
-        prefix_template: 'KW/{BR}/{PERIOD}/{SEQ}',
+        prefix_template: 'KW/{BR}/{PERIOD}/{SEQ:4}',
         period_pattern: 'YYYYMM',
         effective_from: soon(30),
         effective_to: null,

@@ -191,6 +191,22 @@ export function AppHeader() {
           label: en ? 'Reason codes' : 'Kode alasan',
           visible: has('admin.reason_code.read'),
         },
+        // SETUP-01: store setup pages that existed without a menu entry.
+        {
+          href: '/master/payment-methods',
+          label: en ? 'Payment methods' : 'Metode bayar',
+          visible: has('master.payment_method.read'),
+        },
+        {
+          href: '/payments/configuration/cash-context',
+          label: en ? 'Cash per counter' : 'Kas per loket',
+          visible: has('master.payment_method.update'),
+        },
+        {
+          href: '/payments/configuration/receipt-numbering',
+          label: en ? 'Document numbering' : 'Penomoran dokumen',
+          visible: has('admin.document_sequence.create'),
+        },
         {
           href: '/admin/sales-runtime',
           label: en ? 'Sales activation' : 'Aktivasi penjualan',

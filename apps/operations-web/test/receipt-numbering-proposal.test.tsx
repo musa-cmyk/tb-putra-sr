@@ -53,6 +53,7 @@ vi.mock('../app/components/app-header', () => ({ AppHeader: () => null }));
 const t = numberingMessages['id-ID'],
   en = numberingMessages['en-US'];
 const draft = () => ({
+  document: 'PAYMENT_RECEIPT' as const,
   template: 'PAY-{BR}-{PERIOD}-{SEQ}',
   period: 'YYYYMM',
   from: '2026-11-07T08:00',
@@ -157,6 +158,8 @@ describe('Receipt numbering proposal — source/pure + mocked HTTP/jsdom only', 
     { period: '' },
     { template: '{UNSUPPORTED}-{SEQ}' },
     { template: 'literal' },
+    { template: '{SEQ}-{SEQ:4}' },
+    { template: 'X-{SEQ:20}' },
     { template: '{SEQ}', period: 'YYYY' },
     { template: 'X'.repeat(65) + '{SEQ}' },
     { from: '2026-02-30T00:00' },
@@ -166,6 +169,21 @@ describe('Receipt numbering proposal — source/pure + mocked HTTP/jsdom only', 
     it('rejects invalid explicit configuration ' + JSON.stringify(delta), () => {
       expect(sequenceDraftBody({ ...draft(), ...delta }, ids.branch)).toBeNull();
     });
+  // SETUP-01: {SEQ:n} is allowed and non-receipt documents carry an explicit document_type.
+  it('accepts {SEQ:4} and sends document_type only for non-receipt documents', () => {
+    expect(
+      sequenceDraftBody({ ...draft(), template: 'KW/{BR}/{PERIOD}/{SEQ:4}' }, ids.branch),
+    ).not.toHaveProperty('document_type');
+    expect(
+      sequenceDraftBody(
+        { ...draft(), document: 'CASH_SESSION', template: 'KAS/{BR}/{PERIOD}/{SEQ:4}' },
+        ids.branch,
+      ),
+    ).toMatchObject({
+      document_type: 'CASH_SESSION',
+      prefix_template: 'KAS/{BR}/{PERIOD}/{SEQ:4}',
+    });
+  });
   it('accepts explicit end and exact boundary while server retains final authority', () => {
     expect(
       sequenceDraftBody({ ...draft(), noEnd: false, until: '2026-11-07T08:01' }, ids.branch)
