@@ -151,6 +151,8 @@ export const DEMO_ROLES = {
       ...READ_MASTER,
       // IMG-01: Gudang & Admin may set product photos (Owner decision 2026-11-17).
       'master.product.update',
+      // SETUP-02: the store creates its own payment methods.
+      'master.payment_method.create',
       'master.price_list.create',
       'master.price_list.update',
       'master.customer.create',

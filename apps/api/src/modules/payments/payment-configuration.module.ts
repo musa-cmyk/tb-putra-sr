@@ -5,6 +5,8 @@ import { PaymentMethodNameApprovalAdapter } from './payment-method-name-approval
 import { PaymentMethodNameProposalService } from './payment-method-name-proposal.service.js';
 import { PaymentMethodNameProposalController } from './payment-method-name-proposal.controller.js';
 import { PaymentMethodReadController } from './payment-method-read.controller.js';
+import { PaymentMethodCreateController } from './payment-method-create.controller.js';
+import { PaymentMethodCreateService } from './payment-method-create.service.js';
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
@@ -15,7 +17,9 @@ import {
 } from './payment-configuration.adapter.js';
 import { PaymentConfigurationProposalService } from './payment-configuration-proposal.service.js';
 import { PaymentConfigurationController } from './payment-configuration.controller.js';
-// SIP-06a: registered in AppModule. Every change stays an F0-B proposal for an independent checker.
+// SIP-06a: registered in AppModule. Configuration changes stay F0-B proposals for an independent
+// checker; creating a payment method (SETUP-02) is a plain master create that moves no money until an
+// approved counter context exists.
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule],
   providers: [
@@ -23,6 +27,7 @@ import { PaymentConfigurationController } from './payment-configuration.controll
     PaymentMethodNameProposalService,
     PaymentMethodNameService,
     PaymentMethodReadService,
+    PaymentMethodCreateService,
     CashContextConfigurationAdapter,
     ReceiptSequenceConfigurationAdapter,
     PaymentConfigurationProposalService,
@@ -31,6 +36,7 @@ import { PaymentConfigurationController } from './payment-configuration.controll
     PaymentMethodNameProposalController,
     PaymentMethodNameController,
     PaymentMethodReadController,
+    PaymentMethodCreateController,
     PaymentConfigurationController,
   ],
 })
