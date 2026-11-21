@@ -83,7 +83,8 @@ export interface paths {
         /** @description Canonical global payment_methods metadata and its own version_no. Company/current context authority required; no branch-specific master copy, settlement evidence, availability grant, mutation or activation. Paginated live read; cursor never authorizes access. */
         get: operations["listCanonicalPaymentMethods"];
         put?: never;
-        post?: never;
+        /** @description SETUP-02 (Owner decision 2026-11-19, DEMO-B3a). Create a company payment method for cash, bank transfer, static QRIS or credit/terms. Flags follow the type (bank transfer and QRIS require a reference; RECEIVABLE creates a receivable). Company scope required. Atomic row, audit, outbox and idempotent receipt. A configured approval policy for this action blocks the direct path. The method is not usable at a counter until an approved counter context exists. */
+        post: operations["createPaymentMethod"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7370,6 +7371,30 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        PaymentMethodCreate: {
+            code: string;
+            name: string;
+            /** @enum {string} */
+            method_type: "CASH" | "BANK_TRANSFER" | "QRIS" | "RECEIVABLE";
+        };
+        PaymentMethodCreateReceipt: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            method_type: "CASH" | "BANK_TRANSFER" | "QRIS" | "RECEIVABLE";
+            requires_reference: boolean;
+            creates_receivable: boolean;
+            /** @constant */
+            active: true;
+            /** @constant */
+            version_no: 1;
+        };
+        PaymentMethodCreateEnvelope: {
+            data: components["schemas"]["PaymentMethodCreateReceipt"];
+            meta: components["schemas"]["Meta"];
+        };
         Money: string;
         PositiveMoney: components["schemas"]["Money"] & unknown;
         PostedCashPayment: {
@@ -9519,6 +9544,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentMethodPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createPaymentMethod: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodCreate"];
+            };
+        };
+        responses: {
+            /** @description Created payment method receipt */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodCreateEnvelope"];
                 };
             };
             401: components["responses"]["Error"];

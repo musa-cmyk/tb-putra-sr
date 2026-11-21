@@ -78,6 +78,53 @@ paths:
         '409': *a1
         '422': *a1
         '503': *a1
+    post:
+      operationId: createPaymentMethod
+      x-required-permission: master.payment_method.create
+      security:
+        - bearerAuth: []
+      description: SETUP-02 (Owner decision 2026-11-19, DEMO-B3a). Create a company
+        payment method for cash, bank transfer, static QRIS or credit/terms. Flags
+        follow the type (bank transfer and QRIS require a reference; RECEIVABLE
+        creates a receivable). Company scope required. Atomic row, audit, outbox and
+        idempotent receipt. A configured approval policy for this action blocks the
+        direct path. The method is not usable at a counter until an approved
+        counter context exists.
+      parameters:
+        - *a2
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMethodCreate'
+      responses:
+        '201':
+          description: Created payment method receipt
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodCreateEnvelope'
+        '401': *a1
+        '403': *a1
+        '409': *a1
+        '422': *a1
+        '503': *a1
   /api/v1/payment-methods/{methodId}:
     get:
       operationId: readCanonicalPaymentMethod
@@ -246,5 +293,75 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/PaymentMethodRecord'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    PaymentMethodCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+        - method_type
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 96
+        method_type:
+          type: string
+          enum:
+            - CASH
+            - BANK_TRANSFER
+            - QRIS
+            - RECEIVABLE
+    PaymentMethodCreateReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - name
+        - method_type
+        - requires_reference
+        - creates_receivable
+        - active
+        - version_no
+      properties:
+        id: *a3
+        code:
+          type: string
+        name:
+          type: string
+        method_type:
+          type: string
+          enum:
+            - CASH
+            - BANK_TRANSFER
+            - QRIS
+            - RECEIVABLE
+        requires_reference:
+          type: boolean
+        creates_receivable:
+          type: boolean
+        active:
+          type: boolean
+          const: true
+        version_no:
+          type: integer
+          const: 1
+    PaymentMethodCreateEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/PaymentMethodCreateReceipt'
         meta:
           $ref: ./openapi.yaml#/components/schemas/Meta
