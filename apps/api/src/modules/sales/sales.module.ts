@@ -47,6 +47,8 @@ import { SalesCancelController } from './sales-cancel.controller.js';
 import { SalesCustomerOptionsController } from './sales-customer-options.controller.js';
 import { SalesCustomerOptionsService } from './sales-customer-options.service.js';
 import { SalesPostController } from './sales-post.controller.js';
+import { SalesReceiptPrintController } from './sales-receipt-print.controller.js';
+import { SalesReceiptPrintService } from './sales-receipt-print.service.js';
 import { SalesRuntimeActivationController } from './sales-runtime-activation.controller.js';
 import { SalesRuntimeActivationService } from './sales-runtime-activation.service.js';
 import { SalesRuntimeActivationAdapter } from './sales-runtime-activation.adapter.js';
@@ -68,6 +70,7 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     SalesReservationPolicyController,
     SalesConfirmController,
     SalesPostController,
+    SalesReceiptPrintController,
     SalesRuntimeActivationController,
     SalesReadController,
     SalesDraftController,
@@ -126,6 +129,7 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     },
     SalesConfirmService,
     SalesPostService,
+    SalesReceiptPrintService,
     SalesRuntimeGuard,
     SalesManualConfirmAdapter,
     SalesReadService,

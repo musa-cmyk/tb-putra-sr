@@ -1359,6 +1359,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{orderId}/receipt-prints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cetak atau cetak ulang struk 80 mm untuk penjualan yang sudah diposting */
+        post: operations["printSalesReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site/requests": {
         parameters: {
             query?: never;
@@ -8271,6 +8288,68 @@ export interface components {
             /** @description HPP rata-rata tertimbang; null bila biaya stok lama belum diketahui (tidak ditebak). */
             cost_of_goods_sold: string | null;
         };
+        ReceiptPrintRequest: {
+            /** @constant */
+            layout?: "THERMAL_80";
+            reason?: string | null;
+        };
+        "components-schemas-Money": string;
+        ReceiptPrint: {
+            /** Format: uuid */
+            print_id: string;
+            copy_no: number;
+            reprint: boolean;
+            /** @constant */
+            layout: "THERMAL_80";
+            /** Format: date-time */
+            printed_at: string;
+            printed_by: string;
+            store: {
+                company_name: string;
+                branch_name: string;
+                address_lines: string[];
+                phone: string | null;
+            };
+            invoice: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                order_no: string;
+                /** Format: date-time */
+                posted_at: string;
+                cashier: string;
+                customer_name: string | null;
+            };
+            lines: {
+                line_no: number;
+                description: string;
+                qty: string;
+                unit: string;
+                unit_price: components["schemas"]["components-schemas-Money"];
+                discount_amount: components["schemas"]["components-schemas-Money"];
+                line_total: components["schemas"]["components-schemas-Money"];
+            }[];
+            totals: {
+                lines_total: components["schemas"]["components-schemas-Money"];
+                adjustment: components["schemas"]["components-schemas-Money"];
+                tax: components["schemas"]["components-schemas-Money"];
+                total: components["schemas"]["components-schemas-Money"];
+                paid: components["schemas"]["components-schemas-Money"];
+                remaining: components["schemas"]["components-schemas-Money"];
+            };
+            payments: {
+                method_name: string;
+                method_type: string;
+                amount: components["schemas"]["components-schemas-Money"];
+                tendered: components["schemas"]["components-schemas-Money"] | null;
+                change: components["schemas"]["components-schemas-Money"] | null;
+                reference_no: string | null;
+            }[];
+        };
+        ReceiptPrintEnvelope: {
+            data: components["schemas"]["ReceiptPrint"];
+            meta: components["schemas"]["Meta"];
+        };
         SitePublicationCandidate: {
             profile: {
                 name: string;
@@ -13957,6 +14036,42 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+        };
+    };
+    printSalesReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReceiptPrintRequest"];
+            };
+        };
+        responses: {
+            /** @description Catatan cetak dan isi struk dari faktur yang diposting */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptPrintEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     "PUB-APR-001": {

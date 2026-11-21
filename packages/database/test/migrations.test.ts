@@ -102,6 +102,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000072_user_password_change_required.sql',
       '000073_password_reset_requests.sql',
       '000074_document_sequence_proposals.sql',
+      '000076_document_prints.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {
