@@ -133,8 +133,8 @@ describe('PRINT-01 cetak struk 80 mm', () => {
     expect(within(paper).getByText('ASLI')).toBeVisible();
     expect(within(paper).getByText('INV/PST/202611/0007')).toBeVisible();
     expect(within(paper).getByText('Semen PC 50 kg')).toBeVisible();
-    expect(within(paper).getByText('Rp 130.000,00')).toBeVisible();
-    expect(within(paper).getByText('20.000,00')).toBeVisible();
+    expect(within(paper).getByText('Rp 130.000')).toBeVisible();
+    expect(within(paper).getByText('20.000')).toBeVisible();
     expect(within(paper).getByText('Umum')).toBeVisible();
   });
 

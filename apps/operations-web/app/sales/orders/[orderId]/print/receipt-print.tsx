@@ -130,7 +130,9 @@ const text = {
 } as const;
 type Problem = 'notPosted' | 'forbidden' | 'missing' | 'unknown';
 
-const rupiah = (value: string, locale: Locale) => formatSalesDecimal(value, locale);
+// Whole rupiah on paper ("130.000"); cents are shown only when the invoice has them.
+const rupiah = (value: string, locale: Locale) =>
+  formatSalesDecimal(value.replace(/\.00$/u, ''), locale);
 const isZero = (value: string) => /^-?0+(?:\.0+)?$/u.test(value);
 
 export function ReceiptBody({ receipt, locale }: { receipt: Receipt; locale: Locale }) {
