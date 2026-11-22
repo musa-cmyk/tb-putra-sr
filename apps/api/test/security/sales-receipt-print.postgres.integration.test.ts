@@ -94,7 +94,9 @@ describe.skipIf(!process.env.LOCAL024_RUN)('PRINT-01 cetak struk penjualan', () 
     );
     await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
       SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
-      WHERE code IN ('sales.order.post','sales.invoice.print') ON CONFLICT DO NOTHING`.execute(f.db);
+      WHERE code IN ('sales.order.post','sales.invoice.print') ON CONFLICT DO NOTHING`.execute(
+      f.db,
+    );
     await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,last_value,reset_policy,effective_from,created_by)
       VALUES(${randomUUID()},${f.company},NULL,'SALES_INVOICE','DEMO-INV-{SEQ}','NONE',0,'NONE',now(),${f.actor.userId})`.execute(
       f.db,
@@ -145,7 +147,10 @@ describe.skipIf(!process.env.LOCAL024_RUN)('PRINT-01 cetak struk penjualan', () 
       invoice: { document_no: posted.invoice.document_no },
     });
     const row = (
-      await sql<{ copy_no: number; reason: string | null }>`SELECT copy_no,reason FROM document_prints
+      await sql<{
+        copy_no: number;
+        reason: string | null;
+      }>`SELECT copy_no,reason FROM document_prints
         WHERE company_id=${f.company} AND document_id=${posted.invoice.id} AND copy_no=2`.execute(
         f.db,
       )
