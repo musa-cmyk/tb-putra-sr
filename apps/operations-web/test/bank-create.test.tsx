@@ -10,7 +10,6 @@ import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 // PAY-NC-01a (Owner decision 2026-11-22, NC-02): add bank accounts from the menu; only the last
 // four digits are kept.
-const company = 'da000000-0000-4000-8000-0000000000a1';
 const session = vi.hoisted(() => ({
   status: 'authenticated',
   accessToken: 'synthetic-bank',
