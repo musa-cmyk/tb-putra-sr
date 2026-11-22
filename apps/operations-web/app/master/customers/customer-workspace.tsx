@@ -10,6 +10,7 @@ import { ApiError, apiRequest, type ApiEnvelope } from '../../lib/api';
 import { useCustomerMessages } from './customer-i18n';
 import styles from './customer-workspace.module.css';
 import { CustomerChildrenPanel } from './customer-children-panel';
+import { CustomerCreditPanel } from './customer-credit-panel';
 import { useCustomerContext, CommandError, errorMessage } from './customer-context';
 type Customer = components['schemas']['Customer'];
 type CustomerType = components['schemas']['CustomerType'];
@@ -452,6 +453,7 @@ function CustomerContent({ id }: { id?: string | undefined }) {
               <>
                 <CustomerChildrenPanel customer={row} kind="contact" />
                 <CustomerChildrenPanel customer={row} kind="address" />
+                <CustomerCreditPanel customerId={row.id} />
               </>
             ) : null}
           </>

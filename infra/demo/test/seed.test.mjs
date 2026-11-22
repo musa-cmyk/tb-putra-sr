@@ -286,3 +286,10 @@ test('PAY-NC-01a sample non-cash methods and bank account are clearly sample dat
   assert.match(SAMPLE_BANK.account_name, /contoh/);
   assert.match(SAMPLE_BANK.account_no, /^0+$/);
 });
+
+test('CRD-01a sample credit is only for the sample contractor', async () => {
+  const { SAMPLE_CREDIT } = await import('../seed/catalog.mjs');
+  assert.equal(SAMPLE_CREDIT.customer_no, 'C-0001');
+  assert.equal(SAMPLE_CREDIT.payment_term_days, 14);
+  assert.match(SAMPLE_CREDIT.credit_limit, /^[1-9]\d*$/);
+});

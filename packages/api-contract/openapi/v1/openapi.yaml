@@ -66,6 +66,12 @@ paths:
     $ref: './payment-configuration.yaml#/paths/~1api~1v1~1payment-methods~1{methodId}~1contexts~1creation-requests'
   /api/v1/document-sequences/creation-requests:
     $ref: './payment-configuration.yaml#/paths/~1api~1v1~1document-sequences~1creation-requests'
+  /api/v1/customer-credit-profiles:
+    $ref: './customer-credit.yaml#/paths/~1api~1v1~1customer-credit-profiles'
+  /api/v1/customer-credit-profiles/{profileId}:
+    $ref: './customer-credit.yaml#/paths/~1api~1v1~1customer-credit-profiles~1{profileId}'
+  /api/v1/customer-credit-profiles/{profileId}/deactivate:
+    $ref: './customer-credit.yaml#/paths/~1api~1v1~1customer-credit-profiles~1{profileId}~1deactivate'
   /api/v1/payment-receipts:
     $ref: './payment-cash-draft.yaml#/paths/~1api~1v1~1payment-receipts'
   /api/v1/payment-receipts/{receiptId}:

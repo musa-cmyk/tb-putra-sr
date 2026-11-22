@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: Profil kredit pelanggan (CRD-01a)
+  version: 0.1.0-crd-01a
+  description:
+    'Lock API customer-credit-profiles; Lock Database customer_credit_profiles; BR-03.08, BR-05.05.
+    Keputusan Owner CR-01 (tempo per pelanggan), CR-03 (telat lebih dari 7 hari memblokir kredit
+    baru), CR-04 (Pemilik mengatur langsung): 00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md.
+    Paparan selalu dihitung dari receivable_ledger; exposure_cache bukan sumber kebenaran.'
+paths:
+  /api/v1/customer-credit-profiles:
+    get:
+      tags: [Customer Master]
+      operationId: listCustomerCreditProfiles
+      x-required-permission: finance.customer_credit.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: customer_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+      responses:
+        '200':
+          description: Profil kredit dengan paparan saat ini
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data:
+                    { type: array, items: { $ref: '#/components/schemas/CustomerCreditProfile' } }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+    post:
+      tags: [Customer Master]
+      operationId: createCustomerCreditProfile
+      x-required-permission: finance.customer_credit.create
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &key {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 128 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerCreditCreate' }
+      responses:
+        '201': &profile
+          description: Profil kredit
+          headers: *nostore
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerCreditEnvelope' }
+        '401': *error
+        '403': *error
+        '409': *error
+        '422': *error
+  /api/v1/customer-credit-profiles/{profileId}:
+    get:
+      tags: [Customer Master]
+      operationId: readCustomerCreditProfile
+      x-required-permission: finance.customer_credit.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &id { name: profileId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': *profile
+        '401': *error
+        '403': *error
+        '404': *error
+    patch:
+      tags: [Customer Master]
+      operationId: updateCustomerCreditProfile
+      x-required-permission: finance.customer_credit.update
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *id
+        - *key
+        - &ifmatch { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerCreditUpdate' }
+      responses:
+        '200': *profile
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/customer-credit-profiles/{profileId}/deactivate:
+    post:
+      tags: [Customer Master]
+      operationId: deactivateCustomerCreditProfile
+      x-required-permission: finance.customer_credit.deactivate
+      security: [{ bearerAuth: [] }]
+      parameters: [*company, *id, *key, *ifmatch]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerCreditDeactivate' }
+      responses:
+        '200': *profile
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+(\.\d{1,2})?$' }
+    CustomerCreditCreate:
+      type: object
+      additionalProperties: false
+      required: [customer_id, credit_limit, payment_term_days]
+      properties:
+        customer_id: { type: string, format: uuid }
+        credit_limit: { type: string, pattern: '^(0|[1-9]\d{0,16})(\.\d{1,2})?$' }
+        payment_term_days: { type: integer, minimum: 0, maximum: 365 }
+    CustomerCreditUpdate:
+      type: object
+      additionalProperties: false
+      required: [expected_version, credit_limit, payment_term_days]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        credit_limit: { type: string, pattern: '^(0|[1-9]\d{0,16})(\.\d{1,2})?$' }
+        payment_term_days: { type: integer, minimum: 0, maximum: 365 }
+        credit_status: { type: string, const: ACTIVE }
+    CustomerCreditDeactivate:
+      type: object
+      additionalProperties: false
+      required: [expected_version, reason]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+    CustomerCreditProfile:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          customer_id,
+          customer_no,
+          customer_name,
+          credit_limit,
+          payment_term_days,
+          credit_status,
+          version_no,
+          updated_at,
+          exposure,
+          credit_allowed,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        customer_no: { type: string }
+        customer_name: { type: string }
+        credit_limit: { $ref: '#/components/schemas/Money' }
+        payment_term_days: { type: integer }
+        credit_status: { type: string, enum: [ACTIVE, INACTIVE] }
+        version_no: { type: integer, minimum: 1 }
+        updated_at: { type: string, format: date-time }
+        exposure:
+          type: object
+          additionalProperties: false
+          required: [outstanding, available, overdue_invoices, overdue_amount, grace_days]
+          properties:
+            outstanding: { $ref: '#/components/schemas/Money' }
+            available: { $ref: '#/components/schemas/Money' }
+            overdue_invoices: { type: integer, minimum: 0 }
+            overdue_amount: { $ref: '#/components/schemas/Money' }
+            grace_days: { type: integer }
+        credit_allowed: { type: boolean }
+    CustomerCreditEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { $ref: '#/components/schemas/CustomerCreditProfile' }
+        meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
