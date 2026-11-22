@@ -60,6 +60,8 @@ export const REASONS = [
   ['cash.variance', 'UANG_KURANG', 'Uang kurang / hilang', true],
   ['payment.cancel', 'SALAH_INPUT', 'Salah input struk', false],
   ['payment.cancel', 'BATAL_BELI', 'Pelanggan batal membeli', false],
+  ['sales.void', 'SALAH_INPUT', 'Salah input transaksi', false],
+  ['sales.void', 'BATAL_BELI', 'Pembeli batal membeli', false],
 ];
 
 export async function pages(api, token, path, param = 'page_size') {

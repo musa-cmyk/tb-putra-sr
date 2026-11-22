@@ -54,6 +54,9 @@ import { SalesRuntimeActivationService } from './sales-runtime-activation.servic
 import { SalesRuntimeActivationAdapter } from './sales-runtime-activation.adapter.js';
 import { SalesRuntimeGuard } from './sales-runtime.guard.js';
 import { SalesPostService } from './sales-post.service.js';
+import { SalesVoidService } from './sales-void.service.js';
+import { SalesVoidAdapter } from './sales-void.adapter.js';
+import { SalesVoidController } from './sales-void.controller.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 @Module({
   imports: [
@@ -71,6 +74,7 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     SalesConfirmController,
     SalesPostController,
     SalesReceiptPrintController,
+    SalesVoidController,
     SalesRuntimeActivationController,
     SalesReadController,
     SalesDraftController,
@@ -130,6 +134,13 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     SalesConfirmService,
     SalesPostService,
     SalesReceiptPrintService,
+    SalesVoidService,
+    {
+      provide: SalesVoidAdapter,
+      inject: [ApprovalSubjectAdapterRegistry, SalesVoidService],
+      useFactory: (registry: ApprovalSubjectAdapterRegistry, service: SalesVoidService) =>
+        new SalesVoidAdapter(registry, service),
+    },
     SalesRuntimeGuard,
     SalesManualConfirmAdapter,
     SalesReadService,

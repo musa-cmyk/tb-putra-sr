@@ -208,6 +208,10 @@ paths:
     $ref: './sales-post.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1post'
   /api/v1/sales-orders/{orderId}/receipt-prints:
     $ref: './sales-receipt-print.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1receipt-prints'
+  /api/v1/sales-orders/{orderId}/void:
+    $ref: './sales-void.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1void'
+  /api/v1/sales-orders/{orderId}/void-context:
+    $ref: './sales-void.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1void-context'
   /api/v1/publication/site/requests:
     $ref: './publication-site.yaml#/paths/~1api~1v1~1publication~1site~1requests'
   /api/v1/publication/site/unpublish:

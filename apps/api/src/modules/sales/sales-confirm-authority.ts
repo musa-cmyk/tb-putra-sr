@@ -31,7 +31,8 @@ async function authorizeOrder(
     | 'sales.order.cancel'
     | 'sales.order.update'
     | 'sales.order.approve'
-    | 'sales.order.post',
+    | 'sales.order.post'
+    | 'sales.order.void',
 ) {
   const scopes = await authorizeSalesPosContext(trx, actor, access, runtime, permission, context);
   if (!(await access.hasPermission(actor, 'sales.order.read', trx)))
@@ -191,6 +192,17 @@ export async function authorizeSalesPost(
     grant = Object.freeze({});
   grants.set(grant, state);
   return grant;
+}
+// VOID-01 (SAL-09): the cashier requests a void at the counter where the sale was made.
+export async function authorizeSalesVoid(
+  trx: Trx,
+  actor: ActorContext,
+  access: AccessPolicyService,
+  runtime: SalesDraftRuntime,
+  context: SalesPosContext,
+  id: string,
+) {
+  await authorizeOrder(trx, actor, access, runtime, context, id, 'sales.order.void');
 }
 export function readSalesConfirmGrant(grant: SalesConfirmGrant, trx: Trx) {
   const state = grants.get(grant);

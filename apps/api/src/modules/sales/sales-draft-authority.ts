@@ -49,6 +49,7 @@ export async function authorizeSalesPosContext(
     | 'sales.order.cancel'
     | 'sales.order.approve'
     | 'sales.order.post'
+    | 'sales.order.void'
     | SalesManualPermissionCode,
   context: SalesPosContext,
 ) {

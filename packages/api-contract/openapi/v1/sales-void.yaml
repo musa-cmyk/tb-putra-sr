@@ -1,0 +1,363 @@
+openapi: 3.1.0
+info:
+  title: Batal penjualan yang sudah diposting (VOID-01)
+  version: 0.1.0-void-01
+  description:
+    'Lock API SAL-09 (BR-00.02, BR-04.11, BR-13.03; Workflow 03-A §15/S08). Kasir mengajukan
+    pembatalan penjualan ambil sendiri yang sudah diposting pada hari yang sama, dengan alasan
+    modul sales.void. Pemeriksa independen menyetujui lewat F0-B; saat disetujui, stok kembali
+    lewat posting REVERSAL dengan harga pokok asal, faktur menjadi REVERSED, piutang dinolkan
+    (INVOICE_VOID dan VOID_REFUND), uang yang sudah dibayar keluar dari laci kas kasir yang sedang
+    buka, dan pesanan menjadi VOID — semuanya dalam satu transaksi dengan catatan pembalik. Keputusan
+    Owner: 00-governance/SALES_VOID_OWNER_DECISION_2026-11-22.md.'
+servers:
+  - url: /
+tags:
+  - name: Sales
+paths:
+  /api/v1/sales-orders/{orderId}/void-context:
+    get:
+      tags:
+        - Sales
+      operationId: readSalesVoidContext
+      summary: Kelayakan batal, alasan, jumlah uang kembali, laci kas, dan pengajuan yang berjalan
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.void
+      parameters:
+        - &orderId
+          name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &company
+          name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &branch
+          name: X-Branch-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &warehouse
+          name: X-Warehouse-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &counter
+          name: X-Counter-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Keadaan pembatalan menurut server
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesVoidContextEnvelope'
+        '401': &err
+          $ref: ./openapi.yaml#/components/responses/Error
+        '403': *err
+        '404': *err
+        '409': *err
+        '422': *err
+        '503': *err
+  /api/v1/sales-orders/{orderId}/void:
+    post:
+      tags:
+        - Sales
+      operationId: SAL-09
+      summary: Ajukan pembatalan penjualan yang sudah diposting (wajib persetujuan pemeriksa)
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.void
+      parameters:
+        - *orderId
+        - *company
+        - *branch
+        - *warehouse
+        - *counter
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesVoidRequest'
+      responses:
+        '202':
+          description: Pengajuan tercatat dan menunggu pemeriksa; penjualan belum berubah
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesVoidRequestedEnvelope'
+        '401': *err
+        '403': *err
+        '404': *err
+        '409': *err
+        '422': *err
+        '503': *err
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?\d+(\.\d{1,2})?$'
+    SalesVoidRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+        - reason_code_id
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483646
+        reason_code_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+    SalesVoidRequested:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - sales_order_id
+        - order_document_no
+        - invoice_document_no
+        - status
+        - refund_amount
+        - refund_cash_session_id
+        - approval
+      properties:
+        id:
+          type: string
+          format: uuid
+        sales_order_id:
+          type: string
+          format: uuid
+        order_document_no:
+          type: string
+        invoice_document_no:
+          type: string
+        status:
+          type: string
+          const: REQUESTED
+        refund_amount:
+          $ref: '#/components/schemas/Money'
+        refund_cash_session_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        approval:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - document_no
+            - status
+          properties:
+            id:
+              type: string
+              format: uuid
+            document_no:
+              type: string
+            status:
+              type: string
+    SalesVoidRequestedEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SalesVoidRequested'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    SalesVoidContext:
+      type: object
+      additionalProperties: false
+      required:
+        - order
+        - invoice
+        - refund_amount
+        - drawer
+        - eligible
+        - blockers
+        - reasons
+        - current
+      properties:
+        order:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - document_no
+            - status
+            - version_no
+          properties:
+            id:
+              type: string
+              format: uuid
+            document_no:
+              type: string
+            status:
+              type: string
+            version_no:
+              type: integer
+        invoice:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - document_no
+                - original_amount
+                - invoice_date
+              properties:
+                document_no:
+                  type: string
+                original_amount:
+                  $ref: '#/components/schemas/Money'
+                invoice_date:
+                  type: string
+                  format: date
+        refund_amount:
+          $ref: '#/components/schemas/Money'
+        drawer:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - document_no
+                - expected_amount
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                document_no:
+                  type: string
+                expected_amount:
+                  $ref: '#/components/schemas/Money'
+        eligible:
+          type: boolean
+        blockers:
+          type: array
+          items:
+            type: string
+            enum:
+              - NOT_POSTED
+              - NOT_PICKUP
+              - NOT_TODAY
+              - NON_CASH_PAYMENT
+              - DRAWER_REQUIRED
+              - DRAWER_SHORT
+              - PENDING_REQUEST
+        reasons:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - requires_note
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              requires_note:
+                type: boolean
+        current:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - status
+                - approval_request_id
+                - approval_status
+                - refund_amount
+                - requested_at
+                - posted_at
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  enum:
+                    - REQUESTED
+                    - POSTED
+                approval_request_id:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+                approval_status:
+                  type:
+                    - string
+                    - 'null'
+                refund_amount:
+                  $ref: '#/components/schemas/Money'
+                requested_at:
+                  type: string
+                  format: date-time
+                posted_at:
+                  type:
+                    - string
+                    - 'null'
+                  format: date-time
+    SalesVoidContextEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SalesVoidContext'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
