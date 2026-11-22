@@ -506,6 +506,13 @@ describe('Configuration F0-B subject adapter — fake kernel/SQL boundary only',
     f.io.methodVersion = 2;
     f.io.methodType = 'TRANSFER';
     await expect(f.cash.validateProposal(c, cashProposal(), 1)).rejects.toThrow();
+    // PAY-NC-01a (NC-01): bank transfer and static QRIS are enabled per counter; credit is not.
+    for (const type of ['BANK_TRANSFER', 'QRIS']) {
+      f.io.methodType = type;
+      await f.cash.validateProposal(c, cashProposal(), 1);
+    }
+    f.io.methodType = 'RECEIVABLE';
+    await expect(f.cash.validateProposal(c, cashProposal(), 1)).rejects.toThrow();
   });
   it('rechecks overlap during final activation and does not insert', async () => {
     const f = setup(),

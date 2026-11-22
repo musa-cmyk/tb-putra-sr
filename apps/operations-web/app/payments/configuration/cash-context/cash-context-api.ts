@@ -11,7 +11,17 @@ const methodSchema = z.object({
   company_id: uuid,
   code: z.string().min(1).max(32),
   name: z.string().min(1).max(96),
-  method_type: z.literal('CASH'),
+  method_type: z.enum([
+    'CASH',
+    'BANK_TRANSFER',
+    'QRIS',
+    'CARD',
+    'GIRO',
+    'DEPOSIT',
+    'RECEIVABLE',
+    'POINTS',
+    'OTHER',
+  ]),
   active: z.literal(true),
   version_no: z.number().int().positive(),
   requires_reference: z.boolean(),
@@ -61,10 +71,14 @@ function metadataNext(meta: unknown, count: number, cursor: string | null) {
     throw new ApiError('INVALID_RESPONSE', 'Invalid metadata cursor');
   return parsed.data.next_cursor;
 }
-export const eligibleMethod = (v: CashMethod) => !v.creates_deposit && !v.creates_receivable;
+// PAY-NC-01a (NC-01): cash, bank transfer and static QRIS are enabled per counter; credit is not.
+export const COUNTER_METHOD_TYPES = ['CASH', 'BANK_TRANSFER', 'QRIS'] as const;
+export const eligibleMethod = (v: CashMethod) =>
+  (COUNTER_METHOD_TYPES as readonly string[]).includes(v.method_type) &&
+  !v.creates_deposit &&
+  !v.creates_receivable;
 export async function listCashMethods(b: Boundary, search: string, cursor: string | null) {
   const q = queryInput(search, cursor);
-  q.set('method_type', 'CASH');
   const response = await apiRequest<unknown>(`/api/v1/payment-methods?${q}`, b),
     rows = z.array(methodSchema).max(25).safeParse(response.data);
   if (
@@ -78,7 +92,9 @@ export async function listCashMethods(b: Boundary, search: string, cursor: strin
       response.meta.request_id,
     );
   return {
-    items: rows.data.map(({ company_id: _company, ...v }) => v),
+    items: rows.data
+      .map(({ company_id: _company, ...v }) => v)
+      .filter((v) => (COUNTER_METHOD_TYPES as readonly string[]).includes(v.method_type)),
     next: metadataNext(response.meta, rows.data.length, cursor),
   };
 }

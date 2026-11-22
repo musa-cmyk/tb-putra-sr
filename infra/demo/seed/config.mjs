@@ -40,6 +40,20 @@ export async function ensureDocumentSequence(
   return true;
 }
 
+// PAY-NC-01a sample non-cash methods; the Owner adds the store's real bank accounts in the menu.
+export const NONCASH_METHODS = [
+  ['TRANSFER', 'Transfer bank', 'BANK_TRANSFER'],
+  ['QRIS', 'QRIS statis', 'QRIS'],
+];
+export const COUNTER_METHODS = ['CASH', ...NONCASH_METHODS.map(([code]) => code)];
+// Clearly sample data: not a real account (only the last four digits are ever stored).
+export const SAMPLE_BANK = {
+  code: 'BCA-CONTOH',
+  name: 'BCA (contoh)',
+  account_name: 'TB Putra SR (contoh)',
+  account_no: '0000000000',
+};
+
 /**
  * Cash setup for one branch and its counter: Tunai method (company), cash-session and purchasing
  * numbering for the branch (SETUP-01, through the Pemeriksa), cash receipt numbering for the branch and the counter's cash context
@@ -86,28 +100,50 @@ export async function ensureBranchCash(
     );
     await approve(request.approval_request_id, ['receipt-sequence', ...tag].join('-'));
   }
+  // PAY-NC-01a (NC-01/NC-02): bank transfer and static QRIS methods plus one sample bank account.
+  for (const [code, name, type] of NONCASH_METHODS) {
+    const existing = await sql`SELECT id FROM payment_methods
+      WHERE company_id=${company}::uuid AND code=${code}`.execute(db);
+    if (!existing.rows.length)
+      await api.post(
+        maker(),
+        '/api/v1/payment-methods',
+        { code, name, method_type: type },
+        { key: stepKey('payment-method', code) },
+      );
+  }
+  const bank = await sql`SELECT id FROM banks WHERE company_id=${company}::uuid
+    AND code=${SAMPLE_BANK.code}`.execute(db);
+  if (!bank.rows.length)
+    await api.post(maker(), '/api/v1/banks', SAMPLE_BANK, {
+      key: stepKey('bank', SAMPLE_BANK.code),
+    });
   const methods = await pages(api, maker(), '/api/v1/payment-methods');
   const cash = methods.find((m) => m.code === 'CASH');
   if (!cash) throw new Error('metode Tunai tidak terbaca lewat API');
-  const contexts = (
-    await sql`SELECT id FROM payment_method_contexts WHERE company_id=${company}::uuid
-      AND counter_id=${counter.id}::uuid AND payment_method_id=${cash.id}::uuid AND active`.execute(
-      db,
-    )
-  ).rows;
-  if (!contexts.length) {
+  // Every counter method goes live at the counter through the Pemeriksa (approved context).
+  for (const method of methods.filter((m) => COUNTER_METHODS.includes(m.code))) {
+    const contexts = (
+      await sql`SELECT id FROM payment_method_contexts WHERE company_id=${company}::uuid
+        AND counter_id=${counter.id}::uuid AND payment_method_id=${method.id}::uuid AND active`.execute(
+        db,
+      )
+    ).rows;
+    if (contexts.length) continue;
+    // The Tunai context keeps its original idempotency key.
+    const label = method.code === 'CASH' ? 'cash-context' : `context-${method.code}`;
     const request = await api.post(
       maker(),
-      `/api/v1/payment-methods/${cash.id}/contexts/creation-requests`,
+      `/api/v1/payment-methods/${method.id}/contexts/creation-requests`,
       {
         counter_id: counter.id,
-        expected_method_version: cash.version_no,
+        expected_method_version: method.version_no,
         effective_from: soon(30),
         effective_to: null,
       },
-      { key: stepKey('cash-context', counter.id) },
+      { key: stepKey(label, counter.id) },
     );
-    await approve(request.approval_request_id, `cash-context-${counter.code}`);
+    await approve(request.approval_request_id, `${label}-${counter.code}`);
   }
   return cash;
 }

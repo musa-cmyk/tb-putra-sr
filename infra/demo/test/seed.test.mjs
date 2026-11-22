@@ -274,3 +274,15 @@ test('photo seed sets missing photos once and skips identical ones', async () =>
   );
   assert.equal(again.result.same, 1);
 });
+
+test('PAY-NC-01a sample non-cash methods and bank account are clearly sample data', async () => {
+  const { COUNTER_METHODS, NONCASH_METHODS, SAMPLE_BANK } = await import('../seed/config.mjs');
+  assert.deepEqual(
+    NONCASH_METHODS.map(([, , type]) => type),
+    ['BANK_TRANSFER', 'QRIS'],
+  );
+  assert.deepEqual(COUNTER_METHODS, ['CASH', 'TRANSFER', 'QRIS']);
+  assert.match(SAMPLE_BANK.name, /contoh/);
+  assert.match(SAMPLE_BANK.account_name, /contoh/);
+  assert.match(SAMPLE_BANK.account_no, /^0+$/);
+});

@@ -7,6 +7,8 @@ import { PaymentMethodNameProposalController } from './payment-method-name-propo
 import { PaymentMethodReadController } from './payment-method-read.controller.js';
 import { PaymentMethodCreateController } from './payment-method-create.controller.js';
 import { PaymentMethodCreateService } from './payment-method-create.service.js';
+import { BankCreateController } from './bank-create.controller.js';
+import { BankCreateService } from './bank-create.service.js';
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
@@ -18,7 +20,7 @@ import {
 import { PaymentConfigurationProposalService } from './payment-configuration-proposal.service.js';
 import { PaymentConfigurationController } from './payment-configuration.controller.js';
 // SIP-06a: registered in AppModule. Configuration changes stay F0-B proposals for an independent
-// checker; creating a payment method (SETUP-02) is a plain master create that moves no money until an
+// checker; creating a payment method (SETUP-02) or bank account (PAY-NC-01a) is a plain master create that moves no money until an
 // approved counter context exists.
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule],
@@ -28,6 +30,7 @@ import { PaymentConfigurationController } from './payment-configuration.controll
     PaymentMethodNameService,
     PaymentMethodReadService,
     PaymentMethodCreateService,
+    BankCreateService,
     CashContextConfigurationAdapter,
     ReceiptSequenceConfigurationAdapter,
     PaymentConfigurationProposalService,
@@ -37,6 +40,7 @@ import { PaymentConfigurationController } from './payment-configuration.controll
     PaymentMethodNameController,
     PaymentMethodReadController,
     PaymentMethodCreateController,
+    BankCreateController,
     PaymentConfigurationController,
   ],
 })

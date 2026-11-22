@@ -29,7 +29,7 @@ const text = {
     },
     create: 'Tambah',
     saving: 'Menyimpan…',
-    done: 'Metode bayar ditambahkan. Supaya bisa dipakai di loket, ajukan lewat menu Kas per loket.',
+    done: 'Metode bayar ditambahkan. Supaya bisa dipakai di loket, ajukan lewat menu Metode bayar per loket.',
     duplicate: 'Kode ini sudah dipakai. Pilih kode lain.',
     forbidden: 'Anda belum punya izin menambah metode bayar.',
     approval:
@@ -52,7 +52,7 @@ const text = {
     },
     create: 'Add',
     saving: 'Saving…',
-    done: 'Payment method added. To use it at a counter, propose it in Cash per counter.',
+    done: 'Payment method added. To use it at a counter, propose it in Methods per counter.',
     duplicate: 'This code is already used. Choose another one.',
     forbidden: 'You do not have permission to add payment methods.',
     approval: 'Adding payment methods in this store requires approval; the direct path is closed.',
