@@ -9,6 +9,7 @@ import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { CashPaymentPostService } from './cash-payment-post.service.js';
+import { NonCashPaymentService } from './noncash-payment.service.js';
 import { CashPaymentPostController } from './cash-payment-post.controller.js';
 import { SalesModule } from '../sales/sales.module.js';
 import { PaymentReceiptCancelController } from './payment-receipt-cancel.controller.js';
@@ -22,6 +23,7 @@ import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js
     CashReceiptListService,
     CashPaymentPostService,
     CashPaymentDraftService,
+    NonCashPaymentService,
     PaymentReceiptCancelService,
     DocumentNumberService,
   ],

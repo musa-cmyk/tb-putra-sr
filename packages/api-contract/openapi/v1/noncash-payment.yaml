@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: Pembayaran transfer bank dan QRIS statis (PAY-NC-01b)
+  version: 0.1.0-pay-nc-01b
+  description:
+    'Keputusan Owner NC-01 (00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md): kasir
+    mencatat pembayaran transfer bank atau QRIS statis untuk satu faktur yang sudah diposting,
+    dengan nomor referensi, lalu langsung memposting (PAY-02 lalu PAY-05). Tidak memakai laci kas.
+    Metode harus aktif di loket itu; referensi yang sama hanya bisa dipakai sekali per metode;
+    jumlah tidak boleh melebihi sisa tagihan (BR-05.03).'
+paths: {}
+components:
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?\d+(\.\d{1,2})?$'
+    NonCashCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [invoice_document_no, payment_method_code, amount, reference_no]
+      properties:
+        invoice_document_no: { type: string, minLength: 1, maxLength: 64 }
+        payment_method_code: { type: string, minLength: 1, maxLength: 32 }
+        amount: { $ref: '#/components/schemas/Money' }
+        reference_no: { type: string, minLength: 3, maxLength: 160 }
+        bank_id:
+          type: ['string', 'null']
+          format: uuid
+          description: Wajib untuk transfer bank (rekening tujuan); dilarang untuk QRIS.
+    NonCashPostRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version: { type: integer, minimum: 1, maximum: 2147483647 }
+    NonCashReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          kind,
+          document_no,
+          status,
+          version_no,
+          branch_id,
+          counter_id,
+          customer_id,
+          total_amount,
+          method,
+          bank,
+          reference_no,
+          invoice,
+          posting,
+          permitted_actions,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, const: NONCASH }
+        document_no: { type: string }
+        status: { type: string, enum: [DRAFT, POSTED, FAILED, REVERSED] }
+        version_no: { type: integer, minimum: 1 }
+        branch_id: { type: string, format: uuid }
+        counter_id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        total_amount: { $ref: '#/components/schemas/Money' }
+        method:
+          type: object
+          additionalProperties: false
+          required: [id, code, name, type]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            name: { type: string }
+            type: { type: string, enum: [BANK_TRANSFER, QRIS] }
+        bank:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [id, code, name]
+              properties:
+                id: { type: string, format: uuid }
+                code: { type: string }
+                name: { type: string }
+        reference_no: { type: string }
+        invoice:
+          type: object
+          additionalProperties: false
+          required: [id, document_no, original_amount, remaining_amount]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+            original_amount: { $ref: '#/components/schemas/Money' }
+            remaining_amount: { $ref: '#/components/schemas/Money' }
+        posting:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [id, posted_at]
+              properties:
+                id: { type: string, format: uuid }
+                posted_at: { type: string, format: date-time }
+        permitted_actions:
+          type: array
+          items: { type: string, const: post }

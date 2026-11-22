@@ -83,6 +83,11 @@ export function AppHeader() {
           label: en ? 'Payments' : 'Pembayaran',
           visible: has('payment.receipt.read'),
         },
+        {
+          href: '/payments/receipts/noncash',
+          label: en ? 'Transfer / QRIS' : 'Bayar transfer / QRIS',
+          visible: has('payment.receipt.create'),
+        },
       ],
     },
     {

@@ -30,7 +30,10 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/CashPaymentPostRequest' }
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/CashPaymentPostRequest'
+                - $ref: './noncash-payment.yaml#/components/schemas/NonCashPostRequest'
       responses:
         '200':
           description: Original posting receipt, only after commit
@@ -43,7 +46,10 @@ paths:
                 type: object
                 required: [data, meta]
                 properties:
-                  data: { $ref: '#/components/schemas/PostedCashPayment' }
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/PostedCashPayment'
+                      - $ref: './noncash-payment.yaml#/components/schemas/NonCashReceipt'
                   meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
         '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
         '403': *error
