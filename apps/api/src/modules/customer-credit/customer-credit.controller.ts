@@ -30,7 +30,7 @@ export class CustomerCreditController {
   private version(req: AuthenticatedRequest, body: unknown) {
     const value =
       body && typeof body === 'object' && 'expected_version' in body
-        ? Number((body as { expected_version: unknown }).expected_version)
+        ? Number(body.expected_version)
         : NaN;
     if (parseExpectedVersion(req, value) !== value)
       throw AppError.validation(
