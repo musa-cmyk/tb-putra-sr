@@ -46,6 +46,7 @@ test('checker and maker stay separate', () => {
     'cash.session.close_variance',
     'sales.runtime.activate',
     'master.payment_method.update',
+    'sales.order.void',
   ])
     assert.ok(
       DEMO_POLICIES.some(([, code]) => code === action),
@@ -72,6 +73,7 @@ test('sample catalog is internally consistent and clearly sample data', () => {
   assert.ok(REASONS.some(([module, code]) => module === 'INVENTORY' && code === 'OPENING'));
   assert.ok(REASONS.some(([module]) => module === 'cash.variance'));
   assert.ok(REASONS.some(([module]) => module === 'payment.cancel'));
+  assert.ok(REASONS.some(([module]) => module === 'sales.void'));
 });
 
 test('step keys are stable UUID-shaped and distinct per step', () => {

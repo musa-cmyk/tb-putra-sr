@@ -29,6 +29,7 @@ const id = {
   reload: 'Muat ulang',
   confirmOrPost: 'Konfirmasi atau posting pesanan',
   printReceipt: 'Cetak struk',
+  voidSale: 'Batalkan penjualan',
   loading: 'Memuat dokumen...',
   empty: 'Tidak ada dokumen yang cocok dalam cakupan Anda.',
   scopedUnavailable: 'Dokumen tidak tersedia dalam cakupan Anda.',
@@ -68,7 +69,7 @@ const id = {
     POSTED: 'Diposting',
     LOCKED: 'Dikunci',
     CANCELLED: 'Dibatalkan',
-    VOID: 'Void',
+    VOID: 'Batal (void)',
   },
 };
 const en = {
@@ -100,6 +101,7 @@ const en = {
   reload: 'Reload',
   confirmOrPost: 'Confirm or post order',
   printReceipt: 'Print receipt',
+  voidSale: 'Void this sale',
   loading: 'Loading documents...',
   empty: 'No matching documents in your scope.',
   scopedUnavailable: 'The document is unavailable in your scope.',

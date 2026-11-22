@@ -1377,6 +1377,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{orderId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan pembatalan penjualan yang sudah diposting (wajib persetujuan pemeriksa) */
+        post: operations["SAL-09"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/void-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kelayakan batal, alasan, jumlah uang kembali, laci kas, dan pengajuan yang berjalan */
+        get: operations["readSalesVoidContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site/requests": {
         parameters: {
             query?: never;
@@ -8375,6 +8409,83 @@ export interface components {
             data: components["schemas"]["ReceiptPrint"];
             meta: components["schemas"]["Meta"];
         };
+        SalesVoidRequest: {
+            expected_version: number;
+            /** Format: uuid */
+            reason_code_id: string;
+            note?: string;
+        };
+        SalesVoidRequested: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            order_document_no: string;
+            invoice_document_no: string;
+            /** @constant */
+            status: "REQUESTED";
+            refund_amount: components["schemas"]["components-schemas-Money"];
+            /** Format: uuid */
+            refund_cash_session_id: string | null;
+            approval: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+            };
+        };
+        SalesVoidRequestedEnvelope: {
+            data: components["schemas"]["SalesVoidRequested"];
+            meta: components["schemas"]["Meta"];
+        };
+        SalesVoidContext: {
+            order: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+                version_no: number;
+            };
+            invoice: null | {
+                document_no: string;
+                original_amount: components["schemas"]["components-schemas-Money"];
+                /** Format: date */
+                invoice_date: string;
+            };
+            refund_amount: components["schemas"]["components-schemas-Money"];
+            drawer: null | {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                expected_amount: components["schemas"]["components-schemas-Money"];
+            };
+            eligible: boolean;
+            blockers: ("NOT_POSTED" | "NOT_PICKUP" | "NOT_TODAY" | "NON_CASH_PAYMENT" | "DRAWER_REQUIRED" | "DRAWER_SHORT" | "PENDING_REQUEST")[];
+            reasons: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+            }[];
+            current: null | {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "REQUESTED" | "POSTED";
+                /** Format: uuid */
+                approval_request_id: string | null;
+                approval_status: string | null;
+                refund_amount: components["schemas"]["components-schemas-Money"];
+                /** Format: date-time */
+                requested_at: string;
+                /** Format: date-time */
+                posted_at: string | null;
+            };
+        };
+        SalesVoidContextEnvelope: {
+            data: components["schemas"]["SalesVoidContext"];
+            meta: components["schemas"]["Meta"];
+        };
         SitePublicationCandidate: {
             profile: {
                 name: string;
@@ -14123,6 +14234,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceiptPrintEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    "SAL-09": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description Pengajuan tercatat dan menunggu pemeriksa; penjualan belum berubah */
+            202: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesVoidRequestedEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    readSalesVoidContext: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keadaan pembatalan menurut server */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesVoidContextEnvelope"];
                 };
             };
             401: components["responses"]["Error"];

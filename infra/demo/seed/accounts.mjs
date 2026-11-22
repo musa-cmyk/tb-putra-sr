@@ -33,6 +33,8 @@ export const DEMO_ROLES = {
       'sales.order.post',
       // PRINT-01: cashier prints and reprints receipts (every copy is recorded).
       'sales.invoice.print',
+      // VOID-01: cashier requests a same-day void; the Pemeriksa approves (never self-approval).
+      'sales.order.void',
       'payment.receipt.read',
       'payment.receipt.create',
       'payment.receipt.post',
@@ -222,6 +224,7 @@ export const DEMO_POLICIES = [
   ['sales', 'sales.manual_price.apply'],
   ['sales', 'sales.reservation_policy.activate'],
   ['sales', 'sales.reservation_policy.deactivate'],
+  ['sales', 'sales.order.void'],
   ['pricing', 'pricing.manual_limit.activate'],
   ['pricing', 'pricing.manual_limit.deactivate'],
   ['master', 'master.price_list.activate_item'],

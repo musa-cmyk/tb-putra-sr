@@ -211,9 +211,32 @@ export class CashSessionCloseService {
             )
           ).rows;
           const posted = new Set(receipts.filter((r) => r.status === 'POSTED').map((r) => r.id));
+          // VOID-01: a same-day sale void refunds cash from this drawer (000077 witness).
+          const refunds = new Map(
+            (
+              await sql<{
+                id: string;
+                refund_amount: string;
+              }>`SELECT id,refund_amount::text FROM sales_order_voids WHERE company_id=${actor.companyId}
+                AND refund_cash_session_id=${id}::uuid AND status='POSTED' FOR SHARE`.execute(trx)
+            ).rows.map((v) => [v.id, cashCents(v.refund_amount)]),
+          );
           const net = new Map<string, bigint>();
           let ledger = 0n;
           for (const m of movements) {
+            if (
+              m.movement_type === 'SALES_VOID_REFUND' &&
+              m.reference_type === 'sales_order_void'
+            ) {
+              const refund = refunds.get(m.reference_id);
+              if (refund === undefined || cashCents(m.amount) !== -refund)
+                throw blocked(
+                  'Pengembalian uang batal penjualan tidak cocok dengan catatan; kas tidak dapat ditutup.',
+                );
+              refunds.delete(m.reference_id);
+              ledger += cashCents(m.amount);
+              continue;
+            }
             if (
               !['PAYMENT_RECEIPT', 'PAYMENT_CHANGE'].includes(m.movement_type) ||
               m.reference_type !== 'payment_receipt' ||
@@ -226,6 +249,10 @@ export class CashSessionCloseService {
             net.set(m.reference_id, (net.get(m.reference_id) ?? 0n) + cents);
             ledger += cents;
           }
+          if (refunds.size)
+            throw blocked(
+              'Pengembalian uang batal penjualan tidak cocok dengan catatan; kas tidak dapat ditutup.',
+            );
           const cashLines = (
             await sql<{
               receipt_id: string;

@@ -317,7 +317,9 @@ export function SalesDetail({ id }: { id: string }) {
       ).data,
   });
   const data = query.isSuccess && !query.isFetching ? query.data : undefined;
-  const canPrint = useSession().profile?.permissions.includes('sales.invoice.print') ?? false;
+  const permissions = useSession().profile?.permissions ?? [];
+  const canPrint = permissions.includes('sales.invoice.print');
+  const canVoid = permissions.includes('sales.order.void');
   return (
     <Boundary>
       <p>
@@ -360,6 +362,12 @@ export function SalesDetail({ id }: { id: string }) {
           {data.status === 'POSTED' && canPrint ? (
             <p>
               <Link href={{ pathname: `/sales/orders/${data.id}/print` }}>{m.printReceipt}</Link>
+            </p>
+          ) : null}
+          {/* VOID-01: same-day void request; the Pemeriksa approves it in Persetujuan. */}
+          {data.status === 'POSTED' && canVoid ? (
+            <p>
+              <Link href={{ pathname: `/sales/orders/${data.id}/void` }}>{m.voidSale}</Link>
             </p>
           ) : null}
           <p>
