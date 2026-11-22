@@ -32,7 +32,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CashDraftCreateRequest'
+              oneOf:
+                - $ref: '#/components/schemas/CashDraftCreateRequest'
+                - $ref: './noncash-payment.yaml#/components/schemas/NonCashCreateRequest'
       responses:
         '201':
           description: Original draft creation receipt after commit; not a payment
@@ -55,7 +57,9 @@ paths:
                   - meta
                 properties:
                   data:
-                    $ref: '#/components/schemas/CashDraftReceipt'
+                    oneOf:
+                      - $ref: '#/components/schemas/CashDraftReceipt'
+                      - $ref: './noncash-payment.yaml#/components/schemas/NonCashReceipt'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
         '401':
@@ -204,7 +208,9 @@ paths:
                   - meta
                 properties:
                   data:
-                    $ref: '#/components/schemas/CashDraftReceipt'
+                    oneOf:
+                      - $ref: '#/components/schemas/CashDraftReceipt'
+                      - $ref: './noncash-payment.yaml#/components/schemas/NonCashReceipt'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
         '401':

@@ -7476,6 +7476,67 @@ export interface components {
         };
         Money: string;
         PositiveMoney: components["schemas"]["Money"] & unknown;
+        "schemas-Money": string;
+        NonCashCreateRequest: {
+            invoice_document_no: string;
+            payment_method_code: string;
+            amount: components["schemas"]["schemas-Money"];
+            reference_no: string;
+            /**
+             * Format: uuid
+             * @description Wajib untuk transfer bank (rekening tujuan); dilarang untuk QRIS.
+             */
+            bank_id?: string | null;
+        };
+        NonCashReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            kind: "NONCASH";
+            document_no: string;
+            /** @enum {string} */
+            status: "DRAFT" | "POSTED" | "FAILED" | "REVERSED";
+            version_no: number;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            counter_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            total_amount: components["schemas"]["schemas-Money"];
+            method: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                /** @enum {string} */
+                type: "BANK_TRANSFER" | "QRIS";
+            };
+            bank: null | {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+            };
+            reference_no: string;
+            invoice: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                original_amount: components["schemas"]["schemas-Money"];
+                remaining_amount: components["schemas"]["schemas-Money"];
+            };
+            posting: null | {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                posted_at: string;
+            };
+            permitted_actions: "post"[];
+        };
+        NonCashPostRequest: {
+            expected_version: number;
+        };
         PostedCashPayment: {
             /** Format: uuid */
             id: string;
@@ -7588,7 +7649,7 @@ export interface components {
             reason_code_id?: string;
             note?: string;
         };
-        "schemas-Money": string;
+        "components-schemas-Money": string;
         CashSessionCloseReceipt: {
             /** Format: uuid */
             id: string;
@@ -7599,9 +7660,9 @@ export interface components {
             /** Format: uuid */
             closing_id: string;
             attempt_no: number;
-            expected_amount: components["schemas"]["schemas-Money"];
-            actual_amount: components["schemas"]["schemas-Money"];
-            variance_amount: components["schemas"]["schemas-Money"];
+            expected_amount: components["schemas"]["components-schemas-Money"];
+            actual_amount: components["schemas"]["components-schemas-Money"];
+            variance_amount: components["schemas"]["components-schemas-Money"];
             /** Format: uuid */
             approval_request_id: string | null;
             receipt_count: number;
@@ -8380,7 +8441,6 @@ export interface components {
             layout?: "THERMAL_80";
             reason?: string | null;
         };
-        "components-schemas-Money": string;
         ReceiptPrint: {
             /** Format: uuid */
             print_id: string;
@@ -8412,24 +8472,24 @@ export interface components {
                 description: string;
                 qty: string;
                 unit: string;
-                unit_price: components["schemas"]["components-schemas-Money"];
-                discount_amount: components["schemas"]["components-schemas-Money"];
-                line_total: components["schemas"]["components-schemas-Money"];
+                unit_price: components["schemas"]["schemas-Money"];
+                discount_amount: components["schemas"]["schemas-Money"];
+                line_total: components["schemas"]["schemas-Money"];
             }[];
             totals: {
-                lines_total: components["schemas"]["components-schemas-Money"];
-                adjustment: components["schemas"]["components-schemas-Money"];
-                tax: components["schemas"]["components-schemas-Money"];
-                total: components["schemas"]["components-schemas-Money"];
-                paid: components["schemas"]["components-schemas-Money"];
-                remaining: components["schemas"]["components-schemas-Money"];
+                lines_total: components["schemas"]["schemas-Money"];
+                adjustment: components["schemas"]["schemas-Money"];
+                tax: components["schemas"]["schemas-Money"];
+                total: components["schemas"]["schemas-Money"];
+                paid: components["schemas"]["schemas-Money"];
+                remaining: components["schemas"]["schemas-Money"];
             };
             payments: {
                 method_name: string;
                 method_type: string;
-                amount: components["schemas"]["components-schemas-Money"];
-                tendered: components["schemas"]["components-schemas-Money"] | null;
-                change: components["schemas"]["components-schemas-Money"] | null;
+                amount: components["schemas"]["schemas-Money"];
+                tendered: components["schemas"]["schemas-Money"] | null;
+                change: components["schemas"]["schemas-Money"] | null;
                 reference_no: string | null;
             }[];
         };
@@ -8452,7 +8512,7 @@ export interface components {
             invoice_document_no: string;
             /** @constant */
             status: "REQUESTED";
-            refund_amount: components["schemas"]["components-schemas-Money"];
+            refund_amount: components["schemas"]["schemas-Money"];
             /** Format: uuid */
             refund_cash_session_id: string | null;
             approval: {
@@ -8476,16 +8536,16 @@ export interface components {
             };
             invoice: null | {
                 document_no: string;
-                original_amount: components["schemas"]["components-schemas-Money"];
+                original_amount: components["schemas"]["schemas-Money"];
                 /** Format: date */
                 invoice_date: string;
             };
-            refund_amount: components["schemas"]["components-schemas-Money"];
+            refund_amount: components["schemas"]["schemas-Money"];
             drawer: null | {
                 /** Format: uuid */
                 id: string;
                 document_no: string;
-                expected_amount: components["schemas"]["components-schemas-Money"];
+                expected_amount: components["schemas"]["schemas-Money"];
             };
             eligible: boolean;
             blockers: ("NOT_POSTED" | "NOT_PICKUP" | "NOT_TODAY" | "NON_CASH_PAYMENT" | "DRAWER_REQUIRED" | "DRAWER_SHORT" | "PENDING_REQUEST")[];
@@ -8503,7 +8563,7 @@ export interface components {
                 /** Format: uuid */
                 approval_request_id: string | null;
                 approval_status: string | null;
-                refund_amount: components["schemas"]["components-schemas-Money"];
+                refund_amount: components["schemas"]["schemas-Money"];
                 /** Format: date-time */
                 requested_at: string;
                 /** Format: date-time */
@@ -9962,7 +10022,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CashDraftCreateRequest"];
+                "application/json": components["schemas"]["CashDraftCreateRequest"] | components["schemas"]["NonCashCreateRequest"];
             };
         };
         responses: {
@@ -9975,7 +10035,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["CashDraftReceipt"];
+                        data: components["schemas"]["CashDraftReceipt"] | components["schemas"]["NonCashReceipt"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -10010,7 +10070,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["CashDraftReceipt"];
+                        data: components["schemas"]["CashDraftReceipt"] | components["schemas"]["NonCashReceipt"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -10039,7 +10099,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CashPaymentPostRequest"];
+                "application/json": components["schemas"]["CashPaymentPostRequest"] | components["schemas"]["NonCashPostRequest"];
             };
         };
         responses: {
@@ -10052,7 +10112,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PostedCashPayment"];
+                        data: components["schemas"]["PostedCashPayment"] | components["schemas"]["NonCashReceipt"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

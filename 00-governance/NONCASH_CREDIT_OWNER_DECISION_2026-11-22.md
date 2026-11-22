@@ -32,3 +32,18 @@ Workflow 03-B (rule PAY-*, BR-QR-01) dan BR-05 tanpa mengubah aturan LOCKED BR-0
    posting) tanpa laci kas.
 3. **CRD-01** — pengaturan kredit per pelanggan (tempo + batas), penjualan kredit, persetujuan lewat
    batas, umur piutang.
+
+## PAY-NC-01b — rincian penerapan
+
+- Menu kasir **Bayar transfer / QRIS**: nomor faktur, metode, rekening tujuan (khusus transfer),
+  jumlah, dan nomor referensi. Halaman membuat struk (PAY-02) lalu langsung memposting (PAY-05);
+  mengulang setelah hasil belum pasti memakai kunci yang sama sehingga tidak dobel.
+- Struk non-tunai tidak terikat laci kas (`cash_session_id` kosong) dan tidak membuat pergerakan kas;
+  penutupan kas tidak berubah. Daftar Pembayaran (tunai) belum menampilkan struk non-tunai; struk
+  penjualan (PRINT-01) menampilkan metode dan nomor referensinya.
+- Migration 000079 (hanya tambah): `payment_noncash_drafts` (niat draf yang tidak bisa diubah) dan
+  `payment_noncash_postings` (saksi posting; referensi unik per metode selamanya), pemeriksaan saat
+  commit (metode aktif di loket, rekening aktif, alokasi = jumlah, entri piutang PAYMENT, tanpa kas,
+  saldo faktur cocok), dan aturan "struk POSTED wajib punya posting" diperluas untuk posting non-tunai.
+- Batal penjualan (VOID-01) tetap menolak penjualan yang dibayar non-tunai (`NON_CASH_PAYMENT`);
+  pengembalian lewat metode asal (BR-05.09) menyusul.

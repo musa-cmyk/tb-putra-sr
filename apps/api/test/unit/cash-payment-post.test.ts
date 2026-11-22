@@ -1,3 +1,4 @@
+import type { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -595,7 +596,10 @@ describe('CMD-04 / AC-PAY-01-02..05 owner decision 2026-11-06 — synthetic only
   });
   it('controller emits ETag/success only after commit; inconsistent header/body versions are rejected', async () => {
     const f = fixture(),
-      controller = new CashPaymentPostController(f.svc),
+      // PAY-NC-01b: a cash receipt is not owned by the non-cash slice.
+      controller = new CashPaymentPostController(f.svc, {
+        owns: () => Promise.resolve(false),
+      } as unknown as NonCashPaymentService),
       reply = {
         code: vi.fn().mockReturnThis(),
         header: vi.fn().mockReturnThis(),
