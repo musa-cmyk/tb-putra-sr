@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
+import type { Database, DatabaseSchema } from '@tbpsr/database';
 import { sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 import { AppError, type ActorContext } from '../../common/contracts.js';
@@ -297,7 +297,7 @@ export class NonCashPaymentService {
         entityId: id,
         branchId: branch,
         requestId: actor.requestId,
-        after: result as unknown as JsonValue,
+        after: result,
       });
       await this.outbox.append(trx, {
         companyId: actor.companyId,
@@ -311,7 +311,7 @@ export class NonCashPaymentService {
         id: claim.id,
         actorId: actor.userId,
         responseCode: 201,
-        responseJson: result as unknown as JsonValue,
+        responseJson: result,
         resourceType: 'payment_receipt',
         resourceId: id,
       });
@@ -436,7 +436,7 @@ export class NonCashPaymentService {
         entityId: id,
         branchId: branch,
         requestId: actor.requestId,
-        after: result as unknown as JsonValue,
+        after: result,
       });
       await this.outbox.append(trx, {
         companyId: actor.companyId,
@@ -456,7 +456,7 @@ export class NonCashPaymentService {
         id: claim.id,
         actorId: actor.userId,
         responseCode: 200,
-        responseJson: result as unknown as JsonValue,
+        responseJson: result,
         resourceType: 'payment_receipt',
         resourceId: id,
       });
