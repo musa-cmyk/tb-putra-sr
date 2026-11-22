@@ -1,6 +1,6 @@
 export const bankReferenceMessages = {
   'id-ID': {
-    title: 'Referensi Bank',
+    title: 'Rekening bank',
     detailTitle: 'Detail Referensi Bank',
     filter: 'Cari referensi bank',
     search: 'Kode atau nama bank',
@@ -40,7 +40,7 @@ export const bankReferenceMessages = {
     first: 'Muat halaman pertama',
   },
   'en-US': {
-    title: 'Bank References',
+    title: 'Bank accounts',
     detailTitle: 'Bank Reference Detail',
     filter: 'Find bank references',
     search: 'Bank code or name',

@@ -14,7 +14,8 @@ export interface paths {
         /** @description Company/optional-branch canonical banks reference projection only. No account_no_masked, account_name, full account, settlement or eligibility data. Current session/permission/selected context and per-row scope with DENY precedence. Cursor binds actor, context, filters and scopes; no total count. Audited read must commit before response. Missing schema/data/audit is unavailable, never default zero. */
         get: operations["listCanonicalBankReferences"];
         put?: never;
-        post?: never;
+        /** @description PAY-NC-01a (Owner decision NC-02, 00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md). The Owner adds a destination bank account for customer transfers. Only the last four digits are stored (account_no_masked, e.g. "•••• 1234"); the full number is never stored or returned. Refused when an approval policy is configured for master.bank.create. */
+        post: operations["createBank"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7422,6 +7423,33 @@ export interface components {
             notes?: string | null;
             expected_version?: number;
         };
+        BankCreateRequest: {
+            code: string;
+            name: string;
+            account_name: string;
+            /** @description Digits (spaces, dots and dashes are ignored); only the last four are kept. */
+            account_no: string;
+            /** Format: uuid */
+            branch_id?: string | null;
+        };
+        BankCreated: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            account_name: string;
+            account_no_masked: string;
+            /** Format: uuid */
+            branch_id: string | null;
+            /** @constant */
+            active: true;
+            /** @constant */
+            version_no: 1;
+        };
+        BankCreateEnvelope: {
+            data: components["schemas"]["BankCreated"];
+            meta: components["schemas"]["Meta"];
+        };
         PaymentMethodCreate: {
             code: string;
             name: string;
@@ -9561,6 +9589,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankReferencePage"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createBank: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Bank account created (masked) */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCreateEnvelope"];
                 };
             };
             401: components["responses"]["Error"];

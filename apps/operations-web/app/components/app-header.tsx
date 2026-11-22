@@ -198,8 +198,13 @@ export function AppHeader() {
           visible: has('master.payment_method.read'),
         },
         {
+          href: '/master/banks',
+          label: en ? 'Bank accounts' : 'Rekening bank',
+          visible: has('master.bank.read'),
+        },
+        {
           href: '/payments/configuration/cash-context',
-          label: en ? 'Cash per counter' : 'Kas per loket',
+          label: en ? 'Methods per counter' : 'Metode bayar per loket',
           visible: has('master.payment_method.update'),
         },
         {

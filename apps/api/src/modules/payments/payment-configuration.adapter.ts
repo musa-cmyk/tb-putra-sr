@@ -33,6 +33,8 @@ type State = { anchor: Anchor; existing: boolean };
 const conflict = (message: string) => new AppError(409, 'STATE_CONFLICT', message, false);
 // Prospective anchors have no operating effect. Only the existing F0-B final-approval
 // callback inserts configuration. This module is not registered in AppModule.
+/** Methods a counter may take directly (credit is a separate approved policy, CR-01/CR-02). */
+export const COUNTER_METHOD_TYPES: readonly string[] = ['CASH', 'BANK_TRANSFER', 'QRIS'];
 abstract class ConfigurationAdapter implements ApprovalSubjectAdapter, OnModuleInit {
   readonly requiresSubjectVersion = false;
   readonly subjectType: string;
@@ -177,11 +179,12 @@ abstract class ConfigurationAdapter implements ApprovalSubjectAdapter, OnModuleI
         !counter ||
         !m ||
         m.version_no !== p.expected_method_version ||
-        m.method_type !== 'CASH' ||
+        // PAY-NC-01a (NC-01): transfer bank and static QRIS are enabled per counter the same way.
+        !COUNTER_METHOD_TYPES.includes(m.method_type) ||
         m.creates_deposit !== false ||
         m.creates_receivable !== false
       )
-        throw conflict('Canonical cash method/counter unavailable or changed');
+        throw conflict('Canonical counter payment method/counter unavailable or changed');
       const used = (
         await sql<{
           used: boolean;
