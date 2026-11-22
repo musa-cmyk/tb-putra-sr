@@ -31,6 +31,8 @@ export const DEMO_ROLES = {
       'sales.order.confirm',
       'sales.order.cancel',
       'sales.order.post',
+      // PRINT-01: cashier prints and reprints receipts (every copy is recorded).
+      'sales.invoice.print',
       'payment.receipt.read',
       'payment.receipt.create',
       'payment.receipt.post',

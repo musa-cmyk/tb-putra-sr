@@ -69,6 +69,8 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-orders/{orderId}/manual-price-proposals',
       '/api/v1/sales-orders/{orderId}/post',
       '/api/v1/sales-orders/{orderId}/price-files',
+      // PRINT-01 (Owner decisions 2026-11-19 NEXT-01/NEXT-03): print/reprint a posted sale.
+      '/api/v1/sales-orders/{orderId}/receipt-prints',
       '/api/v1/sales-price-attachments/{attachmentId}/content',
       '/api/v1/sales-price-attachments/{attachmentId}/download',
       '/api/v1/sales-price-files/{fileId}/cancel',

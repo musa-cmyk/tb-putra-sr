@@ -317,6 +317,7 @@ export function SalesDetail({ id }: { id: string }) {
       ).data,
   });
   const data = query.isSuccess && !query.isFetching ? query.data : undefined;
+  const canPrint = useSession().profile?.permissions.includes('sales.invoice.print') ?? false;
   return (
     <Boundary>
       <p>
@@ -355,6 +356,12 @@ export function SalesDetail({ id }: { id: string }) {
               </Link>
             </p>
           )}
+          {/* PRINT-01: a posted sale can be printed or reprinted (every copy is recorded). */}
+          {data.status === 'POSTED' && canPrint ? (
+            <p>
+              <Link href={{ pathname: `/sales/orders/${data.id}/print` }}>{m.printReceipt}</Link>
+            </p>
+          ) : null}
           <p>
             {m.branch}: {data.branch_name}
           </p>

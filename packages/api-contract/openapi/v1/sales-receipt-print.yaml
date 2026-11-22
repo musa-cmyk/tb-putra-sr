@@ -1,0 +1,230 @@
+openapi: 3.1.0
+info:
+  title: Cetak struk penjualan (PRINT-01)
+  version: 0.1.0-print-01
+  description:
+    'Workflow 03-A §16/S11: penjualan yang sudah diposting boleh dicetak dan dicetak ulang. Setiap
+    cetakan dicatat (document_prints, hanya tambah) dengan nomor salinan, pengguna, dan waktu;
+    nomor dokumen tidak berubah; mencetak tidak mengubah penjualan, stok, atau uang. Isi struk
+    diambil dari faktur di server. Keputusan Owner: 00-governance/RECEIPT_PRINT_OWNER_DECISION_2026-11-22.md.'
+paths:
+  /api/v1/sales-orders/{orderId}/receipt-prints:
+    post:
+      tags:
+        - Sales
+      operationId: printSalesReceipt
+      summary: Cetak atau cetak ulang struk 80 mm untuk penjualan yang sudah diposting
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.invoice.print
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptPrintRequest'
+      responses:
+        '201':
+          description: Catatan cetak dan isi struk dari faktur yang diposting
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptPrintEnvelope'
+        '401': &err
+          $ref: ./openapi.yaml#/components/responses/Error
+        '403': *err
+        '404': *err
+        '409': *err
+        '422': *err
+        '503': *err
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?\d+(\.\d{1,2})?$'
+    ReceiptPrintRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        layout:
+          type: string
+          const: THERMAL_80
+        reason:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 160
+    ReceiptPrint:
+      type: object
+      additionalProperties: false
+      required:
+        - print_id
+        - copy_no
+        - reprint
+        - layout
+        - printed_at
+        - printed_by
+        - store
+        - invoice
+        - lines
+        - totals
+        - payments
+      properties:
+        print_id:
+          type: string
+          format: uuid
+        copy_no:
+          type: integer
+          minimum: 1
+        reprint:
+          type: boolean
+        layout:
+          type: string
+          const: THERMAL_80
+        printed_at:
+          type: string
+          format: date-time
+        printed_by:
+          type: string
+        store:
+          type: object
+          additionalProperties: false
+          required: [company_name, branch_name, address_lines, phone]
+          properties:
+            company_name:
+              type: string
+            branch_name:
+              type: string
+            address_lines:
+              type: array
+              items:
+                type: string
+            phone:
+              type:
+                - string
+                - 'null'
+        invoice:
+          type: object
+          additionalProperties: false
+          required: [id, document_no, order_no, posted_at, cashier, customer_name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            document_no:
+              type: string
+            order_no:
+              type: string
+            posted_at:
+              type: string
+              format: date-time
+            cashier:
+              type: string
+            customer_name:
+              type:
+                - string
+                - 'null'
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_no, description, qty, unit, unit_price, discount_amount, line_total]
+            properties:
+              line_no:
+                type: integer
+              description:
+                type: string
+              qty:
+                type: string
+              unit:
+                type: string
+              unit_price:
+                $ref: '#/components/schemas/Money'
+              discount_amount:
+                $ref: '#/components/schemas/Money'
+              line_total:
+                $ref: '#/components/schemas/Money'
+        totals:
+          type: object
+          additionalProperties: false
+          required: [lines_total, adjustment, tax, total, paid, remaining]
+          properties:
+            lines_total:
+              $ref: '#/components/schemas/Money'
+            adjustment:
+              $ref: '#/components/schemas/Money'
+            tax:
+              $ref: '#/components/schemas/Money'
+            total:
+              $ref: '#/components/schemas/Money'
+            paid:
+              $ref: '#/components/schemas/Money'
+            remaining:
+              $ref: '#/components/schemas/Money'
+        payments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [method_name, method_type, amount, tendered, change, reference_no]
+            properties:
+              method_name:
+                type: string
+              method_type:
+                type: string
+              amount:
+                $ref: '#/components/schemas/Money'
+              tendered:
+                oneOf:
+                  - $ref: '#/components/schemas/Money'
+                  - type: 'null'
+              change:
+                oneOf:
+                  - $ref: '#/components/schemas/Money'
+                  - type: 'null'
+              reference_no:
+                type:
+                  - string
+                  - 'null'
+    ReceiptPrintEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/ReceiptPrint'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
