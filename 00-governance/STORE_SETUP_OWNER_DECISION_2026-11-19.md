@@ -50,3 +50,21 @@ bisa dibuat tanpa teknisi. Pilihan Owner: **"Akun Pemilik penuh"**.
   (F0-A: perubahan peran mengakhiri sesi).
 - Sama seperti bootstrap operasional, langkah ini ditolak untuk `APP_ENV=production`; pemasangan
   produksi tetap memakai seremoni produksi yang disetujui.
+
+## SETUP-02 — Metode bayar dibuat lewat menu (DEMO-B3a)
+
+- `POST /api/v1/payment-methods` (sesuai Lock API modul `master.payment_method`) dengan izin baru
+  `master.payment_method.create` (migration 000075, hanya menambah katalog, tanpa grant otomatis;
+  Pemilik mendapatkannya lewat SETUP-03).
+- Jenis yang bisa dibuat sesuai NEXT-04: **Tunai** (`CASH`), **Transfer bank** (`BANK_TRANSFER`),
+  **QRIS statis** (`QRIS`), **Kredit/tempo** (`RECEIVABLE`). Transfer dan QRIS wajib nomor
+  referensi; kredit/tempo menjadi piutang.
+- Pembuatan langsung (tanpa persetujuan) seperti master lain, karena metode bayar belum bisa dipakai
+  di loket sebelum konteks kas loket disetujui Pemeriksa. Jika toko memasang aturan persetujuan
+  untuk tindakan ini, jalur langsung ditolak (tidak dilewati).
+- Kode tidak boleh ganda; pengulangan dengan kunci idempotensi yang sama tidak membuat dua kali;
+  audit dan outbox dalam satu transaksi.
+- Menerima pembayaran transfer/QRIS/kredit di kasir adalah tahap berikutnya ("Pembayaran
+  non-tunai").
+- Seed demo membuat metode Tunai lewat API ini; tidak ada lagi SQL untuk metode bayar atau
+  penomoran.

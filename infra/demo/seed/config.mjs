@@ -3,29 +3,10 @@
 // The product has no API yet to create a payment method or the CASH_SESSION sequence (findings
 // DEMO-B3a/b); the seed inserts those two rows in SQL with an audit entry. Everything else goes
 // through the canonical maker-checker API. `ensureBranchCash` is reused for every branch.
-import { randomUUID } from 'node:crypto';
 import { stepKey } from './http.mjs';
 import { pages } from './catalog.mjs';
 
 const soon = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
-
-async function auditedInsert({ db, sql, company, env, security }, action, entity, run) {
-  return db.transaction().execute(async (trx) => {
-    const row = await run(trx);
-    if (row)
-      await security.appendAuditLog(trx, {
-        companyId: company,
-        actorUserId: env.adminUserId,
-        actorType: 'USER',
-        action,
-        entityType: entity,
-        entityId: row.id,
-        requestId: randomUUID(),
-        after: { ...row, seed: 'DEMO_ONLINE' },
-      });
-    return row;
-  });
-}
 
 // SETUP-01 (DEMO-B3b): numbering for cash sessions and purchasing documents per branch.
 export const DOCUMENT_NUMBERING = [
@@ -65,20 +46,19 @@ export async function ensureDocumentSequence(
  * (both through the Pemeriksa). `tag` keeps the original idempotency keys for Toko Pusat.
  */
 export async function ensureBranchCash(
-  { api, db, sql, maker, approve, company, env, security },
+  { api, db, sql, maker, approve, company },
   { branch, counter, tag },
 ) {
-  const context = { db, sql, company, env, security };
-  await auditedInsert(context, 'demo.payment_method.created', 'payment_method', async (trx) => {
-    const exists = await sql`SELECT id FROM payment_methods
-      WHERE company_id=${company}::uuid AND code='CASH'`.execute(trx);
-    if (exists.rows.length) return null;
-    return (
-      await sql`INSERT INTO payment_methods(id,company_id,code,name,method_type,created_by)
-        VALUES (${randomUUID()}::uuid,${company}::uuid,'CASH','Tunai','CASH',${env.adminUserId}::uuid)
-        RETURNING id,code,name,method_type`.execute(trx)
-    ).rows[0];
-  });
+  // SETUP-02 (DEMO-B3a): the Tunai method is created through the API (no SQL).
+  const existingCash = await sql`SELECT id FROM payment_methods
+    WHERE company_id=${company}::uuid AND code='CASH'`.execute(db);
+  if (!existingCash.rows.length)
+    await api.post(
+      maker(),
+      '/api/v1/payment-methods',
+      { code: 'CASH', name: 'Tunai', method_type: 'CASH' },
+      { key: stepKey('payment-method', 'CASH') },
+    );
   // SETUP-01: numbering goes through the maker-checker API (no SQL). A branch seeded before
   // SETUP-01 keeps its existing CASH_SESSION row; missing PO/GR numbering is added.
   for (const [documentType, template] of DOCUMENT_NUMBERING)
