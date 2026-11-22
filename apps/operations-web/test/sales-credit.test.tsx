@@ -165,3 +165,18 @@ describe('CRD-01b halaman kredit penjualan', () => {
     ).toMatch(/Faktur kredit DEMO-INV-000030.*jatuh tempo 2026-12-06/);
   });
 });
+
+describe('CRD-01b penjualan kredit yang sudah diposting', () => {
+  afterEach(cleanup);
+  it('tidak menampilkan proyeksi utang dan jatuh tempo lagi', () => {
+    view({
+      ...base,
+      order: { ...base.order, status: 'POSTED' },
+      needs_override: false,
+      reasons: [],
+    });
+    expect(screen.queryByText('Rp 5.700.000')).not.toBeInTheDocument();
+    expect(screen.queryByText('2026-12-06')).not.toBeInTheDocument();
+    expect(screen.getByText('Rp 4.500.000')).toBeInTheDocument();
+  });
+});

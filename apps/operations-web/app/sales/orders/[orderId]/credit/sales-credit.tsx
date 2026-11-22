@@ -147,6 +147,8 @@ const money = (value: string, locale: Locale) =>
 export function CreditFacts({ data, locale }: { data: CreditCheck; locale: Locale }) {
   const t = locale === 'en-US' ? text['en-US'] : text['id-ID'];
   if (!data.profile || !data.exposure) return null;
+  // Projections only make sense before posting; a posted sale is already in the debt.
+  const open = ['DRAFT', 'RETURNED', 'CONFIRMED', 'APPROVED'].includes(data.order.status);
   return (
     <dl className="master-definition-grid">
       <div>
@@ -161,10 +163,12 @@ export function CreditFacts({ data, locale }: { data: CreditCheck; locale: Local
         <dt>{t.debt}</dt>
         <dd>{money(data.exposure.outstanding, locale)}</dd>
       </div>
-      <div>
-        <dt>{t.after}</dt>
-        <dd>{money(data.exposure.after_sale, locale)}</dd>
-      </div>
+      {open ? (
+        <div>
+          <dt>{t.after}</dt>
+          <dd>{money(data.exposure.after_sale, locale)}</dd>
+        </div>
+      ) : null}
       <div>
         <dt>{t.late.replace('{days}', String(data.exposure.grace_days))}</dt>
         <dd>
@@ -179,7 +183,7 @@ export function CreditFacts({ data, locale }: { data: CreditCheck; locale: Local
           {data.profile.payment_term_days} {t.days}
         </dd>
       </div>
-      {data.due_date_if_posted_today ? (
+      {open && data.due_date_if_posted_today ? (
         <div>
           <dt>{t.due}</dt>
           <dd>{data.due_date_if_posted_today}</dd>
