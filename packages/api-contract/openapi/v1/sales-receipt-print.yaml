@@ -136,7 +136,7 @@ components:
         invoice:
           type: object
           additionalProperties: false
-          required: [id, document_no, order_no, posted_at, cashier, customer_name]
+          required: [id, document_no, order_no, posted_at, cashier, customer_name, due_date]
           properties:
             id:
               type: string
@@ -154,6 +154,12 @@ components:
               type:
                 - string
                 - 'null'
+            due_date:
+              description: Jatuh tempo faktur kredit (CRD-01b); null bila jatuh tempo hari itu juga
+              type:
+                - string
+                - 'null'
+              format: date
         lines:
           type: array
           items:

@@ -6,7 +6,9 @@ import { SalesPostPanel, salesPostedMessage } from '../app/sales/confirm/post-pa
 import { ApiError } from '../app/lib/api';
 import type { Order } from '../app/sales/confirm/workspace';
 
-const session = vi.hoisted(() => ({ profile: { permissions: ['sales.order.post'] } }));
+const session = vi.hoisted(() => ({
+  profile: { permissions: ['sales.order.post'], session: { context: {} } },
+}));
 vi.mock('../app/providers', () => ({ useSession: () => session }));
 
 const order = (changes: Partial<Order> = {}): Order => ({
@@ -97,7 +99,7 @@ describe('SalesPostPanel (SAL-07)', () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
-  it('explains that delivery and credit post elsewhere', () => {
+  it('explains that delivery posts elsewhere', () => {
     render(
       <SalesPostPanel
         order={order({ fulfillment_type: 'DELIVERY' })}
@@ -105,7 +107,39 @@ describe('SalesPostPanel (SAL-07)', () => {
         onPosted={vi.fn()}
       />,
     );
-    expect(screen.getByText(/tunai yang diambil sendiri/)).toBeInTheDocument();
+    expect(screen.getByText(/Pesanan antar diposting lewat alur pengiriman/)).toBeInTheDocument();
+  });
+  it('CRD-01b: a credit sale refused over the limit links to the Pemeriksa request', async () => {
+    const request = vi
+      .fn()
+      .mockRejectedValue(
+        new ApiError(
+          'CREDIT_LIMIT_EXCEEDED',
+          'Utang pelanggan akan melewati batas kredit.',
+          undefined,
+          409,
+        ),
+      );
+    render(
+      <SalesPostPanel
+        order={order({ settlement_intent: 'CREDIT' })}
+        request={request}
+        onPosted={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/kredit \/ tempo/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tinjau posting penjualan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, posting dan terbitkan faktur' }));
+    expect(
+      await screen.findByText('Utang pelanggan akan melewati batas kredit.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Minta persetujuan Pemeriksa' })).toHaveAttribute(
+      'href',
+      '/sales/orders/' + order().id + '/credit',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Tinjau posting penjualan' }),
+    ).not.toBeInTheDocument();
   });
   it('summarises the issued invoice for the cashier', () => {
     expect(salesPostedMessage(receipt)).toContain('INV/PSR/202611/0001');

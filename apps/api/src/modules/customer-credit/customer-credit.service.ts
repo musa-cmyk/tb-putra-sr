@@ -130,22 +130,15 @@ export class CustomerCreditService {
 
   /** Canonical exposure of one customer now (BR-03.08) and invoices overdue beyond the grace. */
   async exposure(trx: Trx, companyId: string, customerId: string) {
+    // One definition shared with sales credit posting and its commit check (migration 000081).
     const row = (
       await sql<{
         outstanding: string;
         overdue_invoices: number;
         overdue_amount: string;
-      }>`WITH balances AS (
-          SELECT r.sales_invoice_id,sum(r.amount_delta) balance FROM receivable_ledger r
-          WHERE r.company_id=${companyId} AND r.customer_id=${customerId}::uuid
-          GROUP BY r.sales_invoice_id)
-        SELECT coalesce((SELECT sum(amount_delta) FROM receivable_ledger
-            WHERE company_id=${companyId} AND customer_id=${customerId}::uuid),0)::numeric(19,2)::text outstanding,
-          count(*) FILTER (WHERE b.balance>0)::int overdue_invoices,
-          coalesce(sum(b.balance) FILTER (WHERE b.balance>0),0)::numeric(19,2)::text overdue_amount
-        FROM balances b JOIN sales_invoices i ON i.company_id=${companyId} AND i.id=b.sales_invoice_id
-        WHERE i.status IN ('POSTED','LOCKED')
-          AND i.due_date < (clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date - ${OVERDUE_GRACE_DAYS}::int`.execute(
+      }>`SELECT outstanding::numeric(19,2)::text outstanding,overdue_invoices,
+          overdue_amount::numeric(19,2)::text overdue_amount
+        FROM customer_credit_exposure(${companyId}::uuid,${customerId}::uuid,NULL,${OVERDUE_GRACE_DAYS}::int)`.execute(
         trx,
       )
     ).rows[0]!;

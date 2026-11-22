@@ -66,3 +66,29 @@ Workflow 03-B (rule PAY-*, BR-QR-01) dan BR-05 tanpa mengubah aturan LOCKED BR-0
 - Pelanggan tanpa profil aktif, atau dengan tempo 0 hari, **tidak boleh kredit** (BR-05.05).
 - Paparan (BR-03.08) = saldo piutang pelanggan saat ini; ditampilkan bersama batas, sisa batas,
   dan faktur yang telat lebih dari toleransi.
+
+### CRD-01b — penjualan kredit di kasir
+
+- Kasir memilih **Kredit / tempo (bayar nanti)** untuk pelanggan terdaftar yang mengambil sendiri
+  barangnya. Konfirmasi menolak pelanggan tanpa profil kredit aktif, tempo 0 hari, atau batas 0
+  (BR-05.05, `BUSINESS_RULE_VIOLATION`). Penjualan kredit dengan pengantaran atau harga khusus di
+  bawah minimum belum tersedia.
+- Saat posting, server mengunci profil kredit pelanggan lalu menghitung ulang utang dari piutang:
+  ditolak `409 CREDIT_LIMIT_EXCEEDED` bila utang + penjualan melewati batas (BR-03.09) atau ada
+  faktur telat lebih dari 7 hari (BR-03.10, CR-03). Dua penjualan bersamaan tidak bisa memakai
+  batas yang sama.
+- Faktur kredit jatuh tempo pada tanggal faktur + tempo profil (BR-05.06); entri piutang membawa
+  jatuh tempo yang sama; struk mencetak **Jatuh tempo**. Pelanggan membayar nanti lewat menu
+  pembayaran yang sudah ada (tunai, transfer, QRIS).
+- **Pengecualian kredit** (BR-03.11, CR-02/CR-03): kasir mengajukan dengan alasan modul
+  `sales.credit_override` (izin baru `sales.order.credit_override`, migration 000081); Pemeriksa
+  independen menyetujui lewat F0-B. Pengecualian hanya untuk satu penjualan pada versi dan nilai itu,
+  dengan batas = total penjualan, berlaku sampai akhir hari, dipakai sekali saat posting, dan gugur
+  bila utang pelanggan bertambah sejak diajukan. Batas kredit pelanggan tidak berubah.
+- Migration 000081 (hanya tambah): fungsi `customer_credit_exposure` (satu definisi utang untuk
+  layanan dan pemeriksaan commit), saksi `sales_credit_overrides` dan `sales_credit_postings`,
+  pemeriksaan saat commit (profil aktif pada versi yang dipakai, jatuh tempo sesuai tempo, batas dan
+  aturan telat tetap terpenuhi atau pengecualian yang dipakai cocok), serta penjaga header penjualan
+  yang hanya menerima CREDIT dengan saksi tersebut.
+- Batal penjualan kredit yang belum dibayar pada hari yang sama memakai VOID-01 (tanpa uang kembali).
+- Menyusul: laporan umur piutang (CRD-01c).

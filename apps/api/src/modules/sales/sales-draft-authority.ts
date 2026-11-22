@@ -50,6 +50,7 @@ export async function authorizeSalesPosContext(
     | 'sales.order.approve'
     | 'sales.order.post'
     | 'sales.order.void'
+    | 'sales.order.credit_override'
     | SalesManualPermissionCode,
   context: SalesPosContext,
 ) {

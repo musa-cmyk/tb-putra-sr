@@ -47,6 +47,7 @@ test('checker and maker stay separate', () => {
     'sales.runtime.activate',
     'master.payment_method.update',
     'sales.order.void',
+    'sales.order.credit_override',
   ])
     assert.ok(
       DEMO_POLICIES.some(([, code]) => code === action),
@@ -74,6 +75,7 @@ test('sample catalog is internally consistent and clearly sample data', () => {
   assert.ok(REASONS.some(([module]) => module === 'cash.variance'));
   assert.ok(REASONS.some(([module]) => module === 'payment.cancel'));
   assert.ok(REASONS.some(([module]) => module === 'sales.void'));
+  assert.ok(REASONS.some(([module]) => module === 'sales.credit_override'));
 });
 
 test('step keys are stable UUID-shaped and distinct per step', () => {

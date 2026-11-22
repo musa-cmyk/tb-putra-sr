@@ -62,6 +62,8 @@ export const REASONS = [
   ['payment.cancel', 'BATAL_BELI', 'Pelanggan batal membeli', false],
   ['sales.void', 'SALAH_INPUT', 'Salah input transaksi', false],
   ['sales.void', 'BATAL_BELI', 'Pembeli batal membeli', false],
+  ['sales.credit_override', 'PELANGGAN_LANGGANAN', 'Pelanggan langganan yang sudah dikenal', false],
+  ['sales.credit_override', 'JANJI_BAYAR', 'Pelanggan berjanji melunasi', true],
 ];
 
 // CRD-01a sample credit terms for the sample contractor only (clearly sample data).

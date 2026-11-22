@@ -3,11 +3,15 @@ info:
   title: Posting penjualan ambil sendiri (SIP-A)
   version: 0.1.0-sip-a
   description:
-    'CMD-03/SAL-07 parsial: pesanan CASH ambil sendiri yang sudah CONFIRMED/APPROVED diposting
-    dalam satu transaksi: faktur terbit, stok keluar dengan HPP rata-rata tertimbang (SIP-04),
-    piutang awal sebesar total faktur. Pembayaran tunai dicatat terpisah (CMD-04). Kredit,
-    pengiriman, dan pembayaran saat posting belum tersedia. Keputusan Owner:
-    00-governance/SALES_INVOICE_POSTING_OWNER_DECISION_2026-11-14.md.'
+    'CMD-03/SAL-07 parsial: pesanan CASH atau CREDIT ambil sendiri yang sudah CONFIRMED/APPROVED
+    diposting dalam satu transaksi: faktur terbit, stok keluar dengan HPP rata-rata tertimbang
+    (SIP-04), piutang awal sebesar total faktur. Pembayaran dicatat terpisah (CMD-04). CREDIT
+    (CRD-01b): batas kredit dan faktur telat lebih dari 7 hari diperiksa ulang saat posting;
+    bila gagal, ditolak 409 CREDIT_LIMIT_EXCEEDED (rule_code BR-03.09 atau BR-03.10) kecuali ada
+    pengecualian yang disetujui Pemeriksa; jatuh tempo = tanggal faktur + tempo (BR-05.06).
+    Pengiriman dan pembayaran saat posting belum tersedia. Keputusan Owner:
+    00-governance/SALES_INVOICE_POSTING_OWNER_DECISION_2026-11-14.md dan
+    00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md.'
 paths:
   /api/v1/sales-orders/{orderId}/post:
     post:
@@ -120,6 +124,7 @@ components:
         - version_no
         - posted_at
         - grand_total
+        - settlement_intent
         - invoice
         - inventory_posting_id
         - cost_of_goods_sold
@@ -141,6 +146,14 @@ components:
         grand_total:
           type: string
           pattern: ^\d+\.\d{2}$
+        settlement_intent:
+          description:
+            CASH jatuh tempo pada tanggal faktur; CREDIT (CRD-01b) jatuh tempo pada tanggal faktur
+            ditambah tempo profil kredit pelanggan (BR-05.06)
+          type: string
+          enum:
+            - CASH
+            - CREDIT
         invoice:
           type: object
           additionalProperties: false

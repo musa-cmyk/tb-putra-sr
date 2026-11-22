@@ -1,10 +1,12 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Button, Notice } from '@tbpsr/ui';
 import { useSession } from '../../providers';
-import { ApiError, type apiRequest } from '../../lib/api';
+import { ApiError, apiRequest } from '../../lib/api';
 import { formatSalesDecimal } from '../orders/sales-decimal';
 import type { Order } from './workspace';
+import { CreditFacts, type CreditCheck } from '../orders/[orderId]/credit/sales-credit';
 
 type Request = <T>(
   path: string,
@@ -21,10 +23,12 @@ export interface SalesPostReceipt {
   status: 'POSTED';
   version_no: number;
   grand_total: string;
+  settlement_intent?: 'CASH' | 'CREDIT';
   invoice: {
     id: string;
     document_no: string;
     invoice_date: string;
+    due_date?: string;
     original_amount: string;
     remaining_amount: string;
     payment_status: 'UNPAID';
@@ -34,11 +38,19 @@ export interface SalesPostReceipt {
 
 /** SAL-07 pickup posting (SIP-A): invoice, stock out and receivable in one server command. */
 export const salesPostedMessage = (receipt: SalesPostReceipt) =>
-  'Faktur ' +
-  receipt.invoice.document_no +
-  ' terbit sebesar ' +
-  formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
-  '. Stok sudah keluar dan piutang tercatat. Status pembayaran: belum dibayar — catat pembayaran tunai untuk melunasinya.';
+  receipt.settlement_intent === 'CREDIT'
+    ? 'Faktur kredit ' +
+      receipt.invoice.document_no +
+      ' terbit sebesar ' +
+      formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
+      ', jatuh tempo ' +
+      (receipt.invoice.due_date ?? '-') +
+      '. Stok sudah keluar dan utang pelanggan tercatat. Pelanggan membayar nanti lewat menu Pembayaran.'
+    : 'Faktur ' +
+      receipt.invoice.document_no +
+      ' terbit sebesar ' +
+      formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
+      '. Stok sudah keluar dan piutang tercatat. Status pembayaran: belum dibayar — catat pembayaran tunai untuk melunasinya.';
 export function SalesPostPanel({
   order,
   request,
@@ -48,10 +60,36 @@ export function SalesPostPanel({
   request: Request;
   onPosted: (receipt: SalesPostReceipt) => void;
 }) {
-  const { profile } = useSession(),
+  const { profile, accessToken } = useSession(),
     [review, setReview] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [creditLimited, setCreditLimited] = useState(false),
+    [credit, setCredit] = useState<CreditCheck | null>(null);
+  const isCredit = order.settlement_intent === 'CREDIT';
+  const context = profile?.session.context;
+  // CRD-01b: limit, debt and due date of a credit sale, recomputed by the server.
+  useEffect(() => {
+    if (!isCredit || !['CONFIRMED', 'APPROVED'].includes(order.status)) return;
+    if (!accessToken || !context?.branch_id || !context.warehouse_id || !context.counter_id) return;
+    let live = true;
+    apiRequest<CreditCheck>('/api/v1/sales-orders/' + order.id + '/credit-check', {
+      accessToken,
+      companyId: context.company_id,
+      posContext: {
+        branch_id: context.branch_id,
+        warehouse_id: context.warehouse_id,
+        counter_id: context.counter_id,
+      },
+    })
+      .then((r) => {
+        if (live) setCredit(r.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [isCredit, order.id, order.status, order.version_no, accessToken, context]);
   // One key per order version, so a retry after a lost response cannot post twice.
   const intent = useRef<{ fingerprint: string; key: string } | null>(null);
   if (
@@ -59,13 +97,18 @@ export function SalesPostPanel({
     !profile?.permissions.includes('sales.order.post')
   )
     return null;
-  if (order.fulfillment_type !== 'PICKUP' || order.settlement_intent !== 'CASH')
+  if (
+    order.fulfillment_type !== 'PICKUP' ||
+    (order.settlement_intent !== 'CASH' && order.settlement_intent !== 'CREDIT')
+  )
     return (
       <Notice>
-        Posting dari kasir baru tersedia untuk pesanan tunai yang diambil sendiri. Pesanan antar dan
-        kredit diposting lewat alurnya masing-masing.
+        Posting dari kasir baru tersedia untuk pesanan yang diambil sendiri. Pesanan antar diposting
+        lewat alur pengiriman.
       </Notice>
     );
+  const creditPage = { pathname: '/sales/orders/' + order.id + '/credit' };
+  const creditBlocked = isCredit && (creditLimited || Boolean(credit?.needs_override));
   if (!order.customer_id)
     return (
       <Notice kind="error">
@@ -91,6 +134,7 @@ export function SalesPostPanel({
       setReview(false);
       onPosted(result);
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'CREDIT_LIMIT_EXCEEDED') setCreditLimited(true);
       setError(
         e instanceof ApiError
           ? e.message
@@ -107,12 +151,31 @@ export function SalesPostPanel({
         Posting menerbitkan faktur, mengeluarkan stok dari gudang, dan mencatat piutang sebesar
         total pesanan. Setelah diposting, pesanan tidak dapat diubah atau dibatalkan dari sini.
       </p>
+      {isCredit && (
+        <>
+          <p>
+            Penjualan <strong>kredit / tempo</strong>: pelanggan membayar nanti. Batas kredit dan
+            faktur yang telat dibayar diperiksa lagi saat posting.
+          </p>
+          {credit && <CreditFacts data={credit} locale="id-ID" />}
+        </>
+      )}
       {error && <Notice kind="error">{error}</Notice>}
-      {review ? (
+      {creditBlocked ? (
+        <Notice kind="error">
+          Penjualan kredit ini perlu persetujuan Pemeriksa sebelum bisa diposting.{' '}
+          <Link href={creditPage}>Minta persetujuan Pemeriksa</Link>, atau batalkan pesanan lalu
+          buat ulang dengan pembayaran tunai.
+        </Notice>
+      ) : review ? (
         <>
           <Notice>
             Pesanan {order.document_no} sebesar {formatSalesDecimal(order.grand_total, 'id-ID')}{' '}
-            akan diposting menjadi faktur.
+            akan diposting menjadi faktur
+            {isCredit && credit?.due_date_if_posted_today
+              ? ' kredit dengan jatuh tempo ' + credit.due_date_if_posted_today
+              : ''}
+            .
           </Notice>
           <Button onClick={() => void submit()}>Ya, posting dan terbitkan faktur</Button>{' '}
           <Button onClick={() => setReview(false)}>Kembali</Button>

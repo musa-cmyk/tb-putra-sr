@@ -57,6 +57,9 @@ import { SalesPostService } from './sales-post.service.js';
 import { SalesVoidService } from './sales-void.service.js';
 import { SalesVoidAdapter } from './sales-void.adapter.js';
 import { SalesVoidController } from './sales-void.controller.js';
+import { SalesCreditService } from './sales-credit.service.js';
+import { SalesCreditOverrideAdapter } from './sales-credit.adapter.js';
+import { SalesCreditController } from './sales-credit.controller.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 @Module({
   imports: [
@@ -75,6 +78,7 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     SalesPostController,
     SalesReceiptPrintController,
     SalesVoidController,
+    SalesCreditController,
     SalesRuntimeActivationController,
     SalesReadController,
     SalesDraftController,
@@ -134,6 +138,13 @@ import { InventoryModule } from '../inventory/inventory.module.js';
     SalesConfirmService,
     SalesPostService,
     SalesReceiptPrintService,
+    SalesCreditService,
+    {
+      provide: SalesCreditOverrideAdapter,
+      inject: [ApprovalSubjectAdapterRegistry, SalesCreditService],
+      useFactory: (registry: ApprovalSubjectAdapterRegistry, service: SalesCreditService) =>
+        new SalesCreditOverrideAdapter(registry, service),
+    },
     SalesVoidService,
     {
       provide: SalesVoidAdapter,
