@@ -209,11 +209,28 @@ const operationsWebEnvironmentSchema = z
       .url()
       .refine((value) => /^https?:\/\//.test(value), {
         message: 'must be an HTTP(S) URL',
-      }),
-    OPERATIONS_API_AUTH_MODE: z.enum(['DIRECT', 'CLOUD_RUN']).default('DIRECT'),
+      })
+      .optional(),
+    // EMBEDDED (DEMO-ONLINE-2, demo only): the API runs inside this web process (Vercel demo).
+    OPERATIONS_API_AUTH_MODE: z.enum(['DIRECT', 'CLOUD_RUN', 'EMBEDDED']).default('DIRECT'),
     OPERATIONS_API_ID_TOKEN_AUDIENCE: z.string().trim().min(1).max(2_048).optional(),
+    APP_ENV: applicationEnvironment.optional(),
   })
   .superRefine((value, context) => {
+    if (value.OPERATIONS_API_AUTH_MODE !== 'EMBEDDED' && !value.INTERNAL_API_BASE) {
+      context.addIssue({
+        code: 'custom',
+        path: ['INTERNAL_API_BASE'],
+        message: 'is required unless the API is embedded',
+      });
+    }
+    if (value.OPERATIONS_API_AUTH_MODE === 'EMBEDDED' && value.APP_ENV !== 'staging') {
+      context.addIssue({
+        code: 'custom',
+        path: ['OPERATIONS_API_AUTH_MODE'],
+        message: 'EMBEDDED is allowed only for the staging demo',
+      });
+    }
     if (value.OPERATIONS_API_AUTH_MODE === 'CLOUD_RUN' && !value.OPERATIONS_API_ID_TOKEN_AUDIENCE) {
       context.addIssue({
         code: 'custom',
@@ -363,16 +380,18 @@ export function loadOperationsBootstrapConfig(environment: NodeJS.ProcessEnv = p
 
 export function loadOperationsWebConfig(environment: NodeJS.ProcessEnv = process.env) {
   const value = operationsWebEnvironmentSchema.parse(environment);
+  if (value.OPERATIONS_API_AUTH_MODE === 'EMBEDDED')
+    return { internalApiBase: undefined, apiAuthentication: { mode: 'EMBEDDED' } } as const;
   return value.OPERATIONS_API_AUTH_MODE === 'CLOUD_RUN'
     ? ({
-        internalApiBase: value.INTERNAL_API_BASE,
+        internalApiBase: value.INTERNAL_API_BASE!,
         apiAuthentication: {
           mode: 'CLOUD_RUN',
           audience: value.OPERATIONS_API_ID_TOKEN_AUDIENCE!,
         },
       } as const)
     : ({
-        internalApiBase: value.INTERNAL_API_BASE,
+        internalApiBase: value.INTERNAL_API_BASE!,
         apiAuthentication: { mode: 'DIRECT' },
       } as const);
 }

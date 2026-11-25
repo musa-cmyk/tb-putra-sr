@@ -43,7 +43,7 @@
     "local:preuat:status": "node infra/docker/local-pre-uat.mjs status",
     "local:preuat:stop": "node infra/docker/local-pre-uat.mjs stop",
     "local:preuat:test": "node --test infra/docker/test/local-pre-uat.test.mjs",
-    "demo:test": "node --test infra/demo/test/demo.test.mjs infra/demo/test/seed.test.mjs",
+    "demo:test": "node --test infra/demo/test/demo.test.mjs infra/demo/test/seed.test.mjs infra/demo/test/embedded.test.mjs",
     "dev": "turbo run dev --parallel",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
