@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadOperationsWebConfig } from '@tbpsr/config';
 import { EMBEDDED_KEY_HEADER, isEmbeddedProxyKey } from './embedded-key';
 
@@ -10,12 +12,10 @@ type EmbeddedModule = { handleEmbeddedRequest: (request: Request) => Promise<Res
 // the app in the monorepo (both are traced by next.config.ts).
 async function loadEmbeddedApi(): Promise<EmbeddedModule> {
   try {
-    return (await import(
+    return await import(
       /* webpackIgnore: true */ /* turbopackIgnore: true */ '@tbpsr/api/embedded'
-    )) as EmbeddedModule;
+    );
   } catch (first) {
-    const { join } = await import('node:path');
-    const { pathToFileURL } = await import('node:url');
     for (const base of [process.cwd(), join(process.cwd(), 'apps/operations-web')]) {
       try {
         return (await import(
