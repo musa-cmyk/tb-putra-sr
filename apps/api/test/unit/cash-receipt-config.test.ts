@@ -54,6 +54,7 @@ const header = (n = 10) => ({
   status: 'DRAFT',
   version_no: 1,
   total_amount: '80.00',
+  payment_kind: 'CASH',
 });
 const sequence = () => ({
   branch_id: branch,
@@ -358,7 +359,7 @@ describe('PAY-01 bounded scoped cash headers — scripted SQL I/O, no PostgreSQL
       c = new CashReceiptListController(f.list);
     const v = await c.list({ actor, id: actor.requestId } as never, {}, reply as never);
     expect(reply.header).toHaveBeenCalledWith('Cache-Control', 'no-store');
-    expect(v.meta).toMatchObject({ next_cursor: null, coverage: 'CASH_INVOICE_DRAFT_SLICE' });
+    expect(v.meta).toMatchObject({ next_cursor: null, coverage: 'INVOICE_RECEIPT_SLICE' });
   });
 });
 describe('Canonical configuration proposals — fake approval boundary, no activation', () => {

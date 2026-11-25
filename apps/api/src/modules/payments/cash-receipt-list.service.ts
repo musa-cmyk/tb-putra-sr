@@ -50,6 +50,8 @@ export const receiptListHeader = z
     status: z.enum(['DRAFT', 'PENDING_VERIFICATION', 'VERIFIED', 'POSTED', 'FAILED', 'REVERSED']),
     version_no: z.number().int().positive(),
     total_amount: positiveMoney,
+    // PAY-LIST-02: cash receipts and transfer/QRIS receipts share the list.
+    payment_kind: z.enum(['CASH', 'NONCASH']),
   })
   .strict();
 const row = receiptListHeader.extend({ company_id: uuid });
@@ -146,12 +148,25 @@ export class CashReceiptListService {
             throw new AppError(503, 'DEPENDENCY_UNAVAILABLE', 'Receipt capture time unavailable');
           const result =
             await sql<unknown>`SELECT r.company_id,r.id,r.branch_id,s.counter_id,r.customer_id,r.document_no,
-    i.document_no AS invoice_document_no,d.method_code,d.method_name,
+    i.document_no AS invoice_document_no,d.method_code,d.method_name,r.payment_kind,
     to_char(r.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS received_at,
-    r.status,r.version_no,r.total_amount::text FROM payment_receipts r
-    JOIN payment_cash_drafts d ON d.company_id=r.company_id AND d.payment_receipt_id=r.id
-    JOIN cash_sessions s ON s.company_id=r.company_id AND s.id=r.cash_session_id AND s.branch_id=r.branch_id
-    JOIN sales_invoices i ON i.company_id=d.company_id AND i.id=d.sales_invoice_id AND i.customer_id=r.customer_id AND i.branch_id=r.branch_id
+    r.status,r.version_no,r.total_amount::text FROM (
+      SELECT p.*,cs.counter_id AS receipt_counter_id,cd.sales_invoice_id AS receipt_invoice_id,
+        cd.method_code AS receipt_method_code,cd.method_name AS receipt_method_name,'CASH' AS payment_kind
+      FROM payment_receipts p
+      JOIN payment_cash_drafts cd ON cd.company_id=p.company_id AND cd.payment_receipt_id=p.id
+      JOIN cash_sessions cs ON cs.company_id=p.company_id AND cs.id=p.cash_session_id AND cs.branch_id=p.branch_id
+      UNION ALL
+      -- PAY-LIST-02: transfer/QRIS receipts (PAY-NC-01b) have no drawer; counter from the draft.
+      SELECT p.*,nd.counter_id,nd.sales_invoice_id,m.code,m.name,'NONCASH'
+      FROM payment_receipts p
+      JOIN payment_noncash_drafts nd ON nd.company_id=p.company_id AND nd.payment_receipt_id=p.id
+      JOIN payment_methods m ON m.company_id=nd.company_id AND m.id=nd.payment_method_id
+      JOIN counters c ON c.company_id=nd.company_id AND c.id=nd.counter_id AND c.branch_id=p.branch_id
+    ) r
+    CROSS JOIN LATERAL (SELECT r.branch_id,r.receipt_counter_id AS counter_id) s
+    CROSS JOIN LATERAL (SELECT r.receipt_method_code AS method_code,r.receipt_method_name AS method_name) d
+    JOIN sales_invoices i ON i.company_id=r.company_id AND i.id=r.receipt_invoice_id AND i.customer_id=r.customer_id AND i.branch_id=r.branch_id
     WHERE ${sql.join(where, sql` AND `)} ORDER BY r.received_at DESC,r.id DESC LIMIT ${filters.page_size + 1}`.execute(
               trx,
             );
@@ -195,7 +210,7 @@ export class CashReceiptListService {
                   ).toString('base64url')
                 : null,
             dataAsOf: capture.toISOString(),
-            coverage: 'CASH_INVOICE_DRAFT_SLICE' as const,
+            coverage: 'INVOICE_RECEIPT_SLICE' as const,
             consistency: 'LIVE_KEYSET_READ' as const,
           };
         });

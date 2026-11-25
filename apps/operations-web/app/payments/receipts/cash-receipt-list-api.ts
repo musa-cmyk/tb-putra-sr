@@ -19,6 +19,8 @@ export const receiptHeader = z
       .string()
       .regex(/^(0|[1-9]\d{0,16})\.\d{2}$/)
       .refine((v) => v !== '0.00'),
+    // PAY-LIST-02: transfer/QRIS receipts are listed with the cash ones.
+    payment_kind: z.enum(['CASH', 'NONCASH']),
   })
   .strict();
 export type ReceiptHeader = z.output<typeof receiptHeader>;
@@ -78,7 +80,7 @@ export async function listCashReceipts(
       .object({
         next_cursor: z.string().min(1).max(2048).nullable(),
         data_as_of: z.string().datetime({ offset: true }),
-        coverage: z.literal('CASH_INVOICE_DRAFT_SLICE'),
+        coverage: z.literal('INVOICE_RECEIPT_SLICE'),
         consistency: z.literal('LIVE_KEYSET_READ'),
       })
       .passthrough()

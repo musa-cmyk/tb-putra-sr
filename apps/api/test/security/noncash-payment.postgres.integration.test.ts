@@ -18,6 +18,7 @@ import {
 } from '../../src/modules/payments/payment-configuration.adapter.js';
 import { PaymentConfigurationProposalService } from '../../src/modules/payments/payment-configuration-proposal.service.js';
 import { SalesVoidService } from '../../src/modules/sales/sales-void.service.js';
+import { CashReceiptListService } from '../../src/modules/payments/cash-receipt-list.service.js';
 
 // PAY-NC-01b (Owner decision 2026-11-22, NC-01 "kasir langsung lunas"): the cashier records a bank
 // transfer or static-QRIS payment with its reference and posts it; no drawer is touched. Same
@@ -330,6 +331,45 @@ describe.skipIf(!process.env.LOCAL024_RUN)('PAY-NC-01b pembayaran transfer dan Q
       blockers: string[];
     };
     expect(context.blockers).toContain('NON_CASH_PAYMENT');
+  });
+
+  it('08 daftar pembayaran memuat struk transfer/QRIS beserta jenisnya (PAY-LIST-02)', async () => {
+    const access = new AccessPolicyService(f.db);
+    const list = new CashReceiptListService(
+      f.db,
+      access,
+      new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+    );
+    const sale = await postedSale();
+    const receipt = await pay(sale.invoice.document_no, {
+      payment_method_code: 'TRANSFER',
+      amount: sale.grand_total,
+      reference_no: 'LIST-0008',
+      bank_id: bank,
+    });
+    const actor = {
+      companyId: f.cashier.companyId,
+      userId: f.cashier.userId,
+      sessionId: f.cashier.sessionId,
+      securityEpoch: f.cashier.securityEpoch,
+      requestId: randomUUID(),
+    };
+    const page = await list.list(actor, { document_no: receipt.document_no });
+    expect(page.coverage).toBe('INVOICE_RECEIPT_SLICE');
+    expect(page.items).toEqual([
+      expect.objectContaining({
+        id: receipt.id,
+        payment_kind: 'NONCASH',
+        method_code: 'TRANSFER',
+        invoice_document_no: sale.invoice.document_no,
+        counter_id: f.counter,
+        status: 'POSTED',
+        total_amount: sale.grand_total,
+      }),
+    ]);
+    const byMethod = await list.list(actor, { method_code: 'TRANSFER' });
+    expect(byMethod.items.every((r) => r.method_code === 'TRANSFER')).toBe(true);
+    expect(byMethod.items.map((r) => r.id)).toContain(receipt.id);
   });
 
   it('07 database menolak jalan pintas: posting tanpa saksi atau saksi yang tidak cocok', async () => {
