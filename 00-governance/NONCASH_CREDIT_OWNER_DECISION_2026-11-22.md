@@ -92,3 +92,20 @@ Workflow 03-B (rule PAY-*, BR-QR-01) dan BR-05 tanpa mengubah aturan LOCKED BR-0
   yang hanya menerima CREDIT dengan saksi tersebut.
 - Batal penjualan kredit yang belum dibayar pada hari yang sama memakai VOID-01 (tanpa uang kembali).
 - Menyusul: laporan umur piutang (CRD-01c).
+
+### CRD-01c — umur piutang (Lock API PAY-07/PAY-08, REC-01)
+
+- Keputusan Owner 2026-11-25: dikerjakan berikutnya ("Umur piutang"). Hanya baca; tidak ada
+  migration, izin, atau grant baru.
+- `GET /api/v1/receivables` (PAY-07) dan `GET /api/v1/customers/{customerId}/receivable-ledger`
+  (PAY-08), izin `finance.receivable.read`. Karena memuat utang seluruh pelanggan, hanya akun dengan
+  akses **seluruh perusahaan** tanpa DENY yang boleh membaca; akun satu cabang ditolak
+  `SCOPE_FORBIDDEN` dan menu disembunyikan.
+- Kelompok umur (BR-05.12) dari hari lewat jatuh tempo faktur: belum jatuh tempo, 1–30, 31–60,
+  61–90, lebih dari 90 hari. Saldo dihitung ulang dari `receivable_ledger` dalam satu snapshot;
+  jumlah kelompok + kelebihan bayar harus sama dengan total pelanggan, bila tidak dijawab 503 dan
+  tidak ditampilkan. Keadaan "Kredit baru ditahan" memakai aturan telat lebih dari 7 hari (CR-03).
+- Rincian pelanggan memakai pembaca kanonik piutang (snapshot repeatable read): faktur terbuka,
+  riwayat dengan saldo berjalan, dan nomor bukti bayar. Halaman `/finance/receivables` menyediakan
+  saringan (yang masih berutang / hanya yang telat / semua), pencarian, dan unduhan CSV dari baris
+  yang ditampilkan.

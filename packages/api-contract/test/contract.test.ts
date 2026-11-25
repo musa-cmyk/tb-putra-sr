@@ -46,6 +46,11 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/payment-receipts/{receiptId}/cancel',
       '/api/v1/payment-receipts/{receiptId}/post',
     ]);
+    // CRD-01c (Lock API PAY-07/PAY-08): receivable aging and the customer sub-ledger, read only.
+    expect(paths.filter((path) => /receivable/.test(path)).sort()).toEqual([
+      '/api/v1/customers/{customerId}/receivable-ledger',
+      '/api/v1/receivables',
+    ]);
     expect(paths.filter((path) => /\/reports(?:\/|$)|\/report-jobs/.test(path)).sort()).toEqual([
       '/api/v1/report-jobs',
       '/api/v1/report-jobs/{jobId}',

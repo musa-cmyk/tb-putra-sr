@@ -51,6 +51,13 @@ export function AppHeader() {
   const permissions = profile?.permissions ?? [];
   const has = (permission: string) => permissions.includes(permission);
   const en = locale === 'en-US';
+  // CRD-01c: receivable aging is company-wide; the API refuses branch-limited or DENY scopes.
+  const scopes = profile?.effective_scopes ?? [];
+  const wholeCompany =
+    scopes.some(
+      (s) =>
+        s.scope_type === 'COMPANY' && s.effect === 'ALLOW' && s.scope_id === context?.company_id,
+    ) && !scopes.some((s) => s.effect === 'DENY');
 
   useEffect(() => {
     setOpen(false);
@@ -87,6 +94,11 @@ export function AppHeader() {
           href: '/payments/receipts/noncash',
           label: en ? 'Transfer / QRIS' : 'Bayar transfer / QRIS',
           visible: has('payment.receipt.create'),
+        },
+        {
+          href: '/finance/receivables',
+          label: en ? 'Receivable aging' : 'Umur piutang',
+          visible: has('finance.receivable.read') && wholeCompany,
         },
       ],
     },

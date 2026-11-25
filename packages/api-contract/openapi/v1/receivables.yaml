@@ -1,0 +1,234 @@
+openapi: 3.1.0
+info:
+  title: Umur piutang (CRD-01c)
+  version: 0.1.0-crd-01c
+  description:
+    'Lock API PAY-07 dan PAY-08 (finance.receivable.read); REC-01 /finance/receivables; BR-05.12
+    (kelompok umur dari tanggal jatuh tempo dan saldo terbuka). Saldo selalu dihitung ulang dari
+    receivable_ledger dan dicocokkan dengan total pelanggan; hanya akun dengan akses seluruh
+    perusahaan tanpa DENY. Keputusan Owner: 00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md.'
+paths:
+  /api/v1/receivables:
+    get:
+      tags: [Customer Master]
+      operationId: listReceivables
+      x-required-permission: finance.receivable.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: only,
+            in: query,
+            schema: { type: string, enum: [OUTSTANDING, OVERDUE, ALL], default: OUTSTANDING },
+          }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Umur piutang per pelanggan pada saat data diambil
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/ReceivableAging' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+        '503': *error
+  /api/v1/customers/{customerId}/receivable-ledger:
+    get:
+      tags: [Customer Master]
+      operationId: readCustomerReceivableLedger
+      x-required-permission: finance.receivable.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Buku piutang pelanggan (tidak dapat diubah) dengan faktur terbuka
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/CustomerReceivableLedger' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+        '503': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+(\.\d{1,2})?$' }
+    Bucket: { type: string, enum: [current, d1_30, d31_60, d61_90, d90_plus] }
+    Buckets:
+      type: object
+      additionalProperties: false
+      required: [current, d1_30, d31_60, d61_90, d90_plus]
+      properties:
+        current: { $ref: '#/components/schemas/Money' }
+        d1_30: { $ref: '#/components/schemas/Money' }
+        d31_60: { $ref: '#/components/schemas/Money' }
+        d61_90: { $ref: '#/components/schemas/Money' }
+        d90_plus: { $ref: '#/components/schemas/Money' }
+    CreditTerms:
+      type: object
+      additionalProperties: false
+      required: [credit_limit, payment_term_days, credit_status]
+      properties:
+        credit_limit: { $ref: '#/components/schemas/Money' }
+        payment_term_days: { type: integer }
+        credit_status: { type: string, enum: [ACTIVE, INACTIVE] }
+        available: { $ref: '#/components/schemas/Money' }
+    ReceivableAging:
+      type: object
+      additionalProperties: false
+      required: [data_as_of, as_of_date, grace_days, filter, totals, customers]
+      properties:
+        data_as_of: { type: string, format: date-time }
+        as_of_date: { type: string, format: date }
+        grace_days: { type: integer }
+        filter:
+          type: object
+          additionalProperties: false
+          properties:
+            only: { type: string, enum: [OUTSTANDING, OVERDUE, ALL] }
+            q: { type: string }
+        totals:
+          type: object
+          additionalProperties: false
+          required: [current, d1_30, d31_60, d61_90, d90_plus, outstanding, credit_balance]
+          properties:
+            current: { $ref: '#/components/schemas/Money' }
+            d1_30: { $ref: '#/components/schemas/Money' }
+            d31_60: { $ref: '#/components/schemas/Money' }
+            d61_90: { $ref: '#/components/schemas/Money' }
+            d90_plus: { $ref: '#/components/schemas/Money' }
+            outstanding: { $ref: '#/components/schemas/Money' }
+            credit_balance: { $ref: '#/components/schemas/Money' }
+        customers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                customer_id,
+                customer_no,
+                name,
+                outstanding,
+                buckets,
+                credit_balance,
+                open_invoices,
+                overdue_invoices,
+                oldest_due_date,
+                max_days_past_due,
+                state,
+                credit,
+              ]
+            properties:
+              customer_id: { type: string, format: uuid }
+              customer_no: { type: string }
+              name: { type: string }
+              outstanding: { $ref: '#/components/schemas/Money' }
+              buckets: { $ref: '#/components/schemas/Buckets' }
+              credit_balance: { $ref: '#/components/schemas/Money' }
+              open_invoices: { type: integer, minimum: 0 }
+              overdue_invoices: { type: integer, minimum: 0 }
+              oldest_due_date: { type: [string, 'null'], format: date }
+              max_days_past_due: { type: [integer, 'null'] }
+              state: { type: string, enum: [NO_RECEIVABLE, CREDIT_HOLD, OVERDUE, CURRENT] }
+              credit:
+                oneOf:
+                  - { $ref: '#/components/schemas/CreditTerms' }
+                  - { type: 'null' }
+    CustomerReceivableLedger:
+      type: object
+      additionalProperties: false
+      required:
+        [data_as_of, as_of_date, grace_days, customer, credit, balance, open_invoices, entries]
+      properties:
+        data_as_of: { type: string, format: date-time }
+        as_of_date: { type: string, format: date }
+        grace_days: { type: integer }
+        customer:
+          type: object
+          additionalProperties: false
+          required: [id, customer_no, name]
+          properties:
+            id: { type: string, format: uuid }
+            customer_no: { type: string }
+            name: { type: string }
+        credit:
+          oneOf:
+            - { $ref: '#/components/schemas/CreditTerms' }
+            - { type: 'null' }
+        balance: { $ref: '#/components/schemas/Money' }
+        open_invoices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                id,
+                document_no,
+                invoice_date,
+                due_date,
+                original_amount,
+                balance,
+                days_past_due,
+                bucket,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              document_no: { type: string }
+              invoice_date: { type: string, format: date }
+              due_date: { type: string, format: date }
+              original_amount: { $ref: '#/components/schemas/Money' }
+              balance: { $ref: '#/components/schemas/Money' }
+              days_past_due: { type: integer, minimum: 0 }
+              bucket:
+                oneOf:
+                  - { $ref: '#/components/schemas/Bucket' }
+                  - { type: 'null' }
+        entries:
+          type: array
+          description: Terbaru lebih dulu; running_balance adalah saldo setelah baris ini.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                id,
+                occurred_at,
+                entry_type,
+                amount_delta,
+                running_balance,
+                invoice_document_no,
+                receipt_document_no,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              occurred_at: { type: string, format: date-time }
+              entry_type: { type: string }
+              amount_delta: { $ref: '#/components/schemas/Money' }
+              running_balance: { $ref: '#/components/schemas/Money' }
+              invoice_document_no: { type: [string, 'null'] }
+              receipt_document_no: { type: [string, 'null'] }
