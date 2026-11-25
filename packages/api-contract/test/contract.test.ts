@@ -50,8 +50,11 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/report-jobs',
       '/api/v1/report-jobs/{jobId}',
       '/api/v1/reports/catalog',
+      // RPT-SALES-01 (NEXT-01 laporan): read-only sales summary preview.
+      '/api/v1/reports/sales-summary',
     ]);
     expect(paths.filter((path) => /sales/.test(path)).sort()).toEqual([
+      '/api/v1/reports/sales-summary',
       '/api/v1/sales-manual-limit-targets',
       '/api/v1/sales-manual-limits',
       '/api/v1/sales-manual-limits/{limitId}',

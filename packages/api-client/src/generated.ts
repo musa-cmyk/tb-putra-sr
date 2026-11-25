@@ -1069,6 +1069,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/sales-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Juga membutuhkan sales.order.read; bagian uang masuk hanya bila ada payment.receipt.read. */
+        get: operations["readSalesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/report-jobs": {
         parameters: {
             query?: never;
@@ -7965,6 +7982,92 @@ export interface components {
                 draft_only: true;
             };
         };
+        BranchRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        "sales-report_components-schemas-Money": string;
+        NullableMoney: components["schemas"]["sales-report_components-schemas-Money"] | null;
+        SalesSummary: {
+            /** Format: date-time */
+            data_as_of: string;
+            /** @constant */
+            metric_version: "SALES-SUMMARY-1";
+            period: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                days: number;
+                /** @constant */
+                timezone: "Asia/Jakarta";
+            };
+            date_basis: {
+                /** @constant */
+                sales: "INVOICE_POSTED";
+                /** @constant */
+                payments: "RECEIPT_POSTED";
+                /** @constant */
+                voids: "VOID_POSTED";
+            };
+            scope: {
+                all_allowed: boolean;
+                branches: components["schemas"]["BranchRef"][];
+            };
+            totals: {
+                invoices: number;
+                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                cash_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                credit_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                discount_total: components["schemas"]["sales-report_components-schemas-Money"];
+                average_sale: components["schemas"]["sales-report_components-schemas-Money"];
+                voided_invoices: number;
+                voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
+                voids_posted: number;
+                void_refunds: components["schemas"]["sales-report_components-schemas-Money"];
+                collected: components["schemas"]["NullableMoney"];
+            };
+            days: {
+                /** Format: date */
+                date: string;
+                invoices: number;
+                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
+                collected: components["schemas"]["NullableMoney"];
+            }[];
+            payments_by_method: {
+                code: string;
+                name: string;
+                method_type: string;
+                receipts: number;
+                amount: components["schemas"]["sales-report_components-schemas-Money"];
+            }[] | null;
+            branches: {
+                /** Format: uuid */
+                branch_id: string;
+                code: string;
+                name: string;
+                invoices: number;
+                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+            }[];
+            top_products: {
+                /** Format: uuid */
+                sku_id: string;
+                sku: string;
+                name: string;
+                unit: string;
+                qty_base: string;
+                amount: components["schemas"]["sales-report_components-schemas-Money"];
+                orders: number;
+            }[];
+            cogs: {
+                /** @constant */
+                available: false;
+                reason: string;
+            };
+        };
         StockReportInput: {
             /** @constant */
             report_code: "INVENTORY_STOCK_QUANTITY_V1";
@@ -13250,6 +13353,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+        };
+    };
+    readSalesSummary: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                branch_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ringkasan penjualan untuk periode dan cakupan cabang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesSummary"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     "CTL-09": {

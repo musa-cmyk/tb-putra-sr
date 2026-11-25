@@ -132,6 +132,7 @@ describe('UI-SHELL-01 app navigation', () => {
         '/master/pricing',
         '/master/pricing/manual-limits',
         '/approvals',
+        '/reports/sales',
         '/reports',
         '/admin/audit',
         '/admin/access',

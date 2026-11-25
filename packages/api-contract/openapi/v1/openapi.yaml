@@ -172,6 +172,8 @@ paths:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{attachmentId}~1download'
   /api/v1/reports/catalog:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1reports~1catalog'
+  /api/v1/reports/sales-summary:
+    $ref: './sales-report.yaml#/paths/~1api~1v1~1reports~1sales-summary'
   /api/v1/report-jobs:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1report-jobs'
   /api/v1/report-jobs/{jobId}:

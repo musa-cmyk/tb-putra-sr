@@ -25,6 +25,7 @@ import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PaymentConfigurationModule } from './modules/payments/payment-configuration.module.js';
 import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module.js';
+import { SalesReportModule } from './modules/sales-report/sales-report.module.js';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module
     PaymentConfigurationModule,
     PaymentsModule,
     CashSessionsModule,
+    SalesReportModule,
     AuditModule,
     HealthModule,
   ],
