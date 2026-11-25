@@ -149,6 +149,14 @@ export default function ForgotPasswordPage() {
     <main className="auth-layout">
       <section className="auth-brand" aria-labelledby="brand-heading">
         <div>
+          {/* Logo resmi Putra SR (tanda segitiga), proporsi asli dipertahankan. */}
+          <img
+            className="auth-logo"
+            src="/brand/mark-putra-sr.png"
+            alt=""
+            width="128"
+            height="113"
+          />
           <h1 id="brand-heading">TB Putra Sumber Rejeki</h1>
         </div>
       </section>

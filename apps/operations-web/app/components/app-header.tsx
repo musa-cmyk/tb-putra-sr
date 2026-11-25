@@ -272,7 +272,13 @@ export function AppHeader() {
     <header className="app-sidebar" data-open={open ? 'true' : 'false'}>
       <div className="sidebar-bar">
         <Link href="/" className="brand-mark" aria-label="TB Putra SR — Beranda">
-          <span className="brand-block" aria-hidden="true" />
+          <img
+            className="brand-logo"
+            src="/brand/mark-putra-sr.png"
+            alt=""
+            width="44"
+            height="39"
+          />
           <span className="brand-words">
             <span>TB Putra</span>
             <span>SR</span>
