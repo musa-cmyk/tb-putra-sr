@@ -50,18 +50,18 @@ export const salesPostedMessage = (receipt: SalesPostReceipt) =>
         : '') +
       '. Barang diantar: stok tetap ditahan di gudang dan baru keluar saat barang diberangkatkan.'
     : receipt.settlement_intent === 'CREDIT'
-    ? 'Faktur kredit ' +
-      receipt.invoice.document_no +
-      ' terbit sebesar ' +
-      formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
-      ', jatuh tempo ' +
-      (receipt.invoice.due_date ?? '-') +
-      '. Stok sudah keluar dan utang pelanggan tercatat. Pelanggan membayar nanti lewat menu Pembayaran.'
-    : 'Faktur ' +
-      receipt.invoice.document_no +
-      ' terbit sebesar ' +
-      formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
-      '. Stok sudah keluar dan piutang tercatat. Status pembayaran: belum dibayar — catat pembayaran tunai untuk melunasinya.';
+      ? 'Faktur kredit ' +
+        receipt.invoice.document_no +
+        ' terbit sebesar ' +
+        formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
+        ', jatuh tempo ' +
+        (receipt.invoice.due_date ?? '-') +
+        '. Stok sudah keluar dan utang pelanggan tercatat. Pelanggan membayar nanti lewat menu Pembayaran.'
+      : 'Faktur ' +
+        receipt.invoice.document_no +
+        ' terbit sebesar ' +
+        formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
+        '. Stok sudah keluar dan piutang tercatat. Status pembayaran: belum dibayar — catat pembayaran tunai untuk melunasinya.';
 export function SalesPostPanel({
   order,
   request,
