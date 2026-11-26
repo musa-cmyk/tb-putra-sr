@@ -64,6 +64,9 @@ export const REASONS = [
   ['sales.void', 'BATAL_BELI', 'Pembeli batal membeli', false],
   ['sales.credit_override', 'PELANGGAN_LANGGANAN', 'Pelanggan langganan yang sudah dikenal', false],
   ['sales.credit_override', 'JANJI_BAYAR', 'Pelanggan berjanji melunasi', true],
+  // DLV-02b: cancelling a surat jalan before it leaves.
+  ['delivery.cancel', 'GANTI_JADWAL', 'Pelanggan minta ganti jadwal', false],
+  ['delivery.cancel', 'SALAH_INPUT', 'Salah input surat jalan', false],
 ];
 
 // CRD-01a sample credit terms for the sample contractor only (clearly sample data).

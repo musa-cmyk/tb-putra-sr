@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Scoped delivery read view
   version: 0.1.0
-  description: DLV-01/03 metadata and quantity read slice. No delivery command, contact data, POD bytes, COD or stock write. Canonical delivery schema must exist; missing/incompatible schema returns 503, never an empty success.
+  description: DLV-01/03 metadata and quantity read slice (no contact data, POD bytes, COD or stock write); DLV-02b adds the create command on the collection path (delivery-orders.yaml). Canonical delivery schema must exist; missing/incompatible schema returns 503, never an empty success.
 paths:
   /api/v1/delivery-orders:
     get:
@@ -34,6 +34,43 @@ paths:
         '403': *error
         '422': *error
         '503': *error
+    post:
+      operationId: createDeliveryOrder
+      tags: [Delivery]
+      summary: DLV-02b — buat surat jalan dari penjualan antar yang sudah diposting (kirim sebagian boleh)
+      description: Lihat delivery-orders.yaml. Tanpa efek stok/uang; reservasi tetap sampai berangkat.
+      security: [{ bearerAuth: [] }]
+      x-required-permission: delivery.order.create
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './delivery-orders.yaml#/components/schemas/DeliveryCreateInput' }
+      responses:
+        '201':
+          description: Surat jalan WAITING
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: './delivery-orders.yaml#/components/schemas/DeliveryCreated' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
   /api/v1/delivery-orders/{deliveryId}:
     get:
       operationId: getDeliveryOrder

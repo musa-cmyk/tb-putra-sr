@@ -1,0 +1,218 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+// DLV-02b (Owner decision DLV-03): the warehouse cuts a partial surat jalan from a posted
+// delivery sale, opens it, then cancels it while it is still WAITING. Synthetic data only.
+const companyId = '7d000000-0000-4000-8000-000000000001';
+const orderId = '7d000000-0000-4000-8000-000000000002';
+const lineId = '7d000000-0000-4000-8000-000000000003';
+const addressId = '7d000000-0000-4000-8000-000000000004';
+const deliveryId = '7d000000-0000-4000-8000-000000000005';
+const reasonId = '7d000000-0000-4000-8000-000000000006';
+
+function envelope(data: unknown) {
+  return {
+    data,
+    meta: {
+      request_id: '7d000000-0000-4000-8000-000000000099',
+      server_time: '2026-11-26T03:00:00.000Z',
+    },
+  };
+}
+async function json(route: Route, data: unknown, status = 200) {
+  await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+}
+const profile = {
+  user: { id: orderId, username: 'gudang', account_status: 'ACTIVE', mfa_enabled: false },
+  permissions: ['delivery.order.read', 'delivery.order.create', 'delivery.order.update'],
+  roles: [],
+  effective_scopes: [{ scope_type: 'COMPANY', scope_id: companyId, effect: 'ALLOW' }],
+  session: {
+    id: '7d000000-0000-4000-8000-000000000007',
+    version_no: 1,
+    mfa_level: 'NONE',
+    context: { company_id: companyId, branch_id: null, warehouse_id: null, counter_id: null },
+  },
+};
+const plan = {
+  sales_order: {
+    id: orderId,
+    document_no: 'SO/PST/202611/0007',
+    invoice_no: 'INV/PST/202611/0007',
+    customer_id: orderId,
+    customer_name: 'Proyek Ruko',
+  },
+  lines: [
+    {
+      sales_order_item_id: lineId,
+      line_no: 1,
+      sku: 'SMN-50',
+      name: 'Semen PC 50 kg',
+      unit: 'Sak',
+      sold_qty_base: '100.0000',
+      planned_qty_base: '0.0000',
+      remaining_qty_base: '100.0000',
+    },
+  ],
+  addresses: [
+    {
+      id: addressId,
+      label: 'Lokasi proyek',
+      address_type: 'DELIVERY',
+      address_line: 'Jl. Raya Nogosari 12',
+      city: 'Boyolali',
+      is_default: true,
+    },
+  ],
+  recipient: { name: 'Pak Mandor', phone: '0812 3456 7890' },
+  delivery_orders: [],
+  fully_planned: false,
+};
+const document = (status: 'WAITING' | 'CANCELLED') => ({
+  id: deliveryId,
+  document_no: 'SJ/PST/202611/0001',
+  status,
+  version_no: status === 'WAITING' ? 1 : 2,
+  warehouse_name: 'Gudang Utama',
+  scheduled_date: '2026-11-27',
+  notes: null,
+  sales_order_id: orderId,
+  sales_document_no: 'SO/PST/202611/0007',
+  invoice_no: 'INV/PST/202611/0007',
+  customer_name: 'Proyek Ruko',
+  recipient_name: 'Pak Mandor',
+  recipient_phone: '0812 3456 7890',
+  address_text: 'Jl. Raya Nogosari 12, Boyolali',
+  created_at: '2026-11-26T03:00:00.000Z',
+  created_by: 'gudang',
+  cancelled_at: status === 'CANCELLED' ? '2026-11-26T04:00:00.000Z' : null,
+  cancel_reason: status === 'CANCELLED' ? 'Pelanggan minta ganti jadwal' : null,
+  cancel_note: null,
+  items: [
+    {
+      line_no: 1,
+      sku: 'SMN-50',
+      name: 'Semen PC 50 kg',
+      unit: 'Sak',
+      planned_qty_base: '40.0000',
+      dispatched_qty_base: '0.0000',
+      delivered_qty_base: '0.0000',
+    },
+  ],
+  cancel_reasons:
+    status === 'WAITING'
+      ? [{ id: reasonId, name: 'Pelanggan minta ganti jadwal', requires_note: false }]
+      : [],
+});
+const detail = (status: 'WAITING' | 'CANCELLED') => ({
+  id: deliveryId,
+  document_no: 'SJ/PST/202611/0001',
+  version_no: status === 'WAITING' ? 1 : 2,
+  status,
+  branch_id: companyId,
+  source_warehouse_id: companyId,
+  warehouse_code: 'GU',
+  warehouse_name: 'Gudang Utama',
+  sales_order_id: orderId,
+  scheduled_date: '2026-11-27',
+  items: [],
+  assignments: [],
+  attempts: [],
+});
+
+async function signIn(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Username').fill('gudang');
+  await page.getByLabel('Kata sandi').fill('valid-password');
+  await page.getByRole('button', { name: 'Masuk' }).click();
+  await expect(page).toHaveURL(/\/select-context$/);
+  await page.context().addCookies([
+    {
+      name: '__Host-tbpsr_csrf',
+      value: 'synthetic-delivery-csrf',
+      domain: '127.0.0.1',
+      path: '/',
+      secure: true,
+      sameSite: 'Strict',
+    },
+  ]);
+}
+
+test('DLV-02b gudang membuat surat jalan sebagian lalu membatalkannya', async ({ page }, info) => {
+  let status: 'WAITING' | 'CANCELLED' = 'WAITING';
+  const created: Record<string, unknown>[] = [];
+  const cancelled: Record<string, unknown>[] = [];
+  const keys: string[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'delivery-token', expires_at: '2026-11-27T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me') return json(route, envelope(profile));
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/sales-orders/${orderId}/delivery-plan`) {
+      expect(request.headers()['x-company-id']).toBe(companyId);
+      return json(route, envelope(plan));
+    }
+    if (path === '/api/v1/delivery-orders' && request.method() === 'POST') {
+      keys.push(request.headers()['idempotency-key'] ?? '');
+      created.push(request.postDataJSON() as Record<string, unknown>);
+      return json(route, envelope({ id: deliveryId, document_no: 'SJ/PST/202611/0001' }), 201);
+    }
+    if (path === `/api/v1/delivery-orders/${deliveryId}/document`)
+      return json(route, envelope(document(status)));
+    if (path === `/api/v1/delivery-orders/${deliveryId}/cancel` && request.method() === 'POST') {
+      keys.push(request.headers()['idempotency-key'] ?? '');
+      cancelled.push(request.postDataJSON() as Record<string, unknown>);
+      status = 'CANCELLED';
+      return json(route, envelope({ id: deliveryId, status, version_no: 2 }));
+    }
+    if (path === `/api/v1/delivery-orders/${deliveryId}`)
+      return json(route, envelope(detail(status)));
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.goto(`/delivery/new?order=${orderId}`);
+  await expect(page.getByRole('heading', { name: 'Buat surat jalan' })).toBeVisible();
+  await expect(page.getByText('INV/PST/202611/0007')).toBeVisible();
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.getByLabel('Kirim kali ini Semen PC 50 kg').fill('40');
+  await page.getByLabel('Tanggal kirim').fill('2026-11-27');
+  await page.getByRole('button', { name: 'Buat surat jalan' }).click();
+  await expect(page).toHaveURL(new RegExp(`/delivery/${deliveryId}$`));
+  expect(created).toEqual([
+    expect.objectContaining({
+      sales_order_id: orderId,
+      delivery_address_id: addressId,
+      scheduled_date: '2026-11-27',
+      recipient_name: 'Pak Mandor',
+      items: [{ sales_order_item_id: lineId, qty: '40' }],
+    }),
+  ]);
+  const panel = page.getByRole('region', { name: 'Surat jalan' });
+  await expect(panel.getByText('Jl. Raya Nogosari 12, Boyolali')).toBeVisible();
+  await expect(panel.getByText('40 Sak')).toBeVisible();
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  if (info.project.name === 'desktop')
+    await page.screenshot({ path: info.outputPath('delivery-order.png'), fullPage: true });
+
+  await panel.getByRole('button', { name: 'Batalkan surat jalan' }).click();
+  await panel.getByRole('combobox', { name: /^Alasan/ }).selectOption(reasonId);
+  await panel.getByRole('button', { name: 'Ya, batalkan' }).click();
+  await expect(panel.getByText(/Pelanggan minta ganti jadwal/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Batalkan surat jalan' })).toHaveCount(0);
+  expect(cancelled).toEqual([{ expected_version: 1, reason_code_id: reasonId }]);
+  expect(keys).toHaveLength(2);
+  expect(new Set(keys).size).toBe(2);
+  expect(keys.every((k) => k.length > 0)).toBe(true);
+});

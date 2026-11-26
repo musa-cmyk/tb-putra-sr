@@ -36,7 +36,8 @@ export const deliveryMessages = {
   'id-ID': {
     title: 'Pengiriman',
     detail: 'Rincian pengiriman',
-    notice: 'Tampilan baca-saja. Tidak mengubah status, stok, bukti terima atau COD.',
+    notice:
+      'Surat jalan belum mengubah stok. Barang keluar dari gudang saat diberangkatkan (tahap berikutnya).',
     filters: 'Filter pengiriman',
     search: 'Nomor pengiriman',
     status: 'Status',
@@ -89,7 +90,8 @@ export const deliveryMessages = {
   'en-US': {
     title: 'Deliveries',
     detail: 'Delivery details',
-    notice: 'Read-only view. No status, stock, proof of delivery or COD changes.',
+    notice:
+      'A delivery note does not change stock yet. Goods leave the warehouse when dispatched (next stage).',
     filters: 'Delivery filters',
     search: 'Delivery number',
     status: 'Status',

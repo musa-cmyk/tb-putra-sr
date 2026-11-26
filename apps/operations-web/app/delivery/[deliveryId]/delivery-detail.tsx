@@ -7,6 +7,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { deliveryMessages, deliveryStatusLabels, type DeliveryDetail } from '../delivery-read';
+import { DeliveryDocumentPanel } from '../delivery-orders';
 
 export function DeliveryDetailView({ id }: { id: string }) {
   const { accessToken, profile } = useSession();
@@ -81,6 +82,8 @@ export function DeliveryDetailView({ id }: { id: string }) {
                 <dd className="mono">{data.sales_order_id}</dd>
               </dl>
             </section>
+            {/* DLV-02b: surat jalan content (recipient, address, invoice) and cancel. */}
+            <DeliveryDocumentPanel key={`${data.id}:${data.version_no}`} id={data.id} />
             <section aria-labelledby="delivery-items">
               <h2 id="delivery-items">{text.items}</h2>
               <p>{text.quantityNote}</p>

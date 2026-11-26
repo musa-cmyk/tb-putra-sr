@@ -501,7 +501,11 @@ export interface paths {
         /** List scoped delivery metadata with context-bound keyset pagination */
         get: operations["listDeliveryOrders"];
         put?: never;
-        post?: never;
+        /**
+         * DLV-02b — buat surat jalan dari penjualan antar yang sudah diposting (kirim sebagian boleh)
+         * @description Lihat delivery-orders.yaml. Tanpa efek stok/uang; reservasi tetap sampai berangkat.
+         */
+        post: operations["createDeliveryOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -517,6 +521,55 @@ export interface paths {
         };
         /** Read delivery quantities, assignment and attempt history metadata */
         get: operations["getDeliveryOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Isi surat jalan (workflow 03-E §13), termasuk nama dan telepon penerima. */
+        get: operations["readDeliveryOrderDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/delivery-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["planDeliveryOrder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7952,6 +8005,56 @@ export interface components {
             data: components["schemas"]["DeliveryReadSummary"][];
             meta: components["schemas"]["Meta"];
         };
+        DeliveryCreateInput: {
+            /** Format: uuid */
+            sales_order_id: string;
+            /** Format: uuid */
+            delivery_address_id: string;
+            /** Format: date */
+            scheduled_date: string;
+            recipient_name: string;
+            recipient_phone: string;
+            notes?: string;
+            items: {
+                /** Format: uuid */
+                sales_order_item_id: string;
+                qty: string;
+            }[];
+        };
+        Qty: string;
+        DeliveryCreated: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "WAITING";
+            /** @constant */
+            version_no: 1;
+            /** Format: uuid */
+            sales_order_id: string;
+            invoice_no: string;
+            /** Format: date */
+            scheduled_date: string;
+            recipient: {
+                name: string;
+                phone: string;
+            };
+            address_text: string;
+            items: {
+                /** Format: uuid */
+                id: string;
+                line_no: number;
+                /** Format: uuid */
+                sales_order_item_id: string;
+                /** Format: uuid */
+                sku_id: string;
+                sku: string;
+                name: string;
+                unit: string;
+                planned_qty_base: components["schemas"]["Qty"];
+                remaining_after: components["schemas"]["Qty"];
+            }[];
+        };
         DeliveryReadItem: {
             /** Format: uuid */
             id: string;
@@ -7994,6 +8097,96 @@ export interface components {
         DeliveryReadDetailEnvelope: {
             data: components["schemas"]["DeliveryReadDetail"];
             meta: components["schemas"]["Meta"];
+        };
+        DeliveryDocument: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: string;
+            version_no: number;
+            warehouse_name: string;
+            /** Format: date */
+            scheduled_date: string | null;
+            notes: string | null;
+            /** Format: uuid */
+            sales_order_id: string;
+            sales_document_no: string;
+            invoice_no: string;
+            customer_name: string | null;
+            recipient_name: string;
+            recipient_phone: string;
+            address_text: string;
+            /** Format: date-time */
+            created_at: string;
+            created_by: string;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string | null;
+            cancel_note: string | null;
+            items: {
+                line_no: number;
+                sku: string;
+                name: string;
+                unit: string;
+                planned_qty_base: components["schemas"]["Qty"];
+                dispatched_qty_base: components["schemas"]["Qty"];
+                delivered_qty_base: components["schemas"]["Qty"];
+            }[];
+            /** @description Alasan batal (modul delivery.cancel); kosong bila tidak bisa dibatalkan. */
+            cancel_reasons: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+            }[];
+        };
+        DeliveryPlan: {
+            sales_order: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                invoice_no: string;
+                /** Format: uuid */
+                customer_id: string;
+                customer_name: string | null;
+            };
+            lines: {
+                /** Format: uuid */
+                sales_order_item_id: string;
+                line_no: number;
+                /** Format: uuid */
+                sku_id: string;
+                sku: string;
+                name: string;
+                unit: string;
+                sold_qty_base: components["schemas"]["Qty"];
+                planned_qty_base: components["schemas"]["Qty"];
+                remaining_qty_base: components["schemas"]["Qty"];
+            }[];
+            addresses: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                /** @enum {string} */
+                address_type: "BILLING" | "DELIVERY";
+                address_line: string;
+                city: string | null;
+                is_default: boolean;
+                version_no: number;
+            }[];
+            recipient: {
+                name: string;
+                phone: string | null;
+            } | null;
+            delivery_orders: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+                /** Format: date */
+                scheduled_date: string | null;
+            }[];
+            fully_planned: boolean;
         };
         OrganizationDeactivationEnvelope: {
             data: components["schemas"]["OrganizationCreationQueued"];
@@ -11436,6 +11629,42 @@ export interface operations {
             503: components["responses"]["Error"];
         };
     };
+    createDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryCreateInput"];
+            };
+        };
+        responses: {
+            /** @description Surat jalan WAITING */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryCreated"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     getDeliveryOrder: {
         parameters: {
             query?: never;
@@ -11465,6 +11694,121 @@ export interface operations {
             404: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    readDeliveryOrderDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Surat jalan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryDocument"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    cancelDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    reason_code_id: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Surat jalan dibatalkan (hanya WAITING); sisa kirim kembali tersedia */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            document_no: string;
+                            /** @constant */
+                            status: "CANCELLED";
+                            version_no: number;
+                            /** Format: date-time */
+                            cancelled_at: string;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    planDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sisa yang belum dikirim per baris, alamat aktif pelanggan, surat jalan yang ada */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryPlan"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     proposeBranchDeactivation: {
