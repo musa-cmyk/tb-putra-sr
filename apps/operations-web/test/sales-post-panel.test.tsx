@@ -112,10 +112,8 @@ describe('SalesPostPanel (SAL-07)', () => {
     expect(
       salesPostedMessage({
         id: 'o',
-        document_no: 'SO-1',
         status: 'POSTED',
         version_no: 3,
-        posted_at: '2026-11-26T03:00:00.000Z',
         grand_total: '150000.00',
         settlement_intent: 'CASH',
         fulfillment_type: 'DELIVERY',
