@@ -531,10 +531,10 @@ function ConfirmSession() {
           />
           {order.settlement_intent === 'CREDIT' &&
             ['DRAFT', 'RETURNED'].includes(order.status) &&
-            (!order.customer_id || order.fulfillment_type !== 'PICKUP' ? (
+            (!order.customer_id ? (
               <Notice kind="error">
-                Penjualan kredit hanya untuk pelanggan terdaftar yang mengambil sendiri barangnya.
-                Pilih pelanggan (bukan walk-in) dan penyerahan ambil sendiri, lalu simpan pilihan.
+                Penjualan kredit hanya untuk pelanggan terdaftar. Pilih pelanggan (bukan walk-in),
+                lalu simpan pilihan.
               </Notice>
             ) : (
               <Notice>
@@ -553,7 +553,7 @@ function ConfirmSession() {
                 Simpan pilihan pelanggan, pelunasan dan penyerahan sebelum mengonfirmasi pesanan.
               </Notice>
             )}
-          {eligible && !order.customer_id && order.fulfillment_type === 'PICKUP' && (
+          {eligible && !order.customer_id && (
             <Notice>
               Pesanan tanpa pelanggan tidak dapat diposting menjadi faktur. Untuk pembeli tanpa
               nama, pilih pelanggan &quot;Umum&quot; dan simpan pilihan sebelum konfirmasi.

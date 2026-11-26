@@ -430,8 +430,6 @@ export class SalesCreditService {
       throw conflict('Pengecualian kredit hanya untuk penjualan yang sudah dikonfirmasi.');
     if (order.settlement_intent !== 'CREDIT')
       throw conflict('Penjualan ini tidak memakai kredit/tempo.');
-    if (order.fulfillment_type !== 'PICKUP')
-      throw unavailable('Penjualan kredit dengan pengantaran belum tersedia.');
     if (!order.customer_id)
       throw AppError.validation(
         'customer_id',

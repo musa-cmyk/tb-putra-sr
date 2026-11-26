@@ -34,11 +34,22 @@ export interface SalesPostReceipt {
     payment_status: 'UNPAID';
   };
   cost_of_goods_sold: string | null;
+  fulfillment_type?: 'PICKUP' | 'DELIVERY';
 }
 
-/** SAL-07 pickup posting (SIP-A): invoice, stock out and receivable in one server command. */
+/** SAL-07 posting (SIP-A; DLV-02a for delivery): invoice and receivable in one server command. */
 export const salesPostedMessage = (receipt: SalesPostReceipt) =>
-  receipt.settlement_intent === 'CREDIT'
+  receipt.fulfillment_type === 'DELIVERY'
+    ? 'Faktur ' +
+      (receipt.settlement_intent === 'CREDIT' ? 'kredit ' : '') +
+      receipt.invoice.document_no +
+      ' terbit sebesar ' +
+      formatSalesDecimal(receipt.invoice.original_amount, 'id-ID') +
+      (receipt.settlement_intent === 'CREDIT'
+        ? ', jatuh tempo ' + (receipt.invoice.due_date ?? '-')
+        : '') +
+      '. Barang diantar: stok tetap ditahan di gudang dan baru keluar saat barang diberangkatkan.'
+    : receipt.settlement_intent === 'CREDIT'
     ? 'Faktur kredit ' +
       receipt.invoice.document_no +
       ' terbit sebesar ' +
@@ -98,15 +109,11 @@ export function SalesPostPanel({
   )
     return null;
   if (
-    order.fulfillment_type !== 'PICKUP' ||
+    !['PICKUP', 'DELIVERY'].includes(order.fulfillment_type) ||
     (order.settlement_intent !== 'CASH' && order.settlement_intent !== 'CREDIT')
   )
-    return (
-      <Notice>
-        Posting dari kasir baru tersedia untuk pesanan yang diambil sendiri. Pesanan antar diposting
-        lewat alur pengiriman.
-      </Notice>
-    );
+    return <Notice>Cara penyerahan atau pelunasan pesanan ini belum dapat diposting.</Notice>;
+  const delivery = order.fulfillment_type === 'DELIVERY';
   const creditPage = { pathname: '/sales/orders/' + order.id + '/credit' };
   const creditBlocked = isCredit && (creditLimited || Boolean(credit?.needs_override));
   if (!order.customer_id)
@@ -147,10 +154,18 @@ export function SalesPostPanel({
   return (
     <fieldset disabled={busy} aria-busy={busy}>
       <legend>Posting penjualan</legend>
-      <p>
-        Posting menerbitkan faktur, mengeluarkan stok dari gudang, dan mencatat piutang sebesar
-        total pesanan. Setelah diposting, pesanan tidak dapat diubah atau dibatalkan dari sini.
-      </p>
+      {delivery ? (
+        <p>
+          Posting menerbitkan faktur dan mencatat piutang sebesar total pesanan. Barang{' '}
+          <strong>diantar</strong>: stok tetap ditahan di gudang dan baru keluar saat barang
+          diberangkatkan. Setelah diposting, pesanan tidak dapat diubah atau dibatalkan dari sini.
+        </p>
+      ) : (
+        <p>
+          Posting menerbitkan faktur, mengeluarkan stok dari gudang, dan mencatat piutang sebesar
+          total pesanan. Setelah diposting, pesanan tidak dapat diubah atau dibatalkan dari sini.
+        </p>
+      )}
       {isCredit && (
         <>
           <p>

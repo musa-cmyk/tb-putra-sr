@@ -199,7 +199,7 @@ export class SalesConfirmService {
           'REQUIRED',
           'Pilih dan simpan cara pelunasan pesanan sebelum konfirmasi.',
         );
-      // CRD-01b: a credit pickup needs a customer allowed credit (BR-05.05); the limit and overdue
+      // CRD-01b: a credit sale (pickup or delivery, DLV-02a) needs a customer allowed credit (BR-05.05); the limit and overdue
       // policy are checked again at POST under the profile lock.
       let credit: Awaited<ReturnType<SalesCreditService['confirmBinding']>> | null = null;
       if (order.settlement_intent === 'CREDIT') {
@@ -210,8 +210,6 @@ export class SalesConfirmService {
             'Pesanan kredit memerlukan pelanggan teridentifikasi.',
           );
         if (!this.credit) throw unavailable('Layanan kredit pelanggan belum tersedia.');
-        if (order.fulfillment_type !== 'PICKUP')
-          throw unavailable('Penjualan kredit dengan pengantaran belum tersedia.');
         if (input.manual_proposal_id)
           throw unavailable('Penjualan kredit dengan harga khusus belum tersedia.');
         credit = await this.credit.confirmBinding(trx, actor.companyId, order.customer_id);
