@@ -9,6 +9,10 @@ const lineId = '7d000000-0000-4000-8000-000000000003';
 const addressId = '7d000000-0000-4000-8000-000000000004';
 const deliveryId = '7d000000-0000-4000-8000-000000000005';
 const reasonId = '7d000000-0000-4000-8000-000000000006';
+// The form refuses past dates (Asia/Jakarta), so the test always schedules for tomorrow.
+const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(
+  new Date(Date.now() + 24 * 60 * 60 * 1000),
+);
 
 function envelope(data: unknown) {
   return {
@@ -186,14 +190,14 @@ test('DLV-02b gudang membuat surat jalan sebagian lalu membatalkannya', async ({
   expect(results.violations).toEqual([]);
 
   await page.getByLabel('Kirim kali ini Semen PC 50 kg').fill('40');
-  await page.getByLabel('Tanggal kirim').fill('2026-11-27');
+  await page.getByLabel('Tanggal kirim').fill(tomorrow);
   await page.getByRole('button', { name: 'Buat surat jalan' }).click();
   await expect(page).toHaveURL(new RegExp(`/delivery/${deliveryId}$`));
   expect(created).toEqual([
     expect.objectContaining({
       sales_order_id: orderId,
       delivery_address_id: addressId,
-      scheduled_date: '2026-11-27',
+      scheduled_date: tomorrow,
       recipient_name: 'Pak Mandor',
       items: [{ sales_order_item_id: lineId, qty: '40' }],
     }),
