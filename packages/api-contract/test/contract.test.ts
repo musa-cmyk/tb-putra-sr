@@ -35,6 +35,8 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       // DLV-02b (Owner 2026-11-26): surat jalan cancel/document and the per-sale plan.
       '/api/v1/delivery-orders/{deliveryId}/cancel',
       '/api/v1/delivery-orders/{deliveryId}/document',
+      // DLV-02c: print/reprint the surat jalan (A5), every copy recorded.
+      '/api/v1/delivery-orders/{deliveryId}/prints',
       '/api/v1/sales-orders/{orderId}/delivery-plan',
     ]);
     expect(paths.filter((path) => /payment|banks/.test(path)).sort()).toEqual([

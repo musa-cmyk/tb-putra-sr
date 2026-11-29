@@ -63,4 +63,18 @@ export class DeliveryOrderController {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.service.cancel(req.actor, idempotencyKey(req), id, body));
   }
+
+  // DLV-02c: print or reprint the surat jalan (A5); every copy is recorded.
+  @Post('delivery-orders/:deliveryId/prints')
+  @HttpCode(201)
+  @RequirePermission('delivery.order.print')
+  async print(
+    @Req() req: AuthenticatedRequest,
+    @Param('deliveryId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.print(req.actor, idempotencyKey(req), id, body));
+  }
 }
