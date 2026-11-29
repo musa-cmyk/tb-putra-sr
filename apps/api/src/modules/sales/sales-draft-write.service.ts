@@ -13,7 +13,12 @@ import { PricingResolverService } from '../pricing/pricing-resolver.service.js';
 import { DocumentNumberService } from '../purchasing/document-number.service.js';
 import { exactProduct, scaled } from '../purchasing/purchasing-quantity.js';
 import { parsePosDraftCreateInput, salesDraftCreateSyntax } from './sales-draft-input.js';
-import { calculateSalesDraft, type SalesDraftTotals } from './sales-draft-calculation.js';
+import {
+  calculateSalesDraft,
+  deliveryFee,
+  resolveDeliveryFee,
+  type SalesDraftTotals,
+} from './sales-draft-calculation.js';
 import { allocateSalesNumber } from './sales-live-numbering.js';
 import { SalesDraftRuntime } from './sales-draft-runtime.js';
 import {
@@ -32,6 +37,7 @@ const patchInput = z
     customer_id: uuid.nullable().optional(),
     fulfillment_type: z.enum(['PICKUP', 'DELIVERY']).optional(),
     settlement_intent: z.enum(['CASH', 'CREDIT']).optional(),
+    delivery_fee: deliveryFee.optional(),
     items: z
       .array(salesDraftCreateSyntax.shape.items.element.extend({ id: uuid.optional() }).strict())
       .min(1)
@@ -49,6 +55,7 @@ type Existing = {
   customer_id: string | null;
   fulfillment_type: 'PICKUP' | 'DELIVERY';
   settlement_intent: 'CASH' | 'CREDIT' | null;
+  fee_total: string;
   order_at: Date;
   status: string;
   version_no: number;
@@ -383,7 +390,8 @@ export class SalesDraftWriteService {
         grant,
       );
       const mode = await this.runtime.mode(trx, actor.companyId);
-      const totals = calculateSalesDraft(lines, mode);
+      const fee = resolveDeliveryFee(input.fulfillment_type, input.delivery_fee, '0.00');
+      const totals = calculateSalesDraft(lines, mode, fee);
       const no = await allocateSalesNumber(
         trx,
         actor,
@@ -395,7 +403,7 @@ export class SalesDraftWriteService {
         { sequenceScope: 'COMPANY', template: 'DEMO-SAL-{SEQ}', period: 'NONE', minimumDigits: 6 },
       );
       await sql`INSERT INTO sales_orders(id,company_id,branch_id,counter_id,customer_id,cashier_id,document_no,status,order_at,fulfillment_type,subtotal,discount_total,tax_total,fee_total,rounding_adjustment,grand_total,payment_status,settlement_intent,idempotency_key,created_by)
-        VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,0,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${input.settlement_intent ?? null},${digest},${actor.userId})`.execute(
+        VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,${totals.fee_total}::numeric,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${input.settlement_intent ?? null},${digest},${actor.userId})`.execute(
         trx,
       );
       await this.persistLines(trx, actor, id, lines, totals);
@@ -479,7 +487,7 @@ export class SalesDraftWriteService {
     return this.transaction(async (trx) => {
       const scopes = await this.authorize(trx, actor, 'sales.order.update', context);
       const row = (
-        await sql<Existing>`SELECT id,branch_id,counter_id,customer_id,fulfillment_type,settlement_intent,order_at,status,version_no,document_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid FOR UPDATE`.execute(
+        await sql<Existing>`SELECT id,branch_id,counter_id,customer_id,fulfillment_type,settlement_intent,fee_total::text,order_at,status,version_no,document_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid FOR UPDATE`.execute(
           trx,
         )
       ).rows[0];
@@ -553,10 +561,12 @@ export class SalesDraftWriteService {
         false,
         customer,
       );
+      const fulfillment = input.fulfillment_type ?? row.fulfillment_type;
+      const fee = resolveDeliveryFee(fulfillment, input.delivery_fee, row.fee_total);
       const lines = await this.lines(trx, actor, context, requested, customer, row.order_at, grant),
-        totals = calculateSalesDraft(lines, mode);
+        totals = calculateSalesDraft(lines, mode, fee);
       const before = await this.receipt(trx, actor, id);
-      await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${input.fulfillment_type ?? row.fulfillment_type},settlement_intent=${input.settlement_intent ?? row.settlement_intent},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=0,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
+      await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${fulfillment},settlement_intent=${input.settlement_intent ?? row.settlement_intent},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=${totals.fee_total}::numeric,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
         trx,
       );
       await this.persistLines(trx, actor, id, lines, totals);

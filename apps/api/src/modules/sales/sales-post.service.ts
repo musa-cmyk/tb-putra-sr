@@ -160,9 +160,10 @@ export class SalesPostService {
           'CUSTOMER_REQUIRED',
           "Pilih pelanggan; gunakan pelanggan 'Umum' untuk pembeli tanpa nama.",
         );
+      // DLV-02: the delivery fee (DELIVERY only) is already in grand_total and the invoice amount.
       if (
         order.payment_status !== 'NOT_STARTED' ||
-        order.fee_total !== '0.00' ||
+        (order.fee_total !== '0.00' && order.fulfillment_type !== 'DELIVERY') ||
         order.currency_code !== 'IDR'
       )
         throw unavailable('Pesanan dengan pembayaran/biaya tambahan belum dapat diposting.');

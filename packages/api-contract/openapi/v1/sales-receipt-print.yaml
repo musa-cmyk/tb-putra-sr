@@ -184,9 +184,12 @@ components:
         totals:
           type: object
           additionalProperties: false
-          required: [lines_total, adjustment, tax, total, paid, remaining]
+          required: [lines_total, delivery_fee, adjustment, tax, total, paid, remaining]
           properties:
             lines_total:
+              $ref: '#/components/schemas/Money'
+            delivery_fee:
+              description: Ongkir penjualan antar (DLV-02); 0 untuk ambil sendiri.
               $ref: '#/components/schemas/Money'
             adjustment:
               $ref: '#/components/schemas/Money'

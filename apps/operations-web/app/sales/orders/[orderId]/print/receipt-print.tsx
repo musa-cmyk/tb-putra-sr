@@ -48,6 +48,7 @@ export type Receipt = {
   lines: Line[];
   totals: {
     lines_total: string;
+    delivery_fee?: string;
     adjustment: string;
     tax: string;
     total: string;
@@ -81,7 +82,8 @@ const text = {
     customer: 'Pelanggan',
     walkIn: 'Umum',
     subtotal: 'Subtotal',
-    adjustment: 'Penyesuaian',
+    fee: 'Ongkir',
+    adjustment: 'Pembulatan',
     tax: 'Pajak',
     total: 'TOTAL',
     paid: 'Dibayar',
@@ -114,7 +116,8 @@ const text = {
     customer: 'Customer',
     walkIn: 'Walk-in',
     subtotal: 'Subtotal',
-    adjustment: 'Adjustment',
+    fee: 'Delivery fee',
+    adjustment: 'Rounding',
     tax: 'Tax',
     total: 'TOTAL',
     paid: 'Paid',
@@ -197,6 +200,12 @@ export function ReceiptBody({ receipt, locale }: { receipt: Receipt; locale: Loc
         <span>{t.subtotal}</span>
         <span>{rupiah(receipt.totals.lines_total, locale)}</span>
       </div>
+      {!receipt.totals.delivery_fee || isZero(receipt.totals.delivery_fee) ? null : (
+        <div className={styles.row}>
+          <span>{t.fee}</span>
+          <span>{rupiah(receipt.totals.delivery_fee, locale)}</span>
+        </div>
+      )}
       {isZero(receipt.totals.adjustment) ? null : (
         <div className={styles.row}>
           <span>{t.adjustment}</span>

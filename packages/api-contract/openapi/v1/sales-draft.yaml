@@ -120,6 +120,13 @@ components:
             enum: [CASH, CREDIT],
             description: Pilihan tersimpan; tanpa nilai tidak dianggap tunai. Kredit belum dapat dikonfirmasi.,
           }
+        delivery_fee:
+          &deliveryFee {
+            type: string,
+            pattern: '^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$',
+            description: 'Ongkir (DLV-02): hanya untuk DELIVERY, bawaan 0, ikut masuk faktur; total
+              bayar (barang + ongkir) dibulatkan ke Rp100. Pada PICKUP selain 0 ditolak.',
+          }
         items:
           type: array
           minItems: 1
@@ -134,6 +141,7 @@ components:
         customer_id: *draftNullableUuid
         fulfillment_type: *draftFulfillment
         settlement_intent: *settlementIntent
+        delivery_fee: *deliveryFee
         items:
           type: array
           minItems: 1

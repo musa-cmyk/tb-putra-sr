@@ -16,6 +16,7 @@ export interface Order {
   status: string;
   version_no: number;
   grand_total: string;
+  fee_total?: string;
   customer_id: string | null;
   customer_name: string | null;
   fulfillment_type: string;
@@ -37,6 +38,11 @@ export interface Order {
     line_total: string;
   }[];
 }
+/** Stored fee "15000.00" -> "15000" for the input; "0.00" -> "". */
+const feeInput = (v: string | undefined) =>
+  !v || /^0+(\.0+)?$/u.test(v) ? '' : v.replace(/\.00$/u, '');
+/** Typed fee (whole rupiah, digits only) -> API value; empty = Rp0. */
+const feeValue = (v: string) => v.replace(/^0+(?=\d)/u, '') || '0';
 export function ConfirmWorkspace() {
   const { profile } = useSession();
   return (
@@ -68,6 +74,8 @@ function ConfirmSession() {
     [busy, setBusy] = useState(false),
     [selectedIntent, setSelectedIntent] = useState<'' | 'CASH' | 'CREDIT'>(''),
     [selectedFulfillment, setSelectedFulfillment] = useState(''),
+    // DLV-02: delivery fee in whole rupiah as typed (DELIVERY only; empty = Rp0).
+    [selectedFee, setSelectedFee] = useState(''),
     [selectedCustomer, setSelectedCustomer] = useState(''),
     [customerSearch, setCustomerSearch] = useState(''),
     [customerOptions, setCustomerOptions] = useState<
@@ -142,6 +150,7 @@ function ConfirmSession() {
       setOrder(saved);
       setSelectedIntent(saved.settlement_intent ?? '');
       setSelectedFulfillment(saved.fulfillment_type);
+      setSelectedFee(feeInput(saved.fee_total));
       setSelectedCustomer(saved.customer_id ?? '');
       setCustomerOptions([]);
       setCustomerSearch('');
@@ -166,12 +175,13 @@ function ConfirmSession() {
       intentChange.current.id !== order.id ||
       intentChange.current.version !== order.version_no ||
       intentChange.current.value !==
-        selectedIntent + ':' + selectedFulfillment + ':' + selectedCustomer
+        selectedIntent + ':' + selectedFulfillment + ':' + selectedCustomer + ':' + selectedFee
     )
       intentChange.current = {
         id: order.id,
         version: order.version_no,
-        value: selectedIntent + ':' + selectedFulfillment + ':' + selectedCustomer,
+        value:
+          selectedIntent + ':' + selectedFulfillment + ':' + selectedCustomer + ':' + selectedFee,
         key: crypto.randomUUID(),
       };
     setBusy(true);
@@ -183,6 +193,7 @@ function ConfirmSession() {
           settlement_intent: selectedIntent,
           fulfillment_type: selectedFulfillment,
           customer_id: selectedCustomer || null,
+          ...(selectedFulfillment === 'DELIVERY' ? { delivery_fee: feeValue(selectedFee) } : {}),
         },
         expectedVersion: order.version_no,
         idempotencyKey: intentChange.current.key,
@@ -191,6 +202,7 @@ function ConfirmSession() {
       setOrder(saved);
       setSelectedIntent(saved.settlement_intent ?? '');
       setSelectedFulfillment(saved.fulfillment_type);
+      setSelectedFee(feeInput(saved.fee_total));
       setSelectedCustomer(saved.customer_id ?? '');
       intent.current = null;
       setMessage(
@@ -238,17 +250,21 @@ function ConfirmSession() {
       setBusy(false);
     }
   };
+  const feeChanged =
+    order !== null &&
+    selectedFulfillment === 'DELIVERY' &&
+    feeValue(selectedFee) !== feeValue(feeInput(order.fee_total));
   const eligible =
     order &&
     profile?.permissions.includes('sales.order.confirm') &&
     ['DRAFT', 'RETURNED'].includes(order.status) &&
     selectedCustomer === (order.customer_id ?? '') &&
+    // DLV-02a: credit is allowed for pickup and delivery (registered customer only).
     (order.settlement_intent === 'CASH' ||
-      (order.settlement_intent === 'CREDIT' &&
-        Boolean(order.customer_id) &&
-        order.fulfillment_type === 'PICKUP')) &&
+      (order.settlement_intent === 'CREDIT' && Boolean(order.customer_id))) &&
     selectedIntent === order.settlement_intent &&
     selectedFulfillment === order.fulfillment_type &&
+    !feeChanged &&
     ['PICKUP', 'DELIVERY'].includes(order.fulfillment_type);
   const searchCustomers = async () => {
     if (!order || busy || customerSearch.trim().length < 2) return;
@@ -363,6 +379,13 @@ function ConfirmSession() {
             Penyerahan tersimpan:{' '}
             <strong>{order.fulfillment_type === 'DELIVERY' ? 'Diantar' : 'Diambil'}</strong>.
           </p>
+          {order.fulfillment_type === 'DELIVERY' && (
+            <p>
+              Ongkir tersimpan:{' '}
+              <strong>Rp {formatSalesDecimal(feeInput(order.fee_total) || '0', 'id-ID')}</strong>{' '}
+              (sudah termasuk dalam total).
+            </p>
+          )}
           <p>
             Status: <strong>{order.status}</strong> · Versi {order.version_no} · Total{' '}
             {formatSalesDecimal(order.grand_total, 'id-ID')}
@@ -446,6 +469,18 @@ function ConfirmSession() {
                     <option value="DELIVERY">Diantar</option>
                   </select>
                 </p>
+                {selectedFulfillment === 'DELIVERY' && (
+                  <p>
+                    <label htmlFor="confirm-delivery-fee">Ongkir (Rp, kosongkan bila gratis)</label>{' '}
+                    <input
+                      id="confirm-delivery-fee"
+                      inputMode="numeric"
+                      maxLength={16}
+                      value={selectedFee}
+                      onChange={(e) => setSelectedFee(e.target.value.replace(/\D/gu, ''))}
+                    />
+                  </p>
+                )}
                 <p>
                   Menyimpan pilihan menghitung ulang draf memakai harga standar sesuai waktu draf.
                   Pengajuan harga manual versi lama harus ditinjau dan diajukan ulang.
@@ -525,6 +560,7 @@ function ConfirmSession() {
               setOrder(saved);
               setSelectedIntent(saved.settlement_intent ?? '');
               setSelectedFulfillment(saved.fulfillment_type);
+              setSelectedFee(feeInput(saved.fee_total));
               setSelectedCustomer(saved.customer_id ?? '');
               setMessage('Pemulihan tercatat. Status pesanan terkini: ' + saved.status + '.');
             }}
@@ -548,9 +584,11 @@ function ConfirmSession() {
           {['DRAFT', 'RETURNED'].includes(order.status) &&
             (selectedIntent !== order.settlement_intent ||
               selectedFulfillment !== order.fulfillment_type ||
-              selectedCustomer !== (order.customer_id ?? '')) && (
+              selectedCustomer !== (order.customer_id ?? '') ||
+              feeChanged) && (
               <Notice>
-                Simpan pilihan pelanggan, pelunasan dan penyerahan sebelum mengonfirmasi pesanan.
+                Simpan pilihan pelanggan, pelunasan, penyerahan dan ongkir sebelum mengonfirmasi
+                pesanan.
               </Notice>
             )}
           {eligible && !order.customer_id && (
