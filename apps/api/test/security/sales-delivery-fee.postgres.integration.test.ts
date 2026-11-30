@@ -74,7 +74,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       // business runtime too; the policy is made by the owner and approved by the checker.
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions
-        WHERE code IN (${SALES_RESERVATION_CONFIGURE},'delivery.order.create','delivery.order.read')
+        WHERE code IN (${SALES_RESERVATION_CONFIGURE},'delivery.order.create')
         ON CONFLICT DO NOTHING`.execute(f.db);
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
