@@ -223,5 +223,57 @@ export async function seedConfiguration({
     await approve(request.id ?? request.approval_request_id, 'sales-activation');
   }
   log('penjualan usaha: LIVE (tanpa pajak, Rp100, SO/INV), berlaku ±1 menit setelah penyiapan');
+  await ensureDeliveryReservation({ api, db, sql, maker, approve, company, log });
   return { counter, cash };
+}
+
+/**
+ * DLV-00 (Owner decision 2026-11-29): a delivery sale holds its stock from confirmation until it
+ * leaves or is cancelled (ON_CONFIRM, released by hand), in business (LIVE) mode too. The Owner
+ * makes the rule and the independent Pemeriksa approves it (F0-B). The business activation above
+ * becomes effective about a minute after approval, so the rule is created once it is live.
+ */
+export async function ensureDeliveryReservation({ api, db, sql, maker, approve, company, log }) {
+  const existing = (
+    await sql`SELECT id,version_no,active,approval_request_id FROM sales_reservation_policies
+      WHERE company_id=${company}::uuid AND scope_type='COMPANY' AND timing='ON_CONFIRM'
+        AND (effective_to IS NULL OR effective_to>now())
+      ORDER BY active DESC,created_at DESC LIMIT 1`.execute(db)
+  ).rows[0];
+  if (existing?.active) return false;
+  const deadline = Date.now() + 3 * 60 * 1000;
+  for (;;) {
+    const live = await sql`SELECT 1 FROM sales_runtime_activations WHERE company_id=${company}::uuid
+      AND active AND effective_from<=now()`.execute(db);
+    if (live.rows.length) break;
+    if (Date.now() > deadline)
+      throw new Error('Penjualan usaha belum aktif; ulangi penyiapan demo.');
+    await new Promise((done) => setTimeout(done, 5000));
+  }
+  const policy =
+    existing ??
+    (await api.post(
+      maker(),
+      '/api/v1/sales-reservation-policies',
+      {
+        scope_type: 'COMPANY',
+        scope_id: company,
+        timing: 'ON_CONFIRM',
+        expiry_mode: 'MANUAL_RELEASE',
+        expiry_seconds: null,
+        effective_from: soon(30),
+        effective_to: null,
+        reason: 'Tahan stok pesanan antar sejak konfirmasi (keputusan Owner 2026-11-29)',
+      },
+      { key: stepKey('delivery-reservation-policy') },
+    ));
+  const request = await api.post(
+    maker(),
+    `/api/v1/sales-reservation-policies/${policy.id}/activation-requests`,
+    { target_active: true, reason: 'Aktifkan tahan stok pesanan antar' },
+    { key: stepKey('delivery-reservation-request', policy.id), version: policy.version_no },
+  );
+  await approve(request.id ?? request.approval_request_id, 'delivery-reservation');
+  log('tahan stok pesanan antar sejak konfirmasi: aktif (dibuat Pemilik, disetujui Pemeriksa)');
+  return true;
 }
