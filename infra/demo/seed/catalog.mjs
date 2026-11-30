@@ -67,6 +67,10 @@ export const REASONS = [
   // DLV-02b: cancelling a surat jalan before it leaves.
   ['delivery.cancel', 'GANTI_JADWAL', 'Pelanggan minta ganti jadwal', false],
   ['delivery.cancel', 'SALAH_INPUT', 'Salah input surat jalan', false],
+  // DLV-08: why a trip delivered nothing.
+  ['delivery.fail', 'PENERIMA_TIDAK_ADA', 'Penerima tidak ada di lokasi', false],
+  ['delivery.fail', 'ALAMAT_TIDAK_KETEMU', 'Alamat tidak ditemukan', false],
+  ['delivery.fail', 'DITOLAK_PELANGGAN', 'Barang ditolak pelanggan', true],
 ];
 
 // CRD-01a sample credit terms for the sample contractor only (clearly sample data).

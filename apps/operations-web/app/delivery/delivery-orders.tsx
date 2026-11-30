@@ -11,6 +11,7 @@ import { useLocale, type Locale } from '../lib/i18n';
 import { useSession } from '../providers';
 import { DeliveryDispatchSteps, type DispatchState } from './delivery-dispatch-steps';
 import { DeliveryPod, type PodDoc } from './delivery-pod';
+import { DeliveryReturnSteps, type ReturnState } from './delivery-return-steps';
 
 // DLV-02b: surat jalan from a posted delivery sale (partial allowed) and cancel while WAITING.
 // The server checks permission, branch/warehouse scope, remaining quantity and the address.
@@ -79,12 +80,17 @@ export type DeliveryDocument = {
     planned_qty_base: string;
     dispatched_qty_base: string;
     delivered_qty_base: string;
+    returned_qty_base?: string;
   }[];
   cancel_reasons: { id: string; name: string; requires_note: boolean }[];
   assignment?: DispatchState['assignment'];
   dispatched_at?: string | null;
   drivers?: DispatchState['drivers'];
   proof_of_delivery?: PodDoc['proof_of_delivery'];
+  failure?: ReturnState['failure'];
+  returned_at?: string | null;
+  closed_at?: string | null;
+  fail_reasons?: ReturnState['fail_reasons'];
 };
 
 const text = {
@@ -600,6 +606,29 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
               dispatched_qty_base: i.dispatched_qty_base,
             })),
           proof_of_delivery: doc.proof_of_delivery ?? null,
+        }}
+        locale={locale}
+        formatDateTime={formatDateTime}
+        onDone={() => setTick((n) => n + 1)}
+      />
+      <DeliveryReturnSteps
+        key={`return:${doc.id}:${doc.version_no}`}
+        doc={{
+          id: doc.id,
+          status: doc.status,
+          version_no: doc.version_no,
+          items: doc.items.map((i) => ({
+            line_no: i.line_no,
+            name: i.name,
+            unit: i.unit,
+            dispatched_qty_base: i.dispatched_qty_base,
+            delivered_qty_base: i.delivered_qty_base,
+            returned_qty_base: i.returned_qty_base ?? '0',
+          })),
+          failure: doc.failure ?? null,
+          returned_at: doc.returned_at ?? null,
+          closed_at: doc.closed_at ?? null,
+          fail_reasons: doc.fail_reasons ?? [],
         }}
         locale={locale}
         formatDateTime={formatDateTime}

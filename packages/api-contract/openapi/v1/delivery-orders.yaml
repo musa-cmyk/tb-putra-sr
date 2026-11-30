@@ -392,6 +392,133 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/delivery-orders/{deliveryId}/attempts:
+    post:
+      operationId: recordDeliveryAttempt
+      summary: Catat kirim gagal (DLV-08)
+      description:
+        'Hanya untuk surat jalan yang sedang diantar dan tidak ada barang yang diterima. Alasan dari modul
+        delivery.fail (catatan wajib bila alasannya meminta). Barang tetap di lokasi dalam perjalanan
+        sampai diterima kembali di gudang (DLV-10).'
+      tags: [Delivery]
+      x-required-permission: delivery.attempt.create
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, outcome, reason_code_id]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                outcome: { type: string, enum: [FAILED] }
+                reason_code_id: { type: string, format: uuid }
+                note: { type: [string, 'null'], minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Percobaan kirim dicatat gagal (status FAILED)
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryStep' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/delivery-orders/{deliveryId}/return-to-warehouse:
+    post:
+      operationId: returnDeliveryToWarehouse
+      summary: Terima kembali barang di gudang (DLV-10)
+      description:
+        'Untuk surat jalan FAILED atau PARTIAL_DELIVERED. Semua sisa yang tidak diterima pelanggan
+        (berangkat - diterima) pindah dari lokasi dalam perjalanan ke lokasi gudang asal sebagai
+        pasangan DELIVERY_RETURN (modal ikut kembali). Barang menjadi stok bebas (tidak ditahan lagi);
+        penyelesaian dengan pelanggan lewat retur/refund penjualan.'
+      tags: [Delivery]
+      x-required-permission: delivery.return
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Barang diterima kembali (status RETURNED)
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryStep' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/delivery-orders/{deliveryId}/close:
+    post:
+      operationId: closeDeliveryOrder
+      summary: Tutup surat jalan (DLV-11)
+      description: 'Untuk surat jalan DELIVERED atau RETURNED. Setelah ditutup tidak ada perubahan lagi.'
+      tags: [Delivery]
+      x-required-permission: delivery.close
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Surat jalan ditutup (status CLOSED)
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryStep' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
@@ -710,6 +837,10 @@ components:
           dispatched_at,
           drivers,
           proof_of_delivery,
+          failure,
+          returned_at,
+          closed_at,
+          fail_reasons,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -746,6 +877,7 @@ components:
                 planned_qty_base,
                 dispatched_qty_base,
                 delivered_qty_base,
+                returned_qty_base,
               ]
             properties:
               id: { type: string, format: uuid }
@@ -756,6 +888,7 @@ components:
               planned_qty_base: { $ref: '#/components/schemas/Qty' }
               dispatched_qty_base: { $ref: '#/components/schemas/Qty' }
               delivered_qty_base: { $ref: '#/components/schemas/Qty' }
+              returned_qty_base: { $ref: '#/components/schemas/Qty' }
         cancel_reasons:
           description: Alasan batal (modul delivery.cancel); kosong bila tidak bisa dibatalkan.
           type: array
@@ -790,6 +923,34 @@ components:
             received_at: { type: string, format: date-time }
             notes: { type: [string, 'null'] }
             result_status: { type: string, enum: [DELIVERED, PARTIAL_DELIVERED] }
+        failure:
+          description: Kirim gagal (DLV-08); null bila tidak gagal.
+          type: [object, 'null']
+          additionalProperties: false
+          required: [reason, note, failed_at]
+          properties:
+            reason: { type: string }
+            note: { type: [string, 'null'] }
+            failed_at: { type: string, format: date-time }
+        returned_at:
+          description: Waktu sisa barang diterima kembali di gudang (DLV-10); null bila belum.
+          type: [string, 'null']
+          format: date-time
+        closed_at:
+          description: Waktu surat jalan ditutup (DLV-11); null bila belum.
+          type: [string, 'null']
+          format: date-time
+        fail_reasons:
+          description: Alasan kirim gagal (modul delivery.fail); kosong bila tidak bisa dicatat.
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, requires_note]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              requires_note: { type: boolean }
         drivers:
           description: Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan.
           type: array

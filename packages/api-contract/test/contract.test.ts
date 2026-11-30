@@ -34,8 +34,12 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/delivery-orders/{deliveryId}',
       // DLV-05: assign the driver before the surat jalan leaves.
       '/api/v1/delivery-orders/{deliveryId}/assign',
+      // DLV-08: a trip that delivered nothing is recorded as failed with a reason.
+      '/api/v1/delivery-orders/{deliveryId}/attempts',
       // DLV-02b (Owner 2026-11-26): surat jalan cancel/document and the per-sale plan.
       '/api/v1/delivery-orders/{deliveryId}/cancel',
+      // DLV-11: a delivered or returned surat jalan is closed.
+      '/api/v1/delivery-orders/{deliveryId}/close',
       // DLV-09: proof of delivery (recipient + server time + 1 photo) and stock issue in transit.
       '/api/v1/delivery-orders/{deliveryId}/complete',
       // DLV-07: dispatch moves stock to IN_TRANSIT and consumes the sale reservation.
@@ -46,6 +50,8 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/delivery-orders/{deliveryId}/prints',
       // DLV-06: picked and packed, ready to load.
       '/api/v1/delivery-orders/{deliveryId}/ready',
+      // DLV-10: undelivered goods come back to the warehouse as free stock (Owner 2026-11-30).
+      '/api/v1/delivery-orders/{deliveryId}/return-to-warehouse',
       '/api/v1/sales-orders/{orderId}/delivery-plan',
     ]);
     expect(paths.filter((path) => /payment|banks/.test(path)).sort()).toEqual([

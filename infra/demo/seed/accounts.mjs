@@ -144,6 +144,10 @@ export const DEMO_ROLES = {
       'delivery.dispatch',
       // DLV-09: proof of delivery (recipient + server time + 1 photo).
       'delivery.complete',
+      // DLV-08/10/11: record a failed trip, receive the rest back, close the surat jalan.
+      'delivery.attempt.create',
+      'delivery.return',
+      'delivery.close',
       'delivery.order.print',
       'purchase.order.create',
       'purchase.order.read',

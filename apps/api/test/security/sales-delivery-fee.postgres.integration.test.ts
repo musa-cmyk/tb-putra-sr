@@ -10,6 +10,7 @@ import { DocumentNumberService } from '../../src/modules/purchasing/document-num
 import { DeliveryOrderService } from '../../src/modules/delivery/delivery-order.service.js';
 import { DeliveryDispatchService } from '../../src/modules/delivery/delivery-dispatch.service.js';
 import { DeliveryCompletionService } from '../../src/modules/delivery/delivery-completion.service.js';
+import { DeliveryReturnService } from '../../src/modules/delivery/delivery-return.service.js';
 import { SalesConfirmService } from '../../src/modules/sales/sales-confirm.service.js';
 import { SalesPostService } from '../../src/modules/sales/sales-post.service.js';
 import { SalesReservationPolicyApprovalAdapter } from '../../src/modules/sales/sales-reservation-policy-approval.adapter.js';
@@ -44,6 +45,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       dlv: DeliveryOrderService,
       dispatcher: DeliveryDispatchService,
       completer: DeliveryCompletionService,
+      returner: DeliveryReturnService,
       sjId: string,
       sjVersion: number,
       address: string;
@@ -81,7 +83,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions
         WHERE code IN (${SALES_RESERVATION_CONFIGURE},'delivery.order.create','delivery.assign',
-          'delivery.prepare','delivery.dispatch','delivery.complete')
+          'delivery.prepare','delivery.dispatch','delivery.complete','delivery.attempt.create',
+          'delivery.return','delivery.close')
         ON CONFLICT DO NOTHING`.execute(f.db);
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
@@ -142,6 +145,14 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         inventory,
       );
       completer = new DeliveryCompletionService(
+        f.db,
+        new AccessPolicyService(f.db),
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        inventory,
+      );
+      returner = new DeliveryReturnService(
         f.db,
         new AccessPolicyService(f.db),
         f.audit,
@@ -523,6 +534,251 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
           f.db,
         ),
       ).rejects.toMatchObject({ code: '23514' });
+    }, 60000);
+    // Warehouse balance of the sold SKU (on hand and reserved), and what is still on the road.
+    const stockNow = async () => {
+      const rows = (
+        await sql<{
+          type: string;
+          on_hand: string;
+          reserved: string;
+        }>`SELECT l.location_type AS type,
+            sum(b.qty_balance)::text AS on_hand,sum(b.reserved_qty)::text AS reserved
+          FROM stock_balances b JOIN stock_locations l ON l.company_id=b.company_id AND l.id=b.stock_location_id
+          WHERE b.company_id=${f.company} AND b.sku_id=${f.draftSku.id}::uuid
+          GROUP BY l.location_type ORDER BY 1`.execute(f.db)
+      ).rows;
+      return Object.fromEntries(
+        rows.map((r) => [r.type, { on_hand: r.on_hand, reserved: r.reserved }]),
+      );
+    };
+    it('07 sisa terkirim sebagian kembali ke gudang sebagai stok bebas, lalu surat jalan ditutup', async () => {
+      const key = () => randomUUID();
+      const before = await stockNow();
+      // Not yet returned: cannot close; wrong role, stale version refused.
+      await expect(
+        returner.close(f.actor, key(), sjId, { expected_version: 4 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        returner.returnToWarehouse(f.cashier, key(), sjId, { expected_version: 4 }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(
+        returner.returnToWarehouse(f.actor, key(), sjId, { expected_version: 3 }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      // A partly delivered trip cannot be recorded as failed.
+      await expect(
+        returner.fail(f.actor, key(), sjId, {
+          expected_version: 4,
+          outcome: 'FAILED',
+          reason_code_id: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      const backKey = key();
+      const back = (await returner.returnToWarehouse(f.actor, backKey, sjId, {
+        expected_version: 4,
+      })) as { status: string; version_no: number; inventory_posting_id: string; lines: unknown };
+      expect(back).toMatchObject({
+        status: 'RETURNED',
+        version_no: 5,
+        lines: [{ line_no: 1, returned_qty_base: '1.0000' }],
+      });
+      expect(
+        await returner.returnToWarehouse(f.actor, backKey, sjId, { expected_version: 4 }),
+      ).toEqual(back);
+      const moves = (
+        await sql<{ type: string; movement: string; qty: string; posting: string }>`SELECT
+            l.location_type AS type,g.movement_type AS movement,g.qty_delta_base::text AS qty,
+            p.posting_type AS posting
+          FROM inventory_ledger g JOIN stock_locations l ON l.company_id=g.company_id AND l.id=g.stock_location_id
+          JOIN inventory_postings p ON p.company_id=g.company_id AND p.id=g.inventory_posting_id
+          WHERE g.inventory_posting_id=${back.inventory_posting_id}::uuid ORDER BY g.qty_delta_base`.execute(
+          f.db,
+        )
+      ).rows;
+      expect(moves).toEqual([
+        {
+          type: 'IN_TRANSIT',
+          movement: 'TRANSFER_OUT',
+          qty: '-1.0000',
+          posting: 'DELIVERY_RETURN',
+        },
+        { type: 'WAREHOUSE', movement: 'TRANSFER_IN', qty: '1.0000', posting: 'DELIVERY_RETURN' },
+      ]);
+      // Owner decision 2026-11-30: it is free stock again (on hand +1, nothing reserved for it).
+      const after = await stockNow();
+      expect(after.IN_TRANSIT).toEqual({ on_hand: '0.0000', reserved: '0.0000' });
+      expect(Number(after.WAREHOUSE!.on_hand) - Number(before.WAREHOUSE!.on_hand)).toBe(1);
+      expect(after.WAREHOUSE!.reserved).toBe(before.WAREHOUSE!.reserved);
+      const lines = (
+        await sql<{ returned: string }>`SELECT returned_qty_base::text AS returned
+          FROM delivery_order_items WHERE delivery_order_id=${sjId}::uuid`.execute(f.db)
+      ).rows;
+      expect(lines).toEqual([{ returned: '1.0000' }]);
+      await expect(
+        returner.returnToWarehouse(f.actor, key(), sjId, { expected_version: 5 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        sql`UPDATE delivery_order_items SET returned_qty_base=0 WHERE delivery_order_id=${sjId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        returner.close(f.cashier, key(), sjId, { expected_version: 5 }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      const closed = (await returner.close(f.actor, key(), sjId, { expected_version: 5 })) as {
+        status: string;
+        version_no: number;
+      };
+      expect(closed).toMatchObject({ status: 'CLOSED', version_no: 6 });
+      await expect(
+        returner.close(f.actor, key(), sjId, { expected_version: 6 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        sql`UPDATE delivery_orders SET status='RETURNED',version_no=version_no+1 WHERE id=${sjId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      // (The surat jalan read needs delivery.order.read, which shared-database tests must not
+      // grant; the document fields are covered by the web and browser tests.)
+      const witness = (
+        await sql<{ returns: number; closures: number }>`SELECT
+            (SELECT count(*)::int FROM delivery_order_returns WHERE delivery_order_id=${sjId}::uuid) AS returns,
+            (SELECT count(*)::int FROM delivery_order_closures WHERE delivery_order_id=${sjId}::uuid) AS closures`.execute(
+          f.db,
+        )
+      ).rows[0];
+      expect(witness).toEqual({ returns: 1, closures: 1 });
+    }, 60000);
+    it('08 kirim gagal dengan alasan: barang tetap di perjalanan sampai diterima kembali, lalu ditutup', async () => {
+      const key = () => randomUUID();
+      const sale = (
+        await sql<{
+          id: string;
+          line: string;
+        }>`SELECT d.sales_order_id AS id,i.sales_order_item_id AS line
+          FROM delivery_orders d JOIN delivery_order_items i ON i.delivery_order_id=d.id
+          WHERE d.id=${sjId}::uuid`.execute(f.db)
+      ).rows[0]!;
+      const sj = (await dlv.create(f.actor, key(), {
+        sales_order_id: sale.id,
+        delivery_address_id: address,
+        scheduled_date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(
+          new Date(),
+        ),
+        recipient_name: 'Pak Mandor',
+        recipient_phone: '0812 3456 7890',
+        items: [{ sales_order_item_id: sale.line, qty: '2' }],
+      })) as { id: string };
+      const driver = (
+        await sql<{ id: string }>`SELECT id FROM employees WHERE company_id=${f.company}
+          AND employee_no='SPR-01'`.execute(f.db)
+      ).rows[0]!.id;
+      await dispatcher.ready(f.actor, key(), sj.id, { expected_version: 1 });
+      await dispatcher.assign(f.actor, key(), sj.id, {
+        expected_version: 2,
+        driver_employee_id: driver,
+      });
+      await dispatcher.dispatch(f.actor, key(), sj.id, { expected_version: 2 });
+      const away = await stockNow();
+      expect(away.IN_TRANSIT!.on_hand).toBe('2.0000');
+      const absent = randomUUID(),
+        refused = randomUUID(),
+        cancelReason = randomUUID();
+      await sql`INSERT INTO reason_codes(id,company_id,module,code,name,requires_note,created_by)
+        VALUES(${absent},${f.company},'delivery.fail','TIDAK_ADA','Penerima tidak ada di lokasi',false,${f.actor.userId}),
+          (${refused},${f.company},'delivery.fail','DITOLAK','Barang ditolak pelanggan',true,${f.actor.userId}),
+          (${cancelReason},${f.company},'delivery.cancel','JADWAL','Ganti jadwal',false,${f.actor.userId})`.execute(
+        f.db,
+      );
+      const fail = (who: typeof f.actor, k: string, body: Record<string, unknown>) =>
+        returner.fail(who, k, sj.id, { expected_version: 3, outcome: 'FAILED', ...body });
+      // The document offers the failure reasons while the surat jalan is on the road.
+      await expect(fail(f.cashier, key(), { reason_code_id: absent })).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      await expect(fail(f.actor, key(), { reason_code_id: cancelReason })).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      await expect(fail(f.actor, key(), { reason_code_id: refused })).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      await expect(
+        fail(f.actor, key(), { reason_code_id: absent, expected_version: 2 }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      // Not failed yet: nothing to return, and it cannot be closed.
+      await expect(
+        returner.returnToWarehouse(f.actor, key(), sj.id, { expected_version: 3 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      const failKey = key();
+      const failed = (await fail(f.actor, failKey, {
+        reason_code_id: refused,
+        note: '  Semen basah  ',
+      })) as { status: string; version_no: number; reason: string; note: string };
+      expect(failed).toMatchObject({
+        status: 'FAILED',
+        version_no: 4,
+        reason: 'Barang ditolak pelanggan',
+        note: 'Semen basah',
+      });
+      expect(
+        await fail(f.actor, failKey, { reason_code_id: refused, note: '  Semen basah  ' }),
+      ).toEqual(failed);
+      const attempt = (
+        await sql<{
+          outcome: string;
+          reason: string;
+        }>`SELECT outcome,failure_reason_code_id::text AS reason
+          FROM delivery_attempts WHERE delivery_order_id=${sj.id}::uuid`.execute(f.db)
+      ).rows;
+      expect(attempt).toEqual([{ outcome: 'FAILED', reason: refused }]);
+      // Failing moves no stock: the goods are still on the road.
+      expect((await stockNow()).IN_TRANSIT!.on_hand).toBe('2.0000');
+      const photo = (await completer
+        .uploadPhoto(
+          f.actor,
+          key(),
+          sj.id,
+          Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('x')]),
+        )
+        .catch((e: unknown) => e)) as { code?: string };
+      expect(photo.code).toBe('STATE_CONFLICT');
+      await expect(
+        returner.close(f.actor, key(), sj.id, { expected_version: 4 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        sql`UPDATE delivery_attempts SET failure_reason_code_id=${absent}::uuid WHERE delivery_order_id=${sj.id}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      const back = (await returner.returnToWarehouse(f.actor, key(), sj.id, {
+        expected_version: 4,
+      })) as { status: string; lines: unknown };
+      expect(back).toMatchObject({
+        status: 'RETURNED',
+        lines: [{ line_no: 1, returned_qty_base: '2.0000' }],
+      });
+      const home = await stockNow();
+      expect(home.IN_TRANSIT!.on_hand).toBe('0.0000');
+      expect(Number(home.WAREHOUSE!.on_hand) - Number(away.WAREHOUSE!.on_hand)).toBe(2);
+      const closed = (await returner.close(f.actor, key(), sj.id, { expected_version: 5 })) as {
+        status: string;
+      };
+      expect(closed.status).toBe('CLOSED');
+      const recorded = (
+        await sql<{ reason: string; note: string }>`SELECT reason_code_id::text AS reason,note
+          FROM delivery_order_failures WHERE delivery_order_id=${sj.id}::uuid`.execute(f.db)
+      ).rows;
+      expect(recorded).toEqual([{ reason: refused, note: 'Semen basah' }]);
+      await expect(sql`DELETE FROM delivery_order_failures`.execute(f.db)).rejects.toMatchObject({
+        code: '23514',
+      });
+      const events = (
+        await sql<{ event_type: string }>`SELECT event_type FROM outbox_events
+          WHERE aggregate_id=${sj.id}::uuid ORDER BY created_at`.execute(f.db)
+      ).rows.map((e) => e.event_type);
+      expect(events).toEqual(
+        expect.arrayContaining(['delivery.failed', 'delivery.returned', 'delivery.closed']),
+      );
     }, 60000);
   },
 );
