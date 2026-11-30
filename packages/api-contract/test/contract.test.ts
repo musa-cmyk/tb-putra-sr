@@ -32,11 +32,17 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/cash-sessions/{sessionId}/close',
       '/api/v1/delivery-orders',
       '/api/v1/delivery-orders/{deliveryId}',
+      // DLV-05: assign the driver before the surat jalan leaves.
+      '/api/v1/delivery-orders/{deliveryId}/assign',
       // DLV-02b (Owner 2026-11-26): surat jalan cancel/document and the per-sale plan.
       '/api/v1/delivery-orders/{deliveryId}/cancel',
+      // DLV-07: dispatch moves stock to IN_TRANSIT and consumes the sale reservation.
+      '/api/v1/delivery-orders/{deliveryId}/dispatch',
       '/api/v1/delivery-orders/{deliveryId}/document',
       // DLV-02c: print/reprint the surat jalan (A5), every copy recorded.
       '/api/v1/delivery-orders/{deliveryId}/prints',
+      // DLV-06: picked and packed, ready to load.
+      '/api/v1/delivery-orders/{deliveryId}/ready',
       '/api/v1/sales-orders/{orderId}/delivery-plan',
     ]);
     expect(paths.filter((path) => /payment|banks/.test(path)).sort()).toEqual([

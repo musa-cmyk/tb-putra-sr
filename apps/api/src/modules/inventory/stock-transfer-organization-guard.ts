@@ -71,7 +71,8 @@ export async function lockTransferPostingOrganizations(
     const source = sql`location.location_type='WAREHOUSE' AND location.warehouse_id=${transfer.source_warehouse_id} AND location.branch_id=${transfer.source_branch_id}`;
     const destination = sql`location.location_type='WAREHOUSE' AND location.warehouse_id=${transfer.destination_warehouse_id} AND location.branch_id=${transfer.destination_branch_id}`;
     let role: RawBuilder<unknown> | null = null;
-    if (line.posting_type === 'TRANSFER_DISPATCH')
+    // DLV-07: a delivery dispatch leaves the source warehouse for the company IN_TRANSIT location.
+    if (line.posting_type === 'TRANSFER_DISPATCH' || line.posting_type === 'DELIVERY_DISPATCH')
       role =
         line.movement_type === 'TRANSFER_OUT'
           ? source

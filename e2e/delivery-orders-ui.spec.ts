@@ -322,3 +322,99 @@ test('DLV-02c gudang mencetak surat jalan A5; cetakan tercatat', async ({ page }
   if (info.project.name === 'desktop')
     await paper.screenshot({ path: info.outputPath('delivery-note-a5.png') });
 });
+
+test('DLV-05/06/07 gudang menugaskan sopir, menandai siap, lalu memberangkatkan', async ({
+  page,
+}) => {
+  const driver = '7d000000-0000-4000-8000-000000000201';
+  let current = {
+    ...document('WAITING'),
+    assignment: null as null | {
+      driver_employee_id: string;
+      driver_name: string;
+      vehicle_reference: string | null;
+    },
+    dispatched_at: null as string | null,
+    drivers: [{ id: driver, name: 'Pak Sopir' }],
+  };
+  const calls: { action: string; body: Record<string, unknown> }[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'delivery-token', expires_at: '2026-12-31T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me')
+      return json(
+        route,
+        envelope({
+          ...profile,
+          permissions: [
+            ...profile.permissions,
+            'delivery.assign',
+            'delivery.prepare',
+            'delivery.dispatch',
+          ],
+        }),
+      );
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/delivery-orders/${deliveryId}/document`)
+      return json(route, envelope(current));
+    if (path === `/api/v1/delivery-orders/${deliveryId}`)
+      return json(route, envelope(detail('WAITING')));
+    const step = /\/(assign|ready|dispatch)$/u.exec(path)?.[1];
+    if (step && request.method() === 'POST') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      calls.push({ action: step, body });
+      if (step === 'assign')
+        current = {
+          ...current,
+          assignment: {
+            driver_employee_id: driver,
+            driver_name: 'Pak Sopir',
+            vehicle_reference: (body.vehicle_reference as string | null) ?? null,
+          },
+        };
+      if (step === 'ready') current = { ...current, status: 'READY', version_no: 2 };
+      if (step === 'dispatch')
+        current = {
+          ...current,
+          status: 'OUT_FOR_DELIVERY',
+          version_no: 3,
+          drivers: [],
+          dispatched_at: '2026-11-30T03:00:00.000Z',
+        };
+      return json(route, envelope({ id: deliveryId, status: current.status }));
+    }
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.goto(`/delivery/${deliveryId}`);
+  const steps = page.getByRole('region', { name: 'Langkah pengiriman' });
+  await expect(steps.getByText('Belum ada sopir.')).toBeVisible();
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await steps.getByLabel('Pilih sopir').selectOption(driver);
+  await steps.getByLabel('Nomor kendaraan (boleh kosong)').fill('AD 1234 XY');
+  await steps.getByRole('button', { name: 'Tugaskan sopir' }).click();
+  await expect(steps.getByRole('definition').filter({ hasText: 'Pak Sopir' })).toBeVisible();
+  await steps.getByRole('button', { name: 'Tandai siap dimuat' }).click();
+  await expect(steps.getByRole('button', { name: 'Berangkatkan' })).toBeEnabled();
+  await steps.getByRole('button', { name: 'Berangkatkan' }).click();
+  await expect(steps.getByText(/^Berangkat /u)).toBeVisible();
+  await expect(steps.getByRole('button')).toHaveCount(0);
+  expect(calls.map((c) => c.action)).toEqual(['assign', 'ready', 'dispatch']);
+  expect(calls[0]!.body).toMatchObject({
+    driver_employee_id: driver,
+    vehicle_reference: 'AD 1234 XY',
+  });
+  expect(calls[2]!.body).toEqual({ expected_version: 2 });
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
