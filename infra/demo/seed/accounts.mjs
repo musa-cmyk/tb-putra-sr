@@ -142,6 +142,8 @@ export const DEMO_ROLES = {
       'delivery.assign',
       'delivery.prepare',
       'delivery.dispatch',
+      // DLV-09: proof of delivery (recipient + server time + 1 photo).
+      'delivery.complete',
       'delivery.order.print',
       'purchase.order.create',
       'purchase.order.read',

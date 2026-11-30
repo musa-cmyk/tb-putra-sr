@@ -9,6 +9,7 @@ import { InventoryPostingService } from '../../src/modules/inventory/inventory-p
 import { DocumentNumberService } from '../../src/modules/purchasing/document-number.service.js';
 import { DeliveryOrderService } from '../../src/modules/delivery/delivery-order.service.js';
 import { DeliveryDispatchService } from '../../src/modules/delivery/delivery-dispatch.service.js';
+import { DeliveryCompletionService } from '../../src/modules/delivery/delivery-completion.service.js';
 import { SalesConfirmService } from '../../src/modules/sales/sales-confirm.service.js';
 import { SalesPostService } from '../../src/modules/sales/sales-post.service.js';
 import { SalesReservationPolicyApprovalAdapter } from '../../src/modules/sales/sales-reservation-policy-approval.adapter.js';
@@ -42,6 +43,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       poster: SalesPostService,
       dlv: DeliveryOrderService,
       dispatcher: DeliveryDispatchService,
+      completer: DeliveryCompletionService,
       sjId: string,
       sjVersion: number,
       address: string;
@@ -79,7 +81,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions
         WHERE code IN (${SALES_RESERVATION_CONFIGURE},'delivery.order.create','delivery.assign',
-          'delivery.prepare','delivery.dispatch')
+          'delivery.prepare','delivery.dispatch','delivery.complete')
         ON CONFLICT DO NOTHING`.execute(f.db);
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
@@ -132,6 +134,14 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         new DocumentNumberService(f.audit),
       );
       dispatcher = new DeliveryDispatchService(
+        f.db,
+        new AccessPolicyService(f.db),
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        inventory,
+      );
+      completer = new DeliveryCompletionService(
         f.db,
         new AccessPolicyService(f.db),
         f.audit,
@@ -395,6 +405,124 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       expect(events).toEqual(
         expect.arrayContaining(['delivery.ready', 'delivery.assigned', 'delivery.dispatched']),
       );
+    }, 60000);
+    it('06 bukti terima: foto + nama + jam server; terima sebagian; HPP dicatat saat keluar dari perjalanan', async () => {
+      const key = () => randomUUID();
+      const jpeg = (tag: string) =>
+        Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(`synthetic-pod-${tag}`)]);
+      const line = (
+        await sql<{
+          id: string;
+        }>`SELECT id FROM delivery_order_items WHERE delivery_order_id=${sjId}::uuid`.execute(f.db)
+      ).rows[0]!.id;
+      const complete = (k: string, body: Record<string, unknown>) =>
+        completer.complete(f.actor, k, sjId, {
+          expected_version: 3,
+          recipient_name: '  Bu   Ani  ',
+          items: [{ delivery_order_item_id: line, delivered_qty: '2' }],
+          ...body,
+        });
+      await expect(
+        completer.uploadPhoto(f.actor, key(), sjId, Buffer.from('bukan foto')),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      await expect(completer.uploadPhoto(f.cashier, key(), sjId, jpeg('x'))).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      const photo = (await completer.uploadPhoto(f.actor, key(), sjId, jpeg('a'))) as {
+        attachment_id: string;
+        mime_type: string;
+      };
+      expect(photo.mime_type).toBe('image/jpeg');
+      // A photo is required, quantities are bounded, and something must be delivered.
+      await expect(complete(key(), { photo_attachment_id: randomUUID() })).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      await expect(
+        complete(key(), {
+          photo_attachment_id: photo.attachment_id,
+          items: [{ delivery_order_item_id: line, delivered_qty: '4' }],
+        }),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      await expect(
+        complete(key(), {
+          photo_attachment_id: photo.attachment_id,
+          items: [{ delivery_order_item_id: line, delivered_qty: '0' }],
+        }),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      await expect(
+        complete(key(), { photo_attachment_id: photo.attachment_id, expected_version: 2 }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      const before = Date.now();
+      const doneKey = key();
+      const done = (await complete(doneKey, { photo_attachment_id: photo.attachment_id })) as {
+        status: string;
+        recipient_name: string;
+        received_at: string;
+        cost_of_goods_sold: string | null;
+        inventory_posting_id: string;
+      };
+      expect(done).toMatchObject({ status: 'PARTIAL_DELIVERED', recipient_name: 'Bu Ani' });
+      expect(Date.parse(done.received_at)).toBeGreaterThanOrEqual(before - 1000);
+      // This fixture's opening stock has no recorded cost, so the cost stays unknown (COST-01: never
+      // guessed); with a known cost the transfer pair carries it (inventory-costing suite).
+      expect(done.cost_of_goods_sold).toBeNull();
+      expect(await complete(doneKey, { photo_attachment_id: photo.attachment_id })).toEqual(done);
+      const issue = (
+        await sql<{ type: string; movement: string; qty: string; cost: string | null }>`SELECT
+            l.location_type AS type,g.movement_type AS movement,g.qty_delta_base::text AS qty,
+            g.unit_cost::text AS cost
+          FROM inventory_ledger g JOIN stock_locations l ON l.company_id=g.company_id AND l.id=g.stock_location_id
+          WHERE g.inventory_posting_id=${done.inventory_posting_id}::uuid`.execute(f.db)
+      ).rows;
+      expect(issue).toHaveLength(1);
+      expect(issue[0]).toMatchObject({
+        type: 'IN_TRANSIT',
+        movement: 'SALE_ISSUE',
+        qty: '-2.0000',
+      });
+      const departed = (
+        await sql<{ cost: string | null }>`SELECT g.unit_cost::text AS cost FROM inventory_ledger g
+          JOIN delivery_order_dispatches w ON w.inventory_posting_id=g.inventory_posting_id
+          WHERE w.delivery_order_id=${sjId}::uuid AND g.movement_type='TRANSFER_IN'`.execute(f.db)
+      ).rows;
+      expect(issue[0]!.cost).toBe(departed[0]!.cost);
+      const transitLeft = (
+        await sql<{ qty: string }>`SELECT b.qty_balance::text qty FROM stock_balances b
+          JOIN stock_locations l ON l.company_id=b.company_id AND l.id=b.stock_location_id
+          WHERE b.company_id=${f.company} AND l.location_type='IN_TRANSIT'`.execute(f.db)
+      ).rows;
+      expect(transitLeft).toEqual([{ qty: '1.0000' }]); // the undelivered 1 is still on the road
+      const pod = (
+        await sql<{
+          recipient_name: string;
+          photo: string;
+        }>`SELECT p.recipient_name,p.photo_attachment_id::text photo
+          FROM proof_of_delivery p JOIN delivery_attempts t ON t.id=p.delivery_attempt_id
+          WHERE t.delivery_order_id=${sjId}::uuid`.execute(f.db)
+      ).rows;
+      expect(pod).toEqual([{ recipient_name: 'Bu Ani', photo: photo.attachment_id }]);
+      const served = await completer.photo(f.actor, sjId);
+      expect(served.mime).toBe('image/jpeg');
+      expect(served.bytes.equals(jpeg('a'))).toBe(true);
+      // Completed once; history cannot be rewritten.
+      await expect(
+        complete(key(), { photo_attachment_id: photo.attachment_id, expected_version: 4 }),
+      ).rejects.toMatchObject({
+        code: 'STATE_CONFLICT',
+      });
+      await expect(
+        sql`UPDATE proof_of_delivery SET recipient_name='Orang lain'`.execute(f.db),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        sql`UPDATE delivery_order_items SET delivered_qty_base=3 WHERE delivery_order_id=${sjId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        sql`UPDATE delivery_orders SET status='DELIVERED',version_no=version_no+1 WHERE id=${sjId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
     }, 60000);
   },
 );

@@ -36,9 +36,12 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/delivery-orders/{deliveryId}/assign',
       // DLV-02b (Owner 2026-11-26): surat jalan cancel/document and the per-sale plan.
       '/api/v1/delivery-orders/{deliveryId}/cancel',
+      // DLV-09: proof of delivery (recipient + server time + 1 photo) and stock issue in transit.
+      '/api/v1/delivery-orders/{deliveryId}/complete',
       // DLV-07: dispatch moves stock to IN_TRANSIT and consumes the sale reservation.
       '/api/v1/delivery-orders/{deliveryId}/dispatch',
       '/api/v1/delivery-orders/{deliveryId}/document',
+      '/api/v1/delivery-orders/{deliveryId}/pod-photo',
       // DLV-02c: print/reprint the surat jalan (A5), every copy recorded.
       '/api/v1/delivery-orders/{deliveryId}/prints',
       // DLV-06: picked and packed, ready to load.
