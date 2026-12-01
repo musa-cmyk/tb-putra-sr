@@ -6,6 +6,7 @@ import {
   type CloudRunIdentityTokenProvider,
 } from '../app/lib/cloud-run-identity';
 import { createOperationsProxy } from '../proxy';
+import { embeddedProxyKey } from '../app/lib/embedded-key';
 
 const directConfig = {
   internalApiBase: 'http://127.0.0.1:4000',
@@ -144,5 +145,42 @@ describe('operations-web private API proxy', () => {
 
     expect(response.status).toBe(503);
     await expect(response.text()).resolves.toBe('API dependency is unavailable');
+  });
+});
+
+// DEMO-ONLINE-2: Vercel demo, API embedded in this deployment.
+describe('operations-web proxy, embedded API (staging demo)', () => {
+  it('passes the request on with the routed host and proxy key, never the browser copies', async () => {
+    const env = { TOKEN_HMAC_KEY_BASE64: Buffer.alloc(32, 7).toString('base64') };
+    const previous = process.env.TOKEN_HMAC_KEY_BASE64;
+    process.env.TOKEN_HMAC_KEY_BASE64 = env.TOKEN_HMAC_KEY_BASE64;
+    try {
+      const response = await createOperationsProxy({
+        loadConfig: () =>
+          ({ internalApiBase: undefined, apiAuthentication: { mode: 'EMBEDDED' } }) as const,
+      })(request({ 'x-tbpsr-embedded-key': 'forged-by-browser' }));
+      expect(response.status).toBe(200);
+      expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+      expect(upstreamHeader(response, 'x-tbpsr-routed-host')).toBe('operations.staging.example');
+      expect(upstreamHeader(response, 'x-tbpsr-embedded-key')).toBe(embeddedProxyKey(env));
+      expect(upstreamHeader(response, 'x-serverless-authorization')).toBeNull();
+    } finally {
+      if (previous === undefined) delete process.env.TOKEN_HMAC_KEY_BASE64;
+      else process.env.TOKEN_HMAC_KEY_BASE64 = previous;
+    }
+  });
+
+  it('answers 503 when the deployment has no token key to derive the proxy key', async () => {
+    const previous = process.env.TOKEN_HMAC_KEY_BASE64;
+    delete process.env.TOKEN_HMAC_KEY_BASE64;
+    try {
+      const response = await createOperationsProxy({
+        loadConfig: () =>
+          ({ internalApiBase: undefined, apiAuthentication: { mode: 'EMBEDDED' } }) as const,
+      })(request());
+      expect(response.status).toBe(503);
+    } finally {
+      if (previous !== undefined) process.env.TOKEN_HMAC_KEY_BASE64 = previous;
+    }
   });
 });
