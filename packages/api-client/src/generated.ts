@@ -126,6 +126,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/receivable-ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readCustomerReceivableLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-credit-profiles": {
         parameters: {
             query?: never;
@@ -7557,6 +7589,100 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         Money: string;
+        Buckets: {
+            current: components["schemas"]["Money"];
+            d1_30: components["schemas"]["Money"];
+            d31_60: components["schemas"]["Money"];
+            d61_90: components["schemas"]["Money"];
+            d90_plus: components["schemas"]["Money"];
+        };
+        CreditTerms: {
+            credit_limit: components["schemas"]["Money"];
+            payment_term_days: number;
+            /** @enum {string} */
+            credit_status: "ACTIVE" | "INACTIVE";
+            available?: components["schemas"]["Money"];
+        };
+        ReceivableAging: {
+            /** Format: date-time */
+            data_as_of: string;
+            /** Format: date */
+            as_of_date: string;
+            grace_days: number;
+            filter: {
+                /** @enum {string} */
+                only?: "OUTSTANDING" | "OVERDUE" | "ALL";
+                q?: string;
+            };
+            totals: {
+                current: components["schemas"]["Money"];
+                d1_30: components["schemas"]["Money"];
+                d31_60: components["schemas"]["Money"];
+                d61_90: components["schemas"]["Money"];
+                d90_plus: components["schemas"]["Money"];
+                outstanding: components["schemas"]["Money"];
+                credit_balance: components["schemas"]["Money"];
+            };
+            customers: {
+                /** Format: uuid */
+                customer_id: string;
+                customer_no: string;
+                name: string;
+                outstanding: components["schemas"]["Money"];
+                buckets: components["schemas"]["Buckets"];
+                credit_balance: components["schemas"]["Money"];
+                open_invoices: number;
+                overdue_invoices: number;
+                /** Format: date */
+                oldest_due_date: string | null;
+                max_days_past_due: number | null;
+                /** @enum {string} */
+                state: "NO_RECEIVABLE" | "CREDIT_HOLD" | "OVERDUE" | "CURRENT";
+                credit: components["schemas"]["CreditTerms"] | null;
+            }[];
+        };
+        /** @enum {string} */
+        Bucket: "current" | "d1_30" | "d31_60" | "d61_90" | "d90_plus";
+        CustomerReceivableLedger: {
+            /** Format: date-time */
+            data_as_of: string;
+            /** Format: date */
+            as_of_date: string;
+            grace_days: number;
+            customer: {
+                /** Format: uuid */
+                id: string;
+                customer_no: string;
+                name: string;
+            };
+            credit: components["schemas"]["CreditTerms"] | null;
+            balance: components["schemas"]["Money"];
+            open_invoices: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                /** Format: date */
+                invoice_date: string;
+                /** Format: date */
+                due_date: string;
+                original_amount: components["schemas"]["Money"];
+                balance: components["schemas"]["Money"];
+                days_past_due: number;
+                bucket: components["schemas"]["Bucket"] | null;
+            }[];
+            /** @description Terbaru lebih dulu; running_balance adalah saldo setelah baris ini. */
+            entries: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                occurred_at: string;
+                entry_type: string;
+                amount_delta: components["schemas"]["Money"];
+                running_balance: components["schemas"]["Money"];
+                invoice_document_no: string | null;
+                receipt_document_no: string | null;
+            }[];
+        };
         CustomerCreditProfile: {
             /** Format: uuid */
             id: string;
@@ -10187,6 +10313,72 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listReceivables: {
+        parameters: {
+            query?: {
+                only?: "OUTSTANDING" | "OVERDUE" | "ALL";
+                q?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Umur piutang per pelanggan pada saat data diambil */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ReceivableAging"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    readCustomerReceivableLedger: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Buku piutang pelanggan (tidak dapat diubah) dengan faktur terbuka */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerReceivableLedger"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };

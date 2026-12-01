@@ -66,6 +66,10 @@ paths:
     $ref: './payment-configuration.yaml#/paths/~1api~1v1~1payment-methods~1{methodId}~1contexts~1creation-requests'
   /api/v1/document-sequences/creation-requests:
     $ref: './payment-configuration.yaml#/paths/~1api~1v1~1document-sequences~1creation-requests'
+  /api/v1/receivables:
+    $ref: './receivables.yaml#/paths/~1api~1v1~1receivables'
+  /api/v1/customers/{customerId}/receivable-ledger:
+    $ref: './receivables.yaml#/paths/~1api~1v1~1customers~1{customerId}~1receivable-ledger'
   /api/v1/customer-credit-profiles:
     $ref: './customer-credit.yaml#/paths/~1api~1v1~1customer-credit-profiles'
   /api/v1/customer-credit-profiles/{profileId}:

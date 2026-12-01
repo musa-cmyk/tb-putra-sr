@@ -25,6 +25,7 @@ import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PaymentConfigurationModule } from './modules/payments/payment-configuration.module.js';
 import { CustomerCreditModule } from './modules/customer-credit/customer-credit.module.js';
+import { ReceivablesModule } from './modules/receivables/receivables.module.js';
 import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module.js';
 
 @Module({
@@ -51,6 +52,7 @@ import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module
     // SIP-06a (Owner 2026-11-14): payments follow the approved sales activation.
     PaymentConfigurationModule,
     CustomerCreditModule,
+    ReceivablesModule,
     PaymentsModule,
     CashSessionsModule,
     AuditModule,
