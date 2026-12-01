@@ -166,7 +166,8 @@ describe.skipIf(!process.env.LOCAL024_RUN)(
       );
       checks.push('HTTP_INACTIVE_CUSTOMER_CLOSED_RESELECTION_AVAILABLE');
     });
-    it('05 CREDIT tersimpan tetap ditolak dengan dependency yang jelas', async () => {
+    // CRD-01b: credit is now available, but only for a customer the Owner allowed credit (BR-05.05).
+    it('05 CREDIT untuk pelanggan tanpa profil kredit ditolak (BR-05.05)', async () => {
       const o = await f.writer.create(
         f.cashier,
         randomUUID(),
@@ -179,11 +180,19 @@ describe.skipIf(!process.env.LOCAL024_RUN)(
         headers: { ...http.headers(), 'idempotency-key': randomUUID() },
         payload: { expected_version: 1 },
       });
-      expect(r.statusCode).toBe(409);
-      expect(r.json<{ data: Record<string, unknown>; error: { code: string } }>().error.code).toBe(
-        'DEPENDENCY_UNAVAILABLE',
-      );
-      checks.push('HTTP_CREDIT_DEPENDENCY_CLOSED');
+      expect(r.statusCode).toBe(422);
+      expect(
+        r.json<{ data: Record<string, unknown>; error: { code: string; rule_code?: string } }>()
+          .error,
+      ).toMatchObject({ code: 'BUSINESS_RULE_VIOLATION', rule_code: 'BR-05.05' });
+      expect(
+        (
+          await sql<{
+            status: string;
+          }>`SELECT status FROM sales_orders WHERE id=${o.id}::uuid`.execute(f.db)
+        ).rows[0]!.status,
+      ).toBe('DRAFT');
+      checks.push('HTTP_CREDIT_PROFILE_REQUIRED');
     });
   },
 );

@@ -43,6 +43,7 @@ export type Receipt = {
     posted_at: string;
     cashier: string;
     customer_name: string | null;
+    due_date?: string | null;
   };
   lines: Line[];
   totals: {
@@ -87,6 +88,7 @@ const text = {
     tendered: 'Uang diterima',
     change: 'Kembali',
     remaining: 'Sisa tagihan',
+    due: 'Jatuh tempo',
     reference: 'Ref.',
     thanks: 'Terima kasih atas kunjungan Anda',
     printedBy: (name: string, at: string) => `Dicetak ${at} oleh ${name}`,
@@ -119,6 +121,7 @@ const text = {
     tendered: 'Cash received',
     change: 'Change',
     remaining: 'Balance due',
+    due: 'Due date',
     reference: 'Ref.',
     thanks: 'Thank you for your visit',
     printedBy: (name: string, at: string) => `Printed ${at} by ${name}`,
@@ -241,6 +244,12 @@ export function ReceiptBody({ receipt, locale }: { receipt: Receipt; locale: Loc
           <span>{rupiah(receipt.totals.remaining, locale)}</span>
         </div>
       )}
+      {!isZero(receipt.totals.remaining) && receipt.invoice.due_date ? (
+        <div className={styles.row}>
+          <span>{t.due}</span>
+          <span>{receipt.invoice.due_date}</span>
+        </div>
+      ) : null}
       <hr className={styles.rule} />
       <div className={styles.center}>{t.thanks}</div>
       <div className={`${styles.center} ${styles.muted}`}>

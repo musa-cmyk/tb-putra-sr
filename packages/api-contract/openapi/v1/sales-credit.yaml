@@ -1,0 +1,384 @@
+openapi: 3.1.0
+info:
+  title: Penjualan kredit di kasir (CRD-01b)
+  version: 0.1.0-crd-01b
+  description:
+    'CRD-01b (BR-03.08..03.11, BR-05.05, BR-05.06; Workflow 03-B §7/§8). Sebelum posting penjualan
+    kredit, kasir melihat batas kredit, utang pelanggan, faktur yang telat lebih dari 7 hari dan
+    jatuh tempo bila diposting hari ini. Bila penjualan melewati batas atau pelanggan punya faktur
+    telat, kasir mengajukan pengecualian dengan alasan modul sales.credit_override; Pemeriksa
+    independen menyetujui lewat F0-B. Pengecualian hanya untuk penjualan dan nilai itu, berlaku
+    sampai akhir hari, dan dipakai sekali saat posting. Batas kredit pelanggan tidak berubah.
+    Keputusan Owner: 00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md.'
+servers:
+  - url: /
+tags:
+  - name: Sales
+paths:
+  /api/v1/sales-orders/{orderId}/credit-check:
+    get:
+      tags:
+        - Sales
+      operationId: readSalesCreditCheck
+      summary: Batas kredit, utang pelanggan, jatuh tempo, dan pengecualian yang berjalan
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.post
+      parameters:
+        - &orderId
+          name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &company
+          name: X-Company-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &branch
+          name: X-Branch-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &warehouse
+          name: X-Warehouse-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &counter
+          name: X-Counter-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Keadaan kredit penjualan menurut server
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesCreditCheckEnvelope'
+        '401': &err
+          $ref: ./openapi.yaml#/components/responses/Error
+        '403': *err
+        '404': *err
+        '409': *err
+        '422': *err
+        '503': *err
+  /api/v1/sales-orders/{orderId}/credit-override:
+    post:
+      tags:
+        - Sales
+      operationId: requestSalesCreditOverride
+      summary: Ajukan pengecualian kredit untuk satu penjualan (wajib persetujuan pemeriksa)
+      security:
+        - bearerAuth: []
+      x-required-permission: sales.order.credit_override
+      parameters:
+        - *orderId
+        - *company
+        - *branch
+        - *warehouse
+        - *counter
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesCreditOverrideRequest'
+      responses:
+        '202':
+          description: Pengajuan tercatat dan menunggu pemeriksa; penjualan belum berubah
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesCreditOverrideRequestedEnvelope'
+        '401': *err
+        '403': *err
+        '404': *err
+        '409': *err
+        '422': *err
+        '503': *err
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?\d+(\.\d{1,2})?$'
+    CreditReason:
+      type: string
+      enum:
+        - OVER_LIMIT
+        - OVERDUE
+    SalesCreditOverrideRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+        - reason_code_id
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483646
+        reason_code_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+    SalesCreditOverrideRequested:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - sales_order_id
+        - order_document_no
+        - status
+        - amount_limit
+        - reasons
+        - approval
+      properties:
+        id:
+          type: string
+          format: uuid
+        sales_order_id:
+          type: string
+          format: uuid
+        order_document_no:
+          type: string
+        status:
+          type: string
+          const: REQUESTED
+        amount_limit:
+          $ref: '#/components/schemas/Money'
+        reasons:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreditReason'
+        approval:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - document_no
+            - status
+          properties:
+            id:
+              type: string
+              format: uuid
+            document_no:
+              type: string
+            status:
+              type: string
+    SalesCreditOverrideRequestedEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SalesCreditOverrideRequested'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    SalesCreditCheck:
+      type: object
+      additionalProperties: false
+      required:
+        - order
+        - credit_allowed
+        - profile
+        - exposure
+        - due_date_if_posted_today
+        - reasons
+        - needs_override
+        - override_ready
+        - reason_codes
+        - current
+      properties:
+        order:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - document_no
+            - status
+            - version_no
+            - grand_total
+            - settlement_intent
+          properties:
+            id:
+              type: string
+              format: uuid
+            document_no:
+              type: string
+            status:
+              type: string
+            version_no:
+              type: integer
+            grand_total:
+              $ref: '#/components/schemas/Money'
+            settlement_intent:
+              type:
+                - string
+                - 'null'
+              enum:
+                - CASH
+                - CREDIT
+                - null
+        credit_allowed:
+          description: Profil ACTIVE dengan tempo dan batas lebih dari nol (BR-05.05)
+          type: boolean
+        profile:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - credit_limit
+                - payment_term_days
+              properties:
+                credit_limit:
+                  $ref: '#/components/schemas/Money'
+                payment_term_days:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+        exposure:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - outstanding
+                - overdue_invoices
+                - overdue_amount
+                - grace_days
+                - after_sale
+              properties:
+                outstanding:
+                  $ref: '#/components/schemas/Money'
+                overdue_invoices:
+                  type: integer
+                  minimum: 0
+                overdue_amount:
+                  $ref: '#/components/schemas/Money'
+                grace_days:
+                  type: integer
+                after_sale:
+                  $ref: '#/components/schemas/Money'
+        due_date_if_posted_today:
+          type:
+            - string
+            - 'null'
+          format: date
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreditReason'
+        needs_override:
+          type: boolean
+        override_ready:
+          description: Ada pengecualian yang disetujui untuk versi dan nilai penjualan ini
+          type: boolean
+        reason_codes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - requires_note
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              requires_note:
+                type: boolean
+        current:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - status
+                - approval_request_id
+                - approval_status
+                - expires_at
+                - expired
+                - order_version
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  enum:
+                    - REQUESTED
+                    - APPROVED
+                    - USED
+                approval_request_id:
+                  type:
+                    - string
+                    - 'null'
+                  format: uuid
+                approval_status:
+                  type:
+                    - string
+                    - 'null'
+                expires_at:
+                  type:
+                    - string
+                    - 'null'
+                  format: date-time
+                expired:
+                  type: boolean
+                order_version:
+                  type: integer
+    SalesCreditCheckEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SalesCreditCheck'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta

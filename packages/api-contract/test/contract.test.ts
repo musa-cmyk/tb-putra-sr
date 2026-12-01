@@ -64,6 +64,9 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-orders/{orderId}/cancel',
       '/api/v1/sales-orders/{orderId}/cancellation-context',
       '/api/v1/sales-orders/{orderId}/confirm',
+      // CRD-01b (Owner decisions 2026-11-22 CR-02/CR-03): credit check and one-sale override.
+      '/api/v1/sales-orders/{orderId}/credit-check',
+      '/api/v1/sales-orders/{orderId}/credit-override',
       '/api/v1/sales-orders/{orderId}/customer-options',
       '/api/v1/sales-orders/{orderId}/manual-price-context',
       '/api/v1/sales-orders/{orderId}/manual-price-proposals',

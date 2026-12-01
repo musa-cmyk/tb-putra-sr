@@ -153,7 +153,9 @@ export class SalesReceiptPrintService {
           phone: string | null;
           cashier: string;
           customer_name: string | null;
+          due_date: string | null;
         }>`SELECT i.id,i.document_no,i.status,i.branch_id,i.posted_at,i.original_amount::text,
+            CASE WHEN i.due_date>i.invoice_date THEN i.due_date::text END AS due_date,
             i.paid_amount_cache::text AS paid,i.remaining_amount_cache::text AS remaining,
             co.name AS company_name,b.name AS branch_name,b.address_json,b.phone,
             COALESCE(e.full_name,u.username) AS cashier,c.name AS customer_name
@@ -253,6 +255,7 @@ export class SalesReceiptPrintService {
           posted_at: invoice.posted_at.toISOString(),
           cashier: invoice.cashier,
           customer_name: invoice.customer_name,
+          due_date: invoice.due_date,
         },
         lines,
         totals: {

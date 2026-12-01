@@ -32,7 +32,8 @@ async function authorizeOrder(
     | 'sales.order.update'
     | 'sales.order.approve'
     | 'sales.order.post'
-    | 'sales.order.void',
+    | 'sales.order.void'
+    | 'sales.order.credit_override',
 ) {
   const scopes = await authorizeSalesPosContext(trx, actor, access, runtime, permission, context);
   if (!(await access.hasPermission(actor, 'sales.order.read', trx)))
@@ -203,6 +204,28 @@ export async function authorizeSalesVoid(
   id: string,
 ) {
   await authorizeOrder(trx, actor, access, runtime, context, id, 'sales.order.void');
+}
+// CRD-01b: the cashier requests a credit override at the counter of the sale (BR-03.09/03.11).
+export async function authorizeSalesCreditOverride(
+  trx: Trx,
+  actor: ActorContext,
+  access: AccessPolicyService,
+  runtime: SalesDraftRuntime,
+  context: SalesPosContext,
+  id: string,
+) {
+  await authorizeOrder(trx, actor, access, runtime, context, id, 'sales.order.credit_override');
+}
+// CRD-01b: whoever may post the sale at its counter may read its credit check.
+export async function authorizeSalesCreditRead(
+  trx: Trx,
+  actor: ActorContext,
+  access: AccessPolicyService,
+  runtime: SalesDraftRuntime,
+  context: SalesPosContext,
+  id: string,
+) {
+  await authorizeOrder(trx, actor, access, runtime, context, id, 'sales.order.post');
 }
 export function readSalesConfirmGrant(grant: SalesConfirmGrant, trx: Trx) {
   const state = grants.get(grant);

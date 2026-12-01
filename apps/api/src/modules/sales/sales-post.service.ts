@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
@@ -16,6 +16,7 @@ import { SalesDraftRuntime } from './sales-draft-runtime.js';
 import { parseSalesPosContext, type SalesPosContext } from './sales-draft-authority.js';
 import { authorizeSalesPost } from './sales-confirm-authority.js';
 import { allocateSalesNumber } from './sales-live-numbering.js';
+import { SalesCreditService } from './sales-credit.service.js';
 
 // SIP-A (CMD-03 / SAL-07, Lock API "Post sales pickup"). Owner decision
 // 00-governance/SALES_INVOICE_POSTING_OWNER_DECISION_2026-11-14.md.
@@ -87,6 +88,7 @@ export class SalesPostService {
     @Inject(IdempotencyService) readonly idempotency: IdempotencyService,
     @Inject(InventoryPostingService) readonly inventory: InventoryPostingService,
     @Inject(DocumentNumberService) readonly numbers: DocumentNumberService,
+    @Optional() @Inject(SalesCreditService) readonly credit?: SalesCreditService,
   ) {}
 
   private async transaction<T>(work: (trx: Trx) => Promise<T>): Promise<T> {
@@ -146,8 +148,10 @@ export class SalesPostService {
         throw conflict('Hanya pesanan terkonfirmasi atau disetujui yang dapat diposting.');
       if (order.fulfillment_type !== 'PICKUP')
         throw unavailable('Pesanan antar diposting saat pengiriman, bukan dari kasir.');
-      if (order.settlement_intent !== 'CASH')
-        throw unavailable('Posting penjualan kredit belum tersedia.');
+      if (order.settlement_intent !== 'CASH' && order.settlement_intent !== 'CREDIT')
+        throw unavailable('Cara pelunasan pesanan tidak tersedia.');
+      if (order.settlement_intent === 'CREDIT' && !this.credit)
+        throw unavailable('Layanan kredit pelanggan belum tersedia.');
       if (order.customer_id === null)
         throw AppError.validation(
           'customer_id',
@@ -176,6 +180,22 @@ export class SalesPostService {
       ).rows;
       if (confirmations.length !== 1)
         throw conflict('Bukti konfirmasi untuk versi pesanan ini tidak tersedia.');
+      // CRD-01b: credit limit and overdue policy re-checked now, under the profile lock (BR-03.09/10).
+      const credit =
+        order.settlement_intent === 'CREDIT'
+          ? await this.credit!.postGate(trx, actor.companyId, {
+              id,
+              document_no: order.document_no,
+              status: order.status,
+              version_no: order.version_no,
+              branch_id: order.branch_id,
+              counter_id: null,
+              customer_id: order.customer_id,
+              fulfillment_type: order.fulfillment_type,
+              settlement_intent: order.settlement_intent,
+              grand_total: order.grand_total,
+            })
+          : null;
 
       const lines = (
         await sql<Line>`SELECT l.id,l.line_no,l.sku_id,l.stock_location_id,l.qty_base::text,
@@ -189,9 +209,12 @@ export class SalesPostService {
       ).rows;
       if (!lines.length) throw conflict('Pesanan tanpa baris tidak dapat diposting.');
 
+      // BR-05.06: a credit invoice is due the profile's term after the invoice (business) date.
       const at = (
-        await sql<{ at: Date; day: string }>`SELECT clock_timestamp() AS "at",
-          to_char(clock_timestamp() AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD') AS "day"`.execute(trx)
+        await sql<{ at: Date; day: string; due: string }>`SELECT clock_timestamp() AS "at",
+          to_char(clock_timestamp() AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD') AS "day",
+          to_char((clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date
+            + ${credit?.profile.payment_term_days ?? 0}::int,'YYYY-MM-DD') AS "due"`.execute(trx)
       ).rows[0]!;
       const postedAt = at.at.toISOString();
       const invoiceId = randomUUID();
@@ -206,12 +229,12 @@ export class SalesPostService {
         invoiceId,
         salesInvoiceDemoFormat,
       );
-      // Cash pickup: due on the invoice date (BR-05; credit terms are out of scope).
+      // Cash pickup: due on the invoice date; credit: invoice date + term (BR-05.06).
       await sql`INSERT INTO sales_invoices(id,company_id,branch_id,document_no,status,created_by,updated_by,
           sales_order_id,customer_id,invoice_date,due_date,original_amount,paid_amount_cache,
           remaining_amount_cache,payment_status)
         VALUES(${invoiceId},${actor.companyId},${order.branch_id},${invoiceNo},'DRAFT',${actor.userId},
-          ${actor.userId},${id}::uuid,${order.customer_id}::uuid,${at.day}::date,${at.day}::date,
+          ${actor.userId},${id}::uuid,${order.customer_id}::uuid,${at.day}::date,${at.due}::date,
           ${order.grand_total}::numeric,0,${order.grand_total}::numeric,'UNPAID')`.execute(trx);
       for (const line of lines)
         await sql`INSERT INTO sales_invoice_items(id,company_id,line_no,sales_invoice_id,sales_order_item_id,
@@ -257,7 +280,7 @@ export class SalesPostService {
           customer_id,sales_invoice_id,entry_type,amount_delta,due_date,reference_type,reference_id)
         VALUES(${randomUUID()},${actor.companyId},${receivablePostingId},1,${postedAt}::timestamptz,
           ${actor.userId},${order.customer_id}::uuid,${invoiceId},'INVOICE',${order.grand_total}::numeric,
-          ${at.day}::date,'sales_invoice',${invoiceId})`.execute(trx);
+          ${at.due}::date,'sales_invoice',${invoiceId})`.execute(trx);
       await sql`UPDATE sales_invoices SET status='POSTED',posted_at=${postedAt}::timestamptz,
           posted_by=${actor.userId},version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
         WHERE company_id=${actor.companyId} AND id=${invoiceId}`.execute(trx);
@@ -269,12 +292,13 @@ export class SalesPostService {
         version_no: order.version_no + 1,
         posted_at: postedAt,
         grand_total: order.grand_total,
+        settlement_intent: order.settlement_intent,
         invoice: {
           id: invoiceId,
           document_no: invoiceNo,
           status: 'POSTED' as const,
           invoice_date: at.day,
-          due_date: at.day,
+          due_date: at.due,
           original_amount: order.grand_total,
           remaining_amount: order.grand_total,
           payment_status: 'UNPAID' as const,
@@ -294,6 +318,19 @@ export class SalesPostService {
         })),
         receivable_posting_id: receivablePostingId,
         cost_of_goods_sold: cogs,
+        ...(credit
+          ? {
+              credit: {
+                profile_id: credit.profile.id,
+                profile_version: credit.profile.version_no,
+                credit_limit: credit.profile.credit_limit,
+                payment_term_days: credit.profile.payment_term_days,
+                exposure_before: credit.exposure.outstanding,
+                overdue_invoices: credit.exposure.overdue_invoices,
+                override_id: credit.override?.id ?? null,
+              },
+            }
+          : {}),
       };
       const snapshotHash = this.idempotency.requestHash(snapshot);
       await sql`INSERT INTO sales_order_postings(id,company_id,sales_order_id,sales_invoice_id,
@@ -304,6 +341,17 @@ export class SalesPostService {
           ${actor.sessionId},${postedAt}::timestamptz,${JSON.stringify(snapshot)}::jsonb,${snapshotHash})`.execute(
         trx,
       );
+      if (credit)
+        await this.credit!.recordPosting(trx, actor, {
+          gate: credit,
+          orderId: id,
+          invoiceId,
+          customerId: order.customer_id,
+          grandTotal: order.grand_total,
+          invoiceDate: at.day,
+          dueDate: at.due,
+          postedAt,
+        });
       const updated =
         await sql`UPDATE sales_orders SET status='POSTED',version_no=${receipt.version_no},
           posted_at=${postedAt}::timestamptz,posted_by=${actor.userId},updated_at=now(),updated_by=${actor.userId}

@@ -243,7 +243,10 @@ function ConfirmSession() {
     profile?.permissions.includes('sales.order.confirm') &&
     ['DRAFT', 'RETURNED'].includes(order.status) &&
     selectedCustomer === (order.customer_id ?? '') &&
-    order.settlement_intent === 'CASH' &&
+    (order.settlement_intent === 'CASH' ||
+      (order.settlement_intent === 'CREDIT' &&
+        Boolean(order.customer_id) &&
+        order.fulfillment_type === 'PICKUP')) &&
     selectedIntent === order.settlement_intent &&
     selectedFulfillment === order.fulfillment_type &&
     ['PICKUP', 'DELIVERY'].includes(order.fulfillment_type);
@@ -430,7 +433,7 @@ function ConfirmSession() {
                 >
                   <option value="">Pilih cara pelunasan</option>
                   <option value="CASH">Tunai</option>
-                  <option value="CREDIT">Kredit (konfirmasi belum tersedia)</option>
+                  <option value="CREDIT">Kredit / tempo (bayar nanti)</option>
                 </select>
                 <p>
                   <label htmlFor="confirm-fulfillment">Penyerahan pesanan</label>{' '}
@@ -526,12 +529,22 @@ function ConfirmSession() {
               setMessage('Pemulihan tercatat. Status pesanan terkini: ' + saved.status + '.');
             }}
           />
-          {order.settlement_intent === 'CREDIT' && (
-            <Notice kind="error">
-              Konfirmasi kredit belum tersedia sampai data pelanggan, profil kredit dan sumber
-              piutang serta aturannya lengkap.
-            </Notice>
-          )}
+          {order.settlement_intent === 'CREDIT' &&
+            ['DRAFT', 'RETURNED'].includes(order.status) &&
+            (!order.customer_id || order.fulfillment_type !== 'PICKUP' ? (
+              <Notice kind="error">
+                Penjualan kredit hanya untuk pelanggan terdaftar yang mengambil sendiri barangnya.
+                Pilih pelanggan (bukan walk-in) dan penyerahan ambil sendiri, lalu simpan pilihan.
+              </Notice>
+            ) : (
+              <Notice>
+                Penjualan kredit: pelanggan membayar nanti sesuai tempo yang diatur Pemilik.{' '}
+                <Link href={{ pathname: '/sales/orders/' + order.id + '/credit' }}>
+                  Lihat batas kredit pelanggan
+                </Link>
+                .
+              </Notice>
+            ))}
           {['DRAFT', 'RETURNED'].includes(order.status) &&
             (selectedIntent !== order.settlement_intent ||
               selectedFulfillment !== order.fulfillment_type ||

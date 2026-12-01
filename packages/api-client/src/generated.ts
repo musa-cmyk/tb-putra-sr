@@ -1460,6 +1460,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{orderId}/credit-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Batas kredit, utang pelanggan, jatuh tempo, dan pengecualian yang berjalan */
+        get: operations["readSalesCreditCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{orderId}/credit-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan pengecualian kredit untuk satu penjualan (wajib persetujuan pemeriksa) */
+        post: operations["requestSalesCreditOverride"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publication/site/requests": {
         parameters: {
             query?: never;
@@ -8508,6 +8542,11 @@ export interface components {
             /** Format: date-time */
             posted_at: string;
             grand_total: string;
+            /**
+             * @description CASH jatuh tempo pada tanggal faktur; CREDIT (CRD-01b) jatuh tempo pada tanggal faktur ditambah tempo profil kredit pelanggan (BR-05.06)
+             * @enum {string}
+             */
+            settlement_intent: "CASH" | "CREDIT";
             invoice: {
                 /** Format: uuid */
                 id: string;
@@ -8558,6 +8597,11 @@ export interface components {
                 posted_at: string;
                 cashier: string;
                 customer_name: string | null;
+                /**
+                 * Format: date
+                 * @description Jatuh tempo faktur kredit (CRD-01b); null bila jatuh tempo hari itu juga
+                 */
+                due_date: string | null;
             };
             lines: {
                 line_no: number;
@@ -8664,6 +8708,89 @@ export interface components {
         };
         SalesVoidContextEnvelope: {
             data: components["schemas"]["SalesVoidContext"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @enum {string} */
+        CreditReason: "OVER_LIMIT" | "OVERDUE";
+        SalesCreditCheck: {
+            order: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+                version_no: number;
+                grand_total: components["schemas"]["Money"];
+                /** @enum {string|null} */
+                settlement_intent: "CASH" | "CREDIT" | null;
+            };
+            /** @description Profil ACTIVE dengan tempo dan batas lebih dari nol (BR-05.05) */
+            credit_allowed: boolean;
+            profile: null | {
+                credit_limit: components["schemas"]["Money"];
+                payment_term_days: number;
+            };
+            exposure: null | {
+                outstanding: components["schemas"]["Money"];
+                overdue_invoices: number;
+                overdue_amount: components["schemas"]["Money"];
+                grace_days: number;
+                after_sale: components["schemas"]["Money"];
+            };
+            /** Format: date */
+            due_date_if_posted_today: string | null;
+            reasons: components["schemas"]["CreditReason"][];
+            needs_override: boolean;
+            /** @description Ada pengecualian yang disetujui untuk versi dan nilai penjualan ini */
+            override_ready: boolean;
+            reason_codes: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+            }[];
+            current: null | {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "REQUESTED" | "APPROVED" | "USED";
+                /** Format: uuid */
+                approval_request_id: string | null;
+                approval_status: string | null;
+                /** Format: date-time */
+                expires_at: string | null;
+                expired: boolean;
+                order_version: number;
+            };
+        };
+        SalesCreditCheckEnvelope: {
+            data: components["schemas"]["SalesCreditCheck"];
+            meta: components["schemas"]["Meta"];
+        };
+        SalesCreditOverrideRequest: {
+            expected_version: number;
+            /** Format: uuid */
+            reason_code_id: string;
+            note?: string;
+        };
+        SalesCreditOverrideRequested: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            order_document_no: string;
+            /** @constant */
+            status: "REQUESTED";
+            amount_limit: components["schemas"]["Money"];
+            reasons: components["schemas"]["CreditReason"][];
+            approval: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+            };
+        };
+        SalesCreditOverrideRequestedEnvelope: {
+            data: components["schemas"]["SalesCreditOverrideRequested"];
             meta: components["schemas"]["Meta"];
         };
         SitePublicationCandidate: {
@@ -14685,6 +14812,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesVoidContextEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    readSalesCreditCheck: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keadaan kredit penjualan menurut server */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesCreditCheckEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    requestSalesCreditOverride: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "X-Branch-Id": string;
+                "X-Warehouse-Id": string;
+                "X-Counter-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesCreditOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Pengajuan tercatat dan menunggu pemeriksa; penjualan belum berubah */
+            202: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesCreditOverrideRequestedEnvelope"];
                 };
             };
             401: components["responses"]["Error"];

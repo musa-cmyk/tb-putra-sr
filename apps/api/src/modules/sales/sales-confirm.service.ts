@@ -26,6 +26,7 @@ import {
 } from './sales-stock-reservation.service.js';
 
 import { SalesOrderApprovalService } from './sales-order-approval.service.js';
+import { SalesCreditService } from './sales-credit.service.js';
 
 type Trx = Transaction<DatabaseSchema>;
 const uuid = z
@@ -105,6 +106,7 @@ export class SalesConfirmService {
     @Inject(SalesStockReservationService)
     readonly reservations?: SalesStockReservationService,
     @Optional() @Inject(SalesOrderApprovalService) readonly approvals?: SalesOrderApprovalService,
+    @Optional() @Inject(SalesCreditService) readonly credit?: SalesCreditService,
   ) {}
   private async transaction<T>(work: (trx: Trx) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
@@ -197,6 +199,9 @@ export class SalesConfirmService {
           'REQUIRED',
           'Pilih dan simpan cara pelunasan pesanan sebelum konfirmasi.',
         );
+      // CRD-01b: a credit pickup needs a customer allowed credit (BR-05.05); the limit and overdue
+      // policy are checked again at POST under the profile lock.
+      let credit: Awaited<ReturnType<SalesCreditService['confirmBinding']>> | null = null;
       if (order.settlement_intent === 'CREDIT') {
         if (order.customer_id === null)
           throw AppError.validation(
@@ -204,11 +209,13 @@ export class SalesConfirmService {
             'IDENTIFIED_CUSTOMER_REQUIRED',
             'Pesanan kredit memerlukan pelanggan teridentifikasi.',
           );
-        throw unavailable(
-          'Konfirmasi kredit menunggu profil, term/limit, ledger exposure serta aturan overdue/override canonical yang lengkap.',
-        );
-      }
-      if (order.settlement_intent !== 'CASH')
+        if (!this.credit) throw unavailable('Layanan kredit pelanggan belum tersedia.');
+        if (order.fulfillment_type !== 'PICKUP')
+          throw unavailable('Penjualan kredit dengan pengantaran belum tersedia.');
+        if (input.manual_proposal_id)
+          throw unavailable('Penjualan kredit dengan harga khusus belum tersedia.');
+        credit = await this.credit.confirmBinding(trx, actor.companyId, order.customer_id);
+      } else if (order.settlement_intent !== 'CASH')
         throw unavailable('Cara pelunasan tersimpan tidak tersedia.');
       const customerBinding = await readSalesCustomerBinding(
         trx,
@@ -487,6 +494,7 @@ export class SalesConfirmService {
         stock,
         note: input.note ?? null,
         manual_price: manual ?? null,
+        ...(credit ? { credit } : {}),
       };
       const snapshotHash = this.idempotency.requestHash(snapshot);
       await sql`INSERT INTO sales_order_confirmations(id,company_id,sales_order_id,order_version_before,order_version_after,actor_id,actor_session_id,snapshot_json,snapshot_hash,result_json)
