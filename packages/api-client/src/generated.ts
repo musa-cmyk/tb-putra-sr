@@ -126,6 +126,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customer-credit-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCustomerCreditProfiles"];
+        put?: never;
+        post: operations["createCustomerCreditProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-credit-profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readCustomerCreditProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateCustomerCreditProfile"];
+        trace?: never;
+    };
+    "/api/v1/customer-credit-profiles/{profileId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deactivateCustomerCreditProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payment-receipts": {
         parameters: {
             query?: never;
@@ -4499,7 +4547,7 @@ export interface components {
             payment_method_code: string;
             amount: components["schemas"]["PositiveMoney"];
             tendered_amount: components["schemas"]["PositiveMoney"];
-            change_amount: components["schemas"]["Money"];
+            change_amount: components["schemas"]["schemas-Money"];
             reference_no: string | null;
         };
         CashDraftReceipt: {
@@ -4545,7 +4593,7 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 tendered_amount: components["schemas"]["PositiveMoney"];
-                change_amount: components["schemas"]["Money"];
+                change_amount: components["schemas"]["schemas-Money"];
             } | null;
             permitted_actions: "post"[];
             /** @constant */
@@ -4557,7 +4605,7 @@ export interface components {
                 /** Format: uuid */
                 payment_line_id: string;
                 tendered_amount: components["schemas"]["PositiveMoney"];
-                change_amount: components["schemas"]["Money"];
+                change_amount: components["schemas"]["schemas-Money"];
             }[];
             allocations: {
                 /** Format: uuid */
@@ -7475,12 +7523,56 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         Money: string;
-        PositiveMoney: components["schemas"]["Money"] & unknown;
+        CustomerCreditProfile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            customer_id: string;
+            customer_no: string;
+            customer_name: string;
+            credit_limit: components["schemas"]["Money"];
+            payment_term_days: number;
+            /** @enum {string} */
+            credit_status: "ACTIVE" | "INACTIVE";
+            version_no: number;
+            /** Format: date-time */
+            updated_at: string;
+            exposure: {
+                outstanding: components["schemas"]["Money"];
+                available: components["schemas"]["Money"];
+                overdue_invoices: number;
+                overdue_amount: components["schemas"]["Money"];
+                grace_days: number;
+            };
+            credit_allowed: boolean;
+        };
+        CustomerCreditCreate: {
+            /** Format: uuid */
+            customer_id: string;
+            credit_limit: string;
+            payment_term_days: number;
+        };
+        CustomerCreditEnvelope: {
+            data: components["schemas"]["CustomerCreditProfile"];
+            meta: components["schemas"]["Meta"];
+        };
+        CustomerCreditUpdate: {
+            expected_version: number;
+            credit_limit: string;
+            payment_term_days: number;
+            /** @constant */
+            credit_status?: "ACTIVE";
+        };
+        CustomerCreditDeactivate: {
+            expected_version: number;
+            reason: string;
+        };
         "schemas-Money": string;
+        PositiveMoney: components["schemas"]["schemas-Money"] & unknown;
         NonCashCreateRequest: {
             invoice_document_no: string;
             payment_method_code: string;
-            amount: components["schemas"]["schemas-Money"];
+            amount: components["schemas"]["Money"];
             reference_no: string;
             /**
              * Format: uuid
@@ -7503,7 +7595,7 @@ export interface components {
             counter_id: string;
             /** Format: uuid */
             customer_id: string;
-            total_amount: components["schemas"]["schemas-Money"];
+            total_amount: components["schemas"]["Money"];
             method: {
                 /** Format: uuid */
                 id: string;
@@ -7523,8 +7615,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 document_no: string;
-                original_amount: components["schemas"]["schemas-Money"];
-                remaining_amount: components["schemas"]["schemas-Money"];
+                original_amount: components["schemas"]["Money"];
+                remaining_amount: components["schemas"]["Money"];
             };
             posting: null | {
                 /** Format: uuid */
@@ -8472,24 +8564,24 @@ export interface components {
                 description: string;
                 qty: string;
                 unit: string;
-                unit_price: components["schemas"]["schemas-Money"];
-                discount_amount: components["schemas"]["schemas-Money"];
-                line_total: components["schemas"]["schemas-Money"];
+                unit_price: components["schemas"]["Money"];
+                discount_amount: components["schemas"]["Money"];
+                line_total: components["schemas"]["Money"];
             }[];
             totals: {
-                lines_total: components["schemas"]["schemas-Money"];
-                adjustment: components["schemas"]["schemas-Money"];
-                tax: components["schemas"]["schemas-Money"];
-                total: components["schemas"]["schemas-Money"];
-                paid: components["schemas"]["schemas-Money"];
-                remaining: components["schemas"]["schemas-Money"];
+                lines_total: components["schemas"]["Money"];
+                adjustment: components["schemas"]["Money"];
+                tax: components["schemas"]["Money"];
+                total: components["schemas"]["Money"];
+                paid: components["schemas"]["Money"];
+                remaining: components["schemas"]["Money"];
             };
             payments: {
                 method_name: string;
                 method_type: string;
-                amount: components["schemas"]["schemas-Money"];
-                tendered: components["schemas"]["schemas-Money"] | null;
-                change: components["schemas"]["schemas-Money"] | null;
+                amount: components["schemas"]["Money"];
+                tendered: components["schemas"]["Money"] | null;
+                change: components["schemas"]["Money"] | null;
                 reference_no: string | null;
             }[];
         };
@@ -8512,7 +8604,7 @@ export interface components {
             invoice_document_no: string;
             /** @constant */
             status: "REQUESTED";
-            refund_amount: components["schemas"]["schemas-Money"];
+            refund_amount: components["schemas"]["Money"];
             /** Format: uuid */
             refund_cash_session_id: string | null;
             approval: {
@@ -8536,16 +8628,16 @@ export interface components {
             };
             invoice: null | {
                 document_no: string;
-                original_amount: components["schemas"]["schemas-Money"];
+                original_amount: components["schemas"]["Money"];
                 /** Format: date */
                 invoice_date: string;
             };
-            refund_amount: components["schemas"]["schemas-Money"];
+            refund_amount: components["schemas"]["Money"];
             drawer: null | {
                 /** Format: uuid */
                 id: string;
                 document_no: string;
-                expected_amount: components["schemas"]["schemas-Money"];
+                expected_amount: components["schemas"]["Money"];
             };
             eligible: boolean;
             blockers: ("NOT_POSTED" | "NOT_PICKUP" | "NOT_TODAY" | "NON_CASH_PAYMENT" | "DRAWER_REQUIRED" | "DRAWER_SHORT" | "PENDING_REQUEST")[];
@@ -8563,7 +8655,7 @@ export interface components {
                 /** Format: uuid */
                 approval_request_id: string | null;
                 approval_status: string | null;
-                refund_amount: components["schemas"]["schemas-Money"];
+                refund_amount: components["schemas"]["Money"];
                 /** Format: date-time */
                 requested_at: string;
                 /** Format: date-time */
@@ -9970,6 +10062,171 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    listCustomerCreditProfiles: {
+        parameters: {
+            query?: {
+                customer_id?: string;
+                status?: "ACTIVE" | "INACTIVE";
+                page_size?: number;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profil kredit dengan paparan saat ini */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerCreditProfile"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createCustomerCreditProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCreditCreate"];
+            };
+        };
+        responses: {
+            /** @description Profil kredit */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCreditEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readCustomerCreditProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profil kredit */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCreditEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateCustomerCreditProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCreditUpdate"];
+            };
+        };
+        responses: {
+            /** @description Profil kredit */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCreditEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deactivateCustomerCreditProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+                "If-Match": string;
+            };
+            path: {
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerCreditDeactivate"];
+            };
+        };
+        responses: {
+            /** @description Profil kredit */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerCreditEnvelope"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listCashPaymentReceipts: {

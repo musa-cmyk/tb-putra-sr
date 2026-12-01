@@ -64,6 +64,13 @@ export const REASONS = [
   ['sales.void', 'BATAL_BELI', 'Pembeli batal membeli', false],
 ];
 
+// CRD-01a sample credit terms for the sample contractor only (clearly sample data).
+export const SAMPLE_CREDIT = {
+  customer_no: 'C-0001',
+  credit_limit: '5000000',
+  payment_term_days: 14,
+};
+
 export async function pages(api, token, path, param = 'page_size') {
   const rows = [];
   let cursor = null;
@@ -266,6 +273,24 @@ export async function seedCatalog({ api, maker, approve, company, warehouse, loc
         ),
       );
   log('pelanggan: Umum + 1 contoh kontraktor');
+  // CRD-01a (CR-01/CR-04): the sample contractor buys on 14-day terms up to a sample limit; the
+  // walk-in customer gets no credit.
+  const contractor = customers.get(SAMPLE_CREDIT.customer_no);
+  const credit = await api.get(
+    maker(),
+    `/api/v1/customer-credit-profiles?customer_id=${contractor.id}`,
+  );
+  if (!credit?.length)
+    await api.post(
+      maker(),
+      '/api/v1/customer-credit-profiles',
+      {
+        customer_id: contractor.id,
+        credit_limit: SAMPLE_CREDIT.credit_limit,
+        payment_term_days: SAMPLE_CREDIT.payment_term_days,
+      },
+      { key: stepKey('customer-credit', SAMPLE_CREDIT.customer_no) },
+    );
 
   // Reason codes go through the F0-B creation request.
   const reasons = await pages(api, maker(), '/api/v1/reason-codes', 'limit');

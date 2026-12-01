@@ -47,3 +47,22 @@ Workflow 03-B (rule PAY-*, BR-QR-01) dan BR-05 tanpa mengubah aturan LOCKED BR-0
   saldo faktur cocok), dan aturan "struk POSTED wajib punya posting" diperluas untuk posting non-tunai.
 - Batal penjualan (VOID-01) tetap menolak penjualan yang dibayar non-tunai (`NON_CASH_PAYMENT`);
   pengembalian lewat metode asal (BR-05.09) menyusul.
+
+## Keputusan tambahan Owner 2026-11-22 (kredit/tempo)
+
+| ID | Pertanyaan | Keputusan Owner |
+|---|---|---|
+| CR-03 | Pelanggan dengan faktur kredit lewat jatuh tempo yang belum lunas, boleh kredit baru? (BR-03.10, CONFIG) | **Diblokir dengan toleransi 7 hari**: kredit baru ditolak bila ada faktur telat lebih dari 7 hari; Pemeriksa tetap bisa menyetujui pengecualian |
+| CR-04 | Siapa mengatur batas kredit dan lama tempo per pelanggan | **Pemilik langsung** lewat menu (izin `finance.customer_credit.*`), setiap perubahan tercatat di audit; tanpa langkah persetujuan |
+
+### CRD-01a — profil kredit pelanggan (Lock API customer-credit-profiles)
+
+- Tabel `customer_credit_profiles` sesuai Lock Database: `credit_limit` (≥ 0), `payment_term_days`,
+  `credit_status` (`ACTIVE`/`INACTIVE`), `exposure_cache` (bukan sumber kebenaran; paparan selalu
+  dihitung dari `receivable_ledger`), `last_reconciled_at`. Satu profil per pelanggan.
+- API `GET/POST /customer-credit-profiles`, `GET/PATCH /customer-credit-profiles/{id}` (versi wajib),
+  `POST /customer-credit-profiles/{id}/deactivate`. Izin katalog baru (migration 000080):
+  `finance.customer_credit.read`, `.create`, `.update`, `.deactivate` (tanpa grant; Pemilik lewat SETUP-03).
+- Pelanggan tanpa profil aktif, atau dengan tempo 0 hari, **tidak boleh kredit** (BR-05.05).
+- Paparan (BR-03.08) = saldo piutang pelanggan saat ini; ditampilkan bersama batas, sisa batas,
+  dan faktur yang telat lebih dari toleransi.
