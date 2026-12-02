@@ -48,6 +48,7 @@ const product: Product = {
   category_id: categoryId,
   brand_id: null,
   description: null,
+  returnable: true,
 };
 const sku: ProductSku = {
   ...root,
