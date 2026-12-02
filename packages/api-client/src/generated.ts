@@ -8839,6 +8839,8 @@ export interface components {
              * @enum {string}
              */
             settlement_intent?: "CASH" | "CREDIT";
+            /** @description Ongkir (DLV-02): hanya untuk DELIVERY, bawaan 0, ikut masuk faktur; total bayar (barang + ongkir) dibulatkan ke Rp100. Pada PICKUP selain 0 ditolak. */
+            delivery_fee?: string;
             items: components["schemas"]["SalesDraftItemInput"][];
             adjustments?: unknown[];
             client_reference?: string | null;
@@ -8898,6 +8900,8 @@ export interface components {
              * @enum {string}
              */
             settlement_intent?: "CASH" | "CREDIT";
+            /** @description Ongkir (DLV-02): hanya untuk DELIVERY, bawaan 0, ikut masuk faktur; total bayar (barang + ongkir) dibulatkan ke Rp100. Pada PICKUP selain 0 ditolak. */
+            delivery_fee?: string;
             items?: {
                 /**
                  * Format: uuid
@@ -9110,6 +9114,8 @@ export interface components {
             }[];
             totals: {
                 lines_total: components["schemas"]["Money"];
+                /** @description Ongkir penjualan antar (DLV-02); 0 untuk ambil sendiri. */
+                delivery_fee: components["schemas"]["Money"];
                 adjustment: components["schemas"]["Money"];
                 tax: components["schemas"]["Money"];
                 total: components["schemas"]["Money"];

@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ReceiptPrint, type Receipt } from '../app/sales/orders/[orderId]/print/receipt-print';
+import {
+  ReceiptBody,
+  ReceiptPrint,
+  type Receipt,
+} from '../app/sales/orders/[orderId]/print/receipt-print';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
 
@@ -172,5 +176,38 @@ describe('PRINT-01 cetak struk 80 mm', () => {
     await waitFor(() => expect(screen.getByText(/setelah penjualan diposting/)).toBeVisible());
     expect(keys[1]).toBe(keys[0]);
     expect(window.print).not.toHaveBeenCalled();
+  });
+});
+
+describe('DLV-02 ongkir di struk', () => {
+  afterEach(cleanup);
+  it('ongkir punya baris sendiri; pembulatan terpisah; tanpa ongkir barisnya tidak muncul', () => {
+    const base = receipt(1);
+    render(
+      <ReceiptBody
+        locale="id-ID"
+        receipt={{
+          ...base,
+          totals: {
+            ...base.totals,
+            delivery_fee: '15000.00',
+            adjustment: '-50.00',
+            total: '144950.00',
+          },
+        }}
+      />,
+    );
+    const paper = screen.getByTestId('receipt-80mm');
+    expect(within(paper).getByText('Ongkir')).toBeInTheDocument();
+    expect(within(paper).getByText('15.000')).toBeInTheDocument();
+    expect(within(paper).getByText('Pembulatan')).toBeInTheDocument();
+    cleanup();
+    render(
+      <ReceiptBody
+        locale="id-ID"
+        receipt={{ ...base, totals: { ...base.totals, delivery_fee: '0.00' } }}
+      />,
+    );
+    expect(screen.queryByText('Ongkir')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSalesLiveDraft } from '../../src/modules/sales/sales-draft-calculation.js';
+import {
+  calculateSalesDraft,
+  calculateSalesLiveDraft,
+  deliveryFee,
+  resolveDeliveryFee,
+} from '../../src/modules/sales/sales-draft-calculation.js';
 import { renderDocumentNumber } from '../../src/modules/purchasing/document-number.service.js';
 import { salesLiveTemplate } from '../../src/modules/sales/sales-live-numbering.js';
 
@@ -55,4 +60,68 @@ describe('SIP-03 invoice numbering', () => {
   it.each(['{SEQ:0}', '{SEQ:20}', '{SEQ:x}', 'INV/{SEQ:4}/{X}'])('rejects %s', (template) =>
     expect(() => renderDocumentNumber(template, '1', 'BR', 'NONE')).toThrow(),
   );
+});
+
+describe('DLV-02 ongkir: ditambahkan ke total, lalu total bayar dibulatkan ke Rp100', () => {
+  const withFee = (fee: string, ...lines: [string, string][]) =>
+    calculateSalesLiveDraft(
+      lines.map(([qty, selling_price]) => ({ qty, selling_price })),
+      activation,
+      fee,
+    );
+  it('goods + fee is the payable total; the rounding adjustment covers both', () => {
+    expect(withFee('15000.00', ['2.0000', '61250.00'])).toMatchObject({
+      subtotal: '122500.00',
+      fee_total: '15000.00',
+      grand_total: '137500.00',
+      rounding_adjustment: '0.00',
+    });
+    // 12,349 + 1,250 = 13,599 -> 13,600 (+1); the fee itself is never changed.
+    expect(withFee('1250.00', ['1.0000', '12349.00'])).toMatchObject({
+      fee_total: '1250.00',
+      grand_total: '13600.00',
+      rounding_adjustment: '1.00',
+    });
+    // grand_total = subtotal + fee + rounding (the 000031/000035 database equation).
+    const r = withFee('7777.77', ['3.0000', '1111.11']);
+    const cents = (v: string) => Math.round(Number(v) * 100);
+    expect(cents(r.grand_total)).toBe(
+      cents(r.subtotal) + cents(r.fee_total) + cents(r.rounding_adjustment),
+    );
+  });
+  it('defaults to Rp0 when no fee is given', () => {
+    expect(calc(['1.0000', '100.00']).fee_total).toBe('0.00');
+  });
+});
+
+describe('DLV-02 resolveDeliveryFee and deliveryFee input', () => {
+  it('pickup never carries a fee; delivery keeps the requested or the stored one', () => {
+    expect(resolveDeliveryFee('PICKUP', undefined, '5000.00')).toBe('0.00');
+    expect(resolveDeliveryFee('PICKUP', '0.00', '0.00')).toBe('0.00');
+    expect(() => resolveDeliveryFee('PICKUP', '5000.00', '0.00')).toThrow(
+      expect.objectContaining({ code: 'VALIDATION_FAILED' }),
+    );
+    expect(resolveDeliveryFee('DELIVERY', undefined, '5000.00')).toBe('5000.00');
+    expect(resolveDeliveryFee('DELIVERY', '0.00', '5000.00')).toBe('0.00');
+    expect(resolveDeliveryFee('DELIVERY', '25000.00', '5000.00')).toBe('25000.00');
+  });
+  it('accepts whole or 2-decimal rupiah and refuses negatives or junk', () => {
+    expect(deliveryFee.parse('15000')).toBe('15000.00');
+    expect(deliveryFee.parse('0')).toBe('0.00');
+    expect(deliveryFee.parse('2500.5')).toBe('2500.50');
+    for (const bad of ['-1', '1.234', '01', '15.000', 'abc', '', '12345678901'])
+      expect(deliveryFee.safeParse(bad).success).toBe(false);
+  });
+  it('the DEMO tax profile refuses a fee instead of guessing a tax rule', () => {
+    expect(() =>
+      calculateSalesDraft(
+        [{ qty: '1.0000', selling_price: '100.00' }],
+        {
+          kind: 'DEMO',
+          profile: 'LOCAL024',
+        },
+        '1000.00',
+      ),
+    ).toThrow(expect.objectContaining({ code: 'STATE_CONFLICT' }));
+  });
 });

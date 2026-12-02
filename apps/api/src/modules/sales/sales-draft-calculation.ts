@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { AppError } from '../../common/contracts.js';
 import { priceMoney } from '../pricing/pricing.schemas.js';
 import { formatted, scaled } from '../purchasing/purchasing-quantity.js';
@@ -53,9 +54,36 @@ export const salesLiveProfile = Object.freeze({
   payable_rounding: 'HALF_UP_100_IDR' as const,
   owner_decision: 'SIP-01/SIP-02 2026-11-14',
 });
+/**
+ * DLV-02 (Owner decision 2026-11-26): the delivery fee is fixed on the sale (default Rp0, entered
+ * by hand), only for DELIVERY, and is part of the invoice. 2-decimal money, at most Rp 1 miliar.
+ */
+export const deliveryFee = z
+  .string()
+  .regex(/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/u, 'Ongkir harus angka rupiah tanpa minus.')
+  .transform((v) => formatted(scaled(v, 2), 2));
+/** The fee to store: PICKUP never carries one; DELIVERY keeps the requested or existing fee. */
+export function resolveDeliveryFee(
+  fulfillment: 'PICKUP' | 'DELIVERY',
+  requested: string | undefined,
+  existing: string,
+): string {
+  if (fulfillment === 'PICKUP') {
+    if (requested !== undefined && requested !== '0.00')
+      throw AppError.validation(
+        'delivery_fee',
+        'FEE_REQUIRES_DELIVERY',
+        'Ongkir hanya untuk penjualan antar.',
+      );
+    return '0.00';
+  }
+  return requested ?? existing;
+}
+
 export function calculateSalesLiveDraft(
   input: readonly { qty: string; selling_price: string }[],
   activation: { id: string; version_no: number },
+  fee = '0.00',
 ) {
   if (!input.length) throw AppError.validation('items', 'MIN_ITEMS', 'Minimal satu barang.');
   const gross = input.map((line) => {
@@ -65,15 +93,18 @@ export function calculateSalesLiveDraft(
     return (qty * price + 5000n) / 10000n;
   });
   const subtotal = gross.reduce((sum, value) => sum + value, 0n);
-  // Cents → nearest 10,000 cents (Rp100), HALF_UP on a non-negative amount.
-  const grand = ((subtotal + 5000n) / 10000n) * 10000n;
+  const feeCents = scaled(fee, 2);
+  // SIP-02: the payable total (goods + delivery fee) goes to the nearest 10,000 cents (Rp100),
+  // HALF_UP on a non-negative amount; the signed difference is the rounding adjustment.
+  const payable = subtotal + feeCents;
+  const grand = ((payable + 5000n) / 10000n) * 10000n;
   return {
     subtotal: formatted(subtotal, 2),
     discount_total: '0.00',
     tax_total: '0.00',
-    fee_total: '0.00',
+    fee_total: formatted(feeCents, 2),
     grand_total: formatted(grand, 2),
-    rounding_adjustment: formatted(grand - subtotal, 2),
+    rounding_adjustment: formatted(grand - payable, 2),
     payment_status: salesDraftPaymentStatus,
     lines: gross.map((value) => ({
       gross_amount: formatted(value, 2),
@@ -93,8 +124,16 @@ export type SalesDraftTotals =
 export function calculateSalesDraft(
   input: readonly { qty: string; selling_price: string }[],
   mode: SalesRuntimeMode,
+  fee = '0.00',
 ): SalesDraftTotals {
-  return mode.kind === 'LIVE'
-    ? calculateSalesLiveDraft(input, mode.activation)
-    : calculateSalesDemoDraft(input);
+  if (mode.kind === 'LIVE') return calculateSalesLiveDraft(input, mode.activation, fee);
+  // The DEMO tax profile has no delivery-fee rule; only the business profile carries a fee.
+  if (fee !== '0.00')
+    throw new AppError(
+      409,
+      'STATE_CONFLICT',
+      'Ongkir hanya tersedia pada profil penjualan usaha.',
+      false,
+    );
+  return calculateSalesDemoDraft(input);
 }

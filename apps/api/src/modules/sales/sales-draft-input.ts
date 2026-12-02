@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AppError } from '../../common/contracts.js';
 import { manualQuantity } from '../pricing/manual-price.contract.js';
 import { priceMoney } from '../pricing/pricing.schemas.js';
+import { deliveryFee } from './sales-draft-calculation.js';
 
 const uuid = z
   .string()
@@ -24,6 +25,8 @@ export const salesDraftCreateSyntax = z
     customer_id: uuid.nullable().optional(),
     fulfillment_type: z.enum(['PICKUP', 'DELIVERY']),
     settlement_intent: z.enum(['CASH', 'CREDIT']).optional(),
+    // DLV-02: delivery fee entered at sale time (DELIVERY only; default Rp0).
+    delivery_fee: deliveryFee.optional(),
     items: z
       .array(
         z

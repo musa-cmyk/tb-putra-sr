@@ -230,12 +230,13 @@ export class SalesConfirmService {
         (order.fulfillment_type === 'DELIVERY' && !this.reservations)
       )
         throw unavailable('Layanan reservasi delivery canonical belum tersedia.');
+      // DLV-02: a delivery fee is allowed only on a DELIVERY sale (and is recomputed below).
       if (
         order.payment_status !== 'NOT_STARTED' ||
-        order.fee_total !== '0.00' ||
+        (order.fee_total !== '0.00' && order.fulfillment_type !== 'DELIVERY') ||
         order.currency_code !== 'IDR'
       )
-        throw unavailable('Bagian ini hanya pesanan contoh tanpa pembayaran atau fee.');
+        throw unavailable('Bagian ini hanya pesanan tanpa pembayaran; ongkir hanya untuk antar.');
       if (
         !this.manual &&
         (
@@ -306,7 +307,7 @@ export class SalesConfirmService {
       await sql`SELECT id FROM price_list_items WHERE company_id=${actor.companyId} AND sku_id IN (${sql.join(skus)}) ORDER BY id FOR SHARE`.execute(
         trx,
       );
-      const totals = manual?.snapshot.totals ?? calculateSalesDraft(lines, mode),
+      const totals = manual?.snapshot.totals ?? calculateSalesDraft(lines, mode, order.fee_total),
         snapshots = [];
       for (const [index, line] of lines.entries()) {
         const valid = (

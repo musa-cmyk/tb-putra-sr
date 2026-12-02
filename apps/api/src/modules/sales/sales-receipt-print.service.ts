@@ -68,6 +68,7 @@ export const receiptPrint = z
     ),
     totals: z.object({
       lines_total: money,
+      delivery_fee: money,
       adjustment: money,
       tax: money,
       total: money,
@@ -260,7 +261,12 @@ export class SalesReceiptPrintService {
         lines,
         totals: {
           lines_total: sums.lines_total,
-          adjustment: subtract(invoice.original_amount, sums.lines_total),
+          // DLV-02: the delivery fee is its own line; the adjustment is only the Rp100 rounding.
+          delivery_fee: order.fee_total,
+          adjustment: subtract(
+            subtract(invoice.original_amount, sums.lines_total),
+            order.fee_total,
+          ),
           tax: sums.tax,
           total: invoice.original_amount,
           paid: invoice.paid,
