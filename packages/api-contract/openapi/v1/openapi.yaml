@@ -110,6 +110,12 @@ paths:
     $ref: './stock-locations.yaml#/paths/~1api~1v1~1stock-locations~1{id}'
   /api/v1/stock-locations/{id}/deactivate:
     $ref: './stock-locations.yaml#/paths/~1api~1v1~1stock-locations~1{id}~1deactivate'
+  /api/v1/sales-returns:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns'
+  /api/v1/sales-returns/eligibility:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1eligibility'
+  /api/v1/sales-returns/{returnId}:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}'
   /api/v1/delivery-orders:
     $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders'
   /api/v1/delivery-orders/{deliveryId}:

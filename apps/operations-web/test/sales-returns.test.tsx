@@ -1,0 +1,178 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SalesReturns, type Eligibility } from '../app/sales/returns/sales-returns';
+
+// RET-01/02/03: request a return from the invoice; every return waits for the Pemeriksa.
+const session = vi.hoisted(() => ({
+  status: 'authenticated',
+  accessToken: 'synthetic-return',
+  profile: {
+    permissions: ['return.sales.create', 'return.sales.read'],
+    user: { id: 'dd000000-0000-4000-8000-000000000001' },
+    session: {
+      id: 'dd000000-0000-4000-8000-000000000002',
+      context: { company_id: 'dd000000-0000-4000-8000-000000000003' },
+    },
+  },
+}));
+vi.mock('../app/providers', () => ({ useSession: () => session }));
+
+const semen = 'dd000000-0000-4000-8000-000000000010';
+const cat = 'dd000000-0000-4000-8000-000000000011';
+const wrongBuy = 'dd000000-0000-4000-8000-000000000020';
+const broken = 'dd000000-0000-4000-8000-000000000021';
+const eligibility: Eligibility = {
+  invoice: {
+    id: 'dd000000-0000-4000-8000-000000000030',
+    document_no: 'INV/PST/202612/0007',
+    invoice_date: '2026-12-01',
+    customer_name: 'Pak Budi',
+    fulfillment_type: 'PICKUP',
+  },
+  problem: null,
+  today: '2026-12-03',
+  lines: [
+    {
+      sales_invoice_item_id: semen,
+      line_no: 1,
+      description: 'Semen PC 50 kg',
+      unit: 'Sak',
+      invoice_qty: '7.0000',
+      received_qty: '7.0000',
+      returned_qty: '0',
+      returnable_qty: '7.0000',
+      line_total: '455000.00',
+      last_day: '2026-12-08',
+      blocked_reason: null,
+    },
+    {
+      sales_invoice_item_id: cat,
+      line_no: 2,
+      description: 'Cat tinting 5 kg',
+      unit: 'Kaleng',
+      invoice_qty: '1.0000',
+      received_qty: '1.0000',
+      returned_qty: '0',
+      returnable_qty: '0.0000',
+      line_total: '250000.00',
+      last_day: '2026-12-08',
+      blocked_reason: 'Produk ini tidak bisa diretur.',
+    },
+  ],
+  reasons: [
+    { id: broken, name: 'Barang cacat', requires_note: true },
+    { id: wrongBuy, name: 'Salah beli', requires_note: false },
+  ],
+};
+const respond = (data: unknown, status = 200) =>
+  new Response(JSON.stringify({ data, meta: { request_id: 'x', server_time: 'x' } }), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
+const show = () =>
+  render(<SalesReturns locale="id-ID" formatDateTime={(iso) => iso} />, { wrapper });
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('RET-01/02 retur penjualan', () => {
+  it('cari faktur, barang yang tidak bisa diretur menyebut alasannya, ajukan dengan alasan per barang', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/eligibility')) return respond(eligibility);
+      if ((init as RequestInit | undefined)?.method === 'POST')
+        return respond({ document_no: 'RTJ/PST/202612/0001' }, 201);
+      return respond({ items: [] });
+    });
+    show();
+    fireEvent.change(screen.getByLabelText('Nomor faktur'), {
+      target: { value: ' INV/PST/202612/0007 ' },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: 'Cari faktur' }));
+    expect(await screen.findByText(/Faktur INV\/PST\/202612\/0007/u)).toBeInTheDocument();
+    const lookup = fetch.mock.calls.find(([u]) => String(u).includes('/eligibility'))!;
+    expect(String(lookup[0])).toContain('invoice_no=INV%2FPST%2F202612%2F0007');
+    expect(screen.getByText('Produk ini tidak bisa diretur.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Jumlah retur Cat tinting 5 kg')).not.toBeInTheDocument();
+    // Nothing entered: refused on the screen.
+    fireEvent.submit(screen.getByRole('form', { name: 'Ajukan retur' }));
+    expect(
+      await screen.findByText('Isi jumlah retur pada minimal satu barang.'),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Jumlah retur Semen PC 50 kg'), {
+      target: { value: '2' },
+    });
+    fireEvent.change(screen.getByLabelText('Alasan retur Semen PC 50 kg'), {
+      target: { value: broken },
+    });
+    // A reason that needs a note makes the note required.
+    expect(screen.getByLabelText('Catatan')).toBeRequired();
+    fireEvent.change(screen.getByLabelText('Catatan'), { target: { value: ' Sak sobek ' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Ajukan retur' }));
+    expect(
+      await screen.findByText(
+        'Retur RTJ/PST/202612/0001 diajukan dan menunggu persetujuan Pemeriksa.',
+      ),
+    ).toBeInTheDocument();
+    const post = fetch.mock.calls.find(
+      ([, i]) => (i as RequestInit | undefined)?.method === 'POST',
+    )!;
+    expect(JSON.parse(String((post[1] as RequestInit).body))).toEqual({
+      sales_invoice_id: eligibility.invoice.id,
+      notes: 'Sak sobek',
+      items: [{ sales_invoice_item_id: semen, qty: '2', reason_code_id: broken }],
+    });
+    expect(new Headers((post[1] as RequestInit).headers).get('idempotency-key')).toBeTruthy();
+  });
+
+  it('daftar retur menampilkan status dengan bahasa sehari-hari', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respond({
+        items: [
+          {
+            id: 'dd000000-0000-4000-8000-000000000040',
+            document_no: 'RTJ/PST/202612/0002',
+            status: 'REJECTED',
+            invoice_no: 'INV/PST/202612/0007',
+            customer_name: 'Pak Budi',
+            return_value: '130000.00',
+            requested_at: '2026-12-03T02:00:00.000Z',
+          },
+        ],
+      }),
+    );
+    show();
+    expect(await screen.findByText('RTJ/PST/202612/0002')).toBeInTheDocument();
+    expect(screen.getByText('Ditolak')).toBeInTheDocument();
+    expect(screen.getByText('Rp 130.000')).toBeInTheDocument();
+  });
+
+  it('faktur dibatalkan: alasannya tampil dan tombol ajukan tidak aktif', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).includes('/eligibility')
+        ? respond({
+            ...eligibility,
+            problem: 'Faktur ini sudah dibatalkan; retur tidak bisa dibuat.',
+          })
+        : respond({ items: [] }),
+    );
+    show();
+    fireEvent.change(screen.getByLabelText('Nomor faktur'), { target: { value: 'INV-1' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Cari faktur' }));
+    expect(
+      await screen.findByText('Faktur ini sudah dibatalkan; retur tidak bisa dibuat.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ajukan retur' })).toBeDisabled();
+  });
+});

@@ -491,6 +491,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 50 retur terbaru di cabang yang boleh dilihat. */
+        get: operations["listSalesReturns"];
+        put?: never;
+        /** @description Ajukan retur dari baris faktur. Ditolak bila faktur dibatalkan, lewat 7 hari, produk tidak boleh diretur, jumlah melebihi sisa, atau alasan tidak aktif (modul return.sales; catatan wajib bila alasannya meminta). Membuat permintaan persetujuan untuk Pemeriksa. */
+        post: operations["createSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Baris faktur yang bisa diretur sekarang, dicari dari nomor faktur. */
+        get: operations["readSalesReturnEligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{returnId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readSalesReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-orders": {
         parameters: {
             query?: never;
@@ -8214,6 +8265,112 @@ export interface components {
             expected_version?: number;
         };
         /** @enum {string} */
+        ReturnStatus: "REQUESTED" | "APPROVED" | "RECEIVING" | "RECEIVED" | "POSTED" | "SETTLED" | "REJECTED" | "CANCELLED";
+        "sales-returns_components-schemas-Money": string;
+        SalesReturnSummary: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: components["schemas"]["ReturnStatus"];
+            invoice_no: string;
+            customer_name: string | null;
+            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            /** Format: date-time */
+            requested_at: string;
+        };
+        SalesReturnCreated: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "REQUESTED";
+            version_no: number;
+            /** Format: uuid */
+            sales_invoice_id: string;
+            invoice_no: string;
+            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            approval: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+            };
+        };
+        SalesReturnEligibility: {
+            invoice: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                /** Format: date */
+                invoice_date: string;
+                customer_name: string | null;
+                /** @enum {string} */
+                fulfillment_type: "PICKUP" | "DELIVERY";
+            };
+            /** @description Alasan seluruh faktur tidak bisa diretur (mis. dibatalkan); null bila bisa. */
+            problem: string | null;
+            /** Format: date */
+            today: string;
+            lines: {
+                /** Format: uuid */
+                sales_invoice_item_id: string;
+                line_no: number;
+                description: string;
+                unit: string;
+                invoice_qty: string;
+                /** @description Jumlah yang sampai ke pelanggan (faktur untuk ambil sendiri, diterima untuk antar). */
+                received_qty: string;
+                returned_qty: string;
+                returnable_qty: string;
+                line_total: components["schemas"]["sales-returns_components-schemas-Money"];
+                /**
+                 * Format: date
+                 * @description Hari terakhir boleh retur (7 hari kalender); null bila barang belum sampai.
+                 */
+                last_day: string | null;
+                blocked_reason: string | null;
+            }[];
+            reasons: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+            }[];
+        };
+        Qty: string;
+        SalesReturnDetail: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: components["schemas"]["ReturnStatus"];
+            version_no: number;
+            invoice_no: string;
+            customer_name: string | null;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            approved_at: string | null;
+            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            notes: string | null;
+            approval: {
+                /** Format: uuid */
+                id: string;
+                document_no: string | null;
+                status: string | null;
+            } | null;
+            items: {
+                line_no: number;
+                description: string;
+                unit: string;
+                qty: components["schemas"]["Qty"];
+                return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+                reason: string;
+                received_qty: components["schemas"]["Qty"];
+                /** @enum {string} */
+                condition_code: "PENDING" | "SELLABLE" | "DAMAGED" | "REJECTED";
+            }[];
+        };
+        /** @enum {string} */
         DeliveryReadStatus: "WAITING" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "PARTIAL_DELIVERED" | "DELIVERED" | "FAILED" | "RETURNING" | "RETURNED" | "CLOSED" | "CANCELLED";
         DeliveryReadPage: {
             data: components["schemas"]["DeliveryReadSummary"][];
@@ -8235,7 +8392,7 @@ export interface components {
                 qty: string;
             }[];
         };
-        Qty: string;
+        "schemas-Qty": string;
         DeliveryCreated: {
             /** Format: uuid */
             id: string;
@@ -8265,8 +8422,8 @@ export interface components {
                 sku: string;
                 name: string;
                 unit: string;
-                planned_qty_base: components["schemas"]["Qty"];
-                remaining_after: components["schemas"]["Qty"];
+                planned_qty_base: components["schemas"]["schemas-Qty"];
+                remaining_after: components["schemas"]["schemas-Qty"];
             }[];
         };
         DeliveryReadItem: {
@@ -8344,10 +8501,10 @@ export interface components {
                 sku: string;
                 name: string;
                 unit: string;
-                planned_qty_base: components["schemas"]["Qty"];
-                dispatched_qty_base: components["schemas"]["Qty"];
-                delivered_qty_base: components["schemas"]["Qty"];
-                returned_qty_base: components["schemas"]["Qty"];
+                planned_qty_base: components["schemas"]["schemas-Qty"];
+                dispatched_qty_base: components["schemas"]["schemas-Qty"];
+                delivered_qty_base: components["schemas"]["schemas-Qty"];
+                returned_qty_base: components["schemas"]["schemas-Qty"];
             }[];
             /** @description Alasan batal (modul delivery.cancel); kosong bila tidak bisa dibatalkan. */
             cancel_reasons: {
@@ -8514,9 +8671,9 @@ export interface components {
                 sku: string;
                 name: string;
                 unit: string;
-                sold_qty_base: components["schemas"]["Qty"];
-                planned_qty_base: components["schemas"]["Qty"];
-                remaining_qty_base: components["schemas"]["Qty"];
+                sold_qty_base: components["schemas"]["schemas-Qty"];
+                planned_qty_base: components["schemas"]["schemas-Qty"];
+                remaining_qty_base: components["schemas"]["schemas-Qty"];
             }[];
             addresses: {
                 /** Format: uuid */
@@ -12039,6 +12196,147 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    listSalesReturns: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar retur */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["SalesReturnSummary"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createSalesReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    sales_invoice_id: string;
+                    notes?: string | null;
+                    items: {
+                        /** Format: uuid */
+                        sales_invoice_item_id: string;
+                        /** @description Jumlah dalam satuan dasar, lebih dari 0. */
+                        qty: string;
+                        /** Format: uuid */
+                        reason_code_id: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Retur diajukan, menunggu Pemeriksa */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnCreated"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readSalesReturnEligibility: {
+        parameters: {
+            query: {
+                invoice_no: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kelayakan retur per baris */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnEligibility"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readSalesReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retur dengan barisnya */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnDetail"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     listDeliveryOrders: {

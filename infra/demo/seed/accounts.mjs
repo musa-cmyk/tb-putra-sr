@@ -42,6 +42,9 @@ export const DEMO_ROLES = {
       'sales.order.void',
       // CRD-01b: cashier asks for a credit exception; the Pemeriksa approves (never self-approval).
       'sales.order.credit_override',
+      // RET-01..03: the cashier requests a customer return; the Pemeriksa approves it.
+      'return.sales.create',
+      'return.sales.read',
       'payment.receipt.read',
       'payment.receipt.create',
       'payment.receipt.post',
@@ -67,6 +70,7 @@ export const DEMO_ROLES = {
       'sales.order.read',
       'sales.order.approve',
       'sales.price.below_minimum.approve',
+      'return.sales.read',
       'payment.receipt.read',
       'cash.session.read',
       'purchase.order.read',
@@ -251,6 +255,8 @@ export const DEMO_POLICIES = [
   ['sales', 'sales.reservation_policy.deactivate'],
   ['sales', 'sales.order.void'],
   ['sales', 'sales.order.credit_override'],
+  // RET-03 (Owner 2026-11-26): every sales return is approved by the Pemeriksa.
+  ['sales', 'return.sales.create'],
   ['pricing', 'pricing.manual_limit.activate'],
   ['pricing', 'pricing.manual_limit.deactivate'],
   ['master', 'master.price_list.activate_item'],

@@ -1,0 +1,323 @@
+openapi: 3.1.0
+info:
+  title: Retur penjualan (RET-01, RET-02, RET-03)
+  version: 0.1.0-ret-request
+  description: 'Lock API RET-01 (cari retur) dan RET-02 (ajukan retur dari faktur). Keputusan Owner
+    2026-11-26 RET-01..04 (00-governance/OPERATIONS_POLICY_OWNER_DECISION_2026-11-26.md): batas 7
+    hari kalender sejak barang sampai (tanggal faktur untuk ambil sendiri, tanggal bukti terima untuk
+    antar), produk bertanda tidak boleh diretur ditolak, jumlah paling banyak yang sampai ke
+    pelanggan dikurangi retur lain yang masih hidup, nilai dari baris faktur (BR-10.06). Setiap
+    retur wajib disetujui Pemeriksa lewat persetujuan F0-B (subject sales.return, action
+    return.sales.create; RET-03 diputus lewat CTL-03). Pengajuan tidak menggerakkan stok atau uang
+    (BR-10.01). Cakupan: cabang faktur; DENY menang.'
+paths:
+  /api/v1/sales-returns:
+    get:
+      operationId: listSalesReturns
+      tags: [Returns]
+      x-required-permission: return.sales.read
+      description: 50 retur terbaru di cabang yang boleh dilihat.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        '200':
+          description: Daftar retur
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/SalesReturnSummary' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+    post:
+      operationId: createSalesReturn
+      tags: [Returns]
+      x-required-permission: return.sales.create
+      description:
+        'Ajukan retur dari baris faktur. Ditolak bila faktur dibatalkan, lewat 7 hari, produk tidak
+        boleh diretur, jumlah melebihi sisa, atau alasan tidak aktif (modul return.sales; catatan
+        wajib bila alasannya meminta). Membuat permintaan persetujuan untuk Pemeriksa.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &key {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sales_invoice_id, items]
+              properties:
+                sales_invoice_id: { type: string, format: uuid }
+                notes: { type: [string, 'null'], minLength: 1, maxLength: 500 }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [sales_invoice_item_id, qty, reason_code_id]
+                    properties:
+                      sales_invoice_item_id: { type: string, format: uuid }
+                      qty:
+                        type: string
+                        pattern: '^(?:0|[1-9]\d{0,13})(?:\.\d{1,4})?$'
+                        description: Jumlah dalam satuan dasar, lebih dari 0.
+                      reason_code_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Retur diajukan, menunggu Pemeriksa
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnCreated' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/sales-returns/eligibility:
+    get:
+      operationId: readSalesReturnEligibility
+      tags: [Returns]
+      x-required-permission: return.sales.create
+      description: Baris faktur yang bisa diretur sekarang, dicari dari nomor faktur.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - {
+            name: invoice_no,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 64 },
+          }
+      responses:
+        '200':
+          description: Kelayakan retur per baris
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnEligibility' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '422': *error
+  /api/v1/sales-returns/{returnId}:
+    get:
+      operationId: readSalesReturn
+      tags: [Returns]
+      x-required-permission: return.sales.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Retur dengan barisnya
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnDetail' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
+    Qty: { type: string, pattern: '^\d+(?:\.\d{1,4})?$' }
+    ReturnStatus:
+      type: string
+      enum: [REQUESTED, APPROVED, RECEIVING, RECEIVED, POSTED, SETTLED, REJECTED, CANCELLED]
+    SalesReturnSummary:
+      type: object
+      additionalProperties: false
+      required: [id, document_no, status, invoice_no, customer_name, return_value, requested_at]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { $ref: '#/components/schemas/ReturnStatus' }
+        invoice_no: { type: string }
+        customer_name: { type: [string, 'null'] }
+        return_value: { $ref: '#/components/schemas/Money' }
+        requested_at: { type: string, format: date-time }
+    SalesReturnCreated:
+      type: object
+      additionalProperties: false
+      required:
+        [id, document_no, status, version_no, sales_invoice_id, invoice_no, return_value, approval]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, const: REQUESTED }
+        version_no: { type: integer }
+        sales_invoice_id: { type: string, format: uuid }
+        invoice_no: { type: string }
+        return_value: { $ref: '#/components/schemas/Money' }
+        approval:
+          type: object
+          additionalProperties: false
+          required: [id, document_no, status]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+            status: { type: string }
+    SalesReturnEligibility:
+      type: object
+      additionalProperties: false
+      required: [invoice, problem, today, lines, reasons]
+      properties:
+        invoice:
+          type: object
+          additionalProperties: false
+          required: [id, document_no, invoice_date, customer_name, fulfillment_type]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+            invoice_date: { type: string, format: date }
+            customer_name: { type: [string, 'null'] }
+            fulfillment_type: { type: string, enum: [PICKUP, DELIVERY] }
+        problem:
+          description: Alasan seluruh faktur tidak bisa diretur (mis. dibatalkan); null bila bisa.
+          type: [string, 'null']
+        today: { type: string, format: date }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                sales_invoice_item_id,
+                line_no,
+                description,
+                unit,
+                invoice_qty,
+                received_qty,
+                returned_qty,
+                returnable_qty,
+                line_total,
+                last_day,
+                blocked_reason,
+              ]
+            properties:
+              sales_invoice_item_id: { type: string, format: uuid }
+              line_no: { type: integer }
+              description: { type: string }
+              unit: { type: string }
+              invoice_qty: { type: string }
+              received_qty:
+                description: Jumlah yang sampai ke pelanggan (faktur untuk ambil sendiri, diterima untuk antar).
+                type: string
+              returned_qty: { type: string }
+              returnable_qty: { type: string }
+              line_total: { $ref: '#/components/schemas/Money' }
+              last_day:
+                description: Hari terakhir boleh retur (7 hari kalender); null bila barang belum sampai.
+                type: [string, 'null']
+                format: date
+              blocked_reason: { type: [string, 'null'] }
+        reasons:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, requires_note]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              requires_note: { type: boolean }
+    SalesReturnDetail:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          invoice_no,
+          customer_name,
+          requested_at,
+          approved_at,
+          return_value,
+          notes,
+          approval,
+          items,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { $ref: '#/components/schemas/ReturnStatus' }
+        version_no: { type: integer }
+        invoice_no: { type: string }
+        customer_name: { type: [string, 'null'] }
+        requested_at: { type: string, format: date-time }
+        approved_at: { type: [string, 'null'], format: date-time }
+        return_value: { $ref: '#/components/schemas/Money' }
+        notes: { type: [string, 'null'] }
+        approval:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, document_no, status]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: [string, 'null'] }
+            status: { type: [string, 'null'] }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [line_no, description, unit, qty, return_value, reason, received_qty, condition_code]
+            properties:
+              line_no: { type: integer }
+              description: { type: string }
+              unit: { type: string }
+              qty: { $ref: '#/components/schemas/Qty' }
+              return_value: { $ref: '#/components/schemas/Money' }
+              reason: { type: string }
+              received_qty: { $ref: '#/components/schemas/Qty' }
+              condition_code: { type: string, enum: [PENDING, SELLABLE, DAMAGED, REJECTED] }
