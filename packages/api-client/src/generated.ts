@@ -6286,6 +6286,8 @@ export interface components {
             /** Format: uuid */
             brand_id: string | null;
             description: string | null;
+            /** @description RET-02 boleh diretur pelanggan (Owner 2026-11-26). Bawaan true. */
+            returnable: boolean;
             image_sha256?: string | null;
         };
         ProductImageReceipt: {
@@ -6356,6 +6358,8 @@ export interface components {
             /** Format: uuid */
             brand_id?: string | null;
             description?: string | null;
+            /** @description Bawaan true bila tidak dikirim. */
+            returnable?: boolean;
         };
         ProductUpdateRequest: {
             /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
@@ -6368,6 +6372,7 @@ export interface components {
             /** Format: uuid */
             brand_id?: string | null;
             description?: string | null;
+            returnable?: boolean;
             expected_version?: number;
         };
         ProductSkuCreateRequest: {

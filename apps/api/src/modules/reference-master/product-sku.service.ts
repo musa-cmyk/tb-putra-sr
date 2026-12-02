@@ -15,6 +15,8 @@ export interface ProductInput {
   category_id: string;
   brand_id?: string | null | undefined;
   description?: string | null | undefined;
+  /** RET-02 (Owner 2026-11-26): whether the product may be returned by customers. */
+  returnable?: boolean | undefined;
 }
 
 export interface ProductUpdate {
@@ -24,6 +26,7 @@ export interface ProductUpdate {
   category_id?: string | undefined;
   brand_id?: string | null | undefined;
   description?: string | null | undefined;
+  returnable?: boolean | undefined;
 }
 
 export interface SkuInput {
@@ -102,7 +105,7 @@ export class ProductSkuService {
     const cursor = page.cursor ? this.decodeCursor(page.cursor) : undefined;
     const search = page.search ? `%${page.search.trim()}%` : undefined;
     const result = await sql<MasterRow>`SELECT
-      p.id,p.company_id,p.code,p.name,p.alias,p.category_id,p.brand_id,p.description,
+      p.id,p.company_id,p.code,p.name,p.alias,p.category_id,p.brand_id,p.description,p.returnable,
       p.active,p.version_no,p.created_at,p.created_by,p.updated_at,p.updated_by,p.deleted_at,
       trim(a.sha256) AS image_sha256
       FROM products p
@@ -119,7 +122,7 @@ export class ProductSkuService {
 
   async product(companyId: string, id: string): Promise<MasterRow> {
     const result = await sql<MasterRow>`SELECT
-      p.id,p.company_id,p.code,p.name,p.alias,p.category_id,p.brand_id,p.description,
+      p.id,p.company_id,p.code,p.name,p.alias,p.category_id,p.brand_id,p.description,p.returnable,
       p.active,p.version_no,p.created_at,p.created_by,p.updated_at,p.updated_by,p.deleted_at,
       trim(a.sha256) AS image_sha256
       FROM products p
@@ -148,11 +151,12 @@ export class ProductSkuService {
       );
       const id = randomUUID();
       const result = await sql<MasterRow>`INSERT INTO products(
-        id,company_id,code,name,alias,category_id,brand_id,description,created_by
+        id,company_id,code,name,alias,category_id,brand_id,description,returnable,created_by
       ) VALUES (
         ${id},${actor.companyId},${value.code},${value.name},${value.alias ?? null},
-        ${value.category_id},${value.brand_id ?? null},${value.description ?? null},${actor.userId}
-      ) RETURNING id,company_id,code,name,alias,category_id,brand_id,description,
+        ${value.category_id},${value.brand_id ?? null},${value.description ?? null},
+        ${value.returnable ?? true},${actor.userId}
+      ) RETURNING id,company_id,code,name,alias,category_id,brand_id,description,returnable,
         active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       const response = this.serialize(result.rows[0]!);
       await this.record(trx, actor, claim.id, 201, 'product', id, 'CREATED', null, response);
@@ -187,18 +191,20 @@ export class ProductSkuService {
           category_id=COALESCE(${value.category_id ?? null},category_id),
           brand_id=CASE WHEN ${value.brand_id === undefined} THEN brand_id ELSE ${value.brand_id ?? null} END,
           description=CASE WHEN ${value.description === undefined} THEN description ELSE ${value.description ?? null} END,
+          returnable=COALESCE(${value.returnable ?? null},returnable),
           version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
           WHERE id=${id} AND company_id=${actor.companyId}
-          RETURNING id,company_id,code,name,alias,category_id,brand_id,description,
+          RETURNING id,company_id,code,name,alias,category_id,brand_id,description,returnable,
             active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       } else {
         result = await sql<MasterRow>`UPDATE products SET
           code=COALESCE(${value.code ?? null},code),name=COALESCE(${value.name ?? null},name),
           alias=CASE WHEN ${value.alias === undefined} THEN alias ELSE ${value.alias ?? null} END,
           description=CASE WHEN ${value.description === undefined} THEN description ELSE ${value.description ?? null} END,
+          returnable=COALESCE(${value.returnable ?? null},returnable),
           version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
           WHERE id=${id} AND company_id=${actor.companyId}
-          RETURNING id,company_id,code,name,alias,category_id,brand_id,description,
+          RETURNING id,company_id,code,name,alias,category_id,brand_id,description,returnable,
             active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       }
       const response = this.serialize(result.rows[0]!);
@@ -239,7 +245,7 @@ export class ProductSkuService {
       const result = await sql<MasterRow>`UPDATE products SET active=${active},
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
         WHERE id=${id} AND company_id=${actor.companyId}
-        RETURNING id,company_id,code,name,alias,category_id,brand_id,description,
+        RETURNING id,company_id,code,name,alias,category_id,brand_id,description,returnable,
           active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
       const response = this.serialize(result.rows[0]!);
       await this.record(
@@ -454,6 +460,7 @@ export class ProductSkuService {
       category_id: input.category_id,
       brand_id: input.brand_id,
       description: nullableText(input.description),
+      ...(input.returnable === undefined ? {} : { returnable: input.returnable }),
     };
   }
 

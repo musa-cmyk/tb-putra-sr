@@ -61,6 +61,11 @@ const id = {
   skuCode: 'Kode SKU',
   baseUnit: 'Unit dasar',
   salesEnabled: 'Diizinkan untuk penjualan',
+  returnable: 'Retur pelanggan',
+  returnableYes: 'Boleh diretur',
+  returnableNo: 'Tidak bisa diretur',
+  returnableHint:
+    'Hapus centang untuk cat tinting/segel dibuka, barang yang dipotong atau ditekuk, barang per meter, dan pesanan khusus. Kondisi barang tetap diperiksa saat retur diterima.',
   purchaseEnabled: 'Diizinkan untuk pembelian',
   baseUnitImmutable: 'Unit dasar tidak dapat diganti. Konversi dasar selalu 1.00000000.',
   barcode: 'Barcode',
@@ -166,6 +171,11 @@ const en: Record<MasterKey, string> = {
   skuCode: 'SKU code',
   baseUnit: 'Base unit',
   salesEnabled: 'Allowed for sales',
+  returnable: 'Customer returns',
+  returnableYes: 'Returnable',
+  returnableNo: 'Not returnable',
+  returnableHint:
+    'Untick for tinted or unsealed paint, goods cut or bent to size, goods sold per metre and special orders. The condition is still checked when a return is received.',
   purchaseEnabled: 'Allowed for purchasing',
   baseUnitImmutable: 'The base unit cannot be replaced. Its conversion is always 1.00000000.',
   barcode: 'Barcode',
