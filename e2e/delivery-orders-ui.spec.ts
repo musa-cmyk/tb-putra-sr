@@ -220,3 +220,105 @@ test('DLV-02b gudang membuat surat jalan sebagian lalu membatalkannya', async ({
   expect(new Set(keys).size).toBe(2);
   expect(keys.every((k) => k.length > 0)).toBe(true);
 });
+
+test('DLV-02c gudang mencetak surat jalan A5; cetakan tercatat', async ({ page }, info) => {
+  const keys: string[] = [];
+  const doc = document('WAITING');
+  const printed = (copy: number) => ({
+    print_id: `7d000000-0000-4000-8000-00000000010${copy}`,
+    copy_no: copy,
+    reprint: copy > 1,
+    layout: 'A5',
+    printed_at: '2026-11-26T05:00:00.000Z',
+    printed_by: 'gudang',
+    store: {
+      company_name: 'Putra SR',
+      branch_name: 'Pusat',
+      address_lines: ['Jl. Solo-Purwodadi Km 12', 'Nogosari, Boyolali'],
+      phone: '0271 000000',
+    },
+    delivery: {
+      id: deliveryId,
+      document_no: doc.document_no,
+      status: 'WAITING',
+      scheduled_date: doc.scheduled_date,
+      warehouse_name: doc.warehouse_name,
+      notes: 'Bongkar di gudang belakang',
+      sales_document_no: doc.sales_document_no,
+      invoice_no: doc.invoice_no,
+      customer_name: doc.customer_name,
+      recipient_name: doc.recipient_name,
+      recipient_phone: doc.recipient_phone,
+      address_text: doc.address_text,
+      created_by: 'gudang',
+    },
+    items: [{ line_no: 1, sku: 'SMN-50', name: 'Semen PC 50 kg', unit: 'Sak', qty: '40' }],
+  });
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'delivery-token', expires_at: '2026-11-27T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me')
+      return json(
+        route,
+        envelope({ ...profile, permissions: [...profile.permissions, 'delivery.order.print'] }),
+      );
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/delivery-orders/${deliveryId}/document`)
+      return json(route, envelope(doc));
+    if (path === `/api/v1/delivery-orders/${deliveryId}`)
+      return json(route, envelope(detail('WAITING')));
+    if (path === `/api/v1/delivery-orders/${deliveryId}/prints` && request.method() === 'POST') {
+      keys.push(request.headers()['idempotency-key'] ?? '');
+      expect(request.postDataJSON()).toMatchObject({ layout: 'A5' });
+      return json(route, envelope(printed(keys.length)), 201);
+    }
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await page.addInitScript(() => {
+    window.print = () => {
+      (window as unknown as { printed: number }).printed =
+        ((window as unknown as { printed?: number }).printed ?? 0) + 1;
+    };
+  });
+  await signIn(page);
+  await page.goto(`/delivery/${deliveryId}`);
+  await page.getByRole('link', { name: 'Cetak surat jalan' }).click();
+  await expect(page).toHaveURL(new RegExp(`/delivery/${deliveryId}/print$`));
+  await expect(page.getByRole('heading', { name: 'Cetak surat jalan' })).toBeVisible();
+  expect(keys).toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Cetak surat jalan' }).click();
+  const paper = page.getByTestId('delivery-note-a5');
+  await expect(paper.getByText('ASLI')).toBeVisible();
+  await expect(paper.getByText('SJ/PST/202611/0001')).toBeVisible();
+  await expect(paper.getByText('Jl. Raya Nogosari 12, Boyolali')).toBeVisible();
+  await expect(paper.getByRole('cell', { name: '40' })).toBeVisible();
+  await expect(paper.getByText('Bongkar di gudang belakang')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { printed?: number }).printed))
+    .toBe(1);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.getByLabel('Alasan cetak ulang (boleh kosong)').fill('kertas sobek');
+  await page.getByRole('button', { name: 'Cetak surat jalan' }).click();
+  await expect(paper.getByText('SALINAN KE-2')).toBeVisible();
+  expect(keys).toHaveLength(2);
+  expect(new Set(keys).size).toBe(2);
+
+  // Print preview: only the A5 sheet is visible.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('heading', { name: 'Cetak surat jalan' })).toBeHidden();
+  await expect(paper).toBeVisible();
+  if (info.project.name === 'desktop')
+    await paper.screenshot({ path: info.outputPath('delivery-note-a5.png') });
+});

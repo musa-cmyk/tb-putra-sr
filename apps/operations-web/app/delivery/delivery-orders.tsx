@@ -124,6 +124,7 @@ const text = {
     keep: 'Kembali',
     cancelled: 'Dibatalkan',
     noReasons: 'Belum ada alasan pembatalan surat jalan. Minta Pemilik menambahkannya.',
+    printLink: 'Cetak surat jalan',
   },
   'en-US': {
     title: 'Create delivery note',
@@ -166,6 +167,7 @@ const text = {
     keep: 'Back',
     cancelled: 'Cancelled',
     noReasons: 'No delivery cancellation reasons yet. Ask the owner to add them.',
+    printLink: 'Print delivery note',
   },
 } as const;
 const messages = (locale: Locale) => (locale === 'en-US' ? text['en-US'] : text['id-ID']);
@@ -425,6 +427,7 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
   const { accessToken, profile } = useSession();
   const companyId = profile?.session.context?.company_id;
   const canCancel = Boolean(profile?.permissions.includes('delivery.order.update'));
+  const canPrint = Boolean(profile?.permissions.includes('delivery.order.print'));
   const [doc, setDoc] = useState<DeliveryDocument | null>(null);
   const [problem, setProblem] = useState('');
   const [reason, setReason] = useState('');
@@ -559,6 +562,11 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
         </table>
       </div>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
+      {doc.status !== 'CANCELLED' && canPrint ? (
+        <p>
+          <Link href={{ pathname: `/delivery/${doc.id}/print` }}>{t.printLink}</Link>
+        </p>
+      ) : null}
       {doc.status === 'WAITING' && canCancel ? (
         review ? (
           <fieldset disabled={busy} aria-busy={busy}>

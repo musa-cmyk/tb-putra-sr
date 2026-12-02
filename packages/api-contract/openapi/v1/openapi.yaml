@@ -118,6 +118,8 @@ paths:
     $ref: './delivery-orders.yaml#/paths/~1api~1v1~1delivery-orders~1{deliveryId}~1document'
   /api/v1/delivery-orders/{deliveryId}/cancel:
     $ref: './delivery-orders.yaml#/paths/~1api~1v1~1delivery-orders~1{deliveryId}~1cancel'
+  /api/v1/delivery-orders/{deliveryId}/prints:
+    $ref: './delivery-orders.yaml#/paths/~1api~1v1~1delivery-orders~1{deliveryId}~1prints'
   /api/v1/sales-orders/{orderId}/delivery-plan:
     $ref: './delivery-orders.yaml#/paths/~1api~1v1~1sales-orders~1{orderId}~1delivery-plan'
   /api/v1/branches/{id}/deactivate:

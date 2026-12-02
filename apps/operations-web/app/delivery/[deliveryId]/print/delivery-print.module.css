@@ -1,0 +1,147 @@
+/* DLV-02c: surat jalan A5 portrait (148 x 210 mm; workflow 03-E §13 "A5/half-page"). Black on
+   white only, so it prints the same on ink-jet, laser and dot-matrix printers. */
+.sheet {
+  width: 136mm;
+  max-width: 100%;
+  margin: 1rem auto;
+  padding: 6mm;
+  background: #fff;
+  color: #000;
+  font: 400 11px/1.4 var(--font-sans, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4mm;
+  border-bottom: 1.5px solid #000;
+  padding-bottom: 2mm;
+}
+.store {
+  font-weight: 700;
+  font-size: 13px;
+}
+.title {
+  text-align: right;
+}
+.title h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.number {
+  font-weight: 700;
+  font-size: 12px;
+}
+.copy {
+  display: inline-block;
+  border: 1px solid #000;
+  padding: 0.5mm 2mm;
+  margin-top: 1mm;
+  font-weight: 700;
+}
+.info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1mm 5mm;
+  margin: 3mm 0;
+}
+.info dt {
+  font-size: 10px;
+}
+.info dd {
+  margin: 0 0 1mm;
+  font-weight: 600;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.items {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  page-break-inside: auto;
+}
+.items tr {
+  page-break-inside: avoid;
+}
+.colNo {
+  width: 7mm;
+}
+.colQty {
+  width: 18mm;
+}
+.colUnit {
+  width: 18mm;
+}
+.items th,
+.items td {
+  border: 1px solid #000;
+  padding: 1mm 1.5mm;
+  text-align: left;
+  vertical-align: top;
+}
+.items th {
+  font-size: 10px;
+}
+/* The app table style drops the last row's bottom line; paper needs the box closed. */
+.items tbody tr:last-child td {
+  border-bottom: 1px solid #000;
+}
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.check {
+  width: 11mm;
+}
+.sku {
+  display: block;
+  font-size: 10px;
+}
+.notes {
+  margin: 3mm 0 0;
+}
+.signs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+  margin-top: 6mm;
+  text-align: center;
+}
+.line {
+  margin-top: 14mm;
+  border-top: 1px solid #000;
+  padding-top: 1mm;
+  font-size: 10px;
+}
+.foot {
+  margin-top: 4mm;
+  font-size: 9px;
+}
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 6mm;
+  }
+  :global(body) {
+    background: #fff !important;
+  }
+  :global(body *) {
+    visibility: hidden;
+  }
+  .sheet,
+  .sheet * {
+    visibility: visible;
+  }
+  .sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}

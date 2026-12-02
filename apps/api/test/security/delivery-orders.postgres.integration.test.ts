@@ -137,9 +137,8 @@ describe.skipIf(!process.env.LOCAL024_RUN)('DLV-02b surat jalan', () => {
     );
     await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
       SELECT ${f.company},${logistics},id,'ALLOW',${f.actor.userId} FROM permissions
-      WHERE code IN ('delivery.order.create','delivery.order.update','delivery.order.read')`.execute(
-      f.db,
-    );
+      WHERE code IN ('delivery.order.create','delivery.order.update','delivery.order.read',
+        'delivery.order.print')`.execute(f.db);
     await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,last_value,reset_policy,effective_from,created_by)
       VALUES(${randomUUID()},${f.company},NULL,'SALES_INVOICE','DEMO-INV-{SEQ}','NONE',0,'NONE',now(),${f.actor.userId})`.execute(
       f.db,
@@ -287,6 +286,93 @@ describe.skipIf(!process.env.LOCAL024_RUN)('DLV-02b surat jalan', () => {
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
       sql`DELETE FROM delivery_orders WHERE id=${open}::uuid`.execute(f.db),
+    ).rejects.toMatchObject({ code: '23514' });
+  });
+  it('06 cetak surat jalan A5: salinan 1, cetak ulang tercatat; batal tidak bisa dicetak', async () => {
+    type Printed = {
+      print_id: string;
+      copy_no: number;
+      reprint: boolean;
+      layout: string;
+      delivery: {
+        document_no: string;
+        recipient_name: string;
+        address_text: string;
+        invoice_no: string;
+      };
+      items: { name: string; qty: string; unit: string }[];
+    };
+    const open = (
+      await sql<{ id: string; document_no: string }>`SELECT id,document_no FROM delivery_orders
+        WHERE sales_order_id=${order}::uuid AND status='WAITING'`.execute(f.db)
+    ).rows[0]!;
+    const key = randomUUID();
+    const one = (await dlv.print(f.actor, key, open.id, {})) as Printed;
+    expect(one).toMatchObject({ copy_no: 1, reprint: false, layout: 'A5' });
+    expect(one.delivery).toMatchObject({
+      document_no: open.document_no,
+      recipient_name: 'Pak Mandor',
+      address_text: 'Jl. Raya Nogosari 12, Boyolali',
+    });
+    expect(one.delivery.invoice_no).toBeTruthy();
+    expect(one.items[0]).toMatchObject({ qty: '2' });
+    // Retrying the same request does not add a copy.
+    expect(await dlv.print(f.actor, key, open.id, {})).toEqual(one);
+    const two = (await dlv.print(f.actor, randomUUID(), open.id, {
+      reason: '  kertas  sobek ',
+    })) as Printed;
+    expect(two).toMatchObject({ copy_no: 2, reprint: true });
+    const rows = (
+      await sql<{ copy_no: number; reason: string | null }>`SELECT copy_no,reason
+        FROM delivery_order_prints WHERE delivery_order_id=${open.id}::uuid ORDER BY copy_no`.execute(
+        f.db,
+      )
+    ).rows;
+    expect(rows).toEqual([
+      { copy_no: 1, reason: null },
+      { copy_no: 2, reason: 'kertas sobek' },
+    ]);
+    const audits = (
+      await sql<{ action: string }>`SELECT action FROM audit_logs WHERE entity_id=${open.id}::uuid
+        AND action LIKE 'delivery.order.%printed' ORDER BY occurred_at`.execute(f.db)
+    ).rows.map((r) => r.action);
+    expect(audits).toEqual(['delivery.order.printed', 'delivery.order.reprinted']);
+    // The delivery order itself is untouched by printing.
+    expect(
+      (
+        await sql<{
+          v: number;
+        }>`SELECT version_no v FROM delivery_orders WHERE id=${open.id}::uuid`.execute(f.db)
+      ).rows[0]!.v,
+    ).toBe(1);
+    await expect(dlv.print(f.actor, randomUUID(), first.id, {})).rejects.toMatchObject({
+      code: 'STATE_CONFLICT',
+    });
+    await expect(dlv.print(f.cashier, randomUUID(), open.id, {})).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(
+      dlv.print(f.actor, randomUUID(), open.id, { layout: 'THERMAL_80' }),
+    ).rejects.toBeTruthy();
+    // History is append-only and must match its delivery order.
+    await expect(
+      sql`UPDATE delivery_order_prints SET reason='ubah' WHERE delivery_order_id=${open.id}::uuid`.execute(
+        f.db,
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      sql`DELETE FROM delivery_order_prints WHERE delivery_order_id=${open.id}::uuid`.execute(f.db),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      sql`INSERT INTO delivery_order_prints(id,company_id,branch_id,delivery_order_id,document_no,copy_no,layout,printed_by)
+        VALUES(${randomUUID()},${f.company},${f.branch},${open.id}::uuid,'SJ-PALSU',9,'A5',${f.actor.userId})`.execute(
+        f.db,
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      sql`INSERT INTO delivery_order_prints(id,company_id,branch_id,delivery_order_id,document_no,copy_no,layout,printed_by)
+        SELECT ${randomUUID()},company_id,branch_id,id,document_no,1,'A5',${f.actor.userId}
+        FROM delivery_orders WHERE id=${first.id}::uuid`.execute(f.db),
     ).rejects.toMatchObject({ code: '23514' });
   });
 });

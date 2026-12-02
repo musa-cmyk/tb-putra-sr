@@ -562,6 +562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders/{deliveryId}/prints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cetak atau cetak ulang surat jalan A5 (DLV-02c)
+         * @description Workflow 03-E §13 dan DLV-BR-14. Isi dari surat jalan dan snapshot pembuatannya di server. Setiap cetakan dicatat (nomor salinan, pengguna, waktu); salinan ke-2 dan seterusnya adalah cetak ulang. Surat jalan yang dibatalkan tidak bisa dicetak. Tidak mengubah surat jalan, stok, atau uang.
+         */
+        post: operations["printDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders/{orderId}/delivery-plan": {
         parameters: {
             query?: never;
@@ -8165,6 +8185,47 @@ export interface components {
                 requires_note: boolean;
             }[];
         };
+        DeliveryPrint: {
+            /** Format: uuid */
+            print_id: string;
+            copy_no: number;
+            reprint: boolean;
+            /** @constant */
+            layout: "A5";
+            /** Format: date-time */
+            printed_at: string;
+            printed_by: string;
+            store: {
+                company_name: string;
+                branch_name: string;
+                address_lines: string[];
+                phone: string | null;
+            };
+            delivery: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+                status: string;
+                /** Format: date */
+                scheduled_date: string | null;
+                warehouse_name: string;
+                notes: string | null;
+                sales_document_no: string;
+                invoice_no: string;
+                customer_name: string | null;
+                recipient_name: string;
+                recipient_phone: string;
+                address_text: string;
+                created_by: string;
+            };
+            items: {
+                line_no: number;
+                sku: string;
+                name: string;
+                unit: string;
+                qty: string;
+            }[];
+        };
         DeliveryPlan: {
             sales_order: {
                 /** Format: uuid */
@@ -11879,6 +11940,51 @@ export interface operations {
                             /** Format: date-time */
                             cancelled_at: string;
                         };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    printDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * @default A5
+                     * @enum {string}
+                     */
+                    layout?: "A5";
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Cetakan tercatat; isi surat jalan untuk dicetak */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryPrint"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Surat jalan (DLV-02b)
-  version: 0.1.0-dlv-02b
+  title: Surat jalan (DLV-02b, DLV-02c)
+  version: 0.1.0-dlv-02c
   description:
     'Lock API DLV-02 (buat satu surat jalan dari penjualan) dan pembatalan sebelum berangkat
     (bagian DLV-04 sebagai perintah eksplisit). BR-09.01, BR-09.02, BR-09.05, BR-09.11; keputusan
@@ -118,10 +118,118 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/delivery-orders/{deliveryId}/prints:
+    post:
+      operationId: printDeliveryOrder
+      summary: Cetak atau cetak ulang surat jalan A5 (DLV-02c)
+      description:
+        'Workflow 03-E §13 dan DLV-BR-14. Isi dari surat jalan dan snapshot pembuatannya di server.
+        Setiap cetakan dicatat (nomor salinan, pengguna, waktu); salinan ke-2 dan seterusnya adalah
+        cetak ulang. Surat jalan yang dibatalkan tidak bisa dicetak. Tidak mengubah surat jalan,
+        stok, atau uang.'
+      tags: [Delivery]
+      x-required-permission: delivery.order.print
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                layout: { type: string, enum: [A5], default: A5 }
+                reason: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+      responses:
+        '201':
+          description: Cetakan tercatat; isi surat jalan untuk dicetak
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryPrint' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   schemas:
+    DeliveryPrint:
+      type: object
+      additionalProperties: false
+      required: [print_id, copy_no, reprint, layout, printed_at, printed_by, store, delivery, items]
+      properties:
+        print_id: { type: string, format: uuid }
+        copy_no: { type: integer, minimum: 1 }
+        reprint: { type: boolean }
+        layout: { type: string, const: A5 }
+        printed_at: { type: string, format: date-time }
+        printed_by: { type: string }
+        store:
+          type: object
+          additionalProperties: false
+          required: [company_name, branch_name, address_lines, phone]
+          properties:
+            company_name: { type: string }
+            branch_name: { type: string }
+            address_lines: { type: array, items: { type: string } }
+            phone: { type: [string, 'null'] }
+        delivery:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              id,
+              document_no,
+              status,
+              scheduled_date,
+              warehouse_name,
+              notes,
+              sales_document_no,
+              invoice_no,
+              customer_name,
+              recipient_name,
+              recipient_phone,
+              address_text,
+              created_by,
+            ]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+            status: { type: string }
+            scheduled_date: { type: [string, 'null'], format: date }
+            warehouse_name: { type: string }
+            notes: { type: [string, 'null'] }
+            sales_document_no: { type: string }
+            invoice_no: { type: string }
+            customer_name: { type: [string, 'null'] }
+            recipient_name: { type: string }
+            recipient_phone: { type: string }
+            address_text: { type: string }
+            created_by: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_no, sku, name, unit, qty]
+            properties:
+              line_no: { type: integer }
+              sku: { type: string }
+              name: { type: string }
+              unit: { type: string }
+              qty: { type: string, pattern: '^\d+(\.\d{1,4})?$' }
     Qty: { type: string, pattern: '^\d{1,15}\.\d{4}$' }
     DeliveryCreateInput:
       type: object

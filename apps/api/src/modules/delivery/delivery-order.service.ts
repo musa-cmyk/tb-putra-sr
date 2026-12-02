@@ -11,6 +11,7 @@ import { OutboxService } from '../outbox/outbox.service.js';
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { DocumentNumberService } from '../purchasing/document-number.service.js';
 import { formatted, scaled } from '../purchasing/purchasing-quantity.js';
+import { addressLines } from '../sales/sales-receipt-print.service.js';
 
 // DLV-02b — surat jalan (Lock API DLV-02 create; DLV-04 cancellation as an explicit command).
 // BR-09.01/09.02/09.05/09.11; Owner decision OPERATIONS_POLICY_OWNER_DECISION_2026-11-26 (DLV-03).
@@ -39,6 +40,17 @@ export const deliveryCreateInput = z
       .array(z.object({ sales_order_item_id: uuid, qty }).strict())
       .min(1)
       .max(200),
+  })
+  .strict();
+export const deliveryPrintInput = z
+  .object({
+    layout: z.literal('A5').default('A5'),
+    reason: z
+      .string()
+      .transform((v) => v.normalize('NFC').trim().replace(/\s+/gu, ' '))
+      .pipe(z.string().min(1).max(160))
+      .nullish()
+      .transform((v) => v ?? null),
   })
   .strict();
 export const deliveryCancelInput = z
@@ -451,6 +463,80 @@ export class DeliveryOrderService {
       );
   }
 
+  /** The delivery order as snapshotted (recipient, address) with its lines; scope-checked. */
+  private async loadDocument(
+    trx: Trx,
+    actor: ActorContext,
+    scopes: Awaited<ReturnType<AccessPolicyService['scopes']>>,
+    id: string,
+    lock = false,
+  ) {
+    const d = (
+      await sql<{
+        id: string;
+        document_no: string;
+        status: string;
+        version_no: number;
+        branch_id: string;
+        source_warehouse_id: string;
+        warehouse_name: string;
+        scheduled_date: string | null;
+        notes: string | null;
+        sales_order_id: string;
+        sales_document_no: string;
+        invoice_no: string;
+        customer_name: string | null;
+        recipient_name: string;
+        recipient_phone: string;
+        address_text: string;
+        created_at: Date;
+        created_by: string;
+        cancelled_at: Date | null;
+        cancel_reason: string | null;
+        cancel_note: string | null;
+      }>`SELECT d.id,d.document_no,d.status,d.version_no,d.branch_id,d.source_warehouse_id,
+          w.name AS warehouse_name,to_char(d.scheduled_date,'YYYY-MM-DD') AS scheduled_date,d.notes,
+          d.sales_order_id,s.document_no AS sales_document_no,i.document_no AS invoice_no,
+          c.name AS customer_name,k.recipient_name,k.recipient_phone,k.address_text,k.created_at,
+          COALESCE(e.full_name,u.username) AS created_by,d.cancelled_at,r.name AS cancel_reason,
+          x.note AS cancel_note
+        FROM delivery_orders d
+        JOIN delivery_order_creations k ON k.company_id=d.company_id AND k.delivery_order_id=d.id
+        JOIN warehouses w ON w.company_id=d.company_id AND w.id=d.source_warehouse_id
+        JOIN sales_orders s ON s.company_id=d.company_id AND s.id=d.sales_order_id
+        JOIN sales_invoices i ON i.company_id=k.company_id AND i.id=k.sales_invoice_id
+        LEFT JOIN customers c ON c.company_id=d.company_id AND c.id=d.customer_id
+        JOIN users u ON u.company_id=k.company_id AND u.id=k.actor_id
+        LEFT JOIN employees e ON e.company_id=u.company_id AND e.id=u.employee_id
+        LEFT JOIN delivery_order_cancellations x ON x.company_id=d.company_id AND x.delivery_order_id=d.id
+        LEFT JOIN reason_codes r ON r.company_id=x.company_id AND r.id=x.reason_code_id
+        WHERE d.company_id=${actor.companyId} AND d.id=${id}::uuid
+        ${lock ? sql`FOR SHARE OF d` : sql``}`.execute(trx)
+    ).rows[0];
+    if (!d) throw new AppError(404, 'NOT_FOUND', 'Surat jalan tidak ditemukan.');
+    if (!this.inScope(scopes, actor, d.branch_id, [d.source_warehouse_id]))
+      throw new AppError(404, 'NOT_FOUND', 'Surat jalan tidak ditemukan.');
+    const items = (
+      await sql<{
+        line_no: number;
+        sku: string;
+        name: string;
+        unit: string;
+        planned_qty_base: string;
+        dispatched_qty_base: string;
+        delivered_qty_base: string;
+      }>`SELECT x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
+          x.dispatched_qty_base::text,x.delivered_qty_base::text
+        FROM delivery_order_items x
+        JOIN product_skus k ON k.company_id=x.company_id AND k.id=x.sku_id
+        JOIN products p ON p.company_id=k.company_id AND p.id=k.product_id
+        JOIN units u ON u.company_id=k.company_id AND u.id=k.base_unit_id
+        WHERE x.company_id=${actor.companyId} AND x.delivery_order_id=${id}::uuid
+        ORDER BY x.line_no`.execute(trx)
+    ).rows;
+    return { d, items };
+  }
+
   /**
    * The surat jalan document (workflow 03-E §13): recipient and address as snapshotted at
    * creation, the sale and invoice it comes from, and the lines with names and units. Unlike the
@@ -465,68 +551,7 @@ export class DeliveryOrderService {
       .setAccessMode('read only')
       .execute(async (trx) => {
         const scopes = await this.permit(trx, actor, 'delivery.order.read');
-        const d = (
-          await sql<{
-            id: string;
-            document_no: string;
-            status: string;
-            version_no: number;
-            branch_id: string;
-            source_warehouse_id: string;
-            warehouse_name: string;
-            scheduled_date: string | null;
-            notes: string | null;
-            sales_order_id: string;
-            sales_document_no: string;
-            invoice_no: string;
-            customer_name: string | null;
-            recipient_name: string;
-            recipient_phone: string;
-            address_text: string;
-            created_at: Date;
-            created_by: string;
-            cancelled_at: Date | null;
-            cancel_reason: string | null;
-            cancel_note: string | null;
-          }>`SELECT d.id,d.document_no,d.status,d.version_no,d.branch_id,d.source_warehouse_id,
-              w.name AS warehouse_name,to_char(d.scheduled_date,'YYYY-MM-DD') AS scheduled_date,d.notes,
-              d.sales_order_id,s.document_no AS sales_document_no,i.document_no AS invoice_no,
-              c.name AS customer_name,k.recipient_name,k.recipient_phone,k.address_text,k.created_at,
-              COALESCE(e.full_name,u.username) AS created_by,d.cancelled_at,r.name AS cancel_reason,
-              x.note AS cancel_note
-            FROM delivery_orders d
-            JOIN delivery_order_creations k ON k.company_id=d.company_id AND k.delivery_order_id=d.id
-            JOIN warehouses w ON w.company_id=d.company_id AND w.id=d.source_warehouse_id
-            JOIN sales_orders s ON s.company_id=d.company_id AND s.id=d.sales_order_id
-            JOIN sales_invoices i ON i.company_id=k.company_id AND i.id=k.sales_invoice_id
-            LEFT JOIN customers c ON c.company_id=d.company_id AND c.id=d.customer_id
-            JOIN users u ON u.company_id=k.company_id AND u.id=k.actor_id
-            LEFT JOIN employees e ON e.company_id=u.company_id AND e.id=u.employee_id
-            LEFT JOIN delivery_order_cancellations x ON x.company_id=d.company_id AND x.delivery_order_id=d.id
-            LEFT JOIN reason_codes r ON r.company_id=x.company_id AND r.id=x.reason_code_id
-            WHERE d.company_id=${actor.companyId} AND d.id=${id}::uuid`.execute(trx)
-        ).rows[0];
-        if (!d) throw new AppError(404, 'NOT_FOUND', 'Surat jalan tidak ditemukan.');
-        if (!this.inScope(scopes, actor, d.branch_id, [d.source_warehouse_id]))
-          throw new AppError(404, 'NOT_FOUND', 'Surat jalan tidak ditemukan.');
-        const items = (
-          await sql<{
-            line_no: number;
-            sku: string;
-            name: string;
-            unit: string;
-            planned_qty_base: string;
-            dispatched_qty_base: string;
-            delivered_qty_base: string;
-          }>`SELECT x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
-              x.dispatched_qty_base::text,x.delivered_qty_base::text
-            FROM delivery_order_items x
-            JOIN product_skus k ON k.company_id=x.company_id AND k.id=x.sku_id
-            JOIN products p ON p.company_id=k.company_id AND p.id=k.product_id
-            JOIN units u ON u.company_id=k.company_id AND u.id=k.base_unit_id
-            WHERE x.company_id=${actor.companyId} AND x.delivery_order_id=${id}::uuid
-            ORDER BY x.line_no`.execute(trx)
-        ).rows;
+        const { d, items } = await this.loadDocument(trx, actor, scopes, id);
         // Reasons are offered only while the order can still be cancelled (and to those allowed).
         const cancelReasons =
           d.status === 'WAITING' &&
@@ -663,6 +688,141 @@ export class DeliveryOrderService {
         resourceId: id,
       });
       return json(receipt);
+    });
+  }
+
+  /**
+   * DLV-02c: print or reprint the surat jalan (workflow 03-E §13; DLV-BR-14). Content comes from
+   * the delivery order and its creation snapshot on the server. Every print is recorded with its
+   * copy number, user and time; copy 2+ is marked as a reprint. Nothing else changes.
+   */
+  async print(actor: ActorContext, key: string, rawId: string, raw: unknown) {
+    const id = uuid.parse(rawId),
+      input = deliveryPrintInput.parse(raw ?? {});
+    z.string().min(1).max(128).parse(key);
+    return this.transaction(async (trx) => {
+      const scopes = await this.permit(trx, actor, 'delivery.order.print');
+      const claim = await this.idempotency.claim(trx, {
+        companyId: actor.companyId,
+        actorId: actor.userId,
+        scope: 'delivery.order.print',
+        key,
+        requestHash: this.idempotency.requestHash({ id, input, actor: actor.userId }),
+      });
+      if (claim.replay) {
+        const stored = claim.responseJson as { print_id?: string } | null;
+        if (!stored || claim.resourceId !== stored.print_id)
+          throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'Kunci terikat pada cetakan lain.');
+        return claim.responseJson;
+      }
+      const { d, items } = await this.loadDocument(trx, actor, scopes, id, true);
+      if (d.status === 'CANCELLED')
+        throw conflict('Surat jalan yang dibatalkan tidak bisa dicetak.');
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`print:DELIVERY_ORDER:${id}`},0))`.execute(
+        trx,
+      );
+      const store = (
+        await sql<{
+          company_name: string;
+          branch_name: string;
+          address_json: unknown;
+          phone: string | null;
+        }>`SELECT co.name AS company_name,b.name AS branch_name,b.address_json,b.phone
+          FROM branches b JOIN companies co ON co.id=b.company_id
+          WHERE b.company_id=${actor.companyId} AND b.id=${d.branch_id}`.execute(trx)
+      ).rows[0]!;
+      const copy =
+        (
+          await sql<{
+            n: number;
+          }>`SELECT COALESCE(max(copy_no),0)::int AS n FROM delivery_order_prints
+            WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+        ).rows[0]!.n + 1;
+      const printId = randomUUID();
+      const printed = (
+        await sql<{ printed_at: Date; printed_by: string }>`WITH inserted AS (
+            INSERT INTO delivery_order_prints(id,company_id,branch_id,delivery_order_id,document_no,
+              copy_no,layout,reason,printed_by)
+            VALUES(${printId},${actor.companyId},${d.branch_id},${id}::uuid,${d.document_no},${copy},
+              ${input.layout},${input.reason},${actor.userId})
+            RETURNING printed_at,printed_by)
+          SELECT inserted.printed_at,COALESCE(e.full_name,u.username) AS printed_by FROM inserted
+          JOIN users u ON u.company_id=${actor.companyId} AND u.id=inserted.printed_by
+          LEFT JOIN employees e ON e.company_id=u.company_id AND e.id=u.employee_id`.execute(trx)
+      ).rows[0]!;
+      const result = json({
+        print_id: printId,
+        copy_no: copy,
+        reprint: copy > 1,
+        layout: input.layout,
+        printed_at: printed.printed_at.toISOString(),
+        printed_by: printed.printed_by,
+        store: {
+          company_name: store.company_name,
+          branch_name: store.branch_name,
+          address_lines: addressLines(store.address_json),
+          phone: store.phone,
+        },
+        delivery: {
+          id: d.id,
+          document_no: d.document_no,
+          status: d.status,
+          scheduled_date: d.scheduled_date,
+          warehouse_name: d.warehouse_name,
+          notes: d.notes,
+          sales_document_no: d.sales_document_no,
+          invoice_no: d.invoice_no,
+          customer_name: d.customer_name,
+          recipient_name: d.recipient_name,
+          recipient_phone: d.recipient_phone,
+          address_text: d.address_text,
+          created_by: d.created_by,
+        },
+        items: items.map((i) => ({
+          line_no: i.line_no,
+          sku: i.sku,
+          name: i.name,
+          unit: i.unit,
+          qty: i.planned_qty_base.includes('.')
+            ? i.planned_qty_base.replace(/\.?0+$/u, '')
+            : i.planned_qty_base,
+        })),
+      });
+      const after = {
+        print_id: printId,
+        document_no: d.document_no,
+        copy_no: copy,
+        layout: input.layout,
+        reason: input.reason,
+      };
+      await this.audit.append(trx, {
+        companyId: actor.companyId,
+        actorUserId: actor.userId,
+        actorType: 'USER',
+        action: copy > 1 ? 'delivery.order.reprinted' : 'delivery.order.printed',
+        entityType: 'delivery_order',
+        entityId: id,
+        requestId: actor.requestId,
+        before: null,
+        after: record(after),
+      });
+      await this.outbox.append(trx, {
+        companyId: actor.companyId,
+        aggregateType: 'delivery_order',
+        aggregateId: id,
+        eventType: 'document.printed',
+        requestId: actor.requestId,
+        payload: record({ print_id: printId, document_type: 'DELIVERY_ORDER', copy_no: copy }),
+      });
+      await this.idempotency.complete(trx, {
+        id: claim.id,
+        actorId: actor.userId,
+        responseCode: 201,
+        responseJson: result,
+        resourceType: 'delivery_order_print',
+        resourceId: printId,
+      });
+      return result;
     });
   }
 }
