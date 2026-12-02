@@ -5,6 +5,7 @@ import {
   GoogleCloudRunIdentityTokenProvider,
   type CloudRunIdentityTokenProvider,
 } from './app/lib/cloud-run-identity';
+import { EMBEDDED_KEY_HEADER, embeddedProxyKey } from './app/lib/embedded-key';
 
 interface OperationsProxyDependencies {
   loadConfig?: () => OperationsWebConfig;
@@ -38,6 +39,7 @@ export function createOperationsProxy(dependencies: OperationsProxyDependencies 
 
     const headers = new Headers(request.headers);
     headers.delete('x-tbpsr-routed-host');
+    headers.delete(EMBEDDED_KEY_HEADER);
     for (const name of [...headers.keys()]) {
       if (
         name === 'x-serverless-authorization' ||
@@ -48,6 +50,17 @@ export function createOperationsProxy(dependencies: OperationsProxyDependencies 
       }
     }
     headers.set('x-tbpsr-routed-host', hostname);
+
+    // DEMO-ONLINE-2: the API runs in this deployment (app/api/v1 and app/health route handlers);
+    // pass the request on with the routed host and the proxy key instead of rewriting it.
+    if (runtimeConfig.apiAuthentication.mode === 'EMBEDDED') {
+      try {
+        headers.set(EMBEDDED_KEY_HEADER, embeddedProxyKey());
+      } catch {
+        return unavailable();
+      }
+      return NextResponse.next({ request: { headers } });
+    }
 
     if (runtimeConfig.apiAuthentication.mode === 'CLOUD_RUN') {
       try {
@@ -61,6 +74,7 @@ export function createOperationsProxy(dependencies: OperationsProxyDependencies 
       }
     }
 
+    if (!runtimeConfig.internalApiBase) return unavailable();
     const target = new URL(
       `${request.nextUrl.pathname}${request.nextUrl.search}`,
       runtimeConfig.internalApiBase,

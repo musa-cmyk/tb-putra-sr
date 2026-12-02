@@ -45,6 +45,7 @@ export const productCreateSchema = z
     category_id: uuid,
     brand_id: uuid.nullable().optional(),
     description: z.string().max(10_000).nullable().optional(),
+    returnable: z.boolean().optional(),
   })
   .strict();
 export const productUpdateSchema = productCreateSchema

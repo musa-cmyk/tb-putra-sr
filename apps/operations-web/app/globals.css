@@ -267,13 +267,11 @@ label {
   letter-spacing: -0.02em;
   max-width: 12ch;
 }
-.auth-brand h1::before {
-  content: '';
+.auth-logo {
   display: block;
-  width: 3.2rem;
-  height: 1.6rem;
-  margin-bottom: 1.25rem;
-  background: var(--red);
+  width: clamp(5rem, 9vw, 8rem);
+  height: auto;
+  margin-bottom: 1.5rem;
 }
 .auth-brand p {
   max-width: 34rem;
@@ -413,10 +411,9 @@ body:has(.app-sidebar) {
   color: #ffffff;
   text-decoration: none;
 }
-.brand-block {
-  width: 1.15rem;
-  height: 2.3rem;
-  background: var(--red);
+.brand-logo {
+  width: 2.75rem;
+  height: auto;
   flex: none;
 }
 .brand-words {

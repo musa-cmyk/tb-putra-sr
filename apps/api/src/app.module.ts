@@ -27,6 +27,7 @@ import { PaymentConfigurationModule } from './modules/payments/payment-configura
 import { CustomerCreditModule } from './modules/customer-credit/customer-credit.module.js';
 import { ReceivablesModule } from './modules/receivables/receivables.module.js';
 import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module.js';
+import { SalesReportModule } from './modules/sales-report/sales-report.module.js';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module
     ReceivablesModule,
     PaymentsModule,
     CashSessionsModule,
+    SalesReportModule,
     AuditModule,
     HealthModule,
   ],

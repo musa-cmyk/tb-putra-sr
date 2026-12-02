@@ -206,6 +206,8 @@ paths:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1attachments~1{attachmentId}~1download'
   /api/v1/reports/catalog:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1reports~1catalog'
+  /api/v1/reports/sales-summary:
+    $ref: './sales-report.yaml#/paths/~1api~1v1~1reports~1sales-summary'
   /api/v1/report-jobs:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1report-jobs'
   /api/v1/report-jobs/{jobId}:
@@ -8063,12 +8065,15 @@ components:
       allOf:
         - { $ref: '#/components/schemas/ReferenceBase' }
         - type: object
-          required: [alias, category_id, brand_id, description]
+          required: [alias, category_id, brand_id, description, returnable]
           properties:
             alias: { type: [string, 'null'], maxLength: 200 }
             category_id: { type: string, format: uuid }
             brand_id: { type: [string, 'null'], format: uuid }
             description: { type: [string, 'null'] }
+            returnable:
+              type: boolean
+              description: RET-02 boleh diretur pelanggan (Owner 2026-11-26). Bawaan true.
             image_sha256: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$' }
     ProductImageReceipt:
       type: object
@@ -8184,6 +8189,7 @@ components:
         category_id: { type: string, format: uuid }
         brand_id: { type: [string, 'null'], format: uuid }
         description: { type: [string, 'null'], maxLength: 10000 }
+        returnable: { type: boolean, description: 'Bawaan true bila tidak dikirim.' }
     ProductUpdateRequest:
       type: object
       additionalProperties: false
@@ -8209,6 +8215,7 @@ components:
         category_id: { type: string, format: uuid }
         brand_id: { type: [string, 'null'], format: uuid }
         description: { type: [string, 'null'], maxLength: 10000 }
+        returnable: { type: boolean }
         expected_version: { type: integer, minimum: 1 }
     ProductSkuCreateRequest:
       type: object

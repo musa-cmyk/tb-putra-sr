@@ -13,6 +13,12 @@
 .center {
   text-align: center;
 }
+.logo {
+  display: block;
+  width: 16mm;
+  height: auto;
+  margin: 0 auto 1mm;
+}
 .store {
   font-weight: 700;
   font-size: 14px;

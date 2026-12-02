@@ -1386,6 +1386,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/sales-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Juga membutuhkan sales.order.read; bagian uang masuk hanya bila ada payment.receipt.read. */
+        get: operations["readSalesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/report-jobs": {
         parameters: {
             query?: never;
@@ -4693,6 +4710,11 @@ export interface components {
             status: "DRAFT" | "PENDING_VERIFICATION" | "VERIFIED" | "POSTED" | "FAILED" | "REVERSED";
             version_no: number;
             total_amount: string;
+            /**
+             * @description Present in list rows (PAY-LIST-02); NONCASH = transfer bank or QRIS.
+             * @enum {string}
+             */
+            payment_kind?: "CASH" | "NONCASH";
         };
         CashReceiptPage: {
             data: components["schemas"]["CashReceiptHeader"][];
@@ -4707,8 +4729,11 @@ export interface components {
                 data_as_of: string;
                 /** @enum {unknown} */
                 freshness_status?: "CURRENT" | "STALE";
-                /** @constant */
-                coverage: "CASH_INVOICE_DRAFT_SLICE";
+                /**
+                 * @description PAY-LIST-02 — cash and transfer/QRIS receipts for one invoice each.
+                 * @constant
+                 */
+                coverage: "INVOICE_RECEIPT_SLICE";
                 /** @constant */
                 consistency: "LIVE_KEYSET_READ";
             };
@@ -6425,6 +6450,8 @@ export interface components {
             /** Format: uuid */
             brand_id: string | null;
             description: string | null;
+            /** @description RET-02 boleh diretur pelanggan (Owner 2026-11-26). Bawaan true. */
+            returnable: boolean;
             image_sha256?: string | null;
         };
         ProductImageReceipt: {
@@ -6495,6 +6522,8 @@ export interface components {
             /** Format: uuid */
             brand_id?: string | null;
             description?: string | null;
+            /** @description Bawaan true bila tidak dikirim. */
+            returnable?: boolean;
         };
         ProductUpdateRequest: {
             /** @description Trimmed and uppercased by the server before uniqueness enforcement. */
@@ -6507,6 +6536,7 @@ export interface components {
             /** Format: uuid */
             brand_id?: string | null;
             description?: string | null;
+            returnable?: boolean;
             expected_version?: number;
         };
         ProductSkuCreateRequest: {
@@ -8733,6 +8763,92 @@ export interface components {
                 data_as_of: string;
                 /** @constant */
                 draft_only: true;
+            };
+        };
+        BranchRef: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        "sales-report_components-schemas-Money": string;
+        NullableMoney: components["schemas"]["sales-report_components-schemas-Money"] | null;
+        SalesSummary: {
+            /** Format: date-time */
+            data_as_of: string;
+            /** @constant */
+            metric_version: "SALES-SUMMARY-1";
+            period: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                days: number;
+                /** @constant */
+                timezone: "Asia/Jakarta";
+            };
+            date_basis: {
+                /** @constant */
+                sales: "INVOICE_POSTED";
+                /** @constant */
+                payments: "RECEIPT_POSTED";
+                /** @constant */
+                voids: "VOID_POSTED";
+            };
+            scope: {
+                all_allowed: boolean;
+                branches: components["schemas"]["BranchRef"][];
+            };
+            totals: {
+                invoices: number;
+                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                cash_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                credit_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                discount_total: components["schemas"]["sales-report_components-schemas-Money"];
+                average_sale: components["schemas"]["sales-report_components-schemas-Money"];
+                voided_invoices: number;
+                voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
+                voids_posted: number;
+                void_refunds: components["schemas"]["sales-report_components-schemas-Money"];
+                collected: components["schemas"]["NullableMoney"];
+            };
+            days: {
+                /** Format: date */
+                date: string;
+                invoices: number;
+                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
+                collected: components["schemas"]["NullableMoney"];
+            }[];
+            payments_by_method: {
+                code: string;
+                name: string;
+                method_type: string;
+                receipts: number;
+                amount: components["schemas"]["sales-report_components-schemas-Money"];
+            }[] | null;
+            branches: {
+                /** Format: uuid */
+                branch_id: string;
+                code: string;
+                name: string;
+                invoices: number;
+                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+            }[];
+            top_products: {
+                /** Format: uuid */
+                sku_id: string;
+                sku: string;
+                name: string;
+                unit: string;
+                qty_base: string;
+                amount: components["schemas"]["sales-report_components-schemas-Money"];
+                orders: number;
+            }[];
+            cogs: {
+                /** @constant */
+                available: false;
+                reason: string;
             };
         };
         StockReportInput: {
@@ -14922,6 +15038,39 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+        };
+    };
+    readSalesSummary: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                branch_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ringkasan penjualan untuk periode dan cakupan cabang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesSummary"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     "CTL-09": {

@@ -423,6 +423,10 @@ describe('F1-A.7 product detail UI', () => {
     const name = screen.getByLabelText('Nama');
     await user.clear(name);
     await user.type(name, 'Produk Baru');
+    // RET-02: the "boleh diretur" flag starts ticked and is sent with the update.
+    const returnable = screen.getByRole('checkbox', { name: 'Boleh diretur' });
+    expect(returnable).toBeChecked();
+    await user.click(returnable);
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
     await waitFor(() =>
       expect(
@@ -444,6 +448,7 @@ describe('F1-A.7 product detail UI', () => {
       );
     const patchRequest = patchCall ? requestSnapshot(...patchCall) : null;
     expect(patchRequest?.headers.get('If-Match')).toBe('"v2"');
+    expect(await patchRequest?.clone().json()).toMatchObject({ returnable: false });
     await user.click(await screen.findByRole('button', { name: 'Nonaktifkan' }));
     await waitFor(() =>
       expect(

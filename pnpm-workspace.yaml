@@ -5,6 +5,7 @@ packages:
 
 overrides:
   ajv>fast-uri: 3.1.9
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
   'fast-uri@>=4.0.0 <4.2.3': 4.2.3
   'fastify@<5.12.6': 5.12.6
   'gaxios@<7.3.1': 7.3.1

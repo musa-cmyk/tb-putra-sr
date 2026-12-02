@@ -641,7 +641,10 @@ describe.skipIf(!runNative)('F0-A/F0-B PostgreSQL-native contract verification',
     });
 
     const expirationService = new ApprovalExpirationService(db);
-    expect((await expirationService.runBatch()).expired).toBe(0);
+    // runBatch sweeps the whole database, and other suites may run at the same time with their own
+    // overdue approvals, so the global count is not asserted. What matters is that this already
+    // decided approval is never expired, which the query below checks for this request only.
+    await expirationService.runBatch();
     const committedFirst = await sql<{
       status: string;
       actions: number;
