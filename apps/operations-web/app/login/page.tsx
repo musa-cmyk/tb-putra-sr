@@ -160,6 +160,14 @@ export default function LoginPage() {
     <main className="auth-layout">
       <section className="auth-brand" aria-labelledby="brand-heading">
         <div>
+          {/* Logo resmi Putra SR (tanda segitiga), proporsi asli dipertahankan. */}
+          <img
+            className="auth-logo"
+            src="/brand/mark-putra-sr.png"
+            alt=""
+            width="128"
+            height="113"
+          />
           <p className="eyebrow">{t('systemEyebrow')}</p>
           <h1 id="brand-heading">TB Putra Sumber Rejeki</h1>
           <p>{t('systemBoundary')}</p>

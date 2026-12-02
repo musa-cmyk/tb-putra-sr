@@ -149,6 +149,14 @@ export function ReceiptBody({ receipt, locale }: { receipt: Receipt; locale: Loc
   return (
     <article className={styles.receipt} aria-label={t.title} data-testid="receipt-80mm">
       <div className={styles.center}>
+        {/* Logo hitam: printer struk thermal hanya mencetak satu warna. */}
+        <img
+          className={styles.logo}
+          src="/brand/mark-putra-sr-black.png"
+          alt=""
+          width="64"
+          height="56"
+        />
         <div className={styles.store}>{receipt.store.company_name}</div>
         <div>{receipt.store.branch_name}</div>
         {receipt.store.address_lines.map((line) => (
