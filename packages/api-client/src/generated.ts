@@ -8799,8 +8799,13 @@ export interface components {
                 /** @constant */
                 payment_status: "UNPAID";
             };
-            /** Format: uuid */
-            inventory_posting_id: string;
+            /**
+             * Format: uuid
+             * @description Null untuk DELIVERY; stok keluar saat barang diberangkatkan.
+             */
+            inventory_posting_id: string | null;
+            /** @enum {string} */
+            fulfillment_type: "PICKUP" | "DELIVERY";
             /** @description HPP rata-rata tertimbang; null bila biaya stok lama belum diketahui (tidak ditebak). */
             cost_of_goods_sold: string | null;
         };

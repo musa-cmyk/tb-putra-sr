@@ -99,7 +99,7 @@ describe('SalesPostPanel (SAL-07)', () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
-  it('explains that delivery posts elsewhere', () => {
+  it('DLV-02a: a delivery sale can be posted; stock stays reserved until dispatch', () => {
     render(
       <SalesPostPanel
         order={order({ fulfillment_type: 'DELIVERY' })}
@@ -107,7 +107,27 @@ describe('SalesPostPanel (SAL-07)', () => {
         onPosted={vi.fn()}
       />,
     );
-    expect(screen.getByText(/Pesanan antar diposting lewat alur pengiriman/)).toBeInTheDocument();
+    expect(screen.getByText(/stok tetap ditahan di gudang/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tinjau posting penjualan' })).toBeInTheDocument();
+    expect(
+      salesPostedMessage({
+        id: 'o',
+        status: 'POSTED',
+        version_no: 3,
+        grand_total: '150000.00',
+        settlement_intent: 'CASH',
+        fulfillment_type: 'DELIVERY',
+        invoice: {
+          id: 'i',
+          document_no: 'INV/PST/202611/0001',
+          invoice_date: '2026-11-26',
+          original_amount: '150000.00',
+          remaining_amount: '150000.00',
+          payment_status: 'UNPAID',
+        },
+        cost_of_goods_sold: null,
+      }),
+    ).toMatch(/baru keluar saat barang diberangkatkan/);
   });
   it('CRD-01b: a credit sale refused over the limit links to the Pemeriksa request', async () => {
     const request = vi

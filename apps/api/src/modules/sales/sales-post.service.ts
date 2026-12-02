@@ -146,8 +146,10 @@ export class SalesPostService {
         throw new AppError(409, 'VERSION_CONFLICT', 'Versi pesanan berubah; muat ulang.');
       if (!['CONFIRMED', 'APPROVED'].includes(order.status))
         throw conflict('Hanya pesanan terkonfirmasi atau disetujui yang dapat diposting.');
-      if (order.fulfillment_type !== 'PICKUP')
-        throw unavailable('Pesanan antar diposting saat pengiriman, bukan dari kasir.');
+      // DLV-02a: a delivery sale is invoiced now; its stock stays reserved until dispatch.
+      if (order.fulfillment_type !== 'PICKUP' && order.fulfillment_type !== 'DELIVERY')
+        throw unavailable('Cara penyerahan pesanan tidak tersedia.');
+      const delivery = order.fulfillment_type === 'DELIVERY';
       if (order.settlement_intent !== 'CASH' && order.settlement_intent !== 'CREDIT')
         throw unavailable('Cara pelunasan pesanan tidak tersedia.');
       if (order.settlement_intent === 'CREDIT' && !this.credit)
@@ -208,6 +210,31 @@ export class SalesPostService {
           ORDER BY l.line_no FOR SHARE OF l`.execute(trx)
       ).rows;
       if (!lines.length) throw conflict('Pesanan tanpa baris tidak dapat diposting.');
+      if (delivery) {
+        // BR-09.03: each line must still hold its full, unconsumed reservation from confirm.
+        const held = (
+          await sql<{
+            sales_order_item_id: string;
+          }>`SELECT r.sales_order_item_id FROM stock_reservations r
+            JOIN sales_order_items i ON i.company_id=r.company_id AND i.id=r.sales_order_item_id
+            WHERE r.company_id=${actor.companyId} AND r.sales_order_id=${id}::uuid AND r.status='ACTIVE'
+              AND r.quantity_consumed_base=0 AND r.quantity_reserved_base=i.qty_base
+              AND r.sku_id=i.sku_id AND r.stock_location_id=i.stock_location_id
+            FOR SHARE OF r`.execute(trx)
+        ).rows;
+        const extra = (
+          await sql`SELECT id FROM stock_reservations WHERE company_id=${actor.companyId}
+            AND sales_order_id=${id}::uuid AND (status<>'ACTIVE' OR quantity_consumed_base<>0)`.execute(
+            trx,
+          )
+        ).rows;
+        if (
+          extra.length ||
+          held.length !== lines.length ||
+          new Set(held.map((r) => r.sales_order_item_id)).size !== lines.length
+        )
+          throw conflict('Reservasi stok pesanan antar tidak utuh; muat ulang pesanan.');
+      }
 
       // BR-05.06: a credit invoice is due the profile's term after the invoice (business) date.
       const at = (
@@ -245,35 +272,41 @@ export class SalesPostService {
           trx,
         );
 
-      // Stock leaves at weighted-average cost; the inventory engine rejects negative availability.
-      const stock = await this.inventory.postBatchWithinTransaction(
-        trx,
-        actor,
-        `sales.order.post:${invoiceId}`,
-        lines.map((line) => ({
-          posting_type: 'SALE_ISSUE' as const,
-          movement_type: 'SALE_ISSUE' as const,
-          stock_location_id: line.stock_location_id,
-          sku_id: line.sku_id,
-          quantity: line.qty_base,
-          occurred_at: postedAt,
-          reference_type: 'SALES_INVOICE',
-          reference_id: invoiceId,
-          reference_line_id: line.id,
-          correlation_id: id,
-        })),
-      );
-      const costs = (
-        await sql<Cost>`SELECT reference_line_id,unit_cost::text,value_delta::text FROM inventory_ledger
-          WHERE company_id=${actor.companyId} AND inventory_posting_id=${stock.posting_id}::uuid
-          ORDER BY sequence_no`.execute(trx)
-      ).rows;
-      const cogs = costs.every((c) => c.value_delta !== null)
-        ? formatted(
-            costs.reduce((sum, c) => sum - scaled(c.value_delta!, 2), 0n),
-            2,
-          )
-        : null;
+      // Pickup: stock leaves now at weighted-average cost (the engine rejects negative
+      // availability). Delivery: nothing leaves until dispatch, so there is no cost yet.
+      let stock: { posting_id: string } | null = null;
+      let costs: Cost[] = [];
+      if (!delivery) {
+        stock = await this.inventory.postBatchWithinTransaction(
+          trx,
+          actor,
+          `sales.order.post:${invoiceId}`,
+          lines.map((line) => ({
+            posting_type: 'SALE_ISSUE' as const,
+            movement_type: 'SALE_ISSUE' as const,
+            stock_location_id: line.stock_location_id,
+            sku_id: line.sku_id,
+            quantity: line.qty_base,
+            occurred_at: postedAt,
+            reference_type: 'SALES_INVOICE',
+            reference_id: invoiceId,
+            reference_line_id: line.id,
+            correlation_id: id,
+          })),
+        );
+        costs = (
+          await sql<Cost>`SELECT reference_line_id,unit_cost::text,value_delta::text FROM inventory_ledger
+            WHERE company_id=${actor.companyId} AND inventory_posting_id=${stock.posting_id}::uuid
+            ORDER BY sequence_no`.execute(trx)
+        ).rows;
+      }
+      const cogs =
+        !delivery && costs.every((c) => c.value_delta !== null)
+          ? formatted(
+              costs.reduce((sum, c) => sum - scaled(c.value_delta!, 2), 0n),
+              2,
+            )
+          : null;
 
       const receivablePostingId = randomUUID();
       await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
@@ -303,8 +336,9 @@ export class SalesPostService {
           remaining_amount: order.grand_total,
           payment_status: 'UNPAID' as const,
         },
-        inventory_posting_id: stock.posting_id,
+        inventory_posting_id: stock?.posting_id ?? null,
         cost_of_goods_sold: cogs,
+        fulfillment_type: order.fulfillment_type,
       };
       const snapshot = {
         context,
@@ -337,7 +371,7 @@ export class SalesPostService {
           order_version_before,order_version_after,inventory_posting_id,receivable_posting_id,
           actor_id,actor_session_id,posted_at,snapshot_json,snapshot_hash)
         VALUES(${randomUUID()},${actor.companyId},${id}::uuid,${invoiceId},${order.version_no},
-          ${receipt.version_no},${stock.posting_id}::uuid,${receivablePostingId},${actor.userId},
+          ${receipt.version_no},${stock?.posting_id ?? null}::uuid,${receivablePostingId},${actor.userId},
           ${actor.sessionId},${postedAt}::timestamptz,${JSON.stringify(snapshot)}::jsonb,${snapshotHash})`.execute(
         trx,
       );

@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Posting penjualan ambil sendiri (SIP-A)
+  title: Posting penjualan (SIP-A, DLV-02a)
   version: 0.1.0-sip-a
   description:
     'CMD-03/SAL-07 parsial: pesanan CASH atau CREDIT ambil sendiri yang sudah CONFIRMED/APPROVED
@@ -9,7 +9,10 @@ info:
     (CRD-01b): batas kredit dan faktur telat lebih dari 7 hari diperiksa ulang saat posting;
     bila gagal, ditolak 409 CREDIT_LIMIT_EXCEEDED (rule_code BR-03.09 atau BR-03.10) kecuali ada
     pengecualian yang disetujui Pemeriksa; jatuh tempo = tanggal faktur + tempo (BR-05.06).
-    Pengiriman dan pembayaran saat posting belum tersedia. Keputusan Owner:
+    DELIVERY (DLV-02a): faktur dan piutang terbit sama seperti ambil sendiri, tetapi stok belum
+    keluar; setiap baris tetap memegang reservasi penuhnya sampai barang diberangkatkan, sehingga
+    inventory_posting_id dan cost_of_goods_sold null. Pembayaran saat posting belum tersedia.
+    Keputusan Owner: 00-governance/OPERATIONS_POLICY_OWNER_DECISION_2026-11-26.md,
     00-governance/SALES_INVOICE_POSTING_OWNER_DECISION_2026-11-14.md dan
     00-governance/NONCASH_CREDIT_OWNER_DECISION_2026-11-22.md.'
 paths:
@@ -128,6 +131,7 @@ components:
         - invoice
         - inventory_posting_id
         - cost_of_goods_sold
+        - fulfillment_type
       properties:
         id:
           type: string
@@ -191,8 +195,14 @@ components:
               type: string
               const: UNPAID
         inventory_posting_id:
-          type: string
+          type: [string, 'null']
           format: uuid
+          description: Null untuk DELIVERY; stok keluar saat barang diberangkatkan.
+        fulfillment_type:
+          type: string
+          enum:
+            - PICKUP
+            - DELIVERY
         cost_of_goods_sold:
           type: [string, 'null']
           pattern: ^\d+\.\d{2}$
