@@ -1,0 +1,190 @@
+openapi: 3.1.0
+info:
+  title: Ringkasan penjualan (RPT-SALES-01)
+  version: 0.1.0-rpt-sales-01
+  description:
+    'Pratinjau laporan RPT-01 yang hanya membaca (PRD-RPT-001/002; BR-12.01, BR-12.02, BR-12.03,
+    BR-12.05, BR-12.07, BR-12.10). Periode dalam hari Asia/Jakarta, paling lama 31 hari. Dasar
+    tanggal: penjualan = tanggal posting faktur, uang masuk = tanggal posting bukti bayar, batal =
+    tanggal posting pembatalan. Faktur yang dibatalkan tidak masuk penjualan dan ditampilkan
+    terpisah. Cakupan cabang mengikuti akun. HPP dan laba kotor belum tersedia sampai metode HPP
+    (BR-06.11) dan rumus laba (BR-12.12) diputuskan Owner.'
+paths:
+  /api/v1/reports/sales-summary:
+    get:
+      tags: [Audit]
+      operationId: readSalesSummary
+      x-required-permission: report.read
+      description: Juga membutuhkan sales.order.read; bagian uang masuk hanya bila ada payment.receipt.read.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: X-Company-Id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Ringkasan penjualan untuk periode dan cakupan cabang
+          headers: { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesSummary' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
+    NullableMoney:
+      oneOf:
+        - { $ref: '#/components/schemas/Money' }
+        - { type: 'null' }
+    SalesSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          data_as_of,
+          metric_version,
+          period,
+          date_basis,
+          scope,
+          totals,
+          days,
+          payments_by_method,
+          branches,
+          top_products,
+          cogs,
+        ]
+      properties:
+        data_as_of: { type: string, format: date-time }
+        metric_version: { type: string, const: SALES-SUMMARY-1 }
+        period:
+          type: object
+          additionalProperties: false
+          required: [from, to, days, timezone]
+          properties:
+            from: { type: string, format: date }
+            to: { type: string, format: date }
+            days: { type: integer, minimum: 1, maximum: 31 }
+            timezone: { type: string, const: Asia/Jakarta }
+        date_basis:
+          type: object
+          additionalProperties: false
+          required: [sales, payments, voids]
+          properties:
+            sales: { type: string, const: INVOICE_POSTED }
+            payments: { type: string, const: RECEIPT_POSTED }
+            voids: { type: string, const: VOID_POSTED }
+        scope:
+          type: object
+          additionalProperties: false
+          required: [all_allowed, branches]
+          properties:
+            all_allowed: { type: boolean }
+            branches: { type: array, items: { $ref: '#/components/schemas/BranchRef' } }
+        totals:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              invoices,
+              booked_sales,
+              cash_sales,
+              credit_sales,
+              discount_total,
+              average_sale,
+              voided_invoices,
+              voided_amount,
+              voids_posted,
+              void_refunds,
+              collected,
+            ]
+          properties:
+            invoices: { type: integer, minimum: 0 }
+            booked_sales: { $ref: '#/components/schemas/Money' }
+            cash_sales: { $ref: '#/components/schemas/Money' }
+            credit_sales: { $ref: '#/components/schemas/Money' }
+            discount_total: { $ref: '#/components/schemas/Money' }
+            average_sale: { $ref: '#/components/schemas/Money' }
+            voided_invoices: { type: integer, minimum: 0 }
+            voided_amount: { $ref: '#/components/schemas/Money' }
+            voids_posted: { type: integer, minimum: 0 }
+            void_refunds: { $ref: '#/components/schemas/Money' }
+            collected: { $ref: '#/components/schemas/NullableMoney' }
+        days:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, invoices, booked_sales, voided_amount, collected]
+            properties:
+              date: { type: string, format: date }
+              invoices: { type: integer, minimum: 0 }
+              booked_sales: { $ref: '#/components/schemas/Money' }
+              voided_amount: { $ref: '#/components/schemas/Money' }
+              collected: { $ref: '#/components/schemas/NullableMoney' }
+        payments_by_method:
+          oneOf:
+            - type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [code, name, method_type, receipts, amount]
+                properties:
+                  code: { type: string }
+                  name: { type: string }
+                  method_type: { type: string }
+                  receipts: { type: integer, minimum: 0 }
+                  amount: { $ref: '#/components/schemas/Money' }
+            - { type: 'null' }
+        branches:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [branch_id, code, name, invoices, booked_sales]
+            properties:
+              branch_id: { type: string, format: uuid }
+              code: { type: string }
+              name: { type: string }
+              invoices: { type: integer, minimum: 0 }
+              booked_sales: { $ref: '#/components/schemas/Money' }
+        top_products:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required: [sku_id, sku, name, unit, qty_base, amount, orders]
+            properties:
+              sku_id: { type: string, format: uuid }
+              sku: { type: string }
+              name: { type: string }
+              unit: { type: string }
+              qty_base: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }
+              orders: { type: integer, minimum: 1 }
+        cogs:
+          type: object
+          additionalProperties: false
+          required: [available, reason]
+          properties:
+            available: { type: boolean, const: false }
+            reason: { type: string }
+    BranchRef:
+      type: object
+      additionalProperties: false
+      required: [id, code, name]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }

@@ -178,6 +178,11 @@ export function AppHeader() {
       items: [
         { href: '/approvals', label: t('approvals'), visible: has('approval.request.read') },
         {
+          href: '/reports/sales',
+          label: en ? 'Sales report' : 'Laporan penjualan',
+          visible: has('report.read') && has('sales.order.read'),
+        },
+        {
           href: '/reports',
           label: en ? 'Stock report' : 'Laporan stok',
           visible: has('report.read'),
