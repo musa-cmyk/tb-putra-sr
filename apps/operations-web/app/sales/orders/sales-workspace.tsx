@@ -364,6 +364,16 @@ export function SalesDetail({ id }: { id: string }) {
               <Link href={{ pathname: `/sales/orders/${data.id}/print` }}>{m.printReceipt}</Link>
             </p>
           ) : null}
+          {/* DLV-02b: a posted delivery sale gets its surat jalan (partial deliveries allowed). */}
+          {data.status === 'POSTED' &&
+          data.fulfillment_type === 'DELIVERY' &&
+          permissions.includes('delivery.order.create') ? (
+            <p>
+              <Link href={{ pathname: '/delivery/new', query: { order: data.id } }}>
+                {m.createDelivery}
+              </Link>
+            </p>
+          ) : null}
           {/* VOID-01: same-day void request; the Pemeriksa approves it in Persetujuan. */}
           {data.status === 'POSTED' && canVoid ? (
             <p>

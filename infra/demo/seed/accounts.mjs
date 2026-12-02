@@ -33,6 +33,9 @@ export const DEMO_ROLES = {
       'sales.order.post',
       // PRINT-01: cashier prints and reprints receipts (every copy is recorded).
       'sales.invoice.print',
+      // DLV-02b: the cashier cuts the surat jalan right after posting a delivery sale.
+      'delivery.order.read',
+      'delivery.order.create',
       // VOID-01: cashier requests a same-day void; the Pemeriksa approves (never self-approval).
       'sales.order.void',
       // CRD-01b: cashier asks for a credit exception; the Pemeriksa approves (never self-approval).
@@ -129,6 +132,10 @@ export const DEMO_ROLES = {
       'transfer.complete',
       'transfer.cancel',
       'transfer.discrepancy.resolve',
+      // DLV-02b: surat jalan (create from a posted delivery sale, cancel before dispatch).
+      'delivery.order.read',
+      'delivery.order.create',
+      'delivery.order.update',
       'purchase.order.create',
       'purchase.order.read',
       'purchase.order.update',

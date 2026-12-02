@@ -168,7 +168,7 @@ describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('renders exact base quantities and history without write actions or private POD data', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const body = () =>
       success({
         ...row(),
         items: [
@@ -207,8 +207,15 @@ describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
         phone: 'private-contact',
         signature_url: 'private-pod-path',
         cod_amount: 'private-cod',
-      }),
-    );
+      });
+    // DLV-02b: the detail page also loads the surat jalan document panel (separate endpoint).
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input) =>
+        String(input).includes('/document') ? failure('NOT_FOUND', 404) : body(),
+      );
+    const readCalls = () =>
+      fetch.mock.calls.filter(([input]) => !String(input).includes('/document')).length;
     const user = userEvent.setup();
     const view = mount(id);
     await screen.findByText('999999999999999.9999');
@@ -222,7 +229,7 @@ describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Bahasa' }), 'en-US');
     expect(screen.getByRole('heading', { name: 'Item quantities' })).toBeInTheDocument();
     expect(screen.getByText('999999999999999.9999')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(readCalls()).toBe(1);
     session.profile.permissions = [];
     view.rerender(<view.Tree />);
     expect(screen.queryByText('999999999999999.9999')).not.toBeInTheDocument();

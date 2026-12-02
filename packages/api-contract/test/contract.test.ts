@@ -32,6 +32,10 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/cash-sessions/{sessionId}/close',
       '/api/v1/delivery-orders',
       '/api/v1/delivery-orders/{deliveryId}',
+      // DLV-02b (Owner 2026-11-26): surat jalan cancel/document and the per-sale plan.
+      '/api/v1/delivery-orders/{deliveryId}/cancel',
+      '/api/v1/delivery-orders/{deliveryId}/document',
+      '/api/v1/sales-orders/{orderId}/delivery-plan',
     ]);
     expect(paths.filter((path) => /payment|banks/.test(path)).sort()).toEqual([
       '/api/v1/banks',
@@ -76,6 +80,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-orders/{orderId}/credit-check',
       '/api/v1/sales-orders/{orderId}/credit-override',
       '/api/v1/sales-orders/{orderId}/customer-options',
+      '/api/v1/sales-orders/{orderId}/delivery-plan',
       '/api/v1/sales-orders/{orderId}/manual-price-context',
       '/api/v1/sales-orders/{orderId}/manual-price-proposals',
       '/api/v1/sales-orders/{orderId}/post',

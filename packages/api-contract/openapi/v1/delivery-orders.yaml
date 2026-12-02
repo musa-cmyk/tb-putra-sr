@@ -1,0 +1,360 @@
+openapi: 3.1.0
+info:
+  title: Surat jalan (DLV-02b)
+  version: 0.1.0-dlv-02b
+  description:
+    'Lock API DLV-02 (buat satu surat jalan dari penjualan) dan pembatalan sebelum berangkat
+    (bagian DLV-04 sebagai perintah eksplisit). BR-09.01, BR-09.02, BR-09.05, BR-09.11; keputusan
+    Owner 00-governance/OPERATIONS_POLICY_OWNER_DECISION_2026-11-26.md (DLV-03 kirim sebagian).
+    Surat jalan dibuat dari penjualan antar yang sudah diposting, untuk jumlah yang belum dikirim;
+    penerima dan alamat disimpan sebagai snapshot; tidak ada efek stok atau uang (reservasi tetap
+    sampai berangkat). Cakupan: cabang dan gudang asal; DENY menang.'
+paths:
+  /api/v1/sales-orders/{orderId}/delivery-plan:
+    get:
+      operationId: planDeliveryOrder
+      tags: [Delivery]
+      x-required-permission: delivery.order.create
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sisa yang belum dikirim per baris, alamat aktif pelanggan, surat jalan yang ada
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryPlan' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '404': *error
+        '409': *error
+  /api/v1/delivery-orders/{deliveryId}/document:
+    get:
+      operationId: readDeliveryOrderDocument
+      tags: [Delivery]
+      x-required-permission: delivery.order.read
+      description: Isi surat jalan (workflow 03-E §13), termasuk nama dan telepon penerima.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Surat jalan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryDocument' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+  /api/v1/delivery-orders/{deliveryId}/cancel:
+    post:
+      operationId: cancelDeliveryOrder
+      tags: [Delivery]
+      x-required-permission: delivery.order.update
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - &key {
+            name: Idempotency-Key,
+            in: header,
+            required: true,
+            schema: { type: string, minLength: 1 },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, reason_code_id]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                reason_code_id: { type: string, format: uuid }
+                note: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Surat jalan dibatalkan (hanya WAITING); sisa kirim kembali tersedia
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [id, document_no, status, version_no, cancelled_at]
+                    properties:
+                      id: { type: string, format: uuid }
+                      document_no: { type: string }
+                      status: { type: string, const: CANCELLED }
+                      version_no: { type: integer, minimum: 2 }
+                      cancelled_at: { type: string, format: date-time }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Qty: { type: string, pattern: '^\d{1,15}\.\d{4}$' }
+    DeliveryCreateInput:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sales_order_id,
+          delivery_address_id,
+          scheduled_date,
+          recipient_name,
+          recipient_phone,
+          items,
+        ]
+      properties:
+        sales_order_id: { type: string, format: uuid }
+        delivery_address_id: { type: string, format: uuid }
+        scheduled_date: { type: string, format: date }
+        recipient_name: { type: string, minLength: 1, maxLength: 160 }
+        recipient_phone: { type: string, pattern: '^\+?[0-9][0-9 -]{5,30}$' }
+        notes: { type: string, minLength: 1, maxLength: 500 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [sales_order_item_id, qty]
+            properties:
+              sales_order_item_id: { type: string, format: uuid }
+              qty: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
+    DeliveryCreated:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          sales_order_id,
+          invoice_no,
+          scheduled_date,
+          recipient,
+          address_text,
+          items,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, const: WAITING }
+        version_no: { type: integer, const: 1 }
+        sales_order_id: { type: string, format: uuid }
+        invoice_no: { type: string }
+        scheduled_date: { type: string, format: date }
+        recipient:
+          type: object
+          additionalProperties: false
+          required: [name, phone]
+          properties: { name: { type: string }, phone: { type: string } }
+        address_text: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                id,
+                line_no,
+                sales_order_item_id,
+                sku_id,
+                sku,
+                name,
+                unit,
+                planned_qty_base,
+                remaining_after,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              line_no: { type: integer, minimum: 1 }
+              sales_order_item_id: { type: string, format: uuid }
+              sku_id: { type: string, format: uuid }
+              sku: { type: string }
+              name: { type: string }
+              unit: { type: string }
+              planned_qty_base: { $ref: '#/components/schemas/Qty' }
+              remaining_after: { $ref: '#/components/schemas/Qty' }
+    DeliveryPlan:
+      type: object
+      additionalProperties: false
+      required: [sales_order, lines, addresses, recipient, delivery_orders, fully_planned]
+      properties:
+        sales_order:
+          type: object
+          additionalProperties: false
+          required: [id, document_no, invoice_no, customer_id, customer_name]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+            invoice_no: { type: string }
+            customer_id: { type: string, format: uuid }
+            customer_name: { type: [string, 'null'] }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                sales_order_item_id,
+                line_no,
+                sku_id,
+                sku,
+                name,
+                unit,
+                sold_qty_base,
+                planned_qty_base,
+                remaining_qty_base,
+              ]
+            properties:
+              sales_order_item_id: { type: string, format: uuid }
+              line_no: { type: integer, minimum: 1 }
+              sku_id: { type: string, format: uuid }
+              sku: { type: string }
+              name: { type: string }
+              unit: { type: string }
+              sold_qty_base: { $ref: '#/components/schemas/Qty' }
+              planned_qty_base: { $ref: '#/components/schemas/Qty' }
+              remaining_qty_base: { $ref: '#/components/schemas/Qty' }
+        addresses:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, address_type, address_line, city, is_default, version_no]
+            properties:
+              id: { type: string, format: uuid }
+              label: { type: string }
+              address_type: { type: string, enum: [BILLING, DELIVERY] }
+              address_line: { type: string }
+              city: { type: [string, 'null'] }
+              is_default: { type: boolean }
+              version_no: { type: integer, minimum: 1 }
+        recipient:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [name, phone]
+              properties: { name: { type: string }, phone: { type: [string, 'null'] } }
+            - { type: 'null' }
+        delivery_orders:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, document_no, status, scheduled_date]
+            properties:
+              id: { type: string, format: uuid }
+              document_no: { type: string }
+              status: { type: string }
+              scheduled_date: { type: [string, 'null'], format: date }
+        fully_planned: { type: boolean }
+    DeliveryDocument:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          warehouse_name,
+          scheduled_date,
+          notes,
+          sales_order_id,
+          sales_document_no,
+          invoice_no,
+          customer_name,
+          recipient_name,
+          recipient_phone,
+          address_text,
+          created_at,
+          created_by,
+          cancelled_at,
+          cancel_reason,
+          cancel_note,
+          items,
+          cancel_reasons,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string }
+        version_no: { type: integer, minimum: 1 }
+        warehouse_name: { type: string }
+        scheduled_date: { type: [string, 'null'], format: date }
+        notes: { type: [string, 'null'] }
+        sales_order_id: { type: string, format: uuid }
+        sales_document_no: { type: string }
+        invoice_no: { type: string }
+        customer_name: { type: [string, 'null'] }
+        recipient_name: { type: string }
+        recipient_phone: { type: string }
+        address_text: { type: string }
+        created_at: { type: string, format: date-time }
+        created_by: { type: string }
+        cancelled_at: { type: [string, 'null'], format: date-time }
+        cancel_reason: { type: [string, 'null'] }
+        cancel_note: { type: [string, 'null'] }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [line_no, sku, name, unit, planned_qty_base, dispatched_qty_base, delivered_qty_base]
+            properties:
+              line_no: { type: integer, minimum: 1 }
+              sku: { type: string }
+              name: { type: string }
+              unit: { type: string }
+              planned_qty_base: { $ref: '#/components/schemas/Qty' }
+              dispatched_qty_base: { $ref: '#/components/schemas/Qty' }
+              delivered_qty_base: { $ref: '#/components/schemas/Qty' }
+        cancel_reasons:
+          description: Alasan batal (modul delivery.cancel); kosong bila tidak bisa dibatalkan.
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, requires_note]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              requires_note: { type: boolean }
