@@ -4473,6 +4473,11 @@ export interface components {
             status: "DRAFT" | "PENDING_VERIFICATION" | "VERIFIED" | "POSTED" | "FAILED" | "REVERSED";
             version_no: number;
             total_amount: string;
+            /**
+             * @description Present in list rows (PAY-LIST-02); NONCASH = transfer bank or QRIS.
+             * @enum {string}
+             */
+            payment_kind?: "CASH" | "NONCASH";
         };
         CashReceiptPage: {
             data: components["schemas"]["CashReceiptHeader"][];
@@ -4487,8 +4492,11 @@ export interface components {
                 data_as_of: string;
                 /** @enum {unknown} */
                 freshness_status?: "CURRENT" | "STALE";
-                /** @constant */
-                coverage: "CASH_INVOICE_DRAFT_SLICE";
+                /**
+                 * @description PAY-LIST-02 — cash and transfer/QRIS receipts for one invoice each.
+                 * @constant
+                 */
+                coverage: "INVOICE_RECEIPT_SLICE";
                 /** @constant */
                 consistency: "LIVE_KEYSET_READ";
             };

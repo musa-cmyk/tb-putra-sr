@@ -183,7 +183,14 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
                   {query.data.items.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <Link href={{ pathname: `/payments/receipts/${row.id}` }}>
+                        <Link
+                          href={{
+                            pathname: `/payments/receipts/${row.id}`,
+                            ...(row.payment_kind === 'NONCASH'
+                              ? { query: { kind: 'noncash' } }
+                              : {}),
+                          }}
+                        >
                           {row.document_no}
                         </Link>
                       </td>

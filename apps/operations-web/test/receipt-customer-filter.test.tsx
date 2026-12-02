@@ -79,6 +79,7 @@ function receipt(name = 'PAY-01', customer_id = ids.customer) {
     status: 'DRAFT',
     version_no: 1,
     total_amount: '80.00',
+    payment_kind: 'CASH',
   };
 }
 function ok(data: unknown[], next: string | null = null, receipts = false) {
@@ -93,7 +94,7 @@ function ok(data: unknown[], next: string | null = null, receipts = false) {
         ...(receipts
           ? {
               data_as_of: '2026-11-07T00:00:00Z',
-              coverage: 'CASH_INVOICE_DRAFT_SLICE',
+              coverage: 'INVOICE_RECEIPT_SLICE',
               consistency: 'LIVE_KEYSET_READ',
             }
           : {}),

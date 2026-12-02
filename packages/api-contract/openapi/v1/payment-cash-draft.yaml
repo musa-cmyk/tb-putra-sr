@@ -449,6 +449,10 @@ components:
           pattern: ^(0|[1-9]\d{0,16})\.\d{2}$
           not:
             const: '0.00'
+        payment_kind:
+          type: string
+          enum: [CASH, NONCASH]
+          description: Present in list rows (PAY-LIST-02); NONCASH = transfer bank or QRIS.
     CashReceiptPage:
       type: object
       additionalProperties: false
@@ -493,8 +497,9 @@ components:
                 - CURRENT
                 - STALE
             coverage:
-              const: CASH_INVOICE_DRAFT_SLICE
+              const: INVOICE_RECEIPT_SLICE
               type: string
+              description: PAY-LIST-02 — cash and transfer/QRIS receipts for one invoice each.
             consistency:
               const: LIVE_KEYSET_READ
               type: string

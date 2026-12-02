@@ -64,6 +64,7 @@ const row = (document_no = 'PAY-01') => ({
   status: 'DRAFT',
   version_no: 1,
   total_amount: '9007199254740993.00',
+  payment_kind: 'CASH',
 });
 function ok(
   items: unknown[] = [row()],
@@ -78,7 +79,7 @@ function ok(
         server_time: '2026-11-06T00:00:00Z',
         next_cursor: next,
         data_as_of: '2026-11-06T00:00:00Z',
-        coverage: 'CASH_INVOICE_DRAFT_SLICE',
+        coverage: 'INVOICE_RECEIPT_SLICE',
         consistency: 'LIVE_KEYSET_READ',
         ...extra,
       },
