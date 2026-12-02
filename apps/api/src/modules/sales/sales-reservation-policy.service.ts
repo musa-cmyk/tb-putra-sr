@@ -90,7 +90,9 @@ export class SalesReservationPolicyService {
     id: string,
     lock = false,
   ): Promise<SalesReservationPolicyRow> {
-    await this.runtime.assert(trx);
+    // Owner decision 2026-11-29 (DLV-00): reservation policy works in the verified DEMO database
+    // or in an approved business (LIVE) activation; mode() refuses everything else.
+    await this.runtime.mode(trx, actor.companyId);
     const r = (
       await sql<
         Omit<SalesReservationPolicyRow, 'effective_from' | 'effective_to'> & {
@@ -113,7 +115,7 @@ export class SalesReservationPolicyService {
     actor: ActorContext,
     input: Pick<SalesReservationPolicyRow, 'scope_type' | 'scope_id'>,
   ) {
-    await this.runtime.assert(trx);
+    await this.runtime.mode(trx, actor.companyId);
     await this.pricing.authorize(trx, actor, SALES_RESERVATION_CONFIGURE);
     if (input.scope_type !== 'COMPANY' || input.scope_id !== actor.companyId)
       throw new AppError(
@@ -232,8 +234,8 @@ export class SalesReservationPolicyService {
     });
   }
   async resolveWithinTransaction(grant: SalesConfirmGrant, trx: Trx) {
-    await this.runtime.assert(trx);
     const state = readSalesConfirmGrant(grant, trx);
+    await this.runtime.mode(trx, state.actor.companyId);
     await this.lockCompany(trx, state.actor.companyId);
     const rows = (
       await sql<{
