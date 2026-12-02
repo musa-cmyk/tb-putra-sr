@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SalesReturns, type Eligibility } from '../app/sales/returns/sales-returns';
@@ -91,8 +91,7 @@ describe('RET-01/02 retur penjualan', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
       if (url.includes('/eligibility')) return respond(eligibility);
-      if ((init as RequestInit | undefined)?.method === 'POST')
-        return respond({ document_no: 'RTJ/PST/202612/0001' }, 201);
+      if (init?.method === 'POST') return respond({ document_no: 'RTJ/PST/202612/0001' }, 201);
       return respond({ items: [] });
     });
     show();
@@ -125,9 +124,7 @@ describe('RET-01/02 retur penjualan', () => {
         'Retur RTJ/PST/202612/0001 diajukan dan menunggu persetujuan Pemeriksa.',
       ),
     ).toBeInTheDocument();
-    const post = fetch.mock.calls.find(
-      ([, i]) => (i as RequestInit | undefined)?.method === 'POST',
-    )!;
+    const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(JSON.parse(String((post[1] as RequestInit).body))).toEqual({
       sales_invoice_id: eligibility.invoice.id,
       notes: 'Sak sobek',

@@ -221,7 +221,9 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       await expect(request([{ qty: '1' }])).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
       await sql`UPDATE products SET returnable=true,version_no=version_no+1 WHERE company_id=${f.company}
         AND id=(SELECT product_id FROM product_skus WHERE id=${f.draftSku.id}::uuid)`.execute(f.db);
-      expect(await sql`SELECT 1 FROM sales_returns`.execute(f.db)).toMatchObject({ rows: [] });
+      expect(
+        await sql`SELECT 1 FROM sales_returns WHERE company_id=${f.company}`.execute(f.db),
+      ).toMatchObject({ rows: [] });
     }, 30000);
 
     it('03 ajukan 3 dari 7: nilai dari faktur, menunggu Pemeriksa, stok tidak berubah, ulang aman', async () => {
