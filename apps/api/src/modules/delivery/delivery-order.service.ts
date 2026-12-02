@@ -567,6 +567,35 @@ export class DeliveryOrderService {
                 )
               ).rows
             : [];
+        // DLV-05/07: the active driver, the dispatch time, and (for those allowed to assign while
+        // the surat jalan has not left) the active employees of its branch to choose from.
+        const assignment =
+          (
+            await sql<{
+              driver_employee_id: string;
+              driver_name: string;
+              vehicle_reference: string | null;
+            }>`SELECT a.driver_employee_id,e.full_name AS driver_name,a.vehicle_reference
+              FROM delivery_assignments a JOIN employees e ON e.company_id=a.company_id AND e.id=a.driver_employee_id
+              WHERE a.company_id=${actor.companyId} AND a.delivery_order_id=${id}::uuid
+                AND a.unassigned_at IS NULL`.execute(trx)
+          ).rows[0] ?? null;
+        const dispatchedAt =
+          (
+            await sql<{ dispatched_at: Date }>`SELECT dispatched_at FROM delivery_order_dispatches
+              WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+          ).rows[0]?.dispatched_at ?? null;
+        const drivers =
+          ['WAITING', 'PREPARING', 'READY'].includes(d.status) &&
+          (await this.access.hasPermission(actor, 'delivery.assign', trx))
+            ? (
+                await sql<{ id: string; name: string }>`SELECT id,full_name AS name FROM employees
+                  WHERE company_id=${actor.companyId} AND active AND deleted_at IS NULL
+                    AND (branch_id IS NULL OR branch_id=${d.branch_id}) ORDER BY full_name,id`.execute(
+                  trx,
+                )
+              ).rows
+            : [];
         const { branch_id: _b, source_warehouse_id: _w, ...rest } = d;
         return json({
           ...rest,
@@ -574,6 +603,9 @@ export class DeliveryOrderService {
           cancelled_at: d.cancelled_at ? d.cancelled_at.toISOString() : null,
           items,
           cancel_reasons: cancelReasons,
+          assignment,
+          dispatched_at: dispatchedAt ? dispatchedAt.toISOString() : null,
+          drivers,
         });
       });
   }

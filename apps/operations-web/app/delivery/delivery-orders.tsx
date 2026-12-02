@@ -9,6 +9,7 @@ import { Protected } from '../components/protected';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale, type Locale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { DeliveryDispatchSteps, type DispatchState } from './delivery-dispatch-steps';
 
 // DLV-02b: surat jalan from a posted delivery sale (partial allowed) and cancel while WAITING.
 // The server checks permission, branch/warehouse scope, remaining quantity and the address.
@@ -78,6 +79,9 @@ export type DeliveryDocument = {
     delivered_qty_base: string;
   }[];
   cancel_reasons: { id: string; name: string; requires_note: boolean }[];
+  assignment?: DispatchState['assignment'];
+  dispatched_at?: string | null;
+  drivers?: DispatchState['drivers'];
 };
 
 const text = {
@@ -562,6 +566,20 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
         </table>
       </div>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
+      <DeliveryDispatchSteps
+        key={`${doc.id}:${doc.version_no}:${doc.assignment?.driver_employee_id ?? ''}`}
+        doc={{
+          id: doc.id,
+          status: doc.status,
+          version_no: doc.version_no,
+          assignment: doc.assignment ?? null,
+          dispatched_at: doc.dispatched_at ?? null,
+          drivers: doc.drivers ?? [],
+        }}
+        locale={locale}
+        formatDateTime={formatDateTime}
+        onDone={() => setTick((n) => n + 1)}
+      />
       {doc.status !== 'CANCELLED' && canPrint ? (
         <p>
           <Link href={{ pathname: `/delivery/${doc.id}/print` }}>{t.printLink}</Link>

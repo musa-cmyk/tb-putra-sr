@@ -8,6 +8,7 @@ import { AccessPolicyService } from '../../src/modules/identity-access/access-po
 import { InventoryPostingService } from '../../src/modules/inventory/inventory-posting.service.js';
 import { DocumentNumberService } from '../../src/modules/purchasing/document-number.service.js';
 import { DeliveryOrderService } from '../../src/modules/delivery/delivery-order.service.js';
+import { DeliveryDispatchService } from '../../src/modules/delivery/delivery-dispatch.service.js';
 import { SalesConfirmService } from '../../src/modules/sales/sales-confirm.service.js';
 import { SalesPostService } from '../../src/modules/sales/sales-post.service.js';
 import { SalesReservationPolicyApprovalAdapter } from '../../src/modules/sales/sales-reservation-policy-approval.adapter.js';
@@ -40,6 +41,9 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       deliveryConfirm: SalesConfirmService,
       poster: SalesPostService,
       dlv: DeliveryOrderService,
+      dispatcher: DeliveryDispatchService,
+      sjId: string,
+      sjVersion: number,
       address: string;
     const create = (changes: Record<string, unknown>) =>
       f.writer.create(
@@ -74,7 +78,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       // business runtime too; the policy is made by the owner and approved by the checker.
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions
-        WHERE code IN (${SALES_RESERVATION_CONFIGURE},'delivery.order.create')
+        WHERE code IN (${SALES_RESERVATION_CONFIGURE},'delivery.order.create','delivery.assign',
+          'delivery.prepare','delivery.dispatch')
         ON CONFLICT DO NOTHING`.execute(f.db);
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
@@ -125,6 +130,14 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         f.outbox,
         f.idempotency,
         new DocumentNumberService(f.audit),
+      );
+      dispatcher = new DeliveryDispatchService(
+        f.db,
+        new AccessPolicyService(f.db),
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        inventory,
       );
       address = randomUUID();
       await sql`INSERT INTO customer_addresses(id,company_id,customer_id,address_type,label,address_line,
@@ -256,8 +269,132 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         recipient_name: 'Pak Mandor',
         recipient_phone: '0812 3456 7890',
         items: [{ sales_order_item_id: line, qty: '3' }],
-      })) as { document_no: string };
+      })) as { id: string; document_no: string };
       expect(sj.document_no).toMatch(/^SJ\//u);
+      sjId = sj.id;
+      sjVersion = 1;
+    }, 60000);
+    it('05 tugaskan sopir, siap, berangkat: stok pindah ke perjalanan dan reservasi terpakai', async () => {
+      const key = () => randomUUID();
+      // Not READY yet and no driver: dispatch is refused.
+      await expect(
+        dispatcher.dispatch(f.actor, key(), sjId, { expected_version: sjVersion }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      const driver = randomUUID();
+      await sql`INSERT INTO employees(id,company_id,employee_no,branch_id,full_name,employment_status,created_by)
+        VALUES(${driver},${f.company},'SPR-01',${f.branch},'Pak Sopir','ACTIVE',${f.actor.userId})`.execute(
+        f.db,
+      );
+      const ready = (await dispatcher.ready(f.actor, key(), sjId, {
+        expected_version: sjVersion,
+      })) as { status: string; version_no: number };
+      expect(ready).toMatchObject({ status: 'READY', version_no: 2 });
+      await expect(
+        dispatcher.dispatch(f.actor, key(), sjId, { expected_version: 2 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' }); // no driver yet
+      await expect(
+        dispatcher.assign(f.actor, key(), sjId, {
+          expected_version: 2,
+          driver_employee_id: randomUUID(),
+        }),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      const assigned = (await dispatcher.assign(f.actor, key(), sjId, {
+        expected_version: 2,
+        driver_employee_id: driver,
+        vehicle_reference: ' AD 1234  XY ',
+      })) as { driver_name: string; vehicle_reference: string };
+      expect(assigned).toMatchObject({ driver_name: 'Pak Sopir', vehicle_reference: 'AD 1234 XY' });
+      await expect(
+        dispatcher.dispatch(f.cashier, key(), sjId, { expected_version: 2 }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(
+        dispatcher.dispatch(f.actor, key(), sjId, { expected_version: 1 }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      const dispatchKey = key();
+      const out = (await dispatcher.dispatch(f.actor, dispatchKey, sjId, {
+        expected_version: 2,
+      })) as {
+        status: string;
+        version_no: number;
+        driver_name: string;
+        inventory_posting_id: string;
+      };
+      expect(out).toMatchObject({
+        status: 'OUT_FOR_DELIVERY',
+        version_no: 3,
+        driver_name: 'Pak Sopir',
+      });
+      // Replay with the same key returns the same answer and moves nothing twice.
+      expect(
+        await dispatcher.dispatch(f.actor, dispatchKey, sjId, { expected_version: 2 }),
+      ).toEqual(out);
+      const moves = (
+        await sql<{
+          type: string;
+          qty: string;
+        }>`SELECT l.location_type AS type,g.qty_delta_base::text AS qty
+          FROM inventory_ledger g JOIN stock_locations l ON l.company_id=g.company_id AND l.id=g.stock_location_id
+          WHERE g.inventory_posting_id=${out.inventory_posting_id}::uuid ORDER BY g.qty_delta_base`.execute(
+          f.db,
+        )
+      ).rows;
+      expect(moves).toEqual([
+        { type: 'WAREHOUSE', qty: '-3.0000' },
+        { type: 'IN_TRANSIT', qty: '3.0000' },
+      ]);
+      // The system "dalam perjalanan" location did not exist; the first dispatch created exactly one.
+      expect(
+        (
+          await sql<{ code: string }>`SELECT code FROM stock_locations WHERE company_id=${f.company}
+            AND location_type='IN_TRANSIT'`.execute(f.db)
+        ).rows,
+      ).toEqual([{ code: 'DALAM-PERJALANAN' }]);
+      const reservation = (
+        await sql<{
+          consumed: string;
+          status: string;
+        }>`SELECT r.quantity_consumed_base::text consumed,r.status
+          FROM stock_reservations r JOIN delivery_orders d ON d.sales_order_id=r.sales_order_id
+          WHERE d.id=${sjId}::uuid`.execute(f.db)
+      ).rows;
+      expect(reservation).toEqual([{ consumed: '3.0000', status: 'PARTIAL' }]);
+      const attempt = (
+        await sql<{
+          attempt_no: number;
+          outcome: string;
+        }>`SELECT attempt_no,outcome FROM delivery_attempts
+          WHERE delivery_order_id=${sjId}::uuid`.execute(f.db)
+      ).rows;
+      expect(attempt).toEqual([{ attempt_no: 1, outcome: 'IN_PROGRESS' }]);
+      // Once on the road: no second dispatch, no new driver, no shortcut back to the warehouse.
+      await expect(
+        dispatcher.dispatch(f.actor, key(), sjId, { expected_version: 3 }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        dispatcher.assign(f.actor, key(), sjId, {
+          expected_version: 3,
+          driver_employee_id: driver,
+        }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        sql`UPDATE delivery_orders SET status='READY',version_no=version_no+1 WHERE id=${sjId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        sql`UPDATE delivery_order_items SET dispatched_qty_base=0 WHERE delivery_order_id=${sjId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      const events = (
+        await sql<{
+          event_type: string;
+        }>`SELECT event_type FROM outbox_events WHERE aggregate_id=${sjId}::uuid
+          ORDER BY created_at`.execute(f.db)
+      ).rows.map((e) => e.event_type);
+      expect(events).toEqual(
+        expect.arrayContaining(['delivery.ready', 'delivery.assigned', 'delivery.dispatched']),
+      );
     }, 60000);
   },
 );

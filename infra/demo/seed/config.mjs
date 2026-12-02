@@ -224,6 +224,7 @@ export async function seedConfiguration({
   }
   log('penjualan usaha: LIVE (tanpa pajak, Rp100, SO/INV), berlaku ±1 menit setelah penyiapan');
   await ensureDeliveryReservation({ api, db, sql, maker, approve, company, log });
+  await ensureDemoDriver({ api, db, sql, maker, company, log }, { branch: place.branch });
   return { counter, cash };
 }
 
@@ -275,5 +276,26 @@ export async function ensureDeliveryReservation({ api, db, sql, maker, approve, 
   );
   await approve(request.id ?? request.approval_request_id, 'delivery-reservation');
   log('tahan stok pesanan antar sejak konfirmasi: aktif (dibuat Pemilik, disetujui Pemeriksa)');
+  return true;
+}
+
+/** DLV-05: one clearly sample driver for the Toko Pusat branch (demo only), through the API. */
+export async function ensureDemoDriver({ api, db, sql, maker, company, log }, { branch }) {
+  const exists = await sql`SELECT id FROM employees WHERE company_id=${company}::uuid
+    AND employee_no='SOPIR-CONTOH'`.execute(db);
+  if (exists.rows.length) return false;
+  await api.post(
+    maker(),
+    '/api/v1/employees',
+    {
+      employee_no: 'SOPIR-CONTOH',
+      full_name: 'Sopir (contoh)',
+      employment_status: 'ACTIVE',
+      branch_id: branch,
+      job_title: 'Sopir',
+    },
+    { key: stepKey('employee', 'SOPIR-CONTOH') },
+  );
+  log('sopir contoh untuk surat jalan: Sopir (contoh)');
   return true;
 }

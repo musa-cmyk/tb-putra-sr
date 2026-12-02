@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Surat jalan (DLV-02b, DLV-02c)
-  version: 0.1.0-dlv-02c
+  title: Surat jalan (DLV-02b, DLV-02c, DLV-05/06/07)
+  version: 0.1.0-dlv-07
   description:
     'Lock API DLV-02 (buat satu surat jalan dari penjualan) dan pembatalan sebelum berangkat
     (bagian DLV-04 sebagai perintah eksplisit). BR-09.01, BR-09.02, BR-09.05, BR-09.11; keputusan
@@ -161,10 +161,140 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/delivery-orders/{deliveryId}/assign:
+    post:
+      operationId: assignDeliveryOrder
+      summary: Tugaskan atau ganti sopir surat jalan (DLV-05)
+      description: Hanya sebelum berangkat (WAITING/PREPARING/READY). Sopir = karyawan aktif cabang. Penugasan lama ditutup, riwayat tetap.
+      tags: [Delivery]
+      x-required-permission: delivery.assign
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, driver_employee_id]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                driver_employee_id: { type: string, format: uuid }
+                vehicle_reference: { type: [string, 'null'], minLength: 1, maxLength: 96 }
+      responses:
+        '200':
+          description: Sopir ditugaskan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryStep' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/delivery-orders/{deliveryId}/ready:
+    post:
+      operationId: markDeliveryOrderReady
+      summary: Tandai surat jalan siap dimuat (DLV-06)
+      description: WAITING/PREPARING -> READY. Tidak menggerakkan stok.
+      tags: [Delivery]
+      x-required-permission: delivery.prepare
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody: &versionBody
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Siap dimuat
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryStep' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/delivery-orders/{deliveryId}/dispatch:
+    post:
+      operationId: dispatchDeliveryOrder
+      summary: Berangkatkan surat jalan (DLV-07)
+      description:
+        'READY -> OUT_FOR_DELIVERY, wajib ada sopir. Stok sebesar jumlah surat jalan pindah dari gudang ke
+        lokasi IN_TRANSIT (posting DELIVERY_DISPATCH), reservasi penjualan terpakai, percobaan kirim 1 dibuka.'
+      tags: [Delivery]
+      x-required-permission: delivery.dispatch
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody: *versionBody
+      responses:
+        '200':
+          description: Barang berangkat
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryStep' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   schemas:
+    DeliveryStep:
+      description: Hasil perintah tugaskan/siap/berangkat; kolom tambahan tergantung perintah.
+      type: object
+      additionalProperties: true
+      required: [id, document_no, status, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string }
+        version_no: { type: integer }
+        driver_name: { type: string }
+        vehicle_reference: { type: [string, 'null'] }
+        assignment_id: { type: string, format: uuid }
+        ready_at: { type: string, format: date-time }
+        dispatch_id: { type: string, format: uuid }
+        attempt_id: { type: string, format: uuid }
+        inventory_posting_id: { type: string, format: uuid }
+        dispatched_at: { type: string, format: date-time }
     DeliveryPrint:
       type: object
       additionalProperties: false
@@ -419,6 +549,9 @@ components:
           cancel_note,
           items,
           cancel_reasons,
+          assignment,
+          dispatched_at,
+          drivers,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -466,3 +599,26 @@ components:
               id: { type: string, format: uuid }
               name: { type: string }
               requires_note: { type: boolean }
+        assignment:
+          description: Sopir aktif (DLV-05); null bila belum ditugaskan.
+          type: [object, 'null']
+          additionalProperties: false
+          required: [driver_employee_id, driver_name, vehicle_reference]
+          properties:
+            driver_employee_id: { type: string, format: uuid }
+            driver_name: { type: string }
+            vehicle_reference: { type: [string, 'null'] }
+        dispatched_at:
+          description: Waktu berangkat (DLV-07); null bila belum berangkat.
+          type: [string, 'null']
+          format: date-time
+        drivers:
+          description: Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan.
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }

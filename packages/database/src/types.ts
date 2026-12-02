@@ -389,7 +389,8 @@ export type InventoryPostingType =
   | 'SALE_ISSUE'
   | 'SALES_RETURN'
   | 'WRITE_OFF'
-  | 'REVERSAL';
+  | 'REVERSAL'
+  | 'DELIVERY_DISPATCH';
 
 export interface InventoryPostingsTable {
   id: string;

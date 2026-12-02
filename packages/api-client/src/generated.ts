@@ -582,6 +582,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders/{deliveryId}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tugaskan atau ganti sopir surat jalan (DLV-05)
+         * @description Hanya sebelum berangkat (WAITING/PREPARING/READY). Sopir = karyawan aktif cabang. Penugasan lama ditutup, riwayat tetap.
+         */
+        post: operations["assignDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tandai surat jalan siap dimuat (DLV-06)
+         * @description WAITING/PREPARING -> READY. Tidak menggerakkan stok.
+         */
+        post: operations["markDeliveryOrderReady"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Berangkatkan surat jalan (DLV-07)
+         * @description READY -> OUT_FOR_DELIVERY, wajib ada sopir. Stok sebesar jumlah surat jalan pindah dari gudang ke lokasi IN_TRANSIT (posting DELIVERY_DISPATCH), reservasi penjualan terpakai, percobaan kirim 1 dibuka.
+         */
+        post: operations["dispatchDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders/{orderId}/delivery-plan": {
         parameters: {
             query?: never;
@@ -8184,6 +8244,24 @@ export interface components {
                 name: string;
                 requires_note: boolean;
             }[];
+            /** @description Sopir aktif (DLV-05); null bila belum ditugaskan. */
+            assignment: {
+                /** Format: uuid */
+                driver_employee_id: string;
+                driver_name: string;
+                vehicle_reference: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Waktu berangkat (DLV-07); null bila belum berangkat.
+             */
+            dispatched_at: string | null;
+            /** @description Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan. */
+            drivers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
         };
         DeliveryPrint: {
             /** Format: uuid */
@@ -8225,6 +8303,30 @@ export interface components {
                 unit: string;
                 qty: string;
             }[];
+        };
+        /** @description Hasil perintah tugaskan/siap/berangkat; kolom tambahan tergantung perintah. */
+        DeliveryStep: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: string;
+            version_no: number;
+            driver_name?: string;
+            vehicle_reference?: string | null;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: date-time */
+            ready_at?: string;
+            /** Format: uuid */
+            dispatch_id?: string;
+            /** Format: uuid */
+            attempt_id?: string;
+            /** Format: uuid */
+            inventory_posting_id?: string;
+            /** Format: date-time */
+            dispatched_at?: string;
+        } & {
+            [key: string]: unknown;
         };
         DeliveryPlan: {
             sales_order: {
@@ -11991,6 +12093,129 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["DeliveryPrint"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    assignDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    driver_employee_id: string;
+                    vehicle_reference?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Sopir ditugaskan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    markDeliveryOrderReady: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Siap dimuat */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    dispatchDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Barang berangkat */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
