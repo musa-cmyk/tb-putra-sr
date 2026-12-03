@@ -664,6 +664,12 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         effective_to: null,
       })) as { approval_request_id: string };
       await approve(context.approval_request_id);
+      // The 000069 configuration permissions stay granted to nobody outside this setup.
+      await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${makerRole}
+        AND permission_id IN (SELECT id FROM permissions
+          WHERE code IN ('master.payment_method.update','admin.document_sequence.create'))`.execute(
+        f.db,
+      );
       await new Promise((done) => setTimeout(done, 1800));
       const drawer = await new CashSessionOpenService(
         f.db,
