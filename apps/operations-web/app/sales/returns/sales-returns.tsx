@@ -6,11 +6,13 @@ import { useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import type { Locale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { ReceiveReturn } from './receive-return';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): the counter finds the invoice by its number, enters
 // how much of each line comes back and why, and submits; every return then waits for the
 // Pemeriksa. Lines that cannot be returned (not returnable, past 7 days, already returned) say
-// why. Nothing moves stock or money here.
+// why. Nothing moves stock or money here. RET-04/05: an approved return's goods are received
+// and sorted (sellable / damaged) from the list by the warehouse or the cashier.
 export type EligibilityLine = {
   sales_invoice_item_id: string;
   line_no: number;
@@ -80,6 +82,8 @@ const text = {
     colCustomer: 'Pelanggan',
     colValue: 'Nilai',
     colStatus: 'Status',
+    colAction: 'Tindakan',
+    receive: (no: string) => `Terima barang ${no}`,
     unknown: 'Belum bisa diproses. Coba lagi; data yang sama tidak tersimpan dua kali.',
     status: {
       REQUESTED: 'Menunggu Pemeriksa',
@@ -123,6 +127,8 @@ const text = {
     colCustomer: 'Customer',
     colValue: 'Value',
     colStatus: 'Status',
+    colAction: 'Action',
+    receive: (no: string) => `Receive goods ${no}`,
     unknown: 'Could not be processed. Try again; the same data is not saved twice.',
     status: {
       REQUESTED: 'Waiting for checker',
@@ -152,6 +158,7 @@ export function SalesReturns({
   const companyId = profile?.session.context?.company_id;
   const can = (p: string) => Boolean(profile?.permissions.includes(p));
   const client = useQueryClient();
+  const canReceive = can('return.sales.receive');
   const [invoiceNo, setInvoiceNo] = useState('');
   const [found, setFound] = useState<Eligibility | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
@@ -161,6 +168,8 @@ export function SalesReturns({
   const [problem, setProblem] = useState('');
   const [done, setDone] = useState('');
   const key = useRef<string | null>(null);
+  const [receiving, setReceiving] = useState<string | null>(null);
+  const [received, setReceived] = useState('');
 
   const list = useQuery({
     queryKey: ['sales-returns', companyId],
@@ -368,6 +377,23 @@ export function SalesReturns({
       {can('return.sales.read') ? (
         <section className="card stack" aria-label={t.listTitle}>
           <h2>{t.listTitle}</h2>
+          {received ? <Notice kind="success">{received}</Notice> : null}
+          {receiving && accessToken && companyId ? (
+            <ReceiveReturn
+              key={receiving}
+              locale={locale}
+              returnId={receiving}
+              accessToken={accessToken}
+              companyId={companyId}
+              onClose={() => setReceiving(null)}
+              onDone={(message) => {
+                setReceiving(null);
+                setReceived(message);
+                void client.invalidateQueries({ queryKey: ['sales-returns'] });
+                void client.invalidateQueries({ queryKey: ['sales-return'] });
+              }}
+            />
+          ) : null}
           {list.data?.data.items.length ? (
             <div className="table-wrap" tabIndex={0}>
               <table aria-label={t.listTitle}>
@@ -378,6 +404,7 @@ export function SalesReturns({
                     <th scope="col">{t.colCustomer}</th>
                     <th scope="col">{t.colValue}</th>
                     <th scope="col">{t.colStatus}</th>
+                    {canReceive ? <th scope="col">{t.colAction}</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -394,6 +421,22 @@ export function SalesReturns({
                       <td>
                         <StatusBadge>{t.status[r.status] ?? r.status}</StatusBadge>
                       </td>
+                      {canReceive ? (
+                        <td>
+                          {r.status === 'APPROVED' || r.status === 'RECEIVING' ? (
+                            <Button
+                              type="button"
+                              aria-label={t.receive(r.document_no)}
+                              onClick={() => {
+                                setReceived('');
+                                setReceiving(r.id);
+                              }}
+                            >
+                              {t.receive('').trim()}
+                            </Button>
+                          ) : null}
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

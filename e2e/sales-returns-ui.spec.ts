@@ -159,3 +159,99 @@ test('RET-01/02 kasir mengajukan retur dari faktur dan menunggu Pemeriksa', asyn
   results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('RET-04/05 kasir menerima barang retur dan memilah layak jual / rusak', async ({ page }) => {
+  const returnId = '7e000000-0000-4000-8000-000000000050';
+  const itemId = '7e000000-0000-4000-8000-000000000051';
+  const received: unknown[] = [];
+  let status = 'APPROVED';
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'ret-token', expires_at: '2026-12-31T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me')
+      return json(
+        route,
+        envelope({
+          ...profile,
+          permissions: [...profile.permissions, 'return.sales.receive'],
+        }),
+      );
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/sales-returns/${returnId}/receive`) {
+      received.push(request.postDataJSON());
+      status = 'RECEIVED';
+      return json(route, envelope({ document_no: 'RTJ/PST/202612/0001', status }));
+    }
+    if (path === `/api/v1/sales-returns/${returnId}`)
+      return json(
+        route,
+        envelope({
+          id: returnId,
+          document_no: 'RTJ/PST/202612/0001',
+          status,
+          version_no: 2,
+          invoice_no: 'INV/PST/202612/0007',
+          customer_name: 'Pak Budi',
+          items: [
+            {
+              id: itemId,
+              line_no: 1,
+              description: 'Semen PC 50 kg',
+              unit: 'Sak',
+              qty: '3.0000',
+              received_qty: '0.0000',
+              condition_code: 'PENDING',
+            },
+          ],
+        }),
+      );
+    if (path === '/api/v1/sales-returns')
+      return json(
+        route,
+        envelope({
+          items: [
+            {
+              id: returnId,
+              document_no: 'RTJ/PST/202612/0001',
+              status,
+              invoice_no: 'INV/PST/202612/0007',
+              customer_name: 'Pak Budi',
+              return_value: '195000.00',
+              requested_at: '2026-12-03T03:00:00.000Z',
+            },
+          ],
+        }),
+      );
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.goto('/sales/returns');
+  await page.getByRole('button', { name: 'Terima barang RTJ/PST/202612/0001' }).click();
+  await page.getByLabel('Layak jual Semen PC 50 kg').fill('2');
+  await page.getByLabel('Rusak Semen PC 50 kg').fill('1');
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Simpan penerimaan' }).click();
+  await expect(page.getByText('Barang retur RTJ/PST/202612/0001 diterima.')).toBeVisible();
+  await expect(page.locator('.status-badge', { hasText: 'Barang diterima' })).toBeVisible();
+  expect(received).toEqual([
+    {
+      expected_version: 2,
+      items: [
+        { sales_return_item_id: itemId, condition: 'SELLABLE', qty: '2' },
+        { sales_return_item_id: itemId, condition: 'DAMAGED', qty: '1' },
+      ],
+    },
+  ]);
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});

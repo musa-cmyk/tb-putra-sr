@@ -542,6 +542,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-returns/{returnId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description RET-04/05: terima barang retur yang sudah disetujui dan pilah kondisinya. SELLABLE kembali ke lokasi stok baris penjualan (stok bebas); DAMAGED masuk lokasi barang rusak cabang (tidak dijual). Modal dari modal saat barang keluar. Boleh sebagian; status RECEIVING sampai semua jumlah diterima, lalu RECEIVED. Tidak ada uang yang bergerak. */
+        post: operations["receiveSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-orders": {
         parameters: {
             query?: never;
@@ -8359,6 +8376,8 @@ export interface components {
                 status: string | null;
             } | null;
             items: {
+                /** Format: uuid */
+                id: string;
                 line_no: number;
                 description: string;
                 unit: string;
@@ -8367,7 +8386,28 @@ export interface components {
                 reason: string;
                 received_qty: components["schemas"]["Qty"];
                 /** @enum {string} */
-                condition_code: "PENDING" | "SELLABLE" | "DAMAGED" | "REJECTED";
+                condition_code: "PENDING" | "SELLABLE" | "DAMAGED" | "MIXED" | "REJECTED";
+            }[];
+        };
+        SalesReturnReceived: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "RECEIVING" | "RECEIVED";
+            version_no: number;
+            /** Format: uuid */
+            receipt_id: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: uuid */
+            inventory_posting_id: string;
+            lines: {
+                line_no: number;
+                description: string;
+                /** @enum {string} */
+                condition: "SELLABLE" | "DAMAGED";
+                qty: components["schemas"]["Qty"];
             }[];
         };
         /** @enum {string} */
@@ -12337,6 +12377,55 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    receiveSalesReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    note?: string | null;
+                    items: {
+                        /** Format: uuid */
+                        sales_return_item_id: string;
+                        /** @enum {string} */
+                        condition: "SELLABLE" | "DAMAGED";
+                        /** @description Jumlah dalam satuan dasar, lebih dari 0. */
+                        qty: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Barang diterima */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnReceived"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listDeliveryOrders: {

@@ -3,6 +3,7 @@ import type { FastifyReply } from 'fastify';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import { AppError, success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { SalesReturnService } from './sales-return.service.js';
+import { SalesReturnReceiveService } from './sales-return-receive.service.js';
 
 const idempotencyKey = (req: AuthenticatedRequest) => {
   const value = req.headers['idempotency-key'];
@@ -11,12 +12,16 @@ const idempotencyKey = (req: AuthenticatedRequest) => {
   return value;
 };
 
-// RET-01 search, RET-02 create (Lock API). Approval (RET-03) goes through the F0-B approval
-// actions (CTL-03). Branch scope is enforced in the service.
+// RET-01 search, RET-02 create, RET-04/05 receive and sort (Lock API; Owner decision 2026-12-03).
+// Approval (RET-03) goes through the F0-B approval actions (CTL-03). Scope is enforced in the
+// services.
 @Controller('sales-returns')
 @RequireCompanyContext({ allowBranchScope: true })
 export class SalesReturnController {
-  constructor(private readonly service: SalesReturnService) {}
+  constructor(
+    private readonly service: SalesReturnService,
+    private readonly receipts: SalesReturnReceiveService,
+  ) {}
 
   @Get()
   @RequirePermission('return.sales.read')
@@ -57,5 +62,18 @@ export class SalesReturnController {
   ) {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.service.create(req.actor, idempotencyKey(req), body));
+  }
+
+  @Post(':returnId/receive')
+  @HttpCode(200)
+  @RequirePermission('return.sales.receive')
+  async receive(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.receipts.receive(req.actor, idempotencyKey(req), id, body));
   }
 }
