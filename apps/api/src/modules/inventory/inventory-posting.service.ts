@@ -25,6 +25,8 @@ const postingMovements: Record<InventoryPostingType, readonly InventoryMovementT
   TRANSFER_DISPATCH: ['TRANSFER_OUT', 'TRANSFER_IN'],
   TRANSFER_RECEIPT: ['TRANSFER_OUT', 'TRANSFER_IN'],
   TRANSFER_DISCREPANCY: ['TRANSFER_OUT', 'TRANSFER_IN'],
+  DELIVERY_DISPATCH: ['TRANSFER_OUT', 'TRANSFER_IN'],
+  DELIVERY_RETURN: ['TRANSFER_OUT', 'TRANSFER_IN'],
   PURCHASE_RECEIPT: ['PURCHASE_RECEIPT'],
   PURCHASE_RETURN: ['PURCHASE_RETURN'],
   SALE_ISSUE: ['SALE_ISSUE'],
@@ -589,9 +591,15 @@ export class InventoryPostingService {
     for (const pair of pairs) {
       if (
         pair.outbound.posting_type !== pair.inbound.posting_type ||
-        !['TRANSFER_DISPATCH', 'TRANSFER_RECEIPT', 'TRANSFER_DISCREPANCY'].includes(
-          pair.outbound.posting_type,
-        ) ||
+        // DLV-07/10: a delivery dispatch moves stock warehouse -> IN_TRANSIT like a transfer, and
+        // a delivery return brings the undelivered rest back IN_TRANSIT -> warehouse.
+        ![
+          'TRANSFER_DISPATCH',
+          'TRANSFER_RECEIPT',
+          'TRANSFER_DISCREPANCY',
+          'DELIVERY_DISPATCH',
+          'DELIVERY_RETURN',
+        ].includes(pair.outbound.posting_type) ||
         pair.outbound.sku_id !== pair.inbound.sku_id ||
         pair.outbound.reference_id !== pair.inbound.reference_id ||
         pair.outbound.reference_line_id !== pair.inbound.reference_line_id ||

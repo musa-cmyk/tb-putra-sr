@@ -582,6 +582,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders/{deliveryId}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tugaskan atau ganti sopir surat jalan (DLV-05)
+         * @description Hanya sebelum berangkat (WAITING/PREPARING/READY). Sopir = karyawan aktif cabang. Penugasan lama ditutup, riwayat tetap.
+         */
+        post: operations["assignDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tandai surat jalan siap dimuat (DLV-06)
+         * @description WAITING/PREPARING -> READY. Tidak menggerakkan stok.
+         */
+        post: operations["markDeliveryOrderReady"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Berangkatkan surat jalan (DLV-07)
+         * @description READY -> OUT_FOR_DELIVERY, wajib ada sopir. Stok sebesar jumlah surat jalan pindah dari gudang ke lokasi IN_TRANSIT (posting DELIVERY_DISPATCH), reservasi penjualan terpakai, percobaan kirim 1 dibuka.
+         */
+        post: operations["dispatchDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selesaikan surat jalan dengan bukti terima (DLV-09)
+         * @description Nama penerima + 1 foto yang sudah diunggah + jumlah diterima per barang; jam terima = jam server. Barang yang diterima keluar dari lokasi IN_TRANSIT sebagai SALE_ISSUE dengan modal rata-rata (HPP). Semua diterima = DELIVERED; sebagian = PARTIAL_DELIVERED (sisa tetap dalam perjalanan sampai dikembalikan ke gudang). Bila tidak ada yang diterima, catat sebagai kirim gagal (bukan perintah ini).
+         */
+        post: operations["completeDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/pod-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Foto bukti terima surat jalan yang sudah selesai
+         * @description Untuk pembaca surat jalan atau petugas yang menyelesaikan pengiriman (delivery.complete). Isi diperiksa sidik jarinya sebelum dikirim.
+         */
+        get: operations["readDeliveryPodPhoto"];
+        put?: never;
+        /**
+         * Unggah 1 foto bukti terima (DLV-09)
+         * @description Foto JPEG/PNG/WebP paling besar 512 KB (dikecilkan di perangkat), hanya saat surat jalan sedang diantar. Isi tidak bisa diubah.
+         */
+        post: operations["uploadDeliveryPodPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat kirim gagal (DLV-08)
+         * @description Hanya untuk surat jalan yang sedang diantar dan tidak ada barang yang diterima. Alasan dari modul delivery.fail (catatan wajib bila alasannya meminta). Barang tetap di lokasi dalam perjalanan sampai diterima kembali di gudang (DLV-10).
+         */
+        post: operations["recordDeliveryAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/return-to-warehouse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terima kembali barang di gudang (DLV-10)
+         * @description Untuk surat jalan FAILED atau PARTIAL_DELIVERED. Semua sisa yang tidak diterima pelanggan (berangkat - diterima) pindah dari lokasi dalam perjalanan ke lokasi gudang asal sebagai pasangan DELIVERY_RETURN (modal ikut kembali). Barang menjadi stok bebas (tidak ditahan lagi); penyelesaian dengan pelanggan lewat retur/refund penjualan.
+         */
+        post: operations["returnDeliveryToWarehouse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tutup surat jalan (DLV-11)
+         * @description Untuk surat jalan DELIVERED atau RETURNED. Setelah ditutup tidak ada perubahan lagi.
+         */
+        post: operations["closeDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders/{orderId}/delivery-plan": {
         parameters: {
             query?: never;
@@ -8174,6 +8338,8 @@ export interface components {
             cancel_reason: string | null;
             cancel_note: string | null;
             items: {
+                /** Format: uuid */
+                id: string;
                 line_no: number;
                 sku: string;
                 name: string;
@@ -8181,6 +8347,7 @@ export interface components {
                 planned_qty_base: components["schemas"]["Qty"];
                 dispatched_qty_base: components["schemas"]["Qty"];
                 delivered_qty_base: components["schemas"]["Qty"];
+                returned_qty_base: components["schemas"]["Qty"];
             }[];
             /** @description Alasan batal (modul delivery.cancel); kosong bila tidak bisa dibatalkan. */
             cancel_reasons: {
@@ -8188,6 +8355,57 @@ export interface components {
                 id: string;
                 name: string;
                 requires_note: boolean;
+            }[];
+            /** @description Sopir aktif (DLV-05); null bila belum ditugaskan. */
+            assignment: {
+                /** Format: uuid */
+                driver_employee_id: string;
+                driver_name: string;
+                vehicle_reference: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Waktu berangkat (DLV-07); null bila belum berangkat.
+             */
+            dispatched_at: string | null;
+            /** @description Bukti terima (DLV-09); null bila belum selesai. Foto lewat GET .../pod-photo. */
+            proof_of_delivery: {
+                recipient_name: string;
+                /** Format: date-time */
+                received_at: string;
+                notes: string | null;
+                /** @enum {string} */
+                result_status: "DELIVERED" | "PARTIAL_DELIVERED";
+            } | null;
+            /** @description Kirim gagal (DLV-08); null bila tidak gagal. */
+            failure: {
+                reason: string;
+                note: string | null;
+                /** Format: date-time */
+                failed_at: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Waktu sisa barang diterima kembali di gudang (DLV-10); null bila belum.
+             */
+            returned_at: string | null;
+            /**
+             * Format: date-time
+             * @description Waktu surat jalan ditutup (DLV-11); null bila belum.
+             */
+            closed_at: string | null;
+            /** @description Alasan kirim gagal (modul delivery.fail); kosong bila tidak bisa dicatat. */
+            fail_reasons: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+            }[];
+            /** @description Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan. */
+            drivers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
             }[];
         };
         DeliveryPrint: {
@@ -8229,6 +8447,52 @@ export interface components {
                 name: string;
                 unit: string;
                 qty: string;
+            }[];
+        };
+        /** @description Hasil perintah tugaskan/siap/berangkat; kolom tambahan tergantung perintah. */
+        DeliveryStep: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: string;
+            version_no: number;
+            driver_name?: string;
+            vehicle_reference?: string | null;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: date-time */
+            ready_at?: string;
+            /** Format: uuid */
+            dispatch_id?: string;
+            /** Format: uuid */
+            attempt_id?: string;
+            /** Format: uuid */
+            inventory_posting_id?: string;
+            /** Format: date-time */
+            dispatched_at?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        DeliveryCompleted: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DELIVERED" | "PARTIAL_DELIVERED";
+            version_no: number;
+            /** Format: uuid */
+            proof_of_delivery_id: string;
+            recipient_name: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: uuid */
+            inventory_posting_id: string;
+            /** @description Modal barang yang diterima (rata-rata tertimbang); null bila modal stok belum diketahui. */
+            cost_of_goods_sold: string | null;
+            lines: {
+                line_no: number;
+                dispatched_qty_base: string;
+                delivered_qty_base: string;
             }[];
         };
         DeliveryPlan: {
@@ -11996,6 +12260,377 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["DeliveryPrint"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    assignDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    driver_employee_id: string;
+                    vehicle_reference?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Sopir ditugaskan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    markDeliveryOrderReady: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Siap dimuat */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    dispatchDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Barang berangkat */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    completeDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    recipient_name: string;
+                    /** Format: uuid */
+                    photo_attachment_id: string;
+                    notes?: string | null;
+                    items: {
+                        /** Format: uuid */
+                        delivery_order_item_id: string;
+                        delivered_qty: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Surat jalan selesai (penuh atau sebagian) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryCompleted"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readDeliveryPodPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Foto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    uploadDeliveryPodPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Foto tersimpan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            attachment_id: string;
+                            /** @enum {string} */
+                            mime_type: "image/jpeg" | "image/png" | "image/webp";
+                            byte_size: number;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    recordDeliveryAttempt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** @enum {string} */
+                    outcome: "FAILED";
+                    /** Format: uuid */
+                    reason_code_id: string;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Percobaan kirim dicatat gagal (status FAILED) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    returnDeliveryToWarehouse: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Barang diterima kembali (status RETURNED) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    closeDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Surat jalan ditutup (status CLOSED) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

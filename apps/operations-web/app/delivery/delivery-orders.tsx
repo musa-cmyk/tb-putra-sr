@@ -9,6 +9,9 @@ import { Protected } from '../components/protected';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale, type Locale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { DeliveryDispatchSteps, type DispatchState } from './delivery-dispatch-steps';
+import { DeliveryPod, type PodDoc } from './delivery-pod';
+import { DeliveryReturnSteps, type ReturnState } from './delivery-return-steps';
 
 // DLV-02b: surat jalan from a posted delivery sale (partial allowed) and cancel while WAITING.
 // The server checks permission, branch/warehouse scope, remaining quantity and the address.
@@ -69,6 +72,7 @@ export type DeliveryDocument = {
   cancel_reason: string | null;
   cancel_note: string | null;
   items: {
+    id?: string;
     line_no: number;
     sku: string;
     name: string;
@@ -76,8 +80,17 @@ export type DeliveryDocument = {
     planned_qty_base: string;
     dispatched_qty_base: string;
     delivered_qty_base: string;
+    returned_qty_base?: string;
   }[];
   cancel_reasons: { id: string; name: string; requires_note: boolean }[];
+  assignment?: DispatchState['assignment'];
+  dispatched_at?: string | null;
+  drivers?: DispatchState['drivers'];
+  proof_of_delivery?: PodDoc['proof_of_delivery'];
+  failure?: ReturnState['failure'];
+  returned_at?: string | null;
+  closed_at?: string | null;
+  fail_reasons?: ReturnState['fail_reasons'];
 };
 
 const text = {
@@ -562,6 +575,65 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
         </table>
       </div>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
+      <DeliveryDispatchSteps
+        key={`${doc.id}:${doc.version_no}:${doc.assignment?.driver_employee_id ?? ''}`}
+        doc={{
+          id: doc.id,
+          status: doc.status,
+          version_no: doc.version_no,
+          assignment: doc.assignment ?? null,
+          dispatched_at: doc.dispatched_at ?? null,
+          drivers: doc.drivers ?? [],
+        }}
+        locale={locale}
+        formatDateTime={formatDateTime}
+        onDone={() => setTick((n) => n + 1)}
+      />
+      <DeliveryPod
+        key={`pod:${doc.id}:${doc.version_no}`}
+        doc={{
+          id: doc.id,
+          status: doc.status,
+          version_no: doc.version_no,
+          recipient_name: doc.recipient_name,
+          items: doc.items
+            .filter((i): i is typeof i & { id: string } => Boolean(i.id))
+            .map((i) => ({
+              id: i.id,
+              line_no: i.line_no,
+              name: i.name,
+              unit: i.unit,
+              dispatched_qty_base: i.dispatched_qty_base,
+            })),
+          proof_of_delivery: doc.proof_of_delivery ?? null,
+        }}
+        locale={locale}
+        formatDateTime={formatDateTime}
+        onDone={() => setTick((n) => n + 1)}
+      />
+      <DeliveryReturnSteps
+        key={`return:${doc.id}:${doc.version_no}`}
+        doc={{
+          id: doc.id,
+          status: doc.status,
+          version_no: doc.version_no,
+          items: doc.items.map((i) => ({
+            line_no: i.line_no,
+            name: i.name,
+            unit: i.unit,
+            dispatched_qty_base: i.dispatched_qty_base,
+            delivered_qty_base: i.delivered_qty_base,
+            returned_qty_base: i.returned_qty_base ?? '0',
+          })),
+          failure: doc.failure ?? null,
+          returned_at: doc.returned_at ?? null,
+          closed_at: doc.closed_at ?? null,
+          fail_reasons: doc.fail_reasons ?? [],
+        }}
+        locale={locale}
+        formatDateTime={formatDateTime}
+        onDone={() => setTick((n) => n + 1)}
+      />
       {doc.status !== 'CANCELLED' && canPrint ? (
         <p>
           <Link href={{ pathname: `/delivery/${doc.id}/print` }}>{t.printLink}</Link>

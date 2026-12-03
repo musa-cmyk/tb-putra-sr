@@ -519,14 +519,16 @@ export class DeliveryOrderService {
     const items = (
       await sql<{
         line_no: number;
+        id: string;
         sku: string;
         name: string;
         unit: string;
         planned_qty_base: string;
         dispatched_qty_base: string;
         delivered_qty_base: string;
-      }>`SELECT x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
-          x.dispatched_qty_base::text,x.delivered_qty_base::text
+        returned_qty_base: string;
+      }>`SELECT x.id,x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
+          x.dispatched_qty_base::text,x.delivered_qty_base::text,x.returned_qty_base::text
         FROM delivery_order_items x
         JOIN product_skus k ON k.company_id=x.company_id AND k.id=x.sku_id
         JOIN products p ON p.company_id=k.company_id AND p.id=k.product_id
@@ -567,6 +569,89 @@ export class DeliveryOrderService {
                 )
               ).rows
             : [];
+        // DLV-05/07: the active driver, the dispatch time, and (for those allowed to assign while
+        // the surat jalan has not left) the active employees of its branch to choose from.
+        const assignment =
+          (
+            await sql<{
+              driver_employee_id: string;
+              driver_name: string;
+              vehicle_reference: string | null;
+            }>`SELECT a.driver_employee_id,e.full_name AS driver_name,a.vehicle_reference
+              FROM delivery_assignments a JOIN employees e ON e.company_id=a.company_id AND e.id=a.driver_employee_id
+              WHERE a.company_id=${actor.companyId} AND a.delivery_order_id=${id}::uuid
+                AND a.unassigned_at IS NULL`.execute(trx)
+          ).rows[0] ?? null;
+        const dispatchedAt =
+          (
+            await sql<{ dispatched_at: Date }>`SELECT dispatched_at FROM delivery_order_dispatches
+              WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+          ).rows[0]?.dispatched_at ?? null;
+        // DLV-09: the proof of delivery once completed (the photo is served by its own route).
+        const pod =
+          (
+            await sql<{
+              recipient_name: string;
+              received_at: Date;
+              notes: string | null;
+              result_status: string;
+            }>`SELECT p.recipient_name,p.received_at,p.notes,k.result_status
+              FROM delivery_order_completions k
+              JOIN proof_of_delivery p ON p.company_id=k.company_id AND p.id=k.proof_of_delivery_id
+              WHERE k.company_id=${actor.companyId} AND k.delivery_order_id=${id}::uuid`.execute(
+              trx,
+            )
+          ).rows[0] ?? null;
+        // DLV-08/10/11: why the trip failed, when the rest came back, when it was closed; and the
+        // failure reasons for those allowed to record one while the surat jalan is on the road.
+        const failure =
+          (
+            await sql<{
+              reason: string;
+              note: string | null;
+              failed_at: Date;
+            }>`SELECT r.name AS reason,
+                f.note,f.failed_at FROM delivery_order_failures f
+              JOIN reason_codes r ON r.company_id=f.company_id AND r.id=f.reason_code_id
+              WHERE f.company_id=${actor.companyId} AND f.delivery_order_id=${id}::uuid`.execute(
+              trx,
+            )
+          ).rows[0] ?? null;
+        const returnedAt =
+          (
+            await sql<{ returned_at: Date }>`SELECT returned_at FROM delivery_order_returns
+              WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+          ).rows[0]?.returned_at ?? null;
+        const closedAt =
+          (
+            await sql<{ closed_at: Date }>`SELECT closed_at FROM delivery_order_closures
+              WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+          ).rows[0]?.closed_at ?? null;
+        const failReasons =
+          d.status === 'OUT_FOR_DELIVERY' &&
+          (await this.access.hasPermission(actor, 'delivery.attempt.create', trx))
+            ? (
+                await sql<{
+                  id: string;
+                  name: string;
+                  requires_note: boolean;
+                }>`SELECT id,name,requires_note FROM reason_codes WHERE company_id=${actor.companyId}
+                  AND module='delivery.fail' AND active AND deleted_at IS NULL ORDER BY name,id`.execute(
+                  trx,
+                )
+              ).rows
+            : [];
+        const drivers =
+          ['WAITING', 'PREPARING', 'READY'].includes(d.status) &&
+          (await this.access.hasPermission(actor, 'delivery.assign', trx))
+            ? (
+                await sql<{ id: string; name: string }>`SELECT id,full_name AS name FROM employees
+                  WHERE company_id=${actor.companyId} AND active AND deleted_at IS NULL
+                    AND (branch_id IS NULL OR branch_id=${d.branch_id}) ORDER BY full_name,id`.execute(
+                  trx,
+                )
+              ).rows
+            : [];
         const { branch_id: _b, source_warehouse_id: _w, ...rest } = d;
         return json({
           ...rest,
@@ -574,6 +659,27 @@ export class DeliveryOrderService {
           cancelled_at: d.cancelled_at ? d.cancelled_at.toISOString() : null,
           items,
           cancel_reasons: cancelReasons,
+          assignment,
+          dispatched_at: dispatchedAt ? dispatchedAt.toISOString() : null,
+          drivers,
+          proof_of_delivery: pod
+            ? {
+                recipient_name: pod.recipient_name,
+                received_at: pod.received_at.toISOString(),
+                notes: pod.notes,
+                result_status: pod.result_status,
+              }
+            : null,
+          failure: failure
+            ? {
+                reason: failure.reason,
+                note: failure.note,
+                failed_at: failure.failed_at.toISOString(),
+              }
+            : null,
+          returned_at: returnedAt ? returnedAt.toISOString() : null,
+          closed_at: closedAt ? closedAt.toISOString() : null,
+          fail_reasons: failReasons,
         });
       });
   }

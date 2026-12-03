@@ -1441,3 +1441,12 @@ p + .card {
     font-weight: 600;
   }
 }
+
+/* DLV-09: proof-of-delivery photo on the delivery detail. */
+.delivery-pod-photo {
+  display: block;
+  max-width: min(100%, 420px);
+  height: auto;
+  border: 1px solid var(--border, #d4d4d4);
+  border-radius: 6px;
+}

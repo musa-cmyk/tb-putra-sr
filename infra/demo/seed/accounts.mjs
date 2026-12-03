@@ -138,6 +138,16 @@ export const DEMO_ROLES = {
       'delivery.order.read',
       'delivery.order.create',
       'delivery.order.update',
+      // DLV-05/06/07: assign the driver, mark ready to load, dispatch (stock leaves to in-transit).
+      'delivery.assign',
+      'delivery.prepare',
+      'delivery.dispatch',
+      // DLV-09: proof of delivery (recipient + server time + 1 photo).
+      'delivery.complete',
+      // DLV-08/10/11: record a failed trip, receive the rest back, close the surat jalan.
+      'delivery.attempt.create',
+      'delivery.return',
+      'delivery.close',
       'delivery.order.print',
       'purchase.order.create',
       'purchase.order.read',
@@ -180,6 +190,9 @@ export const DEMO_ROLES = {
       'pricing.manual_limit.manage',
       'sales.runtime.configure',
       'sales.reservation.configure',
+      // DLV-05: the Owner records employees (drivers) the warehouse can assign.
+      'admin.employee.read',
+      'admin.employee.create',
       'sales.order.read',
       'payment.receipt.read',
       'cash.session.read',
