@@ -686,6 +686,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders/{deliveryId}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat kirim gagal (DLV-08)
+         * @description Hanya untuk surat jalan yang sedang diantar dan tidak ada barang yang diterima. Alasan dari modul delivery.fail (catatan wajib bila alasannya meminta). Barang tetap di lokasi dalam perjalanan sampai diterima kembali di gudang (DLV-10).
+         */
+        post: operations["recordDeliveryAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/return-to-warehouse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terima kembali barang di gudang (DLV-10)
+         * @description Untuk surat jalan FAILED atau PARTIAL_DELIVERED. Semua sisa yang tidak diterima pelanggan (berangkat - diterima) pindah dari lokasi dalam perjalanan ke lokasi gudang asal sebagai pasangan DELIVERY_RETURN (modal ikut kembali). Barang menjadi stok bebas (tidak ditahan lagi); penyelesaian dengan pelanggan lewat retur/refund penjualan.
+         */
+        post: operations["returnDeliveryToWarehouse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tutup surat jalan (DLV-11)
+         * @description Untuk surat jalan DELIVERED atau RETURNED. Setelah ditutup tidak ada perubahan lagi.
+         */
+        post: operations["closeDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders/{orderId}/delivery-plan": {
         parameters: {
             query?: never;
@@ -8282,6 +8342,7 @@ export interface components {
                 planned_qty_base: components["schemas"]["Qty"];
                 dispatched_qty_base: components["schemas"]["Qty"];
                 delivered_qty_base: components["schemas"]["Qty"];
+                returned_qty_base: components["schemas"]["Qty"];
             }[];
             /** @description Alasan batal (modul delivery.cancel); kosong bila tidak bisa dibatalkan. */
             cancel_reasons: {
@@ -8311,6 +8372,30 @@ export interface components {
                 /** @enum {string} */
                 result_status: "DELIVERED" | "PARTIAL_DELIVERED";
             } | null;
+            /** @description Kirim gagal (DLV-08); null bila tidak gagal. */
+            failure: {
+                reason: string;
+                note: string | null;
+                /** Format: date-time */
+                failed_at: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Waktu sisa barang diterima kembali di gudang (DLV-10); null bila belum.
+             */
+            returned_at: string | null;
+            /**
+             * Format: date-time
+             * @description Waktu surat jalan ditutup (DLV-11); null bila belum.
+             */
+            closed_at: string | null;
+            /** @description Alasan kirim gagal (modul delivery.fail); kosong bila tidak bisa dicatat. */
+            fail_reasons: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                requires_note: boolean;
+            }[];
             /** @description Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan. */
             drivers: {
                 /** Format: uuid */
@@ -12416,6 +12501,131 @@ export interface operations {
                             mime_type: "image/jpeg" | "image/png" | "image/webp";
                             byte_size: number;
                         };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    recordDeliveryAttempt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** @enum {string} */
+                    outcome: "FAILED";
+                    /** Format: uuid */
+                    reason_code_id: string;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Percobaan kirim dicatat gagal (status FAILED) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    returnDeliveryToWarehouse: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Barang diterima kembali (status RETURNED) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    closeDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Surat jalan ditutup (status CLOSED) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryStep"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

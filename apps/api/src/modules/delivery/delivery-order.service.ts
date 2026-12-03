@@ -526,8 +526,9 @@ export class DeliveryOrderService {
         planned_qty_base: string;
         dispatched_qty_base: string;
         delivered_qty_base: string;
+        returned_qty_base: string;
       }>`SELECT x.id,x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
-          x.dispatched_qty_base::text,x.delivered_qty_base::text
+          x.dispatched_qty_base::text,x.delivered_qty_base::text,x.returned_qty_base::text
         FROM delivery_order_items x
         JOIN product_skus k ON k.company_id=x.company_id AND k.id=x.sku_id
         JOIN products p ON p.company_id=k.company_id AND p.id=k.product_id
@@ -601,6 +602,45 @@ export class DeliveryOrderService {
               trx,
             )
           ).rows[0] ?? null;
+        // DLV-08/10/11: why the trip failed, when the rest came back, when it was closed; and the
+        // failure reasons for those allowed to record one while the surat jalan is on the road.
+        const failure =
+          (
+            await sql<{
+              reason: string;
+              note: string | null;
+              failed_at: Date;
+            }>`SELECT r.name AS reason,
+                f.note,f.failed_at FROM delivery_order_failures f
+              JOIN reason_codes r ON r.company_id=f.company_id AND r.id=f.reason_code_id
+              WHERE f.company_id=${actor.companyId} AND f.delivery_order_id=${id}::uuid`.execute(
+              trx,
+            )
+          ).rows[0] ?? null;
+        const returnedAt =
+          (
+            await sql<{ returned_at: Date }>`SELECT returned_at FROM delivery_order_returns
+              WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+          ).rows[0]?.returned_at ?? null;
+        const closedAt =
+          (
+            await sql<{ closed_at: Date }>`SELECT closed_at FROM delivery_order_closures
+              WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
+          ).rows[0]?.closed_at ?? null;
+        const failReasons =
+          d.status === 'OUT_FOR_DELIVERY' &&
+          (await this.access.hasPermission(actor, 'delivery.attempt.create', trx))
+            ? (
+                await sql<{
+                  id: string;
+                  name: string;
+                  requires_note: boolean;
+                }>`SELECT id,name,requires_note FROM reason_codes WHERE company_id=${actor.companyId}
+                  AND module='delivery.fail' AND active AND deleted_at IS NULL ORDER BY name,id`.execute(
+                  trx,
+                )
+              ).rows
+            : [];
         const drivers =
           ['WAITING', 'PREPARING', 'READY'].includes(d.status) &&
           (await this.access.hasPermission(actor, 'delivery.assign', trx))
@@ -630,6 +670,16 @@ export class DeliveryOrderService {
                 result_status: pod.result_status,
               }
             : null,
+          failure: failure
+            ? {
+                reason: failure.reason,
+                note: failure.note,
+                failed_at: failure.failed_at.toISOString(),
+              }
+            : null,
+          returned_at: returnedAt ? returnedAt.toISOString() : null,
+          closed_at: closedAt ? closedAt.toISOString() : null,
+          fail_reasons: failReasons,
         });
       });
   }

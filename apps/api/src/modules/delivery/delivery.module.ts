@@ -6,6 +6,8 @@ import { InventoryModule } from '../inventory/inventory.module.js';
 import { DeliveryDispatchController } from './delivery-dispatch.controller.js';
 import { DeliveryCompletionController } from './delivery-completion.controller.js';
 import { DeliveryCompletionService } from './delivery-completion.service.js';
+import { DeliveryReturnController } from './delivery-return.controller.js';
+import { DeliveryReturnService } from './delivery-return.service.js';
 import { DeliveryDispatchService } from './delivery-dispatch.service.js';
 import { DeliveryReadController } from './delivery-read.controller.js';
 import { DeliveryReadService } from './delivery-read.service.js';
@@ -19,12 +21,14 @@ import { DeliveryOrderService } from './delivery-order.service.js';
     DeliveryOrderController,
     DeliveryDispatchController,
     DeliveryCompletionController,
+    DeliveryReturnController,
   ],
   providers: [
     DeliveryReadService,
     DeliveryOrderService,
     DeliveryDispatchService,
     DeliveryCompletionService,
+    DeliveryReturnService,
     DocumentNumberService,
   ],
 })

@@ -79,6 +79,14 @@ export async function lockTransferPostingOrganizations(
           : line.movement_type === 'TRANSFER_IN'
             ? transit
             : null;
+    // DLV-10: undelivered goods come back from IN_TRANSIT to the source warehouse.
+    else if (line.posting_type === 'DELIVERY_RETURN')
+      role =
+        line.movement_type === 'TRANSFER_OUT'
+          ? transit
+          : line.movement_type === 'TRANSFER_IN'
+            ? source
+            : null;
     else if (line.posting_type === 'TRANSFER_RECEIPT')
       role =
         line.movement_type === 'TRANSFER_OUT'

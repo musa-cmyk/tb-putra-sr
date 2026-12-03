@@ -528,3 +528,128 @@ test('DLV-09 bukti terima: foto dari kamera dikecilkan, diunggah, lalu surat jal
   results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('DLV-08/10/11 kirim gagal dengan alasan, barang diterima kembali di gudang, lalu ditutup', async ({
+  page,
+}) => {
+  const lineId = '7d000000-0000-4000-8000-000000000401';
+  const failReason = '7d000000-0000-4000-8000-000000000402';
+  const base = document('WAITING');
+  let current: Record<string, unknown> = {
+    ...base,
+    status: 'OUT_FOR_DELIVERY',
+    version_no: 3,
+    items: [
+      {
+        ...base.items[0],
+        id: lineId,
+        dispatched_qty_base: '40.0000',
+        returned_qty_base: '0.0000',
+      },
+    ],
+    cancel_reasons: [],
+    assignment: {
+      driver_employee_id: '7d000000-0000-4000-8000-000000000201',
+      driver_name: 'Pak Sopir',
+      vehicle_reference: null,
+    },
+    dispatched_at: '2026-11-30T03:00:00.000Z',
+    drivers: [],
+    proof_of_delivery: null,
+    failure: null,
+    returned_at: null,
+    closed_at: null,
+    fail_reasons: [{ id: failReason, name: 'Penerima tidak ada di lokasi', requires_note: false }],
+  };
+  const calls: { action: string; body: unknown }[] = [];
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'delivery-token', expires_at: '2026-12-31T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me')
+      return json(
+        route,
+        envelope({
+          ...profile,
+          permissions: [
+            ...profile.permissions,
+            'delivery.attempt.create',
+            'delivery.return',
+            'delivery.close',
+          ],
+        }),
+      );
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/delivery-orders/${deliveryId}/document`)
+      return json(route, envelope(current));
+    if (path === `/api/v1/delivery-orders/${deliveryId}`)
+      return json(route, envelope(detail('WAITING')));
+    const action = path.split('/').pop()!;
+    if (['attempts', 'return-to-warehouse', 'close'].includes(action)) {
+      calls.push({ action, body: request.postDataJSON() });
+      const v = (current.version_no as number) + 1;
+      if (action === 'attempts')
+        current = {
+          ...current,
+          status: 'FAILED',
+          version_no: v,
+          fail_reasons: [],
+          failure: {
+            reason: 'Penerima tidak ada di lokasi',
+            note: null,
+            failed_at: '2026-11-30T05:00:00.000Z',
+          },
+        };
+      else if (action === 'return-to-warehouse')
+        current = {
+          ...current,
+          status: 'RETURNED',
+          version_no: v,
+          returned_at: '2026-11-30T07:00:00.000Z',
+        };
+      else
+        current = {
+          ...current,
+          status: 'CLOSED',
+          version_no: v,
+          closed_at: '2026-11-30T08:00:00.000Z',
+        };
+      return json(route, envelope({ id: deliveryId, status: current.status, version_no: v }));
+    }
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.goto(`/delivery/${deliveryId}`);
+  const section = page.getByRole('region', { name: 'Kirim gagal, barang kembali, tutup' });
+  await section.getByRole('button', { name: 'Catat kirim gagal' }).click();
+  const form = section.getByRole('form', { name: 'Catat kirim gagal' });
+  await form.getByLabel('Alasan').selectOption(failReason);
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await form.getByRole('button', { name: 'Simpan kirim gagal' }).click();
+  await expect(section.getByText(/Penerima tidak ada di lokasi/u)).toBeVisible();
+  await expect(section.getByText('Semen PC 50 kg: 40 Sak')).toBeVisible();
+  await section.getByRole('button', { name: 'Terima kembali di gudang' }).click();
+  await expect(section.getByText(/sudah kembali ke gudang/u)).toBeVisible();
+  await section.getByRole('button', { name: 'Tutup surat jalan' }).click();
+  await expect(section.getByText(/Surat jalan ditutup/u)).toBeVisible();
+  await expect(section.getByRole('button')).toHaveCount(0);
+  expect(calls).toEqual([
+    {
+      action: 'attempts',
+      body: { expected_version: 3, outcome: 'FAILED', reason_code_id: failReason },
+    },
+    { action: 'return-to-warehouse', body: { expected_version: 4 } },
+    { action: 'close', body: { expected_version: 5 } },
+  ]);
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
