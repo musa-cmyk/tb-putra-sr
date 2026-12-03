@@ -642,6 +642,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders/{deliveryId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selesaikan surat jalan dengan bukti terima (DLV-09)
+         * @description Nama penerima + 1 foto yang sudah diunggah + jumlah diterima per barang; jam terima = jam server. Barang yang diterima keluar dari lokasi IN_TRANSIT sebagai SALE_ISSUE dengan modal rata-rata (HPP). Semua diterima = DELIVERED; sebagian = PARTIAL_DELIVERED (sisa tetap dalam perjalanan sampai dikembalikan ke gudang). Bila tidak ada yang diterima, catat sebagai kirim gagal (bukan perintah ini).
+         */
+        post: operations["completeDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{deliveryId}/pod-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Foto bukti terima surat jalan yang sudah selesai
+         * @description Untuk pembaca surat jalan atau petugas yang menyelesaikan pengiriman (delivery.complete). Isi diperiksa sidik jarinya sebelum dikirim.
+         */
+        get: operations["readDeliveryPodPhoto"];
+        put?: never;
+        /**
+         * Unggah 1 foto bukti terima (DLV-09)
+         * @description Foto JPEG/PNG/WebP paling besar 512 KB (dikecilkan di perangkat), hanya saat surat jalan sedang diantar. Isi tidak bisa diubah.
+         */
+        post: operations["uploadDeliveryPodPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders/{orderId}/delivery-plan": {
         parameters: {
             query?: never;
@@ -8229,6 +8273,8 @@ export interface components {
             cancel_reason: string | null;
             cancel_note: string | null;
             items: {
+                /** Format: uuid */
+                id: string;
                 line_no: number;
                 sku: string;
                 name: string;
@@ -8256,6 +8302,15 @@ export interface components {
              * @description Waktu berangkat (DLV-07); null bila belum berangkat.
              */
             dispatched_at: string | null;
+            /** @description Bukti terima (DLV-09); null bila belum selesai. Foto lewat GET .../pod-photo. */
+            proof_of_delivery: {
+                recipient_name: string;
+                /** Format: date-time */
+                received_at: string;
+                notes: string | null;
+                /** @enum {string} */
+                result_status: "DELIVERED" | "PARTIAL_DELIVERED";
+            } | null;
             /** @description Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan. */
             drivers: {
                 /** Format: uuid */
@@ -8327,6 +8382,28 @@ export interface components {
             dispatched_at?: string;
         } & {
             [key: string]: unknown;
+        };
+        DeliveryCompleted: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @enum {string} */
+            status: "DELIVERED" | "PARTIAL_DELIVERED";
+            version_no: number;
+            /** Format: uuid */
+            proof_of_delivery_id: string;
+            recipient_name: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: uuid */
+            inventory_posting_id: string;
+            /** @description Modal barang yang diterima (rata-rata tertimbang); null bila modal stok belum diketahui. */
+            cost_of_goods_sold: string | null;
+            lines: {
+                line_no: number;
+                dispatched_qty_base: string;
+                delivered_qty_base: string;
+            }[];
         };
         DeliveryPlan: {
             sales_order: {
@@ -12216,6 +12293,129 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["DeliveryStep"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    completeDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    recipient_name: string;
+                    /** Format: uuid */
+                    photo_attachment_id: string;
+                    notes?: string | null;
+                    items: {
+                        /** Format: uuid */
+                        delivery_order_item_id: string;
+                        delivered_qty: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Surat jalan selesai (penuh atau sebagian) */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryCompleted"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readDeliveryPodPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Foto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    uploadDeliveryPodPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Foto tersimpan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            attachment_id: string;
+                            /** @enum {string} */
+                            mime_type: "image/jpeg" | "image/png" | "image/webp";
+                            byte_size: number;
+                        };
                         meta: components["schemas"]["Meta"];
                     };
                 };

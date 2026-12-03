@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Surat jalan (DLV-02b, DLV-02c, DLV-05/06/07)
-  version: 0.1.0-dlv-07
+  title: Surat jalan (DLV-02b, DLV-02c, DLV-05/06/07/09)
+  version: 0.1.0-dlv-09
   description:
     'Lock API DLV-02 (buat satu surat jalan dari penjualan) dan pembatalan sebelum berangkat
     (bagian DLV-04 sebagai perintah eksplisit). BR-09.01, BR-09.02, BR-09.05, BR-09.11; keputusan
@@ -273,10 +273,167 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/delivery-orders/{deliveryId}/pod-photo:
+    post:
+      operationId: uploadDeliveryPodPhoto
+      summary: Unggah 1 foto bukti terima (DLV-09)
+      description: Foto JPEG/PNG/WebP paling besar 512 KB (dikecilkan di perangkat), hanya saat surat jalan sedang diantar. Isi tidak bisa diubah.
+      tags: [Delivery]
+      x-required-permission: delivery.complete
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary, maxLength: 524288 } }
+      responses:
+        '201':
+          description: Foto tersimpan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [attachment_id, mime_type, byte_size]
+                    properties:
+                      attachment_id: { type: string, format: uuid }
+                      mime_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+                      byte_size: { type: integer, minimum: 1, maximum: 524288 }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+    get:
+      operationId: readDeliveryPodPhoto
+      summary: Foto bukti terima surat jalan yang sudah selesai
+      description: Untuk pembaca surat jalan atau petugas yang menyelesaikan pengiriman (delivery.complete). Isi diperiksa sidik jarinya sebelum dikirim.
+      tags: [Delivery]
+      x-required-permission: delivery.order.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Foto
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+  /api/v1/delivery-orders/{deliveryId}/complete:
+    post:
+      operationId: completeDeliveryOrder
+      summary: Selesaikan surat jalan dengan bukti terima (DLV-09)
+      description:
+        'Nama penerima + 1 foto yang sudah diunggah + jumlah diterima per barang; jam terima = jam
+        server. Barang yang diterima keluar dari lokasi IN_TRANSIT sebagai SALE_ISSUE dengan modal
+        rata-rata (HPP). Semua diterima = DELIVERED; sebagian = PARTIAL_DELIVERED (sisa tetap dalam
+        perjalanan sampai dikembalikan ke gudang). Bila tidak ada yang diterima, catat sebagai kirim
+        gagal (bukan perintah ini).'
+      tags: [Delivery]
+      x-required-permission: delivery.complete
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: deliveryId, in: path, required: true, schema: { type: string, format: uuid } }
+        - *key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, recipient_name, photo_attachment_id, items]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                recipient_name: { type: string, minLength: 1, maxLength: 160 }
+                photo_attachment_id: { type: string, format: uuid }
+                notes: { type: [string, 'null'], minLength: 1, maxLength: 500 }
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [delivery_order_item_id, delivered_qty]
+                    properties:
+                      delivery_order_item_id: { type: string, format: uuid }
+                      delivered_qty: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
+      responses:
+        '200':
+          description: Surat jalan selesai (penuh atau sebagian)
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryCompleted' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   schemas:
+    DeliveryCompleted:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          proof_of_delivery_id,
+          recipient_name,
+          received_at,
+          inventory_posting_id,
+          cost_of_goods_sold,
+          lines,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, enum: [DELIVERED, PARTIAL_DELIVERED] }
+        version_no: { type: integer }
+        proof_of_delivery_id: { type: string, format: uuid }
+        recipient_name: { type: string }
+        received_at: { type: string, format: date-time }
+        inventory_posting_id: { type: string, format: uuid }
+        cost_of_goods_sold:
+          description: Modal barang yang diterima (rata-rata tertimbang); null bila modal stok belum diketahui.
+          type: [string, 'null']
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_no, dispatched_qty_base, delivered_qty_base]
+            properties:
+              line_no: { type: integer }
+              dispatched_qty_base: { type: string }
+              delivered_qty_base: { type: string }
     DeliveryStep:
       description: Hasil perintah tugaskan/siap/berangkat; kolom tambahan tergantung perintah.
       type: object
@@ -552,6 +709,7 @@ components:
           assignment,
           dispatched_at,
           drivers,
+          proof_of_delivery,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -579,8 +737,18 @@ components:
             type: object
             additionalProperties: false
             required:
-              [line_no, sku, name, unit, planned_qty_base, dispatched_qty_base, delivered_qty_base]
+              [
+                id,
+                line_no,
+                sku,
+                name,
+                unit,
+                planned_qty_base,
+                dispatched_qty_base,
+                delivered_qty_base,
+              ]
             properties:
+              id: { type: string, format: uuid }
               line_no: { type: integer, minimum: 1 }
               sku: { type: string }
               name: { type: string }
@@ -612,6 +780,16 @@ components:
           description: Waktu berangkat (DLV-07); null bila belum berangkat.
           type: [string, 'null']
           format: date-time
+        proof_of_delivery:
+          description: Bukti terima (DLV-09); null bila belum selesai. Foto lewat GET .../pod-photo.
+          type: [object, 'null']
+          additionalProperties: false
+          required: [recipient_name, received_at, notes, result_status]
+          properties:
+            recipient_name: { type: string }
+            received_at: { type: string, format: date-time }
+            notes: { type: [string, 'null'] }
+            result_status: { type: string, enum: [DELIVERED, PARTIAL_DELIVERED] }
         drivers:
           description: Karyawan aktif cabang untuk dipilih sebagai sopir; kosong bila tidak bisa menugaskan.
           type: array

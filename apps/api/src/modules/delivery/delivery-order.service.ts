@@ -519,13 +519,14 @@ export class DeliveryOrderService {
     const items = (
       await sql<{
         line_no: number;
+        id: string;
         sku: string;
         name: string;
         unit: string;
         planned_qty_base: string;
         dispatched_qty_base: string;
         delivered_qty_base: string;
-      }>`SELECT x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
+      }>`SELECT x.id,x.line_no,k.sku,p.name,u.name AS unit,x.planned_qty_base::text,
           x.dispatched_qty_base::text,x.delivered_qty_base::text
         FROM delivery_order_items x
         JOIN product_skus k ON k.company_id=x.company_id AND k.id=x.sku_id
@@ -585,6 +586,21 @@ export class DeliveryOrderService {
             await sql<{ dispatched_at: Date }>`SELECT dispatched_at FROM delivery_order_dispatches
               WHERE company_id=${actor.companyId} AND delivery_order_id=${id}::uuid`.execute(trx)
           ).rows[0]?.dispatched_at ?? null;
+        // DLV-09: the proof of delivery once completed (the photo is served by its own route).
+        const pod =
+          (
+            await sql<{
+              recipient_name: string;
+              received_at: Date;
+              notes: string | null;
+              result_status: string;
+            }>`SELECT p.recipient_name,p.received_at,p.notes,k.result_status
+              FROM delivery_order_completions k
+              JOIN proof_of_delivery p ON p.company_id=k.company_id AND p.id=k.proof_of_delivery_id
+              WHERE k.company_id=${actor.companyId} AND k.delivery_order_id=${id}::uuid`.execute(
+              trx,
+            )
+          ).rows[0] ?? null;
         const drivers =
           ['WAITING', 'PREPARING', 'READY'].includes(d.status) &&
           (await this.access.hasPermission(actor, 'delivery.assign', trx))
@@ -606,6 +622,14 @@ export class DeliveryOrderService {
           assignment,
           dispatched_at: dispatchedAt ? dispatchedAt.toISOString() : null,
           drivers,
+          proof_of_delivery: pod
+            ? {
+                recipient_name: pod.recipient_name,
+                received_at: pod.received_at.toISOString(),
+                notes: pod.notes,
+                result_status: pod.result_status,
+              }
+            : null,
         });
       });
   }

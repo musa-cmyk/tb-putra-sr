@@ -10,6 +10,7 @@ import { ApiError, apiRequest } from '../lib/api';
 import { useLocale, type Locale } from '../lib/i18n';
 import { useSession } from '../providers';
 import { DeliveryDispatchSteps, type DispatchState } from './delivery-dispatch-steps';
+import { DeliveryPod, type PodDoc } from './delivery-pod';
 
 // DLV-02b: surat jalan from a posted delivery sale (partial allowed) and cancel while WAITING.
 // The server checks permission, branch/warehouse scope, remaining quantity and the address.
@@ -70,6 +71,7 @@ export type DeliveryDocument = {
   cancel_reason: string | null;
   cancel_note: string | null;
   items: {
+    id?: string;
     line_no: number;
     sku: string;
     name: string;
@@ -82,6 +84,7 @@ export type DeliveryDocument = {
   assignment?: DispatchState['assignment'];
   dispatched_at?: string | null;
   drivers?: DispatchState['drivers'];
+  proof_of_delivery?: PodDoc['proof_of_delivery'];
 };
 
 const text = {
@@ -575,6 +578,28 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
           assignment: doc.assignment ?? null,
           dispatched_at: doc.dispatched_at ?? null,
           drivers: doc.drivers ?? [],
+        }}
+        locale={locale}
+        formatDateTime={formatDateTime}
+        onDone={() => setTick((n) => n + 1)}
+      />
+      <DeliveryPod
+        key={`pod:${doc.id}:${doc.version_no}`}
+        doc={{
+          id: doc.id,
+          status: doc.status,
+          version_no: doc.version_no,
+          recipient_name: doc.recipient_name,
+          items: doc.items
+            .filter((i): i is typeof i & { id: string } => Boolean(i.id))
+            .map((i) => ({
+              id: i.id,
+              line_no: i.line_no,
+              name: i.name,
+              unit: i.unit,
+              dispatched_qty_base: i.dispatched_qty_base,
+            })),
+          proof_of_delivery: doc.proof_of_delivery ?? null,
         }}
         locale={locale}
         formatDateTime={formatDateTime}

@@ -418,3 +418,113 @@ test('DLV-05/06/07 gudang menugaskan sopir, menandai siap, lalu memberangkatkan'
   results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('DLV-09 bukti terima: foto dari kamera dikecilkan, diunggah, lalu surat jalan selesai', async ({
+  page,
+}) => {
+  const lineId = '7d000000-0000-4000-8000-000000000301';
+  const attachment = '7d000000-0000-4000-8000-000000000302';
+  // A real 1x1 PNG, so the browser's canvas really decodes and re-encodes it.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  const base = document('WAITING');
+  let current: Record<string, unknown> = {
+    ...base,
+    status: 'OUT_FOR_DELIVERY',
+    version_no: 3,
+    items: [{ ...base.items[0], id: lineId, dispatched_qty_base: '40.0000' }],
+    assignment: {
+      driver_employee_id: '7d000000-0000-4000-8000-000000000201',
+      driver_name: 'Pak Sopir',
+      vehicle_reference: null,
+    },
+    dispatched_at: '2026-11-30T03:00:00.000Z',
+    drivers: [],
+    proof_of_delivery: null,
+  };
+  const uploads: { type: string | undefined; size: number; first: number[] }[] = [];
+  let completed: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'delivery-token', expires_at: '2026-12-31T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me')
+      return json(
+        route,
+        envelope({ ...profile, permissions: [...profile.permissions, 'delivery.complete'] }),
+      );
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/delivery-orders/${deliveryId}/document`)
+      return json(route, envelope(current));
+    if (path === `/api/v1/delivery-orders/${deliveryId}`)
+      return json(route, envelope(detail('WAITING')));
+    if (path === `/api/v1/delivery-orders/${deliveryId}/pod-photo`) {
+      if (request.method() === 'POST') {
+        const body = request.postDataBuffer() ?? Buffer.alloc(0);
+        uploads.push({
+          type: request.headers()['content-type'],
+          size: body.length,
+          first: [...body.subarray(0, 3)],
+        });
+        return json(
+          route,
+          envelope({ attachment_id: attachment, mime_type: 'image/jpeg', byte_size: body.length }),
+          201,
+        );
+      }
+      return route.fulfill({ status: 200, contentType: 'image/png', body: png });
+    }
+    if (path === `/api/v1/delivery-orders/${deliveryId}/complete`) {
+      completed = request.postDataJSON() as Record<string, unknown>;
+      current = {
+        ...current,
+        status: 'DELIVERED',
+        version_no: 4,
+        proof_of_delivery: {
+          recipient_name: 'Bu Ani',
+          received_at: '2026-11-30T05:00:00.000Z',
+          notes: null,
+          result_status: 'DELIVERED',
+        },
+      };
+      return json(route, envelope({ id: deliveryId, status: 'DELIVERED' }));
+    }
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.goto(`/delivery/${deliveryId}`);
+  const form = page.getByRole('form', { name: 'Bukti terima' });
+  await expect(form.getByLabel('Nama penerima')).toHaveValue('Pak Mandor');
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await form.getByLabel('Nama penerima').fill('Bu Ani');
+  await form
+    .getByLabel('Foto barang diterima')
+    .setInputFiles({ name: 'pod.png', mimeType: 'image/png', buffer: png });
+  await form.getByRole('button', { name: 'Simpan bukti terima' }).click();
+  const view = page.getByRole('region', { name: 'Bukti terima' });
+  await expect(view.getByText('Semua barang diterima.')).toBeVisible();
+  await expect(view.getByRole('img', { name: 'Foto bukti terima' })).toBeVisible();
+  // The browser re-encoded the photo as JPEG (FF D8 FF) before sending raw bytes.
+  expect(uploads).toHaveLength(1);
+  expect(uploads[0]).toMatchObject({ type: 'application/octet-stream', first: [0xff, 0xd8, 0xff] });
+  expect(uploads[0]!.size).toBeLessThanOrEqual(524288);
+  expect(completed).toEqual({
+    expected_version: 3,
+    recipient_name: 'Bu Ani',
+    photo_attachment_id: attachment,
+    items: [{ delivery_order_item_id: lineId, delivered_qty: '40' }],
+  });
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
