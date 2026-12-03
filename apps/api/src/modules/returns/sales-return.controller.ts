@@ -4,6 +4,7 @@ import { RequireCompanyContext, RequirePermission } from '../../common/decorator
 import { AppError, success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { SalesReturnService } from './sales-return.service.js';
 import { SalesReturnReceiveService } from './sales-return-receive.service.js';
+import { SalesReturnSettleService } from './sales-return-settle.service.js';
 
 const idempotencyKey = (req: AuthenticatedRequest) => {
   const value = req.headers['idempotency-key'];
@@ -12,7 +13,7 @@ const idempotencyKey = (req: AuthenticatedRequest) => {
   return value;
 };
 
-// RET-01 search, RET-02 create, RET-04/05 receive and sort (Lock API; Owner decision 2026-12-03).
+// RET-01 search, RET-02 create, RET-04/05 receive and sort, RET-06 settle (Lock API; Owner decision 2026-12-03).
 // Approval (RET-03) goes through the F0-B approval actions (CTL-03). Scope is enforced in the
 // services.
 @Controller('sales-returns')
@@ -21,6 +22,7 @@ export class SalesReturnController {
   constructor(
     private readonly service: SalesReturnService,
     private readonly receipts: SalesReturnReceiveService,
+    private readonly settlements: SalesReturnSettleService,
   ) {}
 
   @Get()
@@ -75,5 +77,29 @@ export class SalesReturnController {
   ) {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.receipts.receive(req.actor, idempotencyKey(req), id, body));
+  }
+
+  @Get(':returnId/settlement')
+  @RequirePermission('return.sales.settle')
+  async settlement(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.settlements.preview(req.actor, id));
+  }
+
+  @Post(':returnId/settle')
+  @HttpCode(200)
+  @RequirePermission('return.sales.settle')
+  async settle(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.settlements.settle(req.actor, idempotencyKey(req), id, body));
   }
 }

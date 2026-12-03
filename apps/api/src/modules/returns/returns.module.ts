@@ -9,14 +9,16 @@ import { SalesReturnAdapter } from './sales-return.adapter.js';
 import { SalesReturnController } from './sales-return.controller.js';
 import { SalesReturnService } from './sales-return.service.js';
 import { SalesReturnReceiveService } from './sales-return-receive.service.js';
+import { SalesReturnSettleService } from './sales-return-settle.service.js';
 
-// RET: sales returns (request + Pemeriksa approval, then receipt with sorting; settlement follows).
+// RET: sales returns (request + Pemeriksa approval, receipt with sorting, then settlement).
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule, InventoryModule],
   controllers: [SalesReturnController],
   providers: [
     SalesReturnService,
     SalesReturnReceiveService,
+    SalesReturnSettleService,
     DocumentNumberService,
     {
       provide: SalesReturnAdapter,

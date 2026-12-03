@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Retur penjualan (RET-01..RET-05)
-  version: 0.2.0-ret-receive
+  title: Retur penjualan (RET-01..RET-06)
+  version: 0.3.0-ret-settle
   description: 'Lock API RET-01 (cari retur) dan RET-02 (ajukan retur dari faktur). Keputusan Owner
     2026-11-26 RET-01..04 (00-governance/OPERATIONS_POLICY_OWNER_DECISION_2026-11-26.md): batas 7
     hari kalender sejak barang sampai (tanggal faktur untuk ambil sendiri, tanggal bukti terima untuk
@@ -221,6 +221,76 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/sales-returns/{returnId}/settlement:
+    get:
+      operationId: readSalesReturnSettlement
+      tags: [Returns]
+      x-required-permission: return.sales.settle
+      description:
+        'RET-06 pratinjau: berapa nilai retur memotong piutang faktur, berapa uang tunai keluar dari
+        laci kasir, dan alasan bila belum bisa diselesaikan.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Pratinjau penyelesaian
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnSettlementPreview' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+  /api/v1/sales-returns/{returnId}/settle:
+    post:
+      operationId: settleSalesReturn
+      tags: [Returns]
+      x-required-permission: return.sales.settle
+      description:
+        'RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah
+        diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan
+        tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua.
+        Faktur yang dibayar transfer/QRIS belum bisa dikembalikan tunai di sini (RFD-01).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Retur selesai
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnSettled' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
@@ -287,6 +357,78 @@ components:
               description: { type: string }
               condition: { type: string, enum: [SELLABLE, DAMAGED] }
               qty: { $ref: '#/components/schemas/Qty' }
+    SalesReturnSettlementPreview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          invoice_no,
+          return_value,
+          invoice_owed,
+          offset_amount,
+          refund_amount,
+          drawer,
+          problem,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { $ref: '#/components/schemas/ReturnStatus' }
+        version_no: { type: integer }
+        invoice_no: { type: string }
+        return_value: { $ref: '#/components/schemas/Money' }
+        invoice_owed:
+          description: Sisa piutang faktur saat ini.
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+        offset_amount:
+          description: Bagian nilai retur yang memotong piutang.
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+        refund_amount:
+          description: Bagian nilai retur yang dikembalikan tunai.
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+        drawer:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, document_no]
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+        problem:
+          description: Alasan belum bisa diselesaikan; null bila bisa.
+          type: [string, 'null']
+    SalesReturnSettled:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          settlement_id,
+          invoice_no,
+          return_value,
+          offset_amount,
+          refund_amount,
+          cash_session_id,
+          settled_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, const: SETTLED }
+        version_no: { type: integer }
+        settlement_id: { type: string, format: uuid }
+        invoice_no: { type: string }
+        return_value: { $ref: '#/components/schemas/Money' }
+        offset_amount: { $ref: '#/components/schemas/Money' }
+        refund_amount: { $ref: '#/components/schemas/Money' }
+        cash_session_id: { type: [string, 'null'], format: uuid }
+        settled_at: { type: string, format: date-time }
     SalesReturnEligibility:
       type: object
       additionalProperties: false

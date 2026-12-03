@@ -21,7 +21,8 @@ type Blocker =
   | 'NON_CASH_PAYMENT'
   | 'DRAWER_REQUIRED'
   | 'DRAWER_SHORT'
-  | 'PENDING_REQUEST';
+  | 'PENDING_REQUEST'
+  | 'HAS_RETURN';
 export type VoidContext = {
   order: { id: string; document_no: string; status: string; version_no: number };
   invoice: { document_no: string; original_amount: string; invoice_date: string } | null;
@@ -75,6 +76,7 @@ const text = {
       DRAWER_REQUIRED: 'Buka laci kas Anda di loket ini dulu untuk mengembalikan uang pembeli.',
       DRAWER_SHORT: 'Uang di laci kas tidak cukup untuk dikembalikan.',
       PENDING_REQUEST: 'Sudah ada pengajuan yang menunggu Pemeriksa.',
+      HAS_RETURN: 'Penjualan ini sudah punya retur; selesaikan lewat menu Retur, bukan pembatalan.',
     } satisfies Record<Blocker, string>,
     context: 'Pilih cabang, gudang, dan loket dulu.',
     selectContext: 'Pilih tempat kerja',
@@ -113,6 +115,7 @@ const text = {
       DRAWER_REQUIRED: 'Open your cash drawer at this counter first to return the cash.',
       DRAWER_SHORT: 'There is not enough cash in the drawer to return.',
       PENDING_REQUEST: 'A request is already waiting for the checker.',
+      HAS_RETURN: 'This sale already has a return; settle it in Returns instead of voiding.',
     } satisfies Record<Blocker, string>,
     context: 'Choose a branch, warehouse and counter first.',
     selectContext: 'Choose workplace',

@@ -118,6 +118,10 @@ paths:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}'
   /api/v1/sales-returns/{returnId}/receive:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1receive'
+  /api/v1/sales-returns/{returnId}/settlement:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1settlement'
+  /api/v1/sales-returns/{returnId}/settle:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1settle'
   /api/v1/delivery-orders:
     $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders'
   /api/v1/delivery-orders/{deliveryId}:

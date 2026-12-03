@@ -559,6 +559,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-returns/{returnId}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description RET-06 pratinjau: berapa nilai retur memotong piutang faktur, berapa uang tunai keluar dari laci kasir, dan alasan bila belum bisa diselesaikan. */
+        get: operations["readSalesReturnSettlement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{returnId}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua. Faktur yang dibayar transfer/QRIS belum bisa dikembalikan tunai di sini (RFD-01). */
+        post: operations["settleSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-orders": {
         parameters: {
             query?: never;
@@ -8410,6 +8444,46 @@ export interface components {
                 qty: components["schemas"]["Qty"];
             }[];
         };
+        SalesReturnSettlementPreview: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            status: components["schemas"]["ReturnStatus"];
+            version_no: number;
+            invoice_no: string;
+            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            /** @description Sisa piutang faktur saat ini. */
+            invoice_owed: components["schemas"]["sales-returns_components-schemas-Money"];
+            /** @description Bagian nilai retur yang memotong piutang. */
+            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            /** @description Bagian nilai retur yang dikembalikan tunai. */
+            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            drawer: {
+                /** Format: uuid */
+                id: string;
+                document_no: string;
+            } | null;
+            /** @description Alasan belum bisa diselesaikan; null bila bisa. */
+            problem: string | null;
+        };
+        SalesReturnSettled: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "SETTLED";
+            version_no: number;
+            /** Format: uuid */
+            settlement_id: string;
+            invoice_no: string;
+            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            /** Format: uuid */
+            cash_session_id: string | null;
+            /** Format: date-time */
+            settled_at: string;
+        };
         /** @enum {string} */
         DeliveryReadStatus: "WAITING" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "PARTIAL_DELIVERED" | "DELIVERED" | "FAILED" | "RETURNING" | "RETURNED" | "CLOSED" | "CANCELLED";
         DeliveryReadPage: {
@@ -9652,7 +9726,7 @@ export interface components {
                 expected_amount: components["schemas"]["Money"];
             };
             eligible: boolean;
-            blockers: ("NOT_POSTED" | "NOT_PICKUP" | "NOT_TODAY" | "NON_CASH_PAYMENT" | "DRAWER_REQUIRED" | "DRAWER_SHORT" | "PENDING_REQUEST")[];
+            blockers: ("NOT_POSTED" | "NOT_PICKUP" | "NOT_TODAY" | "NON_CASH_PAYMENT" | "DRAWER_REQUIRED" | "DRAWER_SHORT" | "PENDING_REQUEST" | "HAS_RETURN")[];
             reasons: {
                 /** Format: uuid */
                 id: string;
@@ -12426,6 +12500,78 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    readSalesReturnSettlement: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pratinjau penyelesaian */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnSettlementPreview"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    settleSalesReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Retur selesai */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnSettled"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listDeliveryOrders: {

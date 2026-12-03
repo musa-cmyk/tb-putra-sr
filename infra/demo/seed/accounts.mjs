@@ -47,6 +47,8 @@ export const DEMO_ROLES = {
       'return.sales.read',
       // RET-04/05 (Owner 2026-12-03): the cashier may also receive and sort returned goods.
       'return.sales.receive',
+      // RET-06 (Owner 2026-12-03): the cashier settles the return; cash comes from own drawer.
+      'return.sales.settle',
       'payment.receipt.read',
       'payment.receipt.create',
       'payment.receipt.post',

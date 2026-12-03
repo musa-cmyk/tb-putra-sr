@@ -11,7 +11,12 @@ const session = vi.hoisted(() => ({
   status: 'authenticated',
   accessToken: 'synthetic-return',
   profile: {
-    permissions: ['return.sales.create', 'return.sales.read', 'return.sales.receive'],
+    permissions: [
+      'return.sales.create',
+      'return.sales.read',
+      'return.sales.receive',
+      'return.sales.settle',
+    ],
     user: { id: 'dd000000-0000-4000-8000-000000000001' },
     session: {
       id: 'dd000000-0000-4000-8000-000000000002',
@@ -239,5 +244,95 @@ describe('RET-01/02 retur penjualan', () => {
         { sales_return_item_id: itemId, condition: 'DAMAGED', qty: '1' },
       ],
     });
+  });
+
+  it('RET-06 selesaikan: potong utang dulu, sisanya uang tunai dari laci; masalah mematikan tombol', async () => {
+    const returnId = 'dd000000-0000-4000-8000-000000000060';
+    const list = {
+      items: [
+        {
+          id: returnId,
+          document_no: 'RTJ/PST/202612/0004',
+          status: 'RECEIVED',
+          invoice_no: 'INV/PST/202612/0009',
+          customer_name: 'Pak Budi',
+          return_value: '30000.00',
+          requested_at: '2026-12-03T02:00:00.000Z',
+        },
+      ],
+    };
+    const preview = {
+      id: returnId,
+      document_no: 'RTJ/PST/202612/0004',
+      status: 'RECEIVED',
+      version_no: 4,
+      invoice_no: 'INV/PST/202612/0009',
+      return_value: '30000.00',
+      invoice_owed: '10000.00',
+      offset_amount: '10000.00',
+      refund_amount: '20000.00',
+      drawer: { id: 'dd000000-0000-4000-8000-000000000061', document_no: 'KAS-7' },
+      problem: null as string | null,
+    };
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST')
+        return respond({ document_no: 'RTJ/PST/202612/0004', status: 'SETTLED' });
+      if (url.endsWith('/settlement')) return respond(preview);
+      return respond(list);
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0004' }));
+    expect(
+      await screen.findByText('Serahkan Rp 20.000 tunai kepada pelanggan setelah menyimpan.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('KAS-7')).toBeInTheDocument();
+    expect(screen.getAllByText('Rp 10.000', { selector: 'dd' })).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Selesaikan retur' }));
+    expect(await screen.findByText('Retur RTJ/PST/202612/0004 selesai.')).toBeInTheDocument();
+    const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+    expect(String(post[0])).toContain(`/sales-returns/${returnId}/settle`);
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ expected_version: 4 });
+    expect(new Headers(post[1]!.headers).get('idempotency-key')).toBeTruthy();
+  });
+
+  it('RET-06 laci belum dibuka: alasannya tampil dan tombol selesaikan tidak aktif', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/settlement')
+        ? respond({
+            id: 'dd000000-0000-4000-8000-000000000070',
+            document_no: 'RTJ/PST/202612/0005',
+            status: 'RECEIVED',
+            version_no: 4,
+            invoice_no: 'INV/PST/202612/0010',
+            return_value: '10000.00',
+            invoice_owed: '0.00',
+            offset_amount: '0.00',
+            refund_amount: '10000.00',
+            drawer: null,
+            problem: 'Buka laci kas Anda di cabang ini untuk mengembalikan uang pelanggan.',
+          })
+        : respond({
+            items: [
+              {
+                id: 'dd000000-0000-4000-8000-000000000070',
+                document_no: 'RTJ/PST/202612/0005',
+                status: 'RECEIVED',
+                invoice_no: 'INV/PST/202612/0010',
+                customer_name: null,
+                return_value: '10000.00',
+                requested_at: '2026-12-03T02:00:00.000Z',
+              },
+            ],
+          }),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0005' }));
+    expect(
+      await screen.findByText(
+        'Buka laci kas Anda di cabang ini untuk mengembalikan uang pelanggan.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Selesaikan retur' })).toBeDisabled();
   });
 });

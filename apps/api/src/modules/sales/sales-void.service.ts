@@ -80,6 +80,8 @@ type Facts = {
   inventory_posting_id: string | null;
   paid: string;
   non_cash: number;
+  /** RET: returns of this invoice that still count (a voided sale cannot also be returned). */
+  returns: number;
   today: string;
   lines: {
     order_item_id: string;
@@ -107,7 +109,8 @@ export type SalesVoidBlocker =
   | 'NON_CASH_PAYMENT'
   | 'DRAWER_REQUIRED'
   | 'DRAWER_SHORT'
-  | 'PENDING_REQUEST';
+  | 'PENDING_REQUEST'
+  | 'HAS_RETURN';
 
 @Injectable()
 export class SalesVoidService {
@@ -175,6 +178,14 @@ export class SalesVoidService {
         trx,
       )
     ).rows[0]!;
+    const returns = invoice
+      ? (
+          await sql<{ n: number }>`SELECT count(*)::int n FROM sales_returns r
+            LEFT JOIN approval_requests a ON a.company_id=r.company_id AND a.id=r.approval_request_id
+            WHERE r.company_id=${companyId} AND r.sales_invoice_id=${invoice.id}::uuid
+              AND sales_return_is_live(r.status,a.status)`.execute(trx)
+        ).rows[0]!.n
+      : 0;
     const lines = posting
       ? (
           await sql<{
@@ -204,6 +215,7 @@ export class SalesVoidService {
       inventory_posting_id: posting?.inventory_posting_id ?? null,
       paid: money.paid,
       non_cash: money.non_cash,
+      returns,
       today,
       lines,
     };
@@ -251,6 +263,7 @@ export class SalesVoidService {
     if (facts.order.fulfillment_type !== 'PICKUP') out.push('NOT_PICKUP');
     if (facts.invoice && facts.invoice.invoice_date !== facts.today) out.push('NOT_TODAY');
     if (facts.non_cash > 0) out.push('NON_CASH_PAYMENT');
+    if (facts.returns > 0) out.push('HAS_RETURN');
     return out;
   }
 
@@ -262,6 +275,7 @@ export class SalesVoidService {
     DRAWER_REQUIRED: 'Buka laci kas Anda di loket ini untuk mengembalikan uang pembeli.',
     DRAWER_SHORT: 'Uang di laci kas tidak cukup untuk dikembalikan.',
     PENDING_REQUEST: 'Penjualan ini sudah punya pengajuan batal yang menunggu pemeriksa.',
+    HAS_RETURN: 'Penjualan ini sudah punya retur; selesaikan lewat retur, bukan pembatalan.',
   };
   private refuse(blocker: SalesVoidBlocker): never {
     if (blocker === 'NOT_PICKUP' || blocker === 'NON_CASH_PAYMENT')

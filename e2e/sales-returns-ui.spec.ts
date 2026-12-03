@@ -255,3 +255,87 @@ test('RET-04/05 kasir menerima barang retur dan memilah layak jual / rusak', asy
   results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('RET-06 kasir menyelesaikan retur: potong utang lalu uang tunai dari laci', async ({
+  page,
+}) => {
+  const returnId = '7e000000-0000-4000-8000-000000000060';
+  const settled: unknown[] = [];
+  let status = 'RECEIVED';
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === '/api/v1/auth/login' || path === '/api/v1/auth/refresh')
+      return json(
+        route,
+        envelope({ access_token: 'ret-token', expires_at: '2026-12-31T00:00:00Z' }),
+      );
+    if (path === '/api/v1/me')
+      return json(
+        route,
+        envelope({
+          ...profile,
+          permissions: [...profile.permissions, 'return.sales.settle'],
+        }),
+      );
+    if (path === '/api/v1/me/contexts')
+      return json(
+        route,
+        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+      );
+    if (path === `/api/v1/sales-returns/${returnId}/settle`) {
+      settled.push(request.postDataJSON());
+      status = 'SETTLED';
+      return json(route, envelope({ document_no: 'RTJ/PST/202612/0004', status }));
+    }
+    if (path === `/api/v1/sales-returns/${returnId}/settlement`)
+      return json(
+        route,
+        envelope({
+          id: returnId,
+          document_no: 'RTJ/PST/202612/0004',
+          status,
+          version_no: 4,
+          invoice_no: 'INV/PST/202612/0009',
+          return_value: '30000.00',
+          invoice_owed: '10000.00',
+          offset_amount: '10000.00',
+          refund_amount: '20000.00',
+          drawer: { id: '7e000000-0000-4000-8000-000000000061', document_no: 'KAS-7' },
+          problem: null,
+        }),
+      );
+    if (path === '/api/v1/sales-returns')
+      return json(
+        route,
+        envelope({
+          items: [
+            {
+              id: returnId,
+              document_no: 'RTJ/PST/202612/0004',
+              status,
+              invoice_no: 'INV/PST/202612/0009',
+              customer_name: 'Pak Budi',
+              return_value: '30000.00',
+              requested_at: '2026-12-03T03:00:00.000Z',
+            },
+          ],
+        }),
+      );
+    return json(route, { error: { code: 'NOT_MOCKED', message: path } }, 500);
+  });
+  await signIn(page);
+  await page.goto('/sales/returns');
+  await page.getByRole('button', { name: 'Selesaikan RTJ/PST/202612/0004' }).click();
+  await expect(
+    page.getByText('Serahkan Rp 20.000 tunai kepada pelanggan setelah menyimpan.'),
+  ).toBeVisible();
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Selesaikan retur' }).click();
+  await expect(page.getByText('Retur RTJ/PST/202612/0004 selesai.')).toBeVisible();
+  await expect(page.locator('.status-badge', { hasText: 'Selesai' })).toBeVisible();
+  expect(settled).toEqual([{ expected_version: 4 }]);
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});

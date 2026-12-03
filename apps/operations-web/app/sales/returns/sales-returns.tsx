@@ -7,6 +7,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import type { Locale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { ReceiveReturn } from './receive-return';
+import { SettleReturn } from './settle-return';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): the counter finds the invoice by its number, enters
 // how much of each line comes back and why, and submits; every return then waits for the
@@ -84,6 +85,7 @@ const text = {
     colStatus: 'Status',
     colAction: 'Tindakan',
     receive: (no: string) => `Terima barang ${no}`,
+    settle: (no: string) => `Selesaikan ${no}`,
     unknown: 'Belum bisa diproses. Coba lagi; data yang sama tidak tersimpan dua kali.',
     status: {
       REQUESTED: 'Menunggu Pemeriksa',
@@ -129,6 +131,7 @@ const text = {
     colStatus: 'Status',
     colAction: 'Action',
     receive: (no: string) => `Receive goods ${no}`,
+    settle: (no: string) => `Settle ${no}`,
     unknown: 'Could not be processed. Try again; the same data is not saved twice.',
     status: {
       REQUESTED: 'Waiting for checker',
@@ -159,6 +162,8 @@ export function SalesReturns({
   const can = (p: string) => Boolean(profile?.permissions.includes(p));
   const client = useQueryClient();
   const canReceive = can('return.sales.receive');
+  const canSettle = can('return.sales.settle');
+  const canAct = canReceive || canSettle;
   const [invoiceNo, setInvoiceNo] = useState('');
   const [found, setFound] = useState<Eligibility | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
@@ -169,6 +174,7 @@ export function SalesReturns({
   const [done, setDone] = useState('');
   const key = useRef<string | null>(null);
   const [receiving, setReceiving] = useState<string | null>(null);
+  const [settling, setSettling] = useState<string | null>(null);
   const [received, setReceived] = useState('');
 
   const list = useQuery({
@@ -394,6 +400,22 @@ export function SalesReturns({
               }}
             />
           ) : null}
+          {settling && accessToken && companyId ? (
+            <SettleReturn
+              key={settling}
+              locale={locale}
+              returnId={settling}
+              accessToken={accessToken}
+              companyId={companyId}
+              onClose={() => setSettling(null)}
+              onDone={(message) => {
+                setSettling(null);
+                setReceived(message);
+                void client.invalidateQueries({ queryKey: ['sales-returns'] });
+                void client.invalidateQueries({ queryKey: ['sales-return-settlement'] });
+              }}
+            />
+          ) : null}
           {list.data?.data.items.length ? (
             <div className="table-wrap" tabIndex={0}>
               <table aria-label={t.listTitle}>
@@ -404,7 +426,7 @@ export function SalesReturns({
                     <th scope="col">{t.colCustomer}</th>
                     <th scope="col">{t.colValue}</th>
                     <th scope="col">{t.colStatus}</th>
-                    {canReceive ? <th scope="col">{t.colAction}</th> : null}
+                    {canAct ? <th scope="col">{t.colAction}</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -421,18 +443,32 @@ export function SalesReturns({
                       <td>
                         <StatusBadge>{t.status[r.status] ?? r.status}</StatusBadge>
                       </td>
-                      {canReceive ? (
+                      {canAct ? (
                         <td>
-                          {r.status === 'APPROVED' || r.status === 'RECEIVING' ? (
+                          {canReceive && (r.status === 'APPROVED' || r.status === 'RECEIVING') ? (
                             <Button
                               type="button"
                               aria-label={t.receive(r.document_no)}
                               onClick={() => {
                                 setReceived('');
+                                setSettling(null);
                                 setReceiving(r.id);
                               }}
                             >
                               {t.receive('').trim()}
+                            </Button>
+                          ) : null}
+                          {canSettle && r.status === 'RECEIVED' ? (
+                            <Button
+                              type="button"
+                              aria-label={t.settle(r.document_no)}
+                              onClick={() => {
+                                setReceived('');
+                                setReceiving(null);
+                                setSettling(r.id);
+                              }}
+                            >
+                              {t.settle('').trim()}
                             </Button>
                           ) : null}
                         </td>
