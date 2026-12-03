@@ -10,6 +10,7 @@ import { AccessPolicyService } from '../../src/modules/identity-access/access-po
 import { OutboxService } from '../../src/modules/outbox/outbox.service.js';
 import {
   productCreateSchema,
+  productUpdateSchema,
   skuCreateSchema,
 } from '../../src/modules/reference-master/product-sku.controller.js';
 import { ProductSkuService } from '../../src/modules/reference-master/product-sku.service.js';
@@ -177,7 +178,18 @@ describe('F1-A.3 Product and SKU master', () => {
     expect(inactive).toMatchObject({ active: false, version_no: 3 });
     expect(await service.product(ids.company, productId)).toMatchObject({ active: false });
     const active = await service.setProductActive(actor, 'product-on', productId, 3, true);
-    expect(active).toMatchObject({ active: true, version_no: 4 });
+    expect(active).toMatchObject({ active: true, version_no: 4, returnable: true });
+    // RET-02 (Owner 2026-11-26): the "boleh diretur" flag is a versioned product field.
+    const locked = await service.updateProduct(actor, 'product-no-return', productId, 4, {
+      returnable: false,
+    });
+    expect(locked).toMatchObject({ returnable: false, version_no: 5, name: 'Produk Diperbarui' });
+    expect(await service.product(ids.company, productId)).toMatchObject({ returnable: false });
+    const reopened = await service.updateProduct(actor, 'product-return-again', productId, 5, {
+      returnable: true,
+    });
+    expect(reopened).toMatchObject({ returnable: true, version_no: 6 });
+    expect(productUpdateSchema.safeParse({ returnable: 'ya' }).success).toBe(false);
   });
 
   it('creates an SKU and its immutable factor-1 base SKU-unit atomically and idempotently', async () => {
@@ -259,9 +271,9 @@ describe('F1-A.3 Product and SKU master', () => {
   });
 
   it('does not cascade Product deactivation into SKU history', async () => {
-    await service.setProductActive(actor, 'product-off-with-sku', productId, 4, false);
+    await service.setProductActive(actor, 'product-off-with-sku', productId, 6, false);
     expect(await service.sku(ids.company, skuId)).toMatchObject({ active: true });
-    await service.setProductActive(actor, 'product-on-with-sku', productId, 5, true);
+    await service.setProductActive(actor, 'product-on-with-sku', productId, 7, true);
   });
 
   it('paginates/searches Product and nested SKU lists while retaining inactive admin reads', async () => {

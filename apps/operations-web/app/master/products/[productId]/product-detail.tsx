@@ -100,6 +100,7 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
         category_id: formString(form, 'category'),
         brand_id: formString(form, 'brand') || null,
         description: formString(form, 'description').trim() || null,
+        returnable: form.get('returnable') === 'on',
       });
     },
     onSuccess: async () => {
@@ -213,6 +214,12 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                     <div>
                       <dt>{t('description')}</dt>
                       <dd>{product.data.description || '—'}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('returnable')}</dt>
+                      <dd>
+                        {product.data.returnable === false ? t('returnableNo') : t('returnableYes')}
+                      </dd>
                     </div>
                     <div>
                       <dt>{t('etag')}</dt>
@@ -363,6 +370,18 @@ function ProductEditForm({
           {t('description')}
           <textarea name="description" defaultValue={product.description ?? ''} rows={3} />
         </label>
+        <div className="field">
+          <label>
+            <input
+              type="checkbox"
+              name="returnable"
+              defaultChecked={product.returnable !== false}
+              aria-describedby="product-returnable-hint"
+            />{' '}
+            {t('returnableYes')}
+          </label>
+          <small id="product-returnable-hint">{t('returnableHint')}</small>
+        </div>
       </div>
       <div className="page-actions">
         <button disabled={pending} type="submit">
