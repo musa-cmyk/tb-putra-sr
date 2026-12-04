@@ -251,7 +251,8 @@ describe.skipIf(!process.env.LOCAL024_RUN)('RPT-SALES-01 ringkasan penjualan', (
     payments_by_method: { code: string; amount: string; receipts: number }[] | null;
     branches: { branch_id: string; invoices: number; booked_sales: string }[];
     top_products: { sku: string; qty_base: string; amount: string }[];
-    cogs: { available: boolean };
+    metric_version: string;
+    profit: Record<string, unknown> | null;
   };
   const cents = (v: unknown) => Math.round(Number(v) * 100);
   let paid: Awaited<ReturnType<typeof postedSale>>, open: Awaited<ReturnType<typeof postedSale>>;
@@ -280,7 +281,7 @@ describe.skipIf(!process.env.LOCAL024_RUN)('RPT-SALES-01 ringkasan penjualan', (
     });
     const r = (await report.summary(f.actor, {})) as Summary;
     expect(r.period.days).toBe(1);
-    expect(r.cogs.available).toBe(false);
+    expect(r.metric_version).toBe('SALES-SUMMARY-2');
     expect(Number(r.totals.invoices) - Number(before.totals.invoices)).toBe(2);
     expect(cents(r.totals.booked_sales) - cents(before.totals.booked_sales)).toBe(
       cents(paid.grand_total) + cents(open.grand_total),

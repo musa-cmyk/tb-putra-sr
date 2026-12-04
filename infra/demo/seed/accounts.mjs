@@ -94,6 +94,8 @@ export const DEMO_ROLES = {
       'admin.branch.read',
       'admin.warehouse.read',
       'report.read',
+      // COST-01: modal (HPP), laba kotor dan margin di laporan penjualan.
+      'report.margin.read',
       'reconciliation.read',
     ],
   },
@@ -237,6 +239,8 @@ export const DEMO_ROLES = {
       'approval.request.read',
       'audit.read',
       'report.read',
+      // COST-01: modal (HPP), laba kotor dan margin di laporan penjualan.
+      'report.margin.read',
       'report.generate',
       'reconciliation.read',
     ],

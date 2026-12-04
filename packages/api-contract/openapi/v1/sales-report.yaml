@@ -62,11 +62,11 @@ components:
           payments_by_method,
           branches,
           top_products,
-          cogs,
+          profit,
         ]
       properties:
         data_as_of: { type: string, format: date-time }
-        metric_version: { type: string, const: SALES-SUMMARY-1 }
+        metric_version: { type: string, const: SALES-SUMMARY-2 }
         period:
           type: object
           additionalProperties: false
@@ -79,11 +79,12 @@ components:
         date_basis:
           type: object
           additionalProperties: false
-          required: [sales, payments, voids]
+          required: [sales, payments, voids, returns]
           properties:
             sales: { type: string, const: INVOICE_POSTED }
             payments: { type: string, const: RECEIPT_POSTED }
             voids: { type: string, const: VOID_POSTED }
+            returns: { type: string, const: RETURN_SETTLED }
         scope:
           type: object
           additionalProperties: false
@@ -106,6 +107,9 @@ components:
               voided_amount,
               voids_posted,
               void_refunds,
+              returns_settled,
+              returns_value,
+              net_sales,
               collected,
             ]
           properties:
@@ -119,18 +123,24 @@ components:
             voided_amount: { $ref: '#/components/schemas/Money' }
             voids_posted: { type: integer, minimum: 0 }
             void_refunds: { $ref: '#/components/schemas/Money' }
+            returns_settled: { type: integer, minimum: 0 }
+            returns_value: { $ref: '#/components/schemas/Money' }
+            net_sales:
+              description: Penjualan tercatat dikurangi retur yang selesai di periode ini.
+              allOf: [{ $ref: '#/components/schemas/Money' }]
             collected: { $ref: '#/components/schemas/NullableMoney' }
         days:
           type: array
           items:
             type: object
             additionalProperties: false
-            required: [date, invoices, booked_sales, voided_amount, collected]
+            required: [date, invoices, booked_sales, voided_amount, returns_value, collected]
             properties:
               date: { type: string, format: date }
               invoices: { type: integer, minimum: 0 }
               booked_sales: { $ref: '#/components/schemas/Money' }
               voided_amount: { $ref: '#/components/schemas/Money' }
+              returns_value: { $ref: '#/components/schemas/Money' }
               collected: { $ref: '#/components/schemas/NullableMoney' }
         payments_by_method:
           oneOf:
@@ -173,13 +183,53 @@ components:
               qty_base: { type: string }
               amount: { $ref: '#/components/schemas/Money' }
               orders: { type: integer, minimum: 1 }
-        cogs:
-          type: object
-          additionalProperties: false
-          required: [available, reason]
-          properties:
-            available: { type: boolean, const: false }
-            reason: { type: string }
+        profit:
+          description:
+            'COST-01: laba kotor = penjualan barang bersih - HPP (nilai buku stok saat barang keluar,
+            rata-rata tertimbang). Baris yang barangnya belum semua sampai ke pelanggan atau
+            modalnya belum diketahui dipisahkan, tidak dianggap nol. Null tanpa izin
+            report.margin.read.'
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                [
+                  method,
+                  goods_sales,
+                  cogs,
+                  returns_value,
+                  returns_cost,
+                  net_goods_sales,
+                  net_cogs,
+                  gross_profit,
+                  margin_percent,
+                  not_delivered,
+                  unknown_cost,
+                  unknown_cost_returns,
+                ]
+              properties:
+                method: { type: string, const: WEIGHTED_AVERAGE }
+                goods_sales: { $ref: '#/components/schemas/Money' }
+                cogs: { $ref: '#/components/schemas/Money' }
+                returns_value: { $ref: '#/components/schemas/Money' }
+                returns_cost: { $ref: '#/components/schemas/Money' }
+                net_goods_sales: { $ref: '#/components/schemas/Money' }
+                net_cogs: { $ref: '#/components/schemas/Money' }
+                gross_profit: { $ref: '#/components/schemas/Money' }
+                margin_percent:
+                  description: Persen dari penjualan barang bersih, dua angka desimal; null bila nol.
+                  allOf: [{ $ref: '#/components/schemas/NullableMoney' }]
+                not_delivered: { $ref: '#/components/schemas/LineBucket' }
+                unknown_cost: { $ref: '#/components/schemas/LineBucket' }
+                unknown_cost_returns: { $ref: '#/components/schemas/Money' }
+            - { type: 'null' }
+    LineBucket:
+      type: object
+      additionalProperties: false
+      required: [lines, sales]
+      properties:
+        lines: { type: integer, minimum: 0 }
+        sales: { $ref: '#/components/schemas/Money' }
     BranchRef:
       type: object
       additionalProperties: false

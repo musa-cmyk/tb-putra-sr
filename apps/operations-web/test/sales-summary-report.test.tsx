@@ -11,10 +11,10 @@ import {
   type SalesSummary,
 } from '../app/reports/sales/sales-summary-model';
 
-// RPT-SALES-01 (PRD-RPT-001/002, BR-12.03/05/08): synthetic fixtures only.
+// RPT-SALES-01 (PRD-RPT-001/002, BR-12.03/05/08) + COST-01: synthetic fixtures only.
 const base: SalesSummary = {
   data_as_of: '2026-11-25T10:00:00.000Z',
-  metric_version: 'SALES-SUMMARY-1',
+  metric_version: 'SALES-SUMMARY-2',
   period: { from: '2026-11-24', to: '2026-11-25', days: 2, timezone: 'Asia/Jakarta' },
   scope: {
     all_allowed: true,
@@ -34,6 +34,9 @@ const base: SalesSummary = {
     voided_amount: '62000.00',
     voids_posted: 1,
     void_refunds: '62000.00',
+    returns_settled: 1,
+    returns_value: '30000.00',
+    net_sales: '420000.00',
     collected: '300000.00',
   },
   days: [
@@ -42,6 +45,7 @@ const base: SalesSummary = {
       invoices: 1,
       booked_sales: '150000.00',
       voided_amount: '0.00',
+      returns_value: '0.00',
       collected: '150000.00',
     },
     {
@@ -49,6 +53,7 @@ const base: SalesSummary = {
       invoices: 2,
       booked_sales: '300000.00',
       voided_amount: '62000.00',
+      returns_value: '30000.00',
       collected: '150000.00',
     },
   ],
@@ -71,7 +76,20 @@ const base: SalesSummary = {
       orders: 3,
     },
   ],
-  cogs: { available: false, reason: 'BR-06.11/BR-12.12 PENDING' },
+  profit: {
+    method: 'WEIGHTED_AVERAGE',
+    goods_sales: '400000.00',
+    cogs: '300000.00',
+    returns_value: '30000.00',
+    returns_cost: '21000.00',
+    net_goods_sales: '370000.00',
+    net_cogs: '279000.00',
+    gross_profit: '91000.00',
+    margin_percent: '24.59',
+    not_delivered: { lines: 1, sales: '40000.00' },
+    unknown_cost: { lines: 1, sales: '10000.00' },
+    unknown_cost_returns: '0.00',
+  },
 };
 
 afterEach(cleanup);
@@ -93,7 +111,8 @@ describe('RPT-SALES-01 laporan penjualan', () => {
     expect(totals.getByText('Rp 450.000')).toBeInTheDocument();
     expect(totals.getByText('1 faktur, tidak termasuk penjualan')).toBeInTheDocument();
     expect(totals.getByText('Uang dikembalikan karena batal')).toBeInTheDocument();
-    expect(screen.getByText(/menunggu keputusan Pemilik/)).toBeInTheDocument();
+    expect(totals.getByText('Rp 420.000')).toBeInTheDocument();
+    expect(totals.getByText('1 retur, mengurangi penjualan')).toBeInTheDocument();
     expect(
       within(screen.getByRole('table', { name: 'Per hari' })).getAllByRole('row'),
     ).toHaveLength(3);
@@ -138,8 +157,30 @@ describe('RPT-SALES-01 laporan penjualan', () => {
     expect(csv).toContain('"Periode","2026-11-24 – 2026-11-25"');
     expect(csv).toContain('"Cabang","Toko Pusat; Cabang Sambi"');
     expect(csv).toContain('"User","pemilik"');
-    expect(csv).toContain('"Metric","SALES-SUMMARY-1"');
+    expect(csv).toContain('"Metric","SALES-SUMMARY-2"');
+    expect(csv).toContain('"Penjualan bersih","420000.00"');
+    expect(csv).toContain('"Laba kotor","91000.00"');
+    expect(csv).toContain('"Margin","24.59%"');
     expect(csv).toContain(`"'=Semen PC 50 kg","SMN-50","6.0000 Sak","390000.00"`);
-    expect(csv).toContain('"2026-11-25","2","300000.00","62000.00","150000.00"');
+    expect(csv).toContain('"2026-11-25","2","300000.00","62000.00","30000.00","150000.00"');
+  });
+
+  it('COST-01 laba kotor: HPP, retur, margin, dan penjualan tanpa modal dipisah', () => {
+    render(<SalesSummaryView data={base} locale="id-ID" />);
+    const profit = within(screen.getByLabelText('Laba kotor'));
+    expect(profit.getByText('Rp 300.000')).toBeInTheDocument();
+    expect(profit.getByText('Rp 91.000')).toBeInTheDocument();
+    expect(profit.getByText('24,59%')).toBeInTheDocument();
+    expect(profit.getByText('Rp 279.000')).toBeInTheDocument();
+    expect(screen.getByText('Belum sampai ke pelanggan: Rp 40.000 (1 baris)')).toBeInTheDocument();
+    expect(screen.getByText('Modal belum diketahui: Rp 10.000 (1 baris)')).toBeInTheDocument();
+  });
+
+  it('COST-01 tanpa izin modal: laba tidak tampil dan tidak masuk CSV', () => {
+    const data = { ...base, profit: null };
+    render(<SalesSummaryView data={data} locale="id-ID" />);
+    expect(screen.getByText('Akun Anda tidak boleh melihat modal dan laba.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Laba kotor')).not.toBeInTheDocument();
+    expect(salesCsv(data, salesMessages('id-ID'), 'x')).not.toContain('Laba kotor');
   });
 });

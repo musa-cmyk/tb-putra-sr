@@ -19,6 +19,7 @@ import {
 } from './sales-summary-model';
 
 // RPT-SALES-01 (RPT-01 preview; PRD-RPT-001/002, BR-12.01..12.08). Read only.
+// COST-01: net sales after settled returns; gross profit with `report.margin.read`.
 
 export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale: Locale }) {
   const t = salesMessages(locale);
@@ -72,6 +73,21 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
             <dd>{money(totals.void_refunds)}</dd>
           </div>
         ) : null}
+        <div>
+          <dt>{t.returns}</dt>
+          <dd>
+            {money(totals.returns_value)}
+            <span className="inventory-secondary">
+              {t.returnNote.replace('{n}', String(totals.returns_settled))}
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>{t.netSales}</dt>
+          <dd>
+            <strong>{money(totals.net_sales)}</strong>
+          </dd>
+        </div>
       </dl>
       <p className="muted">
         {t.period}:{' '}
@@ -80,7 +96,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
           : `${data.period.from} – ${data.period.to}`}
         . {t.basis}
       </p>
-      <Notice>{t.cogs}</Notice>
+      <ProfitView data={data} locale={locale} />
 
       {!data.days.length ? <p>{t.none}</p> : null}
       {data.days.length > 1 ? (
@@ -94,6 +110,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                   <th scope="col">{t.invoices}</th>
                   <th scope="col">{t.sales}</th>
                   <th scope="col">{t.voided}</th>
+                  <th scope="col">{t.returns}</th>
                   {totals.collected !== null ? <th scope="col">{t.collected}</th> : null}
                 </tr>
               </thead>
@@ -106,6 +123,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                       <strong>{money(d.booked_sales)}</strong>
                     </td>
                     <td>{d.voided_amount === '0.00' ? '–' : money(d.voided_amount)}</td>
+                    <td>{d.returns_value === '0.00' ? '–' : money(d.returns_value)}</td>
                     {d.collected !== null ? <td>{money(d.collected)}</td> : null}
                   </tr>
                 ))}
@@ -202,6 +220,85 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
         </>
       ) : null}
     </section>
+  );
+}
+
+function ProfitView({ data, locale }: { data: SalesSummary; locale: Locale }) {
+  const t = salesMessages(locale);
+  const money = (v: string) => rupiah(v, locale);
+  const p = data.profit;
+  if (!p) return <p className="muted">{t.noMargin}</p>;
+  const lines = (n: number) => t.lines.replace('{n}', String(n));
+  return (
+    <>
+      <h2 className="section-title">{t.profitTitle}</h2>
+      <p>{t.profitIntro}</p>
+      <dl className="master-definition-grid" aria-label={t.profitTitle}>
+        <div>
+          <dt>{t.goodsSales}</dt>
+          <dd>{money(p.goods_sales)}</dd>
+        </div>
+        <div>
+          <dt>{t.cogs}</dt>
+          <dd>{money(p.cogs)}</dd>
+        </div>
+        {p.returns_value !== '0.00' ? (
+          <>
+            <div>
+              <dt>{t.returnsValue}</dt>
+              <dd>{money(p.returns_value)}</dd>
+            </div>
+            <div>
+              <dt>{t.returnsCost}</dt>
+              <dd>{money(p.returns_cost)}</dd>
+            </div>
+            <div>
+              <dt>{t.netGoods}</dt>
+              <dd>{money(p.net_goods_sales)}</dd>
+            </div>
+            <div>
+              <dt>{t.netCogs}</dt>
+              <dd>{money(p.net_cogs)}</dd>
+            </div>
+          </>
+        ) : null}
+        <div>
+          <dt>{t.grossProfit}</dt>
+          <dd>
+            <strong>{money(p.gross_profit)}</strong>
+          </dd>
+        </div>
+        <div>
+          <dt>{t.margin}</dt>
+          <dd>
+            {p.margin_percent === null
+              ? '–'
+              : `${p.margin_percent.replace('.', locale === 'en-US' ? '.' : ',')}%`}
+          </dd>
+        </div>
+      </dl>
+      {p.not_delivered.lines || p.unknown_cost.lines || p.unknown_cost_returns !== '0.00' ? (
+        <Notice>
+          <ul>
+            {p.not_delivered.lines ? (
+              <li>
+                {t.notDelivered}: {money(p.not_delivered.sales)} ({lines(p.not_delivered.lines)})
+              </li>
+            ) : null}
+            {p.unknown_cost.lines ? (
+              <li>
+                {t.unknownCost}: {money(p.unknown_cost.sales)} ({lines(p.unknown_cost.lines)})
+              </li>
+            ) : null}
+            {p.unknown_cost_returns !== '0.00' ? (
+              <li>
+                {t.unknownReturns}: {money(p.unknown_cost_returns)}
+              </li>
+            ) : null}
+          </ul>
+        </Notice>
+      ) : null}
+    </>
   );
 }
 

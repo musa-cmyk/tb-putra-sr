@@ -35,9 +35,14 @@ const profile = {
 };
 const summary = (from: string, to: string, days: number) => ({
   data_as_of: '2026-11-25T03:00:00.000Z',
-  metric_version: 'SALES-SUMMARY-1',
+  metric_version: 'SALES-SUMMARY-2',
   period: { from, to, days, timezone: 'Asia/Jakarta' },
-  date_basis: { sales: 'INVOICE_POSTED', payments: 'RECEIPT_POSTED', voids: 'VOID_POSTED' },
+  date_basis: {
+    sales: 'INVOICE_POSTED',
+    payments: 'RECEIPT_POSTED',
+    voids: 'VOID_POSTED',
+    returns: 'RETURN_SETTLED',
+  },
   scope: { all_allowed: true, branches },
   totals: {
     invoices: 4,
@@ -50,6 +55,9 @@ const summary = (from: string, to: string, days: number) => ({
     voided_amount: '62000.00',
     voids_posted: 1,
     void_refunds: '62000.00',
+    returns_settled: 1,
+    returns_value: '12500.00',
+    net_sales: '600000.00',
     collected: '462500.00',
   },
   days:
@@ -60,6 +68,7 @@ const summary = (from: string, to: string, days: number) => ({
             invoices: 1,
             booked_sales: '150000.00',
             voided_amount: '0.00',
+            returns_value: '0.00',
             collected: '0.00',
           },
           {
@@ -67,6 +76,7 @@ const summary = (from: string, to: string, days: number) => ({
             invoices: 3,
             booked_sales: '462500.00',
             voided_amount: '62000.00',
+            returns_value: '12500.00',
             collected: '462500.00',
           },
         ]
@@ -76,6 +86,7 @@ const summary = (from: string, to: string, days: number) => ({
             invoices: 4,
             booked_sales: '612500.00',
             voided_amount: '62000.00',
+            returns_value: '12500.00',
             collected: '462500.00',
           },
         ],
@@ -110,7 +121,20 @@ const summary = (from: string, to: string, days: number) => ({
       orders: 3,
     },
   ],
-  cogs: { available: false, reason: 'BR-06.11/BR-12.12 PENDING' },
+  profit: {
+    method: 'WEIGHTED_AVERAGE',
+    goods_sales: '600000.00',
+    cogs: '450000.00',
+    returns_value: '12500.00',
+    returns_cost: '9000.00',
+    net_goods_sales: '587500.00',
+    net_cogs: '441000.00',
+    gross_profit: '146500.00',
+    margin_percent: '24.94',
+    not_delivered: { lines: 0, sales: '0.00' },
+    unknown_cost: { lines: 1, sales: '12500.00' },
+    unknown_cost_returns: '0.00',
+  },
 });
 
 async function signIn(page: Page) {
@@ -162,6 +186,11 @@ test('RPT-SALES-01 pemilik membaca laporan penjualan dan mengunduh CSV', async (
   await expect(page.getByRole('heading', { name: 'Laporan penjualan' })).toBeVisible();
   await expect(page.getByText('Rp 612.500').first()).toBeVisible();
   await expect(page.getByText('QRIS statis')).toBeVisible();
+  // COST-01: net sales after returns and gross profit with margin.
+  await expect(page.getByText('Rp 600.000').first()).toBeVisible();
+  await expect(page.getByText('Rp 146.500')).toBeVisible();
+  await expect(page.getByText('24,94%')).toBeVisible();
+  await expect(page.getByText('Modal belum diketahui: Rp 12.500 (1 baris)')).toBeVisible();
   let results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
   expect(asked[0]!.from).toBe(asked[0]!.to);
