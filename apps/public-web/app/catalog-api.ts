@@ -23,6 +23,8 @@ export interface PublicProduct {
   description: string | null;
   category: { code: string; name: string };
   brand: { code: string; name: string | null } | null;
+  /** IMG-01: versioned photo URL on this host; null = logo placeholder. */
+  image_url: string | null;
   variants: Array<{ label: string; unit: string }>;
   price: { mode: 'HIDDEN' | 'CONTACT_FOR_PRICE' };
   availability: 'CONTACT_STORE';

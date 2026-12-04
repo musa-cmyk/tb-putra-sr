@@ -11,6 +11,11 @@ import { AppError } from '../../common/contracts.js';
 import { DATABASE, SERVER_CONFIG } from '../../infrastructure/tokens.js';
 import { HostnameResolutionService } from '../hostname-resolution/hostname-resolution.service.js';
 import { inquiryUrl, safePublicText } from './public-policy.js';
+import { createHash } from 'node:crypto';
+import {
+  sniffProductImage,
+  type ProductImageMime,
+} from '../reference-master/product-image.service.js';
 
 export const publicQuerySchema = z
   .object({
@@ -47,7 +52,11 @@ export interface ProductRow {
   category_name: string;
   brand_code: string | null;
   brand_name: string | null;
+  image_sha256: string | null;
 }
+// IMG-01 (Owner 2026-11-26): the product's uploaded photo is the approved public photo.
+const photoJoin = sql`LEFT JOIN attachments a ON a.company_id=p.company_id AND a.id=p.image_attachment_id
+  AND a.classification='PRODUCT_IMAGE' AND a.deleted_at IS NULL`;
 
 @Injectable()
 export class PublicCatalogService {
@@ -201,9 +210,10 @@ export class PublicCatalogService {
         throw AppError.validation('branch', 'INVALID_FILTER', 'Published branch required');
       const rows =
         await sql<ProductRow>`SELECT p.id,p.public_slug,COALESCE(p.public_name,p.name) name,p.public_description,p.seo_title,p.seo_description,p.public_sort_order,
-        c.code category_code,c.name category_name,b.code brand_code,b.name brand_name FROM products p
+        c.code category_code,c.name category_name,b.code brand_code,b.name brand_name,trim(a.sha256) image_sha256 FROM products p
         JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
         LEFT JOIN brands b ON b.company_id=p.company_id AND b.id=p.brand_id AND b.active AND b.deleted_at IS NULL
+        ${photoJoin}
         WHERE p.company_id=${company} AND ${eligible}
           ${q ? sql`AND COALESCE(p.public_name,p.name) ILIKE ${'%' + q + '%'}` : sql``}
           ${query.category ? sql`AND c.code=${query.category}` : sql``} ${anchor}
@@ -240,12 +250,48 @@ export class PublicCatalogService {
     return this.read(request, async (trx, company, host, settings) => {
       const rows =
         await sql<ProductRow>`SELECT p.id,p.public_slug,COALESCE(p.public_name,p.name) name,p.public_description,p.seo_title,p.seo_description,p.public_sort_order,
-        c.code category_code,c.name category_name,b.code brand_code,b.name brand_name FROM products p
+        c.code category_code,c.name category_name,b.code brand_code,b.name brand_name,trim(a.sha256) image_sha256 FROM products p
         JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
         LEFT JOIN brands b ON b.company_id=p.company_id AND b.id=p.brand_id AND b.active AND b.deleted_at IS NULL
+        ${photoJoin}
         WHERE p.company_id=${company} AND p.public_slug=${slug} AND ${eligible}`.execute(trx);
       if (!rows.rows[0]) throw new AppError(404, 'NOT_FOUND', 'Product not found');
       return this.product(trx, company, host, settings, rows.rows[0]);
+    });
+  }
+
+  /**
+   * IMG-01: the photo of a published product, by slug, on its public host only. Unpublished,
+   * missing or tampered photos are a plain 404 (never enumerating).
+   */
+  async image(
+    request: FastifyRequest,
+    slug: string,
+  ): Promise<{ bytes: Buffer; mime: ProductImageMime; sha256: string }> {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 220)
+      throw new AppError(404, 'NOT_FOUND', 'Product photo not found');
+    return this.read(request, async (trx, company) => {
+      const row = (
+        await sql<{
+          content: Buffer;
+          mime_type: ProductImageMime;
+          sha256: string;
+        }>`SELECT k.content,
+            a.mime_type,trim(a.sha256) sha256 FROM products p
+          JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
+          JOIN attachments a ON a.company_id=p.company_id AND a.id=p.image_attachment_id
+            AND a.classification='PRODUCT_IMAGE' AND a.deleted_at IS NULL
+          JOIN attachment_contents k ON k.company_id=a.company_id AND k.attachment_id=a.id
+          WHERE p.company_id=${company} AND p.public_slug=${slug} AND ${eligible}`.execute(trx)
+      ).rows[0];
+      if (!row) throw new AppError(404, 'NOT_FOUND', 'Product photo not found');
+      const bytes = Buffer.from(row.content);
+      if (
+        createHash('sha256').update(bytes).digest('hex') !== row.sha256 ||
+        sniffProductImage(bytes) !== row.mime_type
+      )
+        throw new AppError(404, 'NOT_FOUND', 'Product photo not found');
+      return { bytes, mime: row.mime_type, sha256: row.sha256 };
     });
   }
 
@@ -274,7 +320,10 @@ export class PublicCatalogService {
       description: row.public_description,
       category: { code: row.category_code, name: row.category_name },
       brand: row.brand_code ? { code: row.brand_code, name: row.brand_name } : null,
-      image_url: null,
+      // Versioned by the photo digest so a new photo is fetched at once; null = logo placeholder.
+      image_url: row.image_sha256
+        ? `https://${host}/produk/${row.public_slug}/foto?v=${row.image_sha256.slice(0, 16)}`
+        : null,
       variants: variants.rows,
       price: { mode },
       availability: 'CONTACT_STORE',

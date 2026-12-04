@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { mkdirSync } from 'node:fs';
@@ -165,6 +165,81 @@ describe.skipIf(
     expect(JSON.stringify(response.json<ProductListEnvelope>().data)).not.toMatch(
       /PRIVATE_|minimum_price|98765|stock|company_id|[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/i,
     );
+  });
+  it('IMG-01: foto produk terbit tampil otomatis; tanpa foto = null; hanya produk terbit, utuh, cache aman', async () => {
+    // A 1x1 PNG; the product's uploaded photo is the approved public photo (Owner 2026-11-26).
+    const png = Buffer.from(
+      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4f50000000049454e44ae426082',
+      'hex',
+    );
+    const sha = createHash('sha256').update(png).digest('hex');
+    const attachment = randomUUID();
+    await sql`INSERT INTO attachments(id,company_id,storage_key,file_name,mime_type,byte_size,sha256,
+        classification,uploaded_by,uploaded_at,created_by,updated_by)
+      VALUES(${attachment},${fixture.company},${`db/product-image/${attachment}`},'bata.png','image/png',
+        ${png.length},${sha},'PRODUCT_IMAGE',${fixture.actor.userId},now(),${fixture.actor.userId},${fixture.actor.userId})`.execute(
+      fixture.db,
+    );
+    await sql`INSERT INTO attachment_contents(company_id,attachment_id,content,created_by)
+      VALUES(${fixture.company},${attachment},${png},${fixture.actor.userId})`.execute(fixture.db);
+    await sql`UPDATE products SET image_attachment_id=${attachment}::uuid,version_no=version_no+1
+      WHERE id=${fixture.product.id}`.execute(fixture.db);
+    try {
+      const list = (await get('products')).json<{
+        data: { slug: string; image_url: string | null }[];
+      }>().data;
+      const url = `https://${fixture.host}/produk/bata-demo/foto?v=${sha.slice(0, 16)}`;
+      expect(Object.fromEntries(list.map((p) => [p.slug, p.image_url]))).toEqual({
+        'bata-demo': url,
+        'pasir-demo': null,
+        'semen-demo': null,
+      });
+      expect(
+        (await get('products/bata-demo')).json<{ data: { image_url: string } }>().data.image_url,
+      ).toBe(url);
+      const photo = await get(`products/bata-demo/image?v=${sha.slice(0, 16)}`);
+      expect(photo.statusCode).toBe(200);
+      expect(photo.headers['content-type']).toBe('image/png');
+      expect(photo.headers['x-content-type-options']).toBe('nosniff');
+      expect(photo.headers.etag).toBe(`"${sha}"`);
+      expect(photo.rawPayload.equals(png)).toBe(true);
+      expect(
+        (await get('products/bata-demo/image', { 'if-none-match': `"${sha}"` })).statusCode,
+      ).toBe(304);
+      // No photo, unknown, hidden, or a bad cache key: a plain refusal without detail.
+      for (const path of [
+        'products/semen-demo/image',
+        'products/tidak-ada/image',
+        'products/belum-publik/image',
+      ]) {
+        const r = await get(path);
+        expect(r.statusCode).toBe(404);
+        expect(r.body).not.toMatch(/database|postgres|attachment/i);
+      }
+      expect((await get('products/bata-demo/image?v=<x>')).statusCode).toBeGreaterThanOrEqual(400);
+      // Unpublished: the photo disappears with the product.
+      await sql`UPDATE products SET public_enabled=false,version_no=version_no+1 WHERE id=${fixture.product.id}`.execute(
+        fixture.db,
+      );
+      expect((await get('products/bata-demo/image')).statusCode).toBe(404);
+      await sql`UPDATE products SET public_enabled=true,version_no=version_no+1 WHERE id=${fixture.product.id}`.execute(
+        fixture.db,
+      );
+      // Bytes that no longer match the recorded digest are never served.
+      await sql`UPDATE attachment_contents SET content=${Buffer.concat([png, Buffer.from([0])])}
+        WHERE attachment_id=${attachment}::uuid`
+        .execute(fixture.db)
+        .catch(() => undefined);
+      const tampered = await sql<{
+        same: boolean;
+      }>`SELECT content=${png} AS same FROM attachment_contents
+        WHERE attachment_id=${attachment}::uuid`.execute(fixture.db);
+      if (!tampered.rows[0]!.same)
+        expect((await get('products/bata-demo/image')).statusCode).toBe(404);
+    } finally {
+      await sql`UPDATE products SET image_attachment_id=NULL,version_no=version_no+1
+        WHERE id=${fixture.product.id}`.execute(fixture.db);
+    }
   });
   it.each([
     'belum-publik',

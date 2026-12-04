@@ -49,6 +49,35 @@ export class PublicCatalogController {
     this.readOnly(reply, query);
     return success(request, await this.service.detail(request, slug));
   }
+  @Get('products/:slug/image')
+  @RouteConfig({ rateLimit: { max: 600, timeWindow: '1 minute' } })
+  async image(
+    @Req() request: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Param('slug') slug: string,
+    @Query() query: unknown,
+  ) {
+    // IMG-01: bytes of the approved public photo; the version query is only a cache key.
+    z.object({
+      v: z
+        .string()
+        .regex(/^[0-9a-f]{1,64}$/u)
+        .optional(),
+    })
+      .strict()
+      .parse(query);
+    const photo = await this.service.image(request, slug);
+    const etag = `"${photo.sha256}"`;
+    reply
+      .header('Content-Type', photo.mime)
+      .header('Cache-Control', 'public, max-age=300')
+      .header('ETag', etag)
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Content-Security-Policy', "default-src 'none'; sandbox")
+      .header('Content-Disposition', 'inline');
+    if (request.headers['if-none-match'] === etag) return reply.status(304).send();
+    return reply.status(200).send(photo.bytes);
+  }
   @Get('categories')
   @RouteConfig({ rateLimit: { max: 300, timeWindow: '1 minute' } })
   async categories(

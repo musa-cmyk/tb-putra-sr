@@ -93,6 +93,41 @@ paths:
         '404': { $ref: '#/components/responses/Hidden' }
         '422': { $ref: '#/components/responses/Invalid' }
         '429': { $ref: '#/components/responses/Limited' }
+  /api/v1/public/products/{slug}/image:
+    get:
+      operationId: PUB-API-003-IMG
+      tags: [Public Catalog]
+      summary: Foto produk publik (IMG-01)
+      description:
+        'Keputusan Owner 2026-11-26 IMG-01: foto produk yang diunggah pengguna berizin adalah foto
+        publik yang disetujui. Hanya untuk produk yang dipublikasikan di host ini; produk tanpa foto,
+        tidak dipublikasikan, atau foto yang isinya tidak cocok dengan catatannya = 404. Parameter v
+        hanya kunci cache.'
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            { type: string, minLength: 1, maxLength: 220, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        - name: v
+          in: query
+          required: false
+          schema: { type: string, pattern: '^[0-9a-f]{1,64}$' }
+      responses:
+        '200':
+          description: Foto JPEG, PNG, atau WebP
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string } }
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '304': { description: Tidak berubah (If-None-Match) }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
   /api/v1/public/categories:
     get:
       operationId: PUB-API-004
@@ -241,7 +276,10 @@ components:
         description: { type: [string, 'null'] }
         category: { $ref: '#/components/schemas/Named' }
         brand: { oneOf: [{ $ref: '#/components/schemas/Named' }, { type: 'null' }] }
-        image_url: { type: 'null' }
+        image_url:
+          description: Foto produk (IMG-01) di host publik, dengan versi; null = gambar pengganti berlogo.
+          type: [string, 'null']
+          format: uri
         variants:
           type: array
           items:

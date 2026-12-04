@@ -39,12 +39,49 @@ export async function PublicFrame({ children }: { children: ReactNode }) {
     </>
   );
 }
+/** IMG-01: same-host path of the product photo (the API gives an absolute canonical URL). */
+function photoPath(product: PublicProduct) {
+  if (!product.image_url) return null;
+  try {
+    const url = new URL(product.image_url);
+    return url.pathname.startsWith(`/produk/${product.slug}/foto`)
+      ? url.pathname + url.search
+      : null;
+  } catch {
+    return null;
+  }
+}
+/** Product photo, or the TB Putra SR logo placeholder when the product has none (IMG-01). */
+export function ProductVisual({
+  product,
+  large = false,
+}: {
+  product: PublicProduct;
+  large?: boolean;
+}) {
+  const src = photoPath(product);
+  return src ? (
+    <div className="product-visual has-photo">
+      <img
+        src={src}
+        alt={`Foto ${product.name}`}
+        width={large ? 640 : 320}
+        height={large ? 480 : 240}
+        loading={large ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    </div>
+  ) : (
+    <div className="product-visual placeholder" aria-hidden="true">
+      <img src="/brand/logo-putra-sr.png" alt="" width="48" height="60" />
+      <span>Foto belum tersedia</span>
+    </div>
+  );
+}
 export function ProductCard({ product }: { product: PublicProduct }) {
   return (
     <article className="product-card">
-      <div className="product-visual" aria-hidden="true">
-        <span>Informasi produk</span>
-      </div>
+      <ProductVisual product={product} />
       <div className="card-body">
         <p className="eyebrow">{product.category.name}</p>
         <h2>

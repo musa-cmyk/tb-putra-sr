@@ -741,7 +741,8 @@ components:
             - $ref: ./public-catalog.yaml#/components/schemas/Named
             - type: 'null'
         image_url:
-          type: 'null'
+          type: [string, 'null']
+          format: uri
         variants:
           type: array
           items:
