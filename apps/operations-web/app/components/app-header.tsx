@@ -79,6 +79,11 @@ export function AppHeader() {
           label: en ? 'Deliveries' : 'Pengiriman',
           visible: has('delivery.order.read'),
         },
+        {
+          href: '/sales/returns',
+          label: en ? 'Returns' : 'Retur',
+          visible: has('return.sales.read'),
+        },
       ],
     },
     {

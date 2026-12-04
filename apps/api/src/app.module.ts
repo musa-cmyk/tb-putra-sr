@@ -19,6 +19,7 @@ import { SalesModule } from './modules/sales/sales.module.js';
 import { FilesReportingModule } from './modules/files-reporting/files-reporting.module.js';
 import { MigrationDemoModule } from './modules/migration-demo/migration.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
+import { ReturnsModule } from './modules/returns/returns.module.js';
 import { EmployeesModule } from './modules/employees/employees.module.js';
 import { StockLocationsModule } from './modules/stock-locations/stock-locations.module.js';
 import { ReasonCodesModule } from './modules/reason-codes/reason-codes.module.js';
@@ -47,6 +48,7 @@ import { SalesReportModule } from './modules/sales-report/sales-report.module.js
     FilesReportingModule,
     MigrationDemoModule,
     DeliveryModule,
+    ReturnsModule,
     EmployeesModule,
     StockLocationsModule,
     ReasonCodesModule,

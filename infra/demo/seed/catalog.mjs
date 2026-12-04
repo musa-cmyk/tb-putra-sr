@@ -64,6 +64,10 @@ export const REASONS = [
   ['sales.void', 'BATAL_BELI', 'Pembeli batal membeli', false],
   ['sales.credit_override', 'PELANGGAN_LANGGANAN', 'Pelanggan langganan yang sudah dikenal', false],
   ['sales.credit_override', 'JANJI_BAYAR', 'Pelanggan berjanji melunasi', true],
+  // RET-02: why a customer returns goods (demo only; the Owner sets the real list).
+  ['return.sales', 'SALAH_BELI', 'Salah beli / kelebihan', false],
+  ['return.sales', 'BARANG_CACAT', 'Barang cacat atau rusak', true],
+  ['return.sales', 'TIDAK_SESUAI', 'Tidak sesuai pesanan', false],
   // DLV-02b: cancelling a surat jalan before it leaves.
   ['delivery.cancel', 'GANTI_JADWAL', 'Pelanggan minta ganti jadwal', false],
   ['delivery.cancel', 'SALAH_INPUT', 'Salah input surat jalan', false],

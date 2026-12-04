@@ -23,7 +23,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
     };
     expect(document.openapi).toBe('3.1.0');
     const paths = Object.keys(document.paths);
-    // Returns stay out of scope; delivery and cash are pinned to the read/open/post slices
+    // Delivery, sales returns and cash are pinned to the read/open/post slices
     // authorised by the 2026-11 owner decisions (CSH-02, CMD-04, CSH-CLOSE/CMD-13, delivery read).
     expect(paths.filter((path) => /delivery|returns|cash/.test(path)).sort()).toEqual([
       '/api/v1/cash-sessions',
@@ -53,6 +53,10 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       // DLV-10: undelivered goods come back to the warehouse as free stock (Owner 2026-11-30).
       '/api/v1/delivery-orders/{deliveryId}/return-to-warehouse',
       '/api/v1/sales-orders/{orderId}/delivery-plan',
+      // RET-01/02 (Owner 2026-11-26 RET-01..04): request from the invoice; RET-03 via F0-B.
+      '/api/v1/sales-returns',
+      '/api/v1/sales-returns/eligibility',
+      '/api/v1/sales-returns/{returnId}',
     ]);
     expect(paths.filter((path) => /payment|banks/.test(path)).sort()).toEqual([
       '/api/v1/banks',
@@ -115,6 +119,9 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-reservation-policies',
       '/api/v1/sales-reservation-policies/{id}',
       '/api/v1/sales-reservation-policies/{id}/activation-requests',
+      '/api/v1/sales-returns',
+      '/api/v1/sales-returns/eligibility',
+      '/api/v1/sales-returns/{returnId}',
       '/api/v1/sales-runtime-activations',
       '/api/v1/sales-runtime-activations/{id}',
       '/api/v1/sales-runtime-activations/{id}/activation-requests',
