@@ -273,6 +273,8 @@ export const DEMO_POLICIES = [
   ['sales', 'return.sales.create'],
   // RFD-01: a transfer refund (invoice paid by transfer/QRIS) is approved by the Pemeriksa.
   ['sales', 'return.sales.refund_transfer'],
+  // AP-01: a supplier invoice that does not match its PO/goods receipt is approved by the Pemeriksa.
+  ['purchasing', 'payable.invoice.post'],
   ['pricing', 'pricing.manual_limit.activate'],
   ['pricing', 'pricing.manual_limit.deactivate'],
   ['master', 'master.price_list.activate_item'],

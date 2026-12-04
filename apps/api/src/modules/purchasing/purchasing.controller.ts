@@ -656,11 +656,22 @@ export class SupplierInvoiceController {
       await this.service.create(req.actor, key, invoiceSchema.parse(body)),
     );
   }
-  @Post(':id/post') @RequirePermission('payable.invoice.post') async post(
+  @Post(':id/post') @HttpCode(200) @RequirePermission('payable.invoice.post') async post(
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
     @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
   ) {
-    return purchasingSuccess(req, reply, await this.service.post(req.actor, uuid.parse(id)));
+    return purchasingSuccess(
+      req,
+      reply,
+      await this.service.post(
+        req.actor,
+        uuid.parse(id),
+        key,
+        parseExpectedVersion(req, versionSchema.parse(body).expected_version),
+      ),
+    );
   }
 }

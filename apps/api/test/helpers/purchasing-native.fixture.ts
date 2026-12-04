@@ -18,6 +18,7 @@ import { PurchaseOrderService } from '../../src/modules/purchasing/purchase-orde
 import { PurchaseOrderApprovalAdapter } from '../../src/modules/purchasing/purchase-order-approval.adapter.js';
 import { GoodsReceiptService } from '../../src/modules/purchasing/goods-receipt.service.js';
 import { GoodsReceiptApprovalAdapter } from '../../src/modules/purchasing/goods-receipt-approval.adapter.js';
+import { SupplierInvoiceApprovalAdapter } from '../../src/modules/purchasing/supplier-invoice-approval.adapter.js';
 import {
   PurchaseReturnPhysicalPort,
   SupplierInvoiceService,
@@ -134,6 +135,8 @@ export async function purchasingFixture(pool: PurchasingFixturePool, db: Databas
     'purchase.receipt.reverse',
     'purchase.receipt.non_po',
     'purchase.receipt.over_receive',
+    // AP-01: a mismatched supplier invoice is posted after the Pemeriksa approves it.
+    'payable.invoice.post',
   ]) {
     const id = randomUUID();
     await q(
@@ -164,6 +167,8 @@ export async function purchasingFixture(pool: PurchasingFixturePool, db: Databas
     receipts = new GoodsReceiptService(kernel, orders, numbers, requests, inventory);
   new PurchaseOrderApprovalAdapter(registry, orders).onModuleInit();
   new GoodsReceiptApprovalAdapter(registry, receipts).onModuleInit();
+  const invoices = new SupplierInvoiceService(kernel, receipts, requests);
+  new SupplierInvoiceApprovalAdapter(registry, invoices).onModuleInit();
   async function sku() {
     const product = randomUUID(),
       id = randomUUID(),
@@ -327,7 +332,7 @@ export async function purchasingFixture(pool: PurchasingFixturePool, db: Databas
     reversalInput,
     effect,
     physicalReturn: new PurchaseReturnPhysicalPort(receipts),
-    invoices: new SupplierInvoiceService(kernel, receipts),
+    invoices,
   };
 }
 export type PurchasingFixture = Awaited<ReturnType<typeof purchasingFixture>>;

@@ -4885,14 +4885,25 @@ paths:
             format: uuid
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchasingVersion'
       responses:
-        '201':
-          description: 'Future contract only: requires the real Finance payable ledger;
-            currently returns DEPENDENCY_UNAVAILABLE.'
+        '200':
+          description: 'POSTED dengan hutang supplier (tagihan cocok), atau PENDING_APPROVAL
+            (tagihan tidak cocok, menunggu Pemeriksa; dibukukan saat disetujui).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SupplierInvoiceSuccess'
+          headers:
+            ETag:
+              description: Current canonical document version
+              schema:
+                type: string
         '401':
           $ref: '#/components/responses/Error'
         '403':
@@ -4901,10 +4912,14 @@ paths:
           $ref: '#/components/responses/Error'
         '409':
           $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
       x-idempotency-required: true
-      description: Finance dependency boundary. F4 never posts a successful financial
-        obligation; the success contract is retained for the future canonical
-        Finance implementation.
+      description: 'CMD-09 / AP-01 (Owner 2026-12-04): tagihan supplier yang lolos 3-way match
+        dibukukan menjadi hutang (payable_ledger INVOICE) tanpa mengubah stok. Tagihan tidak
+        cocok diajukan ke Pemeriksa (F0-B subject payable.supplier_invoice, action
+        payable.invoice.post) dan dibukukan saat disetujui. BR-08.12 toleransi belum diputus
+        Owner: setiap selisih perlu persetujuan. Emits supplier.invoice.posted sekali.'
   /api/v1/master/supplier-contacts:
     get:
       operationId: F4-41
@@ -10374,11 +10389,21 @@ components:
           type: string
           enum:
             - DRAFT
+            - PENDING_APPROVAL
+            - POSTED
         match_status:
           type: string
           enum:
             - MATCHED
             - MISMATCH
+        remaining_amount_cache:
+          description: Sisa hutang ke supplier untuk tagihan yang sudah dibukukan.
+          type:
+            - string
+            - 'null'
+        payable_balance:
+          description: Jumlah buku hutang (payable_ledger) tagihan ini.
+          type: string
         supplier_id:
           type: string
           format: uuid

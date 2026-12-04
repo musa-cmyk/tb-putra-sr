@@ -4381,7 +4381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Finance dependency boundary. F4 never posts a successful financial obligation; the success contract is retained for the future canonical Finance implementation. */
+        /** @description CMD-09 / AP-01 (Owner 2026-12-04): tagihan supplier yang lolos 3-way match dibukukan menjadi hutang (payable_ledger INVOICE) tanpa mengubah stok. Tagihan tidak cocok diajukan ke Pemeriksa (F0-B subject payable.supplier_invoice, action payable.invoice.post) dan dibukukan saat disetujui. BR-08.12 toleransi belum diputus Owner: setiap selisih perlu persetujuan. Emits supplier.invoice.posted sekali. */
         post: operations["F4-25"];
         delete?: never;
         options?: never;
@@ -7746,9 +7746,13 @@ export interface components {
             id: string;
             version_no: number;
             /** @enum {string} */
-            status?: "DRAFT";
+            status?: "DRAFT" | "PENDING_APPROVAL" | "POSTED";
             /** @enum {string} */
             match_status?: "MATCHED" | "MISMATCH";
+            /** @description Sisa hutang ke supplier untuk tagihan yang sudah dibukukan. */
+            remaining_amount_cache?: string | null;
+            /** @description Jumlah buku hutang (payable_ledger) tagihan ini. */
+            payable_balance?: string;
             /** Format: uuid */
             supplier_id?: string;
             /** Format: uuid */
@@ -22760,11 +22764,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
         responses: {
-            /** @description Future contract only: requires the real Finance payable ledger; currently returns DEPENDENCY_UNAVAILABLE. */
-            201: {
+            /** @description POSTED dengan hutang supplier (tagihan cocok), atau PENDING_APPROVAL (tagihan tidak cocok, menunggu Pemeriksa; dibukukan saat disetujui). */
+            200: {
                 headers: {
+                    /** @description Current canonical document version */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -22775,6 +22785,7 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     "F4-41": {

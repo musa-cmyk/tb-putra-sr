@@ -463,31 +463,129 @@ describe.skipIf(!enabled)('F4 / F4-DEC-011A canonical PostgreSQL Purchasing', ()
         .execute((trx) => f.numbers.allocate(trx, f.maker, f.branch, 'UNCONFIGURED', randomUUID())),
     ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
   });
-  it('invoice draft matches canonical PO/GR without stock; financial POST fails closed', async () => {
-    const { po, gr } = await posted();
-    const before = await f.effect(gr);
-    const invoice = await f.invoices.create(f.maker, randomUUID(), {
+  const invoiceFor = (po: PurchasingRecord, gr: PurchasingRecord, no: string, price = '10') =>
+    f.invoices.create(f.maker, randomUUID(), {
       supplier_id: f.supplier,
       purchase_order_id: po.id as string,
       branch_id: f.branch,
-      supplier_invoice_no: 'TEST-INVOICE',
+      supplier_invoice_no: no,
       invoice_date: '2026-10-07',
-      due_date: '2026-10-07',
+      due_date: '2026-11-06',
       lines: [
         {
           goods_receipt_item_id: (gr.lines as PurchasingRecord[])[0]!.id as string,
           qty_base: '10',
-          unit_price: '10',
+          unit_price: price,
           tax_amount: '0',
           description: 'F4 test',
         },
       ],
     });
-    expect(invoice.match_status).toBe('MATCHED');
-    await expect(f.invoices.post(f.maker, invoice.id as string)).rejects.toMatchObject({
-      code: 'DEPENDENCY_UNAVAILABLE',
+  const payable = async (id: string) =>
+    (
+      await sql<{
+        status: string;
+        remaining: string | null;
+        ledger: string;
+        entries: number;
+      }>`SELECT i.status,i.remaining_amount_cache::text remaining,
+          (SELECT coalesce(sum(amount_delta),0) FROM payable_ledger l WHERE l.supplier_invoice_id=i.id)::text ledger,
+          (SELECT count(*) FROM payable_ledger l WHERE l.supplier_invoice_id=i.id)::int entries
+        FROM supplier_invoices i WHERE i.id=${id}::uuid`.execute(db)
+    ).rows[0]!;
+  it('AP-01 tagihan cocok: dibukukan jadi hutang supplier, stok tidak berubah, ulang aman', async () => {
+    const { po, gr } = await posted();
+    const before = await f.effect(gr);
+    const invoice = await invoiceFor(po, gr, 'TEST-INVOICE');
+    expect(invoice).toMatchObject({ match_status: 'MATCHED', status: 'DRAFT' });
+    expect(await payable(invoice.id as string)).toEqual({
+      status: 'DRAFT',
+      remaining: null,
+      ledger: '0',
+      entries: 0,
+    });
+    await expect(
+      f.invoices.post(f.checker, invoice.id as string, randomUUID(), 1),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(
+      f.invoices.post(f.maker, invoice.id as string, randomUUID(), 2),
+    ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+    const key = randomUUID();
+    const done = await f.invoices.post(f.maker, invoice.id as string, key, 1);
+    expect(done).toMatchObject({
+      status: 'POSTED',
+      version_no: 2,
+      original_amount: '100.00',
+      remaining_amount_cache: '100.00',
+    });
+    expect(await f.invoices.post(f.maker, invoice.id as string, key, 1)).toEqual(done);
+    await expect(
+      f.invoices.post(f.maker, invoice.id as string, randomUUID(), 2),
+    ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+    expect(await payable(invoice.id as string)).toEqual({
+      status: 'POSTED',
+      remaining: '100.00',
+      ledger: '100.00',
+      entries: 1,
     });
     expect(await f.effect(gr)).toBe(before);
+    expect(await f.invoices.detail(f.maker, invoice.id as string)).toMatchObject({
+      status: 'POSTED',
+      payable_balance: '100.00',
+    });
+    // The database refuses shortcuts: ledger and invoice facts are immutable.
+    await expect(
+      sql`UPDATE payable_ledger SET amount_delta=1 WHERE supplier_invoice_id=${invoice.id as string}::uuid`.execute(
+        db,
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      sql`UPDATE supplier_invoices SET original_amount=1 WHERE id=${invoice.id as string}::uuid`.execute(
+        db,
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      sql`UPDATE supplier_invoices SET remaining_amount_cache=50,paid_amount_cache=50,version_no=version_no+1
+        WHERE id=${invoice.id as string}::uuid`.execute(db),
+    ).rejects.toMatchObject({ code: '23514' });
+  });
+  it('AP-01 tagihan tidak cocok: menunggu Pemeriksa; ditolak kembali draf; disetujui baru jadi hutang', async () => {
+    const { po, gr } = await posted();
+    const invoice = await invoiceFor(po, gr, 'TEST-MISMATCH', '11');
+    expect(invoice.match_status).toBe('MISMATCH');
+    const asked = await f.invoices.post(f.maker, invoice.id as string, randomUUID(), 1);
+    expect(asked).toMatchObject({ status: 'PENDING_APPROVAL' });
+    expect(await payable(invoice.id as string)).toMatchObject({ entries: 0 });
+    await expect(
+      f.invoices.post(f.maker, invoice.id as string, randomUUID(), 1),
+    ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+    // The maker cannot approve its own request.
+    await expect(
+      f.actions.record(f.maker, (asked.approval as PurchasingRecord).id as string, randomUUID(), {
+        action: 'APPROVE',
+        expectedVersion: 1,
+        comment: null,
+      }),
+    ).rejects.toBeDefined();
+    await f.approve((asked.approval as PurchasingRecord).id as string, 'REJECT');
+    expect(await payable(invoice.id as string)).toMatchObject({ entries: 0 });
+    const again = await f.invoices.post(f.maker, invoice.id as string, randomUUID(), 1);
+    expect(again).toMatchObject({ status: 'PENDING_APPROVAL', version_no: 2 });
+    await f.approve((again.approval as PurchasingRecord).id as string);
+    expect(await payable(invoice.id as string)).toEqual({
+      status: 'POSTED',
+      remaining: '110.00',
+      ledger: '110.00',
+      entries: 1,
+    });
+    const audit = await sql<{
+      action: string;
+    }>`SELECT action FROM audit_logs WHERE entity_id=${invoice.id}::uuid ORDER BY created_at`.execute(
+      db,
+    );
+    expect(audit.rows.map((r) => r.action)).toEqual(
+      expect.arrayContaining(['supplier.invoice.approval_requested', 'supplier.invoice.posted']),
+    );
   });
   it('posted reversal cannot be made negative by native cumulative evidence insertion', async () => {
     const { gr } = await posted();

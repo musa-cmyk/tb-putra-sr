@@ -38,10 +38,12 @@ describe('F4 additive canonical Purchasing contract', () => {
     expect(schema.properties?.reason).toBeDefined();
     expect(schema.properties?.expected_version).toBeDefined();
   });
-  it('financial POST exposes real dependency boundary', () =>
-    expect(
-      contract.paths['/api/v1/supplier-invoices/{id}/post']!.post!.responses['409'],
-    ).toBeDefined());
+  it('AP-01 invoice POST posts payable with version and conflict responses', () => {
+    const post = contract.paths['/api/v1/supplier-invoices/{id}/post']!.post!;
+    expect(post.responses['200']).toBeDefined();
+    expect(post.responses['409']).toBeDefined();
+    expect(post['x-required-permission']).toBe('payable.invoice.post');
+  });
   it('receipt policies expose granular canonical configuration endpoints', () => {
     for (const [path, method, permission] of [
       ['/api/v1/master/skus/{skuId}/receipt-policies', 'get', 'read'],

@@ -385,8 +385,9 @@ test('P07 reader sees canonical history and matching but no commands or financia
   await openWorkspace(page, `/purchasing/invoices/${id}`);
   await expect(page.getByText('MISMATCH', { exact: true })).toBeVisible();
   await expect(page.getByText(/belum sesuai/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Posting invoice|Posting payable/ })).toHaveCount(
-    0,
-  );
+  // Read-only: no AP-01 post or approval request action.
+  await expect(
+    page.getByRole('button', { name: /Bukukan jadi hutang|Ajukan ke Pemeriksa/ }),
+  ).toHaveCount(0);
   expect(writes).toHaveLength(0);
 });

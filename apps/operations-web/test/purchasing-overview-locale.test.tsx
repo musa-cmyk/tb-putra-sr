@@ -80,7 +80,7 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
       'Drafts, commercial snapshots, approval and receiving progress.',
       'Approved POs with a remaining quantity open for receiving.',
       'Receiving, stock posting and linked reversals.',
-      'Drafts and commercial matching. AP posting is not available.',
+      'Supplier invoices, PO matching and payable posting.',
       'Explicit requirements per SKU and effective interval.',
     ])
       expect(overviewNav().getByText(description)).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
     ).toBeInTheDocument();
     expect(overviewNav().queryAllByRole('link')).toHaveLength(0);
     expect(
-      screen.queryByText('Drafts and commercial matching. AP posting is not available.'),
+      screen.queryByText('Supplier invoices, PO matching and payable posting.'),
     ).not.toBeInTheDocument();
   });
   it('permission removal removes its card without resetting the selected locale', () => {

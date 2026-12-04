@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import { AppError, type ActorContext } from '../../common/contracts.js';
+import { ApprovalRequestService } from '../approvals/approval-request.service.js';
 import { GoodsReceiptService } from './goods-receipt.service.js';
 import {
   PurchasingKernel,
@@ -21,11 +22,32 @@ import {
 } from './purchasing-quantity.js';
 import type { invoiceSchema } from './purchasing.schemas.js';
 
+export const INVOICE_SUBJECT = 'payable.supplier_invoice';
+export const INVOICE_POST = 'payable.invoice.post';
+type InvoiceRow = {
+  id: string;
+  company_id: string;
+  branch_id: string;
+  supplier_id: string;
+  supplier_invoice_no: string;
+  invoice_date: string;
+  due_date: string;
+  status: string;
+  match_status: string;
+  original_amount: string;
+  version_no: number;
+  approval_request_id: string | null;
+  approval_status: string | null;
+  created_by: string;
+  supplier_name: string;
+};
+
 @Injectable()
 export class SupplierInvoiceService {
   constructor(
     readonly kernel: PurchasingKernel,
     private readonly receipts: GoodsReceiptService,
+    private readonly requests: ApprovalRequestService,
   ) {}
   async detail(actor: ActorContext, id: string): Promise<PurchasingRecord> {
     return this.kernel.db.transaction().execute(async (trx) => {
@@ -62,7 +84,23 @@ export class SupplierInvoiceService {
       return json({
         ...row,
         lines: lines.rows,
-        finance_dependency: 'UNAVAILABLE',
+        payable_balance: (
+          await sql<{
+            b: string;
+          }>`SELECT coalesce(sum(amount_delta),0)::text b FROM payable_ledger WHERE company_id=${actor.companyId} AND supplier_invoice_id=${id}`.execute(
+            trx,
+          )
+        ).rows[0]!.b,
+        approval_status: row.approval_request_id
+          ? ((
+              await sql<{
+                status: string;
+              }>`SELECT status FROM approval_requests WHERE company_id=${actor.companyId} AND id=${row.approval_request_id}`.execute(
+                trx,
+              )
+            ).rows[0]?.status ?? null)
+          : null,
+        finance_dependency: 'AVAILABLE',
       }) as PurchasingRecord;
     });
   }
@@ -265,7 +303,7 @@ export class SupplierInvoiceService {
           original_amount: amount,
           match_facts_json: facts,
           lines: items,
-          finance_dependency: 'UNAVAILABLE',
+          finance_dependency: 'AVAILABLE',
         };
         await this.kernel.evidence(
           trx,
@@ -325,34 +363,218 @@ export class SupplierInvoiceService {
       );
     }
   }
-  async post(actor: ActorContext, id: string): Promise<never> {
-    await this.kernel.db.transaction().execute(async (trx) => {
-      const row = await sql<{
-        branch_id: string;
-      }>`SELECT branch_id FROM supplier_invoices WHERE company_id=${actor.companyId} AND id=${id}`.execute(
+  async invoiceRow(
+    trx: PurchasingTransaction,
+    companyId: string,
+    id: string,
+    lock = false,
+  ): Promise<InvoiceRow> {
+    const row = (
+      await sql<InvoiceRow>`SELECT i.id,i.company_id,i.branch_id,i.supplier_id,i.supplier_invoice_no,
+          i.invoice_date::text,i.due_date::text,i.status,i.match_status,i.original_amount::text,i.version_no,
+          i.approval_request_id,a.status approval_status,i.created_by,s.name supplier_name
+        FROM supplier_invoices i JOIN suppliers s ON s.company_id=i.company_id AND s.id=i.supplier_id
+        LEFT JOIN approval_requests a ON a.company_id=i.company_id AND a.id=i.approval_request_id
+        WHERE i.company_id=${companyId} AND i.id=${id}::uuid ${lock ? sql`FOR UPDATE OF i` : sql``}`.execute(
         trx,
-      );
-      if (!row.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Supplier invoice not found');
-      await this.kernel.authorize(trx, actor, 'payable.invoice.post');
-      const contexts = await sql<{
+      )
+    ).rows[0];
+    if (!row) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Supplier invoice not found');
+    return row;
+  }
+
+  private async contexts(trx: PurchasingTransaction, actor: ActorContext, id: string) {
+    return (
+      await sql<{
         branch_id: string;
         warehouse_id: string;
       }>`SELECT DISTINCT r.branch_id,r.warehouse_id FROM supplier_invoice_items i JOIN goods_receipt_items l ON l.company_id=i.company_id AND l.id=i.goods_receipt_item_id JOIN goods_receipts r ON r.company_id=l.company_id AND r.id=l.goods_receipt_id WHERE i.company_id=${actor.companyId} AND i.supplier_invoice_id=${id}`.execute(
         trx,
-      );
-      for (const context of contexts.rows)
-        await this.kernel.authorize(
+      )
+    ).rows;
+  }
+
+  /** What the Pemeriksa approves: the invoice and its match facts, fixed at request time. */
+  async canonical(trx: PurchasingTransaction, row: InvoiceRow): Promise<PurchasingRecord> {
+    const facts = (
+      await sql<{
+        f: unknown;
+      }>`SELECT match_facts_json f FROM supplier_invoices WHERE company_id=${row.company_id} AND id=${row.id}::uuid`.execute(
+        trx,
+      )
+    ).rows[0]!.f as PurchasingRecord[];
+    return json({
+      supplier_invoice_id: row.id,
+      supplier: row.supplier_name,
+      supplier_invoice_no: row.supplier_invoice_no,
+      invoice_date: row.invoice_date,
+      due_date: row.due_date,
+      original_amount: row.original_amount,
+      match_status: row.match_status,
+      variance: facts.map((f) => ({
+        goods_receipt_item_id: f.goods_receipt_item_id,
+        commercial_verified: f.commercial_verified,
+        match_variance_amount: f.match_variance_amount,
+      })),
+    }) as PurchasingRecord;
+  }
+
+  async describe(trx: PurchasingTransaction, row: InvoiceRow): Promise<PurchasingRecord> {
+    const c = (await this.canonical(trx, row)) as {
+      variance: { match_variance_amount: string | null }[];
+    };
+    const diff = c.variance
+      .map((v) => v.match_variance_amount)
+      .filter((v): v is string => v !== null && scaled(v, 2) !== 0n);
+    return json({
+      ringkasan: `Tagihan supplier ${row.supplier_name} no. ${row.supplier_invoice_no} Rp ${row.original_amount} tidak cocok dengan PO/penerimaan barang${diff.length ? ` (selisih ${diff.map((d) => `Rp ${d}`).join(', ')})` : ' (harga belum bisa diperiksa)'}.`,
+      supplier: row.supplier_name,
+      nomor_tagihan: row.supplier_invoice_no,
+      nilai: row.original_amount,
+      jatuh_tempo: row.due_date,
+      jika_disetujui:
+        'Tagihan dibukukan menjadi hutang ke supplier sebesar nilai tagihan. Stok tidak berubah.',
+    }) as PurchasingRecord;
+  }
+
+  /** AP-01: the invoice becomes a payable (one INVOICE entry); stock never changes. */
+  async postPayable(
+    trx: PurchasingTransaction,
+    actor: ActorContext,
+    row: InvoiceRow,
+  ): Promise<PurchasingRecord> {
+    const at = (
+      await sql<{ at: Date }>`SELECT clock_timestamp() AS "at"`.execute(trx)
+    ).rows[0]!.at.toISOString();
+    const posting = randomUUID();
+    await sql`INSERT INTO payable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,supplier_id,
+        supplier_invoice_id,entry_type,amount_delta,due_date,reference_type,reference_id)
+      VALUES(${randomUUID()},${row.company_id},${posting},1,${at}::timestamptz,${actor.userId},${row.supplier_id}::uuid,
+        ${row.id}::uuid,'INVOICE',${row.original_amount}::numeric,${row.due_date}::date,'supplier_invoice',${row.id}::uuid)`.execute(
+      trx,
+    );
+    await sql`UPDATE supplier_invoices SET status='POSTED',version_no=version_no+1,paid_amount_cache=0,
+        remaining_amount_cache=original_amount,payable_posting_id=${posting}::uuid,posted_at=${at}::timestamptz,
+        posted_by=${actor.userId}::uuid,post_txid=txid_current()
+      WHERE company_id=${row.company_id} AND id=${row.id}::uuid`.execute(trx);
+    const result = {
+      id: row.id,
+      version_no: row.version_no + 1,
+      status: 'POSTED',
+      match_status: row.match_status,
+      supplier_id: row.supplier_id,
+      supplier_invoice_no: row.supplier_invoice_no,
+      original_amount: row.original_amount,
+      remaining_amount_cache: row.original_amount,
+      payable_posting_id: posting,
+      posted_at: at,
+      approval_request_id: row.approval_request_id,
+    };
+    await this.kernel.evidence(
+      trx,
+      actor,
+      'supplier_invoice',
+      row.id,
+      'supplier.invoice.posted',
+      json(result),
+      row.branch_id,
+    );
+    return json(result) as PurchasingRecord;
+  }
+
+  /** F0-B activation after the Pemeriksa approved a mismatched invoice. */
+  async activate(trx: PurchasingTransaction, actor: ActorContext, id: string) {
+    const row = await this.invoiceRow(trx, actor.companyId, id, true);
+    if (row.status !== 'PENDING_APPROVAL') conflict('Supplier invoice is not waiting for approval');
+    return this.postPayable(trx, actor, row);
+  }
+
+  async lock(trx: PurchasingTransaction, companyId: string, id: string) {
+    await this.invoiceRow(trx, companyId, id, true);
+  }
+
+  /**
+   * CMD-09: a matched draft is posted at once; a mismatched draft goes to the Pemeriksa (F0-B)
+   * and is posted when approved (BR-08.07; BR-08.12 tolerance pending: every mismatch).
+   */
+  async post(
+    actor: ActorContext,
+    id: string,
+    key: string,
+    expectedVersion: number,
+  ): Promise<PurchasingRecord> {
+    return this.kernel.command(
+      actor,
+      INVOICE_POST,
+      key,
+      'invoice.post',
+      { id, expectedVersion },
+      async (trx) => {
+        await this.invoiceRow(trx, actor.companyId, id);
+        const contexts = await this.contexts(trx, actor, id);
+        if (!contexts.length) conflict('Invoice receiving context lineage is invalid');
+        for (const context of contexts)
+          await this.kernel.authorize(
+            trx,
+            actor,
+            INVOICE_POST,
+            context.branch_id,
+            context.warehouse_id,
+          );
+      },
+      async (trx) => {
+        let row = await this.invoiceRow(trx, actor.companyId, id, true);
+        if (row.version_no !== expectedVersion)
+          throw new AppError(409, 'VERSION_CONFLICT', 'Supplier invoice version changed');
+        // An approval that ended without approving returns the invoice to draft first.
+        if (
+          row.status === 'PENDING_APPROVAL' &&
+          ['REJECTED', 'RETURNED', 'CANCELLED', 'EXPIRED'].includes(row.approval_status ?? '')
+        ) {
+          await sql`UPDATE supplier_invoices SET status='DRAFT',version_no=version_no+1
+            WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(trx);
+          row = await this.invoiceRow(trx, actor.companyId, id, true);
+        }
+        if (row.status === 'POSTED') conflict('Supplier invoice is already posted');
+        if (row.status === 'PENDING_APPROVAL')
+          conflict('Supplier invoice is waiting for the Pemeriksa');
+        if (row.match_status === 'MATCHED') return this.postPayable(trx, actor, row);
+        const approval = await this.requests.createWithinTransaction(
           trx,
           actor,
-          'payable.invoice.post',
-          context.branch_id,
-          context.warehouse_id,
+          `supplier-invoice:${id}:${row.version_no}`,
+          {
+            subjectType: INVOICE_SUBJECT,
+            subjectId: id,
+            actionCode: INVOICE_POST,
+            proposedPayload: json(await this.canonical(trx, row)),
+            payloadSchemaVersion: 1,
+            expectedSubjectVersion: row.version_no,
+          },
         );
-    });
-    throw new AppError(
-      409,
-      'DEPENDENCY_UNAVAILABLE',
-      'Real Finance payable ledger is required; invoice remains DRAFT',
+        await sql`UPDATE supplier_invoices SET status='PENDING_APPROVAL',approval_request_id=${approval.id}::uuid
+          WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(trx);
+        const result = {
+          id,
+          version_no: row.version_no,
+          status: 'PENDING_APPROVAL',
+          match_status: row.match_status,
+          supplier_id: row.supplier_id,
+          supplier_invoice_no: row.supplier_invoice_no,
+          original_amount: row.original_amount,
+          approval: { id: approval.id, document_no: approval.document_no, status: approval.status },
+        };
+        await this.kernel.evidence(
+          trx,
+          actor,
+          'supplier_invoice',
+          id,
+          'supplier.invoice.approval_requested',
+          json(result),
+          row.branch_id,
+        );
+        return json(result) as PurchasingRecord;
+      },
     );
   }
 }

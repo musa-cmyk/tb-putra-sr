@@ -21,6 +21,7 @@ import {
 import { SkuReceiptPolicyService } from './sku-receipt-policy.service.js';
 import { SupplierInvoiceService, PurchaseReturnPhysicalPort } from './supplier-invoice.service.js';
 import { SupplierService } from './supplier.service.js';
+import { SupplierInvoiceApprovalAdapter } from './supplier-invoice-approval.adapter.js';
 @Module({
   imports: [ApprovalsModule, ControlPlaneModule, IdentityAccessModule, InventoryModule],
   controllers: [
@@ -43,6 +44,7 @@ import { SupplierService } from './supplier.service.js';
     PurchaseReturnPhysicalPort,
     PurchaseOrderApprovalAdapter,
     GoodsReceiptApprovalAdapter,
+    SupplierInvoiceApprovalAdapter,
   ],
   exports: [PurchaseOrderService, GoodsReceiptService, PurchaseReturnPhysicalPort],
 })
