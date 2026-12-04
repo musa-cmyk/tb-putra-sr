@@ -3,17 +3,20 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module.
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { ApprovalSubjectAdapterRegistry } from '../approvals/approval-subject-adapter.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 import { DocumentNumberService } from '../purchasing/document-number.service.js';
 import { SalesReturnAdapter } from './sales-return.adapter.js';
 import { SalesReturnController } from './sales-return.controller.js';
 import { SalesReturnService } from './sales-return.service.js';
+import { SalesReturnReceiveService } from './sales-return-receive.service.js';
 
-// RET: sales returns (request + Pemeriksa approval first; receipt and settlement follow).
+// RET: sales returns (request + Pemeriksa approval, then receipt with sorting; settlement follows).
 @Module({
-  imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule],
+  imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule, InventoryModule],
   controllers: [SalesReturnController],
   providers: [
     SalesReturnService,
+    SalesReturnReceiveService,
     DocumentNumberService,
     {
       provide: SalesReturnAdapter,

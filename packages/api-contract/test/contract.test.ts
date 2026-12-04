@@ -57,6 +57,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-returns',
       '/api/v1/sales-returns/eligibility',
       '/api/v1/sales-returns/{returnId}',
+      '/api/v1/sales-returns/{returnId}/receive',
     ]);
     expect(paths.filter((path) => /payment|banks/.test(path)).sort()).toEqual([
       '/api/v1/banks',
@@ -122,6 +123,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-returns',
       '/api/v1/sales-returns/eligibility',
       '/api/v1/sales-returns/{returnId}',
+      '/api/v1/sales-returns/{returnId}/receive',
       '/api/v1/sales-runtime-activations',
       '/api/v1/sales-runtime-activations/{id}',
       '/api/v1/sales-runtime-activations/{id}/activation-requests',

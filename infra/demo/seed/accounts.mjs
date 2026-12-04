@@ -45,6 +45,8 @@ export const DEMO_ROLES = {
       // RET-01..03: the cashier requests a customer return; the Pemeriksa approves it.
       'return.sales.create',
       'return.sales.read',
+      // RET-04/05 (Owner 2026-12-03): the cashier may also receive and sort returned goods.
+      'return.sales.receive',
       'payment.receipt.read',
       'payment.receipt.create',
       'payment.receipt.post',
@@ -98,6 +100,9 @@ export const DEMO_ROLES = {
     permissions: [
       ...READ_MASTER,
       'admin.stock_location.read',
+      // RET-04/05: the warehouse receives returned goods and sorts them sellable / damaged.
+      'return.sales.read',
+      'return.sales.receive',
       'master.product.create',
       'master.product.update',
       'master.sku.create',

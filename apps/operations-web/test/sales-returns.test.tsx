@@ -11,7 +11,7 @@ const session = vi.hoisted(() => ({
   status: 'authenticated',
   accessToken: 'synthetic-return',
   profile: {
-    permissions: ['return.sales.create', 'return.sales.read'],
+    permissions: ['return.sales.create', 'return.sales.read', 'return.sales.receive'],
     user: { id: 'dd000000-0000-4000-8000-000000000001' },
     session: {
       id: 'dd000000-0000-4000-8000-000000000002',
@@ -171,5 +171,73 @@ describe('RET-01/02 retur penjualan', () => {
       await screen.findByText('Faktur ini sudah dibatalkan; retur tidak bisa dibuat.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ajukan retur' })).toBeDisabled();
+  });
+
+  it('RET-04/05 terima barang: pilah layak jual dan rusak, jumlah lebih ditolak di layar', async () => {
+    const returnId = 'dd000000-0000-4000-8000-000000000050';
+    const itemId = 'dd000000-0000-4000-8000-000000000051';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST')
+        return respond({ document_no: 'RTJ/PST/202612/0003', status: 'RECEIVING' });
+      if (url.endsWith(`/sales-returns/${returnId}`))
+        return respond({
+          id: returnId,
+          document_no: 'RTJ/PST/202612/0003',
+          status: 'APPROVED',
+          version_no: 2,
+          invoice_no: 'INV/PST/202612/0007',
+          customer_name: 'Pak Budi',
+          items: [
+            {
+              id: itemId,
+              line_no: 1,
+              description: 'Semen PC 50 kg',
+              unit: 'Sak',
+              qty: '3.0000',
+              received_qty: '0.0000',
+              condition_code: 'PENDING',
+            },
+          ],
+        });
+      return respond({
+        items: [
+          {
+            id: returnId,
+            document_no: 'RTJ/PST/202612/0003',
+            status: 'APPROVED',
+            invoice_no: 'INV/PST/202612/0007',
+            customer_name: 'Pak Budi',
+            return_value: '195000.00',
+            requested_at: '2026-12-03T02:00:00.000Z',
+          },
+        ],
+      });
+    });
+    show();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Terima barang RTJ/PST/202612/0003' }),
+    );
+    const good = await screen.findByLabelText('Layak jual Semen PC 50 kg');
+    fireEvent.change(good, { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Rusak Semen PC 50 kg'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan penerimaan' }));
+    expect(
+      await screen.findByText('Semen PC 50 kg: paling banyak 3 Sak lagi.'),
+    ).toBeInTheDocument();
+    fireEvent.change(good, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan penerimaan' }));
+    expect(
+      await screen.findByText('Barang retur RTJ/PST/202612/0003 diterima.'),
+    ).toBeInTheDocument();
+    const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+    expect(String(post[0])).toContain(`/sales-returns/${returnId}/receive`);
+    expect(JSON.parse(String(post[1]!.body))).toEqual({
+      expected_version: 2,
+      items: [
+        { sales_return_item_id: itemId, condition: 'SELLABLE', qty: '2' },
+        { sales_return_item_id: itemId, condition: 'DAMAGED', qty: '1' },
+      ],
+    });
   });
 });

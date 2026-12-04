@@ -610,6 +610,7 @@ export class SalesReturnService {
   private async describeLines(trx: Trx, companyId: string, id: string) {
     return (
       await sql<{
+        id: string;
         line_no: number;
         description: string;
         unit: string;
@@ -619,7 +620,7 @@ export class SalesReturnService {
         received_qty: string;
         condition_code: string;
         sales_invoice_item_id: string;
-      }>`SELECT x.line_no,ii.description,u.name AS unit,x.requested_qty_base::text qty,x.return_value::text value,
+      }>`SELECT x.id,x.line_no,ii.description,u.name AS unit,x.requested_qty_base::text qty,x.return_value::text value,
           r.name reason,x.received_qty_base::text received_qty,x.condition_code,x.sales_invoice_item_id
         FROM sales_return_items x
         JOIN sales_invoice_items ii ON ii.company_id=x.company_id AND ii.id=x.sales_invoice_item_id
@@ -774,6 +775,7 @@ export class SalesReturnService {
             }
           : null,
         items: lines.map((l) => ({
+          id: l.id,
           line_no: l.line_no,
           description: l.description,
           unit: l.unit,

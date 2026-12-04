@@ -13,6 +13,10 @@ import {
   SalesReturnService,
   returnWindow,
 } from '../../src/modules/returns/sales-return.service.js';
+import {
+  SalesReturnReceiveService,
+  issueUnitCost,
+} from '../../src/modules/returns/sales-return-receive.service.js';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): a return is requested from a posted invoice line,
 // within 7 days, for returnable products only, at most what the customer received minus earlier
@@ -50,12 +54,24 @@ describe('RET-03 jendela retur 7 hari (tanpa database)', () => {
   });
 });
 
+describe('RET-04 modal barang retur (tanpa database)', () => {
+  it('modal = nilai keluar / jumlah keluar, dibulatkan; tidak diketahui tetap kosong', () => {
+    expect(issueUnitCost('-7.0000', '-49.00')).toBe('7.000000');
+    expect(issueUnitCost('-3.0000', '-10.00')).toBe('3.333333');
+    expect(issueUnitCost('-3.0000', '-20.00')).toBe('6.666667');
+    expect(issueUnitCost(null, null)).toBeNull();
+    expect(issueUnitCost('0', '0')).toBeNull();
+  });
+});
+
 describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
   'RET-01/02/03 permintaan retur penjualan usaha',
   () => {
     let pg: Awaited<ReturnType<typeof pricingPostgres>>,
       f: Awaited<ReturnType<typeof salesConfirmFixture>>,
       returns: SalesReturnService,
+      receiver: SalesReturnReceiveService,
+      thirdId: string,
       invoiceNo: string,
       invoiceId: string,
       lineId: string,
@@ -115,9 +131,18 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         new DocumentNumberService(f.audit),
       );
       new SalesReturnAdapter(f.registry, returns).onModuleInit();
+      receiver = new SalesReturnReceiveService(
+        f.db,
+        new AccessPolicyService(f.db),
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        inventory,
+        returns,
+      );
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
-        WHERE code IN ('sales.order.post','return.sales.create','return.sales.read')
+        WHERE code IN ('sales.order.post','return.sales.create','return.sales.read','return.sales.receive')
         ON CONFLICT DO NOTHING`.execute(f.db);
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.checkerRole},id,'ALLOW',${f.actor.userId} FROM permissions
@@ -138,6 +163,32 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
           (${noteReason},${f.company},'return.sales','CACAT','Barang cacat',true,${f.actor.userId})`.execute(
         f.db,
       );
+      // The fixture's opening stock has no cost; clear it so the average cost is known (7).
+      const opening = (
+        await sql<{
+          q: string;
+        }>`SELECT qty_balance::text q FROM stock_balances WHERE company_id=${f.company}
+          AND sku_id=${f.draftSku.id}::uuid AND stock_location_id=${f.location}::uuid`.execute(f.db)
+      ).rows[0];
+      if (opening && Number(opening.q) > 0) {
+        const clear = randomUUID();
+        await sql`INSERT INTO reason_codes(id,company_id,module,code,name,requires_note,created_by)
+          VALUES(${clear},${f.company},'inventory.adjustment','UJI_KOSONG','Uji kosongkan',false,${f.actor.userId})`.execute(
+          f.db,
+        );
+        await inventory.post(f.actor, randomUUID(), {
+          posting_type: 'STOCK_ADJUSTMENT',
+          movement_type: 'ADJUSTMENT_OUT',
+          stock_location_id: f.location,
+          sku_id: f.draftSku.id,
+          quantity: opening.q,
+          reason_code_id: clear,
+          occurred_at: new Date().toISOString(),
+          reference_type: 'STOCK_ADJUSTMENT',
+          reference_id: randomUUID(),
+          reference_line_id: randomUUID(),
+        });
+      }
       await inventory.post(f.actor, randomUUID(), {
         posting_type: 'PURCHASE_RECEIPT',
         movement_type: 'PURCHASE_RECEIPT',
@@ -305,6 +356,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       expect((await eligibility()).lines[0]!.returnable_qty).toBe('4.0000');
       const third = await request([{ qty: '4' }]);
       expect(third.return_value).toBe('40.04');
+      thirdId = third.id;
       const closed = (
         await sql<{ status: string; ended: boolean }>`SELECT status,ended_at IS NOT NULL ended
           FROM sales_returns WHERE id=${second.id}::uuid`.execute(f.db)
@@ -338,6 +390,123 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
             trx,
           );
         }),
+      ).rejects.toMatchObject({ code: '23514' });
+    }, 30000);
+    type Detail = {
+      status: string;
+      version_no: number;
+      items: { id: string; qty: string; received_qty: string; condition_code: string }[];
+    };
+    const detail = async (id = firstId) => (await returns.get(f.cashier, id)) as Detail;
+    const receive = async (
+      items: { condition: 'SELLABLE' | 'DAMAGED'; qty: string }[],
+      opts: { id?: string; key?: string; version?: number; actor?: typeof f.cashier } = {},
+    ) => {
+      const d = await detail(opts.id ?? firstId);
+      return receiver.receive(
+        opts.actor ?? f.cashier,
+        opts.key ?? randomUUID(),
+        opts.id ?? firstId,
+        {
+          expected_version: opts.version ?? d.version_no,
+          items: items.map((i) => ({ sales_return_item_id: d.items[0]!.id, ...i })),
+        },
+      ) as Promise<{ status: string; version_no: number; receipt_id: string }>;
+    };
+    const atLocation = async (location: string) =>
+      (
+        await sql<{ q: string }>`SELECT coalesce(sum(qty_balance),0)::text q FROM stock_balances
+          WHERE company_id=${f.company} AND sku_id=${f.draftSku.id}::uuid
+            AND stock_location_id=${location}::uuid`.execute(f.db)
+      ).rows[0]!.q;
+
+    it('07 terima barang: tanpa izin, belum disetujui, jumlah lebih, dan versi lama ditolak', async () => {
+      await expect(
+        receive([{ condition: 'SELLABLE', qty: '1' }], { actor: f.noPermission }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(
+        receive([{ condition: 'SELLABLE', qty: '1' }], { id: thirdId }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        receive([
+          { condition: 'SELLABLE', qty: '2' },
+          { condition: 'DAMAGED', qty: '2' },
+        ]),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      await expect(
+        receive([{ condition: 'SELLABLE', qty: '1' }], { version: 1 }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      expect((await detail()).status).toBe('APPROVED');
+    }, 30000);
+
+    it('08 kasir terima 2 layak jual: kembali ke gudang asal dengan modal saat dijual; ulang aman', async () => {
+      const before = await atLocation(f.location);
+      const key = randomUUID();
+      const r = await receive([{ condition: 'SELLABLE', qty: '2' }], { key });
+      expect(r).toMatchObject({ status: 'RECEIVING', version_no: 3 });
+      expect(await receive([{ condition: 'SELLABLE', qty: '2' }], { key, version: 2 })).toEqual(r);
+      expect(Number(await atLocation(f.location)) - Number(before)).toBe(2);
+      const ledger = (
+        await sql<{ movement_type: string; unit_cost: string; value_delta: string }>`SELECT
+            movement_type,unit_cost::text,value_delta::text FROM inventory_ledger
+          WHERE reference_type='SALES_RETURN_RECEIPT' AND reference_id=${r.receipt_id}::uuid`.execute(
+          f.db,
+        )
+      ).rows;
+      expect(ledger).toEqual([
+        { movement_type: 'SALES_RETURN_SELLABLE', unit_cost: '7.000000', value_delta: '14.00' },
+      ]);
+      expect((await detail()).items[0]).toMatchObject({
+        received_qty: '2.0000',
+        condition_code: 'SELLABLE',
+      });
+    }, 30000);
+
+    it('09 terima 1 rusak: masuk lokasi barang rusak cabang (tidak dijual), retur selesai diterima', async () => {
+      const r = await receive([{ condition: 'DAMAGED', qty: '1' }]);
+      expect(r).toMatchObject({ status: 'RECEIVED', version_no: 4 });
+      const loc = (
+        await sql<{
+          id: string;
+          branch_id: string;
+          sellable: boolean;
+          warehouse_id: string | null;
+        }>`SELECT
+            l.id,l.branch_id,l.sellable,l.warehouse_id FROM stock_locations l
+          WHERE l.company_id=${f.company} AND l.location_type='DAMAGED'`.execute(f.db)
+      ).rows;
+      expect(loc).toHaveLength(1);
+      expect(loc[0]).toMatchObject({ sellable: false, warehouse_id: null });
+      expect(await atLocation(loc[0]!.id)).toBe('1.0000');
+      const d = await detail();
+      expect(d).toMatchObject({ status: 'RECEIVED' });
+      expect(d.items[0]).toMatchObject({ received_qty: '3.0000', condition_code: 'MIXED' });
+      await expect(receive([{ condition: 'SELLABLE', qty: '1' }])).rejects.toMatchObject({
+        code: 'STATE_CONFLICT',
+      });
+      const events = (
+        await sql<{ event_type: string }>`SELECT event_type FROM outbox_events
+          WHERE aggregate_id=${firstId}::uuid ORDER BY created_at`.execute(f.db)
+      ).rows.map((e) => e.event_type);
+      expect(events.filter((e) => e === 'sales.return.received')).toHaveLength(2);
+    }, 30000);
+
+    it('10 database menolak jalan pintas: ubah/hapus penerimaan, status diterima tanpa penerimaan', async () => {
+      await expect(
+        sql`UPDATE sales_return_receipts SET note='x' WHERE sales_return_id=${firstId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        sql`DELETE FROM sales_return_receipt_items WHERE company_id=${f.company}`.execute(f.db),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        sql`UPDATE sales_return_items SET received_qty_base=1,condition_code='SELLABLE'
+          WHERE sales_return_id=${thirdId}::uuid`.execute(f.db),
+      ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        sql`UPDATE sales_returns SET status='RECEIVED',version_no=version_no+1,updated_by=${f.actor.userId}
+          WHERE id=${firstId}::uuid`.execute(f.db),
       ).rejects.toMatchObject({ code: '23514' });
     }, 30000);
   },
