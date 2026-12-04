@@ -26,6 +26,7 @@ const purchasingPermissions = [
   'master.supplier.read',
   'payable.invoice.read',
   'payable.payment.read',
+  'purchase.return.read',
   'master.sku_receipt_policy.read',
 ];
 const organizationPermissions = ['admin.branch.read', 'admin.warehouse.read', 'admin.counter.read'];

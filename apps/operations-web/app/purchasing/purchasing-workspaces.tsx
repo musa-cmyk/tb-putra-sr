@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from 'react';
 import { AppHeader } from '../components/app-header';
 import { Protected } from '../components/protected';
 import { useSession } from '../providers';
+import { PurchaseReturnRequest } from './returns/purchase-returns';
 import { PurchasingEditor } from './purchasing-editor';
 import { SupplierContacts } from './supplier-contacts';
 import { ApiError } from '../lib/api';
@@ -838,6 +839,22 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                     onSubmit={(body) => command.mutate({ path: purchasingPaths.receipts, body })}
                   />
                 </section>
+              ) : null}
+              {kind === 'receipts' && row.status === 'POSTED' && can('purchase.return.create') ? (
+                <PurchaseReturnRequest
+                  locale={pageLocale}
+                  receiptId={id}
+                  lines={(row.lines ?? []).map((line) => ({
+                    id: line.id,
+                    sku_id: purchasingText(line.sku_id),
+                    accepted_qty_base: purchasingText(line.accepted_qty_base),
+                    line_no: Number(line.line_no) || undefined,
+                  }))}
+                  reasons={(options.data?.reasons ?? []).map((reason) => ({
+                    id: reason.id,
+                    name: purchasingText(reason.name),
+                  }))}
+                />
               ) : null}
               {kind === 'receipts' && row.status === 'POSTED' && can('purchase.receipt.reverse') ? (
                 <form

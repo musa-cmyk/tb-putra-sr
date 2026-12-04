@@ -58,6 +58,7 @@ const id = {
     '/purchasing/goods-receipts': 'Penerimaan barang (GR)',
     '/purchasing/invoices': 'Tagihan pemasok',
     '/purchasing/payables': 'Hutang & bayar pemasok',
+    '/purchasing/returns': 'Retur pembelian',
     '/purchasing/receipt-policies': 'Aturan batch & kedaluwarsa',
   },
 };
@@ -119,6 +120,7 @@ const en: typeof id = {
     '/purchasing/goods-receipts': 'Goods Receipt',
     '/purchasing/invoices': 'Supplier invoices',
     '/purchasing/payables': 'Payables & supplier payments',
+    '/purchasing/returns': 'Purchase returns',
     '/purchasing/receipt-policies': 'SKU batch / expiry policies',
   },
 };
@@ -543,6 +545,7 @@ const overviewId = {
     '/purchasing/goods-receipts': 'Penerimaan, posting stok dan pembalikan tertaut.',
     '/purchasing/invoices': 'Tagihan pemasok, pencocokan dengan PO, dan pembukuan hutang.',
     '/purchasing/payables': 'Sisa hutang per tagihan dan pembayaran ke pemasok.',
+    '/purchasing/returns': 'Barang dikembalikan ke pemasok; stok keluar dan hutang berkurang.',
     '/purchasing/receipt-policies': 'Persyaratan eksplisit per SKU dan interval efektif.',
   },
 };
@@ -568,6 +571,7 @@ const overviewEn: typeof overviewId = {
     '/purchasing/goods-receipts': 'Receiving, stock posting and linked reversals.',
     '/purchasing/invoices': 'Supplier invoices, PO matching and payable posting.',
     '/purchasing/payables': 'Remaining payables per invoice and supplier payments.',
+    '/purchasing/returns': 'Goods returned to suppliers; stock out and payable reduced.',
     '/purchasing/receipt-policies': 'Explicit requirements per SKU and effective interval.',
   },
 };

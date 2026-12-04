@@ -178,6 +178,10 @@ export const DEMO_ROLES = {
       'payable.invoice.create',
       'payable.invoice.read',
       'payable.invoice.post',
+      // AP-03 (Owner 2026-12-04): returns to the supplier from a posted receipt.
+      'purchase.return.read',
+      'purchase.return.create',
+      'purchase.return.dispatch',
       'approval.request.read',
       'admin.reason_code.read',
     ],

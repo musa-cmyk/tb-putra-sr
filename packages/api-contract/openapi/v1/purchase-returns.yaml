@@ -1,0 +1,215 @@
+openapi: 3.1.0
+info:
+  title: Retur pembelian (AP-03)
+  version: 0.1.0-ap-03
+  description:
+    'PUR-16/17, BR-08.09 (Keputusan Owner 2026-12-04 nomor 2): retur barang ke pemasok dari
+    baris penerimaan barang yang sudah diposting. Permintaan tidak menggerakkan stok. Kirim
+    mengeluarkan stok (inventory PURCHASE_RETURN) dan sekaligus menyelesaikan: barang yang belum
+    ditagih mengurangi sisa yang bisa ditagih (NOT_INVOICED); barang di tagihan yang sudah dibukukan
+    memotong hutang tagihan itu sebesar harga tagihan (PAYABLE_OFFSET, buku hutang RETURN_CREDIT).
+    Tagihan yang sudah lunas ditolak (nota kredit/refund pemasok belum tersedia). Cakupan: cabang
+    dan gudang; DENY menang.'
+paths:
+  /api/v1/purchase-returns:
+    get:
+      operationId: listPurchaseReturns
+      tags: [Purchasing]
+      x-required-permission: purchase.return.read
+      description: 100 retur pembelian terbaru yang boleh dilihat.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        '200':
+          description: Daftar retur pembelian
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/PurchaseReturnSummary' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+    post:
+      operationId: createPurchaseReturn
+      tags: [Purchasing]
+      x-required-permission: purchase.return.create
+      description:
+        'PUR-16: ajukan retur dari satu penerimaan barang yang sudah diposting; jumlah per baris tidak
+        boleh melebihi yang masih ada (diterima dikurangi pembalikan, retur terkirim, dan permintaan
+        retur yang masih hidup). Alasan PURCHASING wajib. Stok belum bergerak.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &key { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [goods_receipt_id, reason_code_id, lines]
+              properties:
+                goods_receipt_id: { type: string, format: uuid }
+                reason_code_id: { type: string, format: uuid }
+                notes: { type: [string, 'null'], maxLength: 500 }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [goods_receipt_item_id, qty_base]
+                    properties:
+                      goods_receipt_item_id: { type: string, format: uuid }
+                      qty_base: { type: string, pattern: '^\d{1,15}(?:\.\d{1,4})?$' }
+      responses:
+        '201':
+          description: Retur diajukan
+          headers: *nostore
+          content:
+            application/json:
+              schema: &success
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/PurchaseReturn' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/purchase-returns/{id}:
+    get:
+      operationId: readPurchaseReturn
+      tags: [Purchasing]
+      x-required-permission: purchase.return.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &id { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Retur pembelian
+          headers: *nostore
+          content:
+            application/json:
+              schema: *success
+        '401': *error
+        '403': *error
+        '404': *error
+  /api/v1/purchase-returns/{id}/dispatch:
+    post:
+      operationId: dispatchPurchaseReturn
+      tags: [Purchasing]
+      x-required-permission: purchase.return.dispatch
+      description:
+        'PUR-17: barang diserahkan ke pemasok. Sekali dan atomik: stok keluar dari lokasi penerimaan,
+        bukti fisik retur, dan penyelesaian hutang (lihat deskripsi dokumen).'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - *id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './openapi.yaml#/components/schemas/PurchasingVersion' }
+      responses:
+        '200':
+          description: Retur dikirim
+          headers: *nostore
+          content:
+            application/json:
+              schema: *success
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
+    ReturnStatus: { type: string, enum: [REQUESTED, DISPATCHED, CANCELLED] }
+    Settlement:
+      type: [string, 'null']
+      enum: [CREDIT_NOTE, REFUND, PAYABLE_OFFSET, NOT_INVOICED, null]
+    PurchaseReturnSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          branch_id,
+          warehouse_id,
+          supplier_name,
+          goods_receipt_no,
+          return_date,
+          status,
+          settlement_type,
+          return_value,
+          offset_amount,
+          version_no,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        warehouse_id: { type: string, format: uuid }
+        supplier_name: { type: string }
+        goods_receipt_no: { type: string }
+        return_date: { type: string, format: date }
+        status: { $ref: '#/components/schemas/ReturnStatus' }
+        settlement_type: { $ref: '#/components/schemas/Settlement' }
+        return_value: { $ref: '#/components/schemas/Money' }
+        offset_amount: { $ref: '#/components/schemas/Money' }
+        version_no: { type: integer }
+    PurchaseReturn:
+      type: object
+      additionalProperties: true
+      required: [id, status, version_no, return_value, offset_amount, lines]
+      properties:
+        id: { type: string, format: uuid }
+        supplier_id: { type: string, format: uuid }
+        supplier_name: { type: string }
+        goods_receipt_id: { type: string, format: uuid }
+        goods_receipt_no: { type: string }
+        status: { $ref: '#/components/schemas/ReturnStatus' }
+        settlement_type: { $ref: '#/components/schemas/Settlement' }
+        return_value: { $ref: '#/components/schemas/Money' }
+        offset_amount: { $ref: '#/components/schemas/Money' }
+        version_no: { type: integer }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            required: [id, goods_receipt_item_id, sku_id, qty_base, offset_amount]
+            properties:
+              id: { type: string, format: uuid }
+              goods_receipt_item_id: { type: string, format: uuid }
+              sku_id: { type: string, format: uuid }
+              sku: { type: string }
+              qty_base: { type: string }
+              offset_qty_base: { type: string }
+              offset_amount: { $ref: '#/components/schemas/Money' }
