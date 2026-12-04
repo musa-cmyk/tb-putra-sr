@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { securityHeaderRoutes } from './security-headers';
 
 const reviewRun = process.env.TBPSR_PUBLIC_CATALOG_REVIEW_RUN;
 if (
@@ -9,6 +10,7 @@ if (
 
 const config: NextConfig = {
   poweredByHeader: false,
+  headers: securityHeaderRoutes,
   experimental: { cpus: 1 },
   ...(reviewRun ? { distDir: `.local/catalog-review/${reviewRun}/next-cache` } : {}),
 };

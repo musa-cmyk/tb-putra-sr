@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import { securityHeaderRoutes } from './security-headers';
 
 const appDir = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = path.resolve(appDir, '../..');
@@ -39,6 +40,7 @@ export default async function config(): Promise<NextConfig> {
   const embedded = await embeddedApiFiles();
   return {
     poweredByHeader: false,
+    headers: securityHeaderRoutes,
     transpilePackages: ['@tbpsr/ui'],
     serverExternalPackages: ['@tbpsr/api'],
     outputFileTracingRoot: repoRoot,
