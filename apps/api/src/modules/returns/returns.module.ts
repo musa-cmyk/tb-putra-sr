@@ -10,8 +10,10 @@ import { SalesReturnController } from './sales-return.controller.js';
 import { SalesReturnService } from './sales-return.service.js';
 import { SalesReturnReceiveService } from './sales-return-receive.service.js';
 import { SalesReturnSettleService } from './sales-return-settle.service.js';
+import { SalesReturnRefundService } from './sales-return-refund.service.js';
+import { SalesReturnRefundAdapter } from './sales-return-refund.adapter.js';
 
-// RET: sales returns (request + Pemeriksa approval, receipt with sorting, then settlement).
+// RET: sales returns (request + Pemeriksa approval, receipt with sorting, then settlement in cash or, RFD-01, by approved transfer).
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule, InventoryModule],
   controllers: [SalesReturnController],
@@ -19,12 +21,19 @@ import { SalesReturnSettleService } from './sales-return-settle.service.js';
     SalesReturnService,
     SalesReturnReceiveService,
     SalesReturnSettleService,
+    SalesReturnRefundService,
     DocumentNumberService,
     {
       provide: SalesReturnAdapter,
       inject: [ApprovalSubjectAdapterRegistry, SalesReturnService],
       useFactory: (registry: ApprovalSubjectAdapterRegistry, service: SalesReturnService) =>
         new SalesReturnAdapter(registry, service),
+    },
+    {
+      provide: SalesReturnRefundAdapter,
+      inject: [ApprovalSubjectAdapterRegistry, SalesReturnRefundService],
+      useFactory: (registry: ApprovalSubjectAdapterRegistry, service: SalesReturnRefundService) =>
+        new SalesReturnRefundAdapter(registry, service),
     },
   ],
 })

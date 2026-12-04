@@ -59,6 +59,8 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-returns/{returnId}',
       '/api/v1/sales-returns/{returnId}/cancel',
       '/api/v1/sales-returns/{returnId}/receive',
+      '/api/v1/sales-returns/{returnId}/refund-transfer',
+      '/api/v1/sales-returns/{returnId}/refund-transfer-request',
       '/api/v1/sales-returns/{returnId}/settle',
       '/api/v1/sales-returns/{returnId}/settlement',
     ]);
@@ -128,6 +130,8 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/sales-returns/{returnId}',
       '/api/v1/sales-returns/{returnId}/cancel',
       '/api/v1/sales-returns/{returnId}/receive',
+      '/api/v1/sales-returns/{returnId}/refund-transfer',
+      '/api/v1/sales-returns/{returnId}/refund-transfer-request',
       '/api/v1/sales-returns/{returnId}/settle',
       '/api/v1/sales-returns/{returnId}/settlement',
       '/api/v1/sales-runtime-activations',

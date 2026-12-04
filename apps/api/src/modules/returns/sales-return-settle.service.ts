@@ -46,7 +46,7 @@ export function splitSettlement(returnValue: string, owed: string) {
   return { offset: formatted(offset, 2), refund: formatted(value - offset, 2) };
 }
 
-type Invoice = {
+export type Invoice = {
   id: string;
   document_no: string;
   status: string;
@@ -86,8 +86,12 @@ export class SalesReturnSettleService {
     }
   }
 
-  private async start(trx: Trx, actor: ActorContext, id: string) {
-    if (!(await this.access.hasPermission(actor, SALES_RETURN_SETTLE, trx)))
+  /** `reader`: the preview is also open to the Owner/Finance who records transfer refunds (RFD-01). */
+  async start(trx: Trx, actor: ActorContext, id: string, reader = false) {
+    if (
+      !(await this.access.hasPermission(actor, SALES_RETURN_SETTLE, trx)) &&
+      !(reader && (await this.access.hasPermission(actor, 'return.sales.refund_transfer', trx)))
+    )
       throw new AppError(403, 'FORBIDDEN', 'Izin menyelesaikan retur diperlukan.');
     const found = await this.returns.row(trx, actor.companyId, id).catch(() => null);
     if (
@@ -102,7 +106,7 @@ export class SalesReturnSettleService {
     return found;
   }
 
-  private async invoice(trx: Trx, companyId: string, id: string, lock = false) {
+  async invoice(trx: Trx, companyId: string, id: string, lock = false) {
     return (
       await sql<Invoice>`SELECT i.id,i.document_no,i.status,i.customer_id,i.original_amount::text,
           i.paid_amount_cache::text paid,i.remaining_amount_cache::text remaining,
@@ -135,7 +139,7 @@ export class SalesReturnSettleService {
       // RFD-01 (Owner 2026-11-26): transfer/QRIS money goes back by transfer from the Owner or
       // Finance, a later slice; this cash refund serves invoices paid in cash only.
       if (invoice.non_cash > 0)
-        return 'Faktur ini dibayar transfer/QRIS; pengembalian uangnya lewat transfer balik oleh Pemilik/Keuangan (belum tersedia di sini).';
+        return 'Faktur ini dibayar transfer/QRIS; uangnya dikembalikan lewat transfer balik: ajukan, Pemeriksa menyetujui, lalu Pemilik/Keuangan mencatat transfernya.';
       if (!drawer) return 'Buka laci kas Anda di cabang ini untuk mengembalikan uang pelanggan.';
       if (scaled(drawer.expected, 2) < scaled(refund, 2))
         return 'Uang di laci kas tidak cukup untuk dikembalikan.';
@@ -147,11 +151,26 @@ export class SalesReturnSettleService {
   async preview(actor: ActorContext, rawId: string) {
     const id = uuid.parse(rawId);
     return this.transaction(async (trx) => {
-      const row = await this.start(trx, actor, id);
+      const row = await this.start(trx, actor, id, true);
       const invoice = await this.invoice(trx, actor.companyId, row.sales_invoice_id);
       const owed = invoice.balance ?? '0.00';
       const split = splitSettlement(row.return_value, owed);
       const drawer = await this.drawer(trx, actor, row.branch_id);
+      // RFD-01: an invoice paid (in part) by transfer/QRIS refunds by approved transfer.
+      const route =
+        scaled(split.refund, 2) === 0n ? 'NONE' : invoice.non_cash > 0 ? 'TRANSFER' : 'CASH';
+      const transfer = (
+        await sql<{
+          id: string;
+          status: string;
+          approval_status: string | null;
+          approval_no: string | null;
+        }>`SELECT t.id,t.status,a.status approval_status,a.document_no approval_no
+          FROM sales_return_refund_transfers t
+          LEFT JOIN approval_requests a ON a.company_id=t.company_id AND a.id=t.approval_request_id
+          WHERE t.company_id=${actor.companyId} AND t.sales_return_id=${id}::uuid
+          ORDER BY t.requested_at DESC LIMIT 1`.execute(trx)
+      ).rows[0];
       return json({
         id,
         document_no: row.document_no,
@@ -163,6 +182,13 @@ export class SalesReturnSettleService {
         offset_amount: split.offset,
         refund_amount: split.refund,
         drawer: drawer && { id: drawer.id, document_no: drawer.document_no },
+        refund_route: route,
+        transfer: transfer ?? null,
+        can_pay_transfer: await this.access.hasPermission(
+          actor,
+          'return.sales.refund_transfer',
+          trx,
+        ),
         problem: this.problem(row.status, invoice, split.refund, drawer),
       });
     });

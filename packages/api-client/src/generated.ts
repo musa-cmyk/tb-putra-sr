@@ -585,7 +585,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua. Faktur yang dibayar transfer/QRIS belum bisa dikembalikan tunai di sini (RFD-01). */
+        /** @description RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua. Faktur yang dibayar transfer/QRIS tidak dikembalikan tunai di sini: lewat transfer balik (RFD-01, /refund-transfer-request lalu /refund-transfer). */
         post: operations["settleSalesReturn"];
         delete?: never;
         options?: never;
@@ -604,6 +604,41 @@ export interface paths {
         put?: never;
         /** @description RET-07 (Owner 2026-12-04): batalkan retur yang sudah disetujui tetapi barangnya tidak dibawa semua oleh pelanggan. Belum ada barang yang diterima, jadi stok dan uang tidak bergerak; jumlahnya bebas untuk pengajuan baru. Catatan wajib. */
         post: operations["cancelSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{returnId}/refund-transfer-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description RFD-01 (Owner 2026-11-26): faktur yang dibayar (sebagian) transfer/QRIS mengembalikan uang retur lewat transfer, bukan dari laci. Kasir mengajukan transfer balik untuk retur yang semua barangnya sudah diterima; potong utang dan jumlah transfer dikunci saat pengajuan dan menunggu Pemeriksa (F0-B subject sales.return.refund, action return.sales.refund_transfer). Tidak ada uang yang bergerak. */
+        post: operations["requestSalesReturnRefundTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{returnId}/refund-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description RFD-01: pratinjau yang sama dengan /settlement untuk Pemilik/Keuangan yang mencatat transfer balik. */
+        get: operations["readSalesReturnRefundTransfer"];
+        put?: never;
+        /** @description RFD-01: Pemilik/Keuangan (bukan yang mengajukan) mencatat transfer balik yang sudah disetujui Pemeriksa: rekening toko dan nomor referensi transfer. Retur selesai sekali: piutang RETURN_CREDIT/RETURN_REFUND seperti RET-06, potong utang faktur bila ada, tanpa gerakan laci kas. Bila sisa utang faktur berubah sejak disetujui, ditolak dan harus diajukan ulang. */
+        post: operations["paySalesReturnRefundTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8500,6 +8535,22 @@ export interface components {
                 id: string;
                 document_no: string;
             } | null;
+            /**
+             * @description NONE (tidak ada uang kembali), CASH (laci kasir, RET-06) atau TRANSFER (transfer balik, RFD-01, bila faktur dibayar transfer/QRIS).
+             * @enum {string}
+             */
+            refund_route: "NONE" | "CASH" | "TRANSFER";
+            /** @description Pengajuan transfer balik terakhir, bila ada. */
+            transfer: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "REQUESTED" | "APPROVED" | "PAID" | "REJECTED" | "CANCELLED";
+                approval_status: string | null;
+                approval_no: string | null;
+            } | null;
+            /** @description Pengguna ini boleh mencatat transfer balik (Pemilik/Keuangan). */
+            can_pay_transfer: boolean;
             /** @description Alasan belum bisa diselesaikan; null bila bisa. */
             problem: string | null;
         };
@@ -8518,6 +8569,26 @@ export interface components {
             refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
             /** Format: uuid */
             cash_session_id: string | null;
+            /** Format: date-time */
+            settled_at: string;
+        };
+        SalesReturnTransferSettled: {
+            /** Format: uuid */
+            id: string;
+            document_no: string;
+            /** @constant */
+            status: "SETTLED";
+            version_no: number;
+            /** Format: uuid */
+            settlement_id: string;
+            invoice_no: string;
+            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            /** @constant */
+            refund_method: "TRANSFER";
+            bank: string;
+            reference_no: string;
             /** Format: date-time */
             settled_at: string;
         };
@@ -12685,6 +12756,137 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    requestSalesReturnRefundTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Transfer balik diajukan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            sales_return_id: string;
+                            document_no: string;
+                            /** @constant */
+                            status: "REQUESTED";
+                            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+                            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+                            approval: {
+                                /** Format: uuid */
+                                id: string;
+                                document_no: string;
+                                status: string;
+                            };
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readSalesReturnRefundTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pratinjau penyelesaian */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnSettlementPreview"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    paySalesReturnRefundTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    bank_id: string;
+                    reference_no: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Retur selesai lewat transfer balik */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SalesReturnTransferSettled"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listDeliveryOrders: {

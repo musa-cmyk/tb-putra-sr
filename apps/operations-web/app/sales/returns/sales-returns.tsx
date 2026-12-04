@@ -166,8 +166,10 @@ export function SalesReturns({
   const client = useQueryClient();
   const canReceive = can('return.sales.receive');
   const canSettle = can('return.sales.settle');
+  // RFD-01: the Owner/Finance opens a received return to record its transfer back.
+  const canPayTransfer = can('return.sales.refund_transfer');
   const canCancel = can('return.sales.create');
-  const canAct = canReceive || canSettle || canCancel;
+  const canAct = canReceive || canSettle || canCancel || canPayTransfer;
   const [invoiceNo, setInvoiceNo] = useState('');
   const [found, setFound] = useState<Eligibility | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
@@ -426,6 +428,7 @@ export function SalesReturns({
               key={settling}
               locale={locale}
               returnId={settling}
+              canSettle={canSettle}
               accessToken={accessToken}
               companyId={companyId}
               onClose={() => setSettling(null)}
@@ -495,7 +498,7 @@ export function SalesReturns({
                               {t.cancel('').trim()}
                             </Button>
                           ) : null}
-                          {canSettle && r.status === 'RECEIVED' ? (
+                          {(canSettle || canPayTransfer) && r.status === 'RECEIVED' ? (
                             <Button
                               type="button"
                               aria-label={t.settle(r.document_no)}

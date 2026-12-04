@@ -9,6 +9,9 @@ import type { Locale } from '../../lib/i18n';
 // RET-06 (Owner decisions 2026-11-26 RET-04 and 2026-12-03): once all goods are back, the cashier
 // settles the return. The value first reduces what the customer still owes on the invoice; the
 // rest is paid back in cash from the cashier's own open drawer. No second approval.
+// RFD-01 (Owner 2026-11-26): an invoice paid by transfer/QRIS is paid back by transfer: the
+// cashier asks, the Pemeriksa approves, then the Owner/Finance records the transfer (bank +
+// reference) and the return is settled. No money leaves the drawer.
 export type SettlementPreview = {
   id: string;
   document_no: string;
@@ -20,8 +23,17 @@ export type SettlementPreview = {
   offset_amount: string;
   refund_amount: string;
   drawer: { id: string; document_no: string } | null;
+  refund_route: 'NONE' | 'CASH' | 'TRANSFER';
+  transfer: {
+    id: string;
+    status: 'REQUESTED' | 'APPROVED' | 'PAID' | 'REJECTED' | 'CANCELLED';
+    approval_status: string | null;
+    approval_no: string | null;
+  } | null;
+  can_pay_transfer: boolean;
   problem: string | null;
 };
+type Bank = { id: string; name: string; active: boolean };
 
 const text = {
   'id-ID': {
@@ -38,6 +50,20 @@ const text = {
     saving: 'Menyimpan…',
     close: 'Tutup',
     done: (no: string) => `Retur ${no} selesai.`,
+    transferRefund: 'Dikembalikan lewat transfer balik',
+    transferIntro:
+      'Faktur ini dibayar transfer/QRIS, jadi uangnya tidak diambil dari laci. Kasir mengajukan transfer balik, Pemeriksa menyetujui, lalu Pemilik/Keuangan mentransfer dan mencatat nomor referensinya.',
+    ask: 'Ajukan transfer balik',
+    asked: (no: string) => `Transfer balik retur ${no} diajukan; menunggu Pemeriksa.`,
+    waiting: (no: string | null) => `Menunggu persetujuan Pemeriksa${no ? ` (${no})` : ''}.`,
+    approvedWait: 'Sudah disetujui Pemeriksa. Pemilik/Keuangan yang mentransfer dan mencatatnya.',
+    rejected: 'Pengajuan sebelumnya tidak disetujui; boleh diajukan lagi.',
+    noAsk: 'Kasir yang boleh menyelesaikan retur yang mengajukan transfer balik.',
+    bank: 'Dari rekening toko',
+    chooseBank: 'Pilih rekening',
+    reference: 'Nomor referensi transfer',
+    pay: 'Catat transfer balik',
+    paid: (no: string) => `Transfer balik dicatat; retur ${no} selesai.`,
     unknown: 'Belum bisa diproses. Coba lagi; data yang sama tidak tersimpan dua kali.',
   },
   'en-US': {
@@ -54,6 +80,20 @@ const text = {
     saving: 'Saving…',
     close: 'Close',
     done: (no: string) => `Return ${no} settled.`,
+    transferRefund: 'Paid back by transfer',
+    transferIntro:
+      'This invoice was paid by transfer/QRIS, so the money does not come from the drawer. The cashier asks for a transfer back, the checker approves, then the Owner/Finance transfers it and records the reference.',
+    ask: 'Ask for a transfer back',
+    asked: (no: string) => `Transfer back for return ${no} requested; waiting for the checker.`,
+    waiting: (no: string | null) => `Waiting for the checker's approval${no ? ` (${no})` : ''}.`,
+    approvedWait: 'Approved by the checker. The Owner/Finance transfers it and records it.',
+    rejected: 'The previous request was not approved; you can ask again.',
+    noAsk: 'A cashier who can settle returns asks for the transfer back.',
+    bank: 'From store account',
+    chooseBank: 'Choose account',
+    reference: 'Transfer reference number',
+    pay: 'Record transfer back',
+    paid: (no: string) => `Transfer back recorded; return ${no} settled.`,
     unknown: 'Could not be processed. Try again; the same data is not saved twice.',
   },
 } as const;
@@ -67,8 +107,10 @@ export function SettleReturn({
   companyId,
   onDone,
   onClose,
+  canSettle = true,
 }: {
   locale: Locale;
+  canSettle?: boolean;
   returnId: string;
   accessToken: string;
   companyId: string;
@@ -78,43 +120,65 @@ export function SettleReturn({
   const t = locale === 'en-US' ? text['en-US'] : text['id-ID'];
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [bank, setBank] = useState('');
+  const [reference, setReference] = useState('');
   const key = useRef<string | null>(null);
   const preview = useQuery({
-    queryKey: ['sales-return-settlement', companyId, returnId],
+    queryKey: ['sales-return-settlement', companyId, returnId, canSettle],
     retry: false,
     queryFn: () =>
       apiRequest<SettlementPreview>(
-        `/api/v1/sales-returns/${encodeURIComponent(returnId)}/settlement`,
+        `/api/v1/sales-returns/${encodeURIComponent(returnId)}/${canSettle ? 'settlement' : 'refund-transfer'}`,
         { accessToken, companyId },
       ),
   });
   const p = preview.data?.data;
+  const paying =
+    p?.refund_route === 'TRANSFER' && p.transfer?.status === 'APPROVED' && p.can_pay_transfer;
+  const banks = useQuery({
+    queryKey: ['sales-return-refund-banks', companyId],
+    enabled: Boolean(paying),
+    retry: false,
+    queryFn: () =>
+      apiRequest<Bank[]>('/api/v1/banks?page_size=100&active=true', { accessToken, companyId }),
+  });
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (busy || !p || p.problem) return;
+  async function send(path: string, body: Record<string, unknown>, done: (no: string) => string) {
+    if (busy || !p) return;
     setBusy(true);
     setProblem('');
     key.current ??= crypto.randomUUID();
     try {
       const r = await apiRequest<{ document_no: string }>(
-        `/api/v1/sales-returns/${encodeURIComponent(p.id)}/settle`,
+        `/api/v1/sales-returns/${encodeURIComponent(p.id)}/${path}`,
         {
           method: 'POST',
           accessToken,
           companyId,
           idempotencyKey: key.current,
-          body: { expected_version: p.version_no },
+          body: { expected_version: p.version_no, ...body },
         },
       );
       key.current = null;
-      onDone(t.done(r.data.document_no));
+      onDone(done(r.data.document_no));
     } catch (e) {
       if (e instanceof ApiError && (e.status ?? 500) < 500) key.current = null;
       setProblem(e instanceof ApiError ? e.message : t.unknown);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!p) return;
+    if (p.refund_route === 'TRANSFER') {
+      if (paying && bank && reference.trim())
+        await send('refund-transfer', { bank_id: bank, reference_no: reference.trim() }, t.paid);
+      else if (canSettle && asking) await send('refund-transfer-request', {}, t.asked);
+      return;
+    }
+    if (!p.problem) await send('settle', {}, t.done);
   }
 
   if (preview.isError)
@@ -125,6 +189,25 @@ export function SettleReturn({
     );
   if (!p) return <p>{t.loading}</p>;
   const refunding = Number(p.refund_amount) > 0;
+  const byTransfer = p.refund_route === 'TRANSFER';
+  const ended = !p.transfer || ['REJECTED', 'CANCELLED'].includes(p.transfer.status);
+  const asking = byTransfer && ended && p.status === 'RECEIVED';
+  const transferNote = !byTransfer
+    ? null
+    : p.transfer?.status === 'REQUESTED'
+      ? t.waiting(p.transfer.approval_no)
+      : p.transfer?.status === 'APPROVED' && !p.can_pay_transfer
+        ? t.approvedWait
+        : asking && !canSettle
+          ? t.noAsk
+          : asking && p.transfer
+            ? t.rejected
+            : null;
+  const canSubmit = byTransfer
+    ? paying
+      ? Boolean(bank && reference.trim())
+      : asking && canSettle
+    : !p.problem;
   return (
     <form
       className="card stack"
@@ -132,7 +215,12 @@ export function SettleReturn({
       onSubmit={(e) => void submit(e)}
     >
       <h3>{t.title(p.document_no)}</h3>
-      {p.problem ? <Notice kind="error">{p.problem}</Notice> : null}
+      {byTransfer ? (
+        <Notice kind="info">{t.transferIntro}</Notice>
+      ) : p.problem ? (
+        <Notice kind="error">{p.problem}</Notice>
+      ) : null}
+      {transferNote ? <Notice kind="info">{transferNote}</Notice> : null}
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       <dl className="master-definition-grid">
         <div>
@@ -148,23 +236,59 @@ export function SettleReturn({
           <dd>{rupiah(locale, p.offset_amount)}</dd>
         </div>
         <div>
-          <dt>{t.refund}</dt>
+          <dt>{byTransfer ? t.transferRefund : t.refund}</dt>
           <dd>
             <strong>{rupiah(locale, p.refund_amount)}</strong>
           </dd>
         </div>
-        {refunding && p.drawer ? (
+        {refunding && p.drawer && !byTransfer ? (
           <div>
             <dt>{t.drawer}</dt>
             <dd>{p.drawer.document_no}</dd>
           </div>
         ) : null}
       </dl>
-      <p>{refunding ? t.giveCash(rupiah(locale, p.refund_amount)) : t.noRefund}</p>
+      {byTransfer ? null : (
+        <p>{refunding ? t.giveCash(rupiah(locale, p.refund_amount)) : t.noRefund}</p>
+      )}
+      {paying ? (
+        <>
+          <div className="field">
+            <label htmlFor="refund-bank">{t.bank}</label>
+            <select
+              id="refund-bank"
+              required
+              value={bank}
+              onChange={(e) => setBank(e.target.value)}
+            >
+              <option value="">{t.chooseBank}</option>
+              {(banks.data?.data ?? [])
+                .filter((b) => b.active)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="refund-reference">{t.reference}</label>
+            <input
+              id="refund-reference"
+              required
+              maxLength={160}
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </div>
+        </>
+      ) : null}
       <div className="compact-actions">
-        <Button type="submit" disabled={busy || Boolean(p.problem)}>
-          {busy ? t.saving : t.submit}
-        </Button>
+        {!byTransfer || paying || (asking && canSettle) ? (
+          <Button type="submit" disabled={busy || !canSubmit}>
+            {busy ? t.saving : byTransfer ? (paying ? t.pay : t.ask) : t.submit}
+          </Button>
+        ) : null}
         <Button type="button" className="secondary" onClick={onClose}>
           {t.close}
         </Button>

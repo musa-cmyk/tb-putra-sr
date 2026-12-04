@@ -387,4 +387,132 @@ describe('RET-01/02 retur penjualan', () => {
       note: 'Barang tidak dibawa',
     });
   });
+
+  const transferReturn = 'dd000000-0000-4000-8000-000000000090';
+  const transferList = {
+    items: [
+      {
+        id: transferReturn,
+        document_no: 'RTJ/PST/202612/0007',
+        status: 'RECEIVED',
+        invoice_no: 'INV/PST/202612/0012',
+        customer_name: 'Bu Transfer',
+        return_value: '10000.00',
+        requested_at: '2026-12-04T02:00:00.000Z',
+      },
+    ],
+  };
+  const transferPreview = (transfer: Record<string, unknown> | null, canPay = false) => ({
+    id: transferReturn,
+    document_no: 'RTJ/PST/202612/0007',
+    status: 'RECEIVED',
+    version_no: 3,
+    invoice_no: 'INV/PST/202612/0012',
+    return_value: '10000.00',
+    invoice_owed: '0.00',
+    offset_amount: '0.00',
+    refund_amount: '10000.00',
+    drawer: null,
+    refund_route: 'TRANSFER',
+    transfer,
+    can_pay_transfer: canPay,
+    problem: 'Faktur ini dibayar transfer/QRIS; uangnya dikembalikan lewat transfer balik.',
+  });
+
+  it('RFD-01 faktur dibayar transfer: kasir mengajukan transfer balik, bukan uang dari laci', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST')
+        return respond({ document_no: 'RTJ/PST/202612/0007', status: 'REQUESTED' }, 201);
+      if (url.endsWith('/settlement')) return respond(transferPreview(null));
+      return respond(transferList);
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0007' }));
+    expect(await screen.findByText(/tidak diambil dari laci/u)).toBeInTheDocument();
+    expect(screen.getByText('Dikembalikan lewat transfer balik')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Selesaikan retur' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajukan transfer balik' }));
+    expect(
+      await screen.findByText(
+        'Transfer balik retur RTJ/PST/202612/0007 diajukan; menunggu Pemeriksa.',
+      ),
+    ).toBeInTheDocument();
+    const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+    expect(String(post[0])).toContain(`/sales-returns/${transferReturn}/refund-transfer-request`);
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ expected_version: 3 });
+  });
+
+  it('RFD-01 menunggu Pemeriksa: tidak ada tombol; disetujui: Pemilik/Keuangan mencatat rekening dan referensi', async () => {
+    const before = [...session.profile.permissions];
+    session.profile.permissions = ['return.sales.read', 'return.sales.refund_transfer'];
+    try {
+      let current: Record<string, unknown> = transferPreview(
+        {
+          id: 'dd000000-0000-4000-8000-000000000091',
+          status: 'REQUESTED',
+          approval_status: 'PENDING',
+          approval_no: 'APR-9',
+        },
+        true,
+      );
+      const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (init?.method === 'POST')
+          return respond({ document_no: 'RTJ/PST/202612/0007', status: 'SETTLED' });
+        if (url.includes('/api/v1/banks'))
+          return respond([
+            { id: 'dd000000-0000-4000-8000-000000000095', name: 'BCA Toko', active: true },
+          ]);
+        if (url.endsWith('/refund-transfer')) return respond(current);
+        return respond(transferList);
+      });
+      const view = show();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0007' }),
+      );
+      expect(
+        await screen.findByText('Menunggu persetujuan Pemeriksa (APR-9).'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Catat transfer balik' }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+      current = transferPreview(
+        {
+          id: 'dd000000-0000-4000-8000-000000000091',
+          status: 'APPROVED',
+          approval_status: 'APPROVED',
+          approval_no: 'APR-9',
+        },
+        true,
+      );
+      show();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0007' }),
+      );
+      const pay = await screen.findByRole('button', { name: 'Catat transfer balik' });
+      expect(pay).toBeDisabled();
+      await screen.findByRole('option', { name: 'BCA Toko' });
+      fireEvent.change(screen.getByLabelText('Dari rekening toko'), {
+        target: { value: 'dd000000-0000-4000-8000-000000000095' },
+      });
+      fireEvent.change(screen.getByLabelText('Nomor referensi transfer'), {
+        target: { value: ' BALIK 01 ' },
+      });
+      fireEvent.click(pay);
+      expect(
+        await screen.findByText('Transfer balik dicatat; retur RTJ/PST/202612/0007 selesai.'),
+      ).toBeInTheDocument();
+      const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+      expect(String(post[0])).toContain(`/sales-returns/${transferReturn}/refund-transfer`);
+      expect(JSON.parse(String(post[1]!.body))).toEqual({
+        expected_version: 3,
+        bank_id: 'dd000000-0000-4000-8000-000000000095',
+        reference_no: 'BALIK 01',
+      });
+    } finally {
+      session.profile.permissions = before;
+    }
+  });
 });

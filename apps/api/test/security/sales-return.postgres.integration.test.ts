@@ -34,6 +34,9 @@ import {
 import { PaymentConfigurationProposalService } from '../../src/modules/payments/payment-configuration-proposal.service.js';
 import { SalesVoidService } from '../../src/modules/sales/sales-void.service.js';
 import { SalesSummaryService } from '../../src/modules/sales-report/sales-summary.service.js';
+import { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
+import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
+import { SalesReturnRefundAdapter } from '../../src/modules/returns/sales-return-refund.adapter.js';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): a return is requested from a posted invoice line,
 // within 7 days, for returnable products only, at most what the customer received minus earlier
@@ -916,5 +919,254 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         await revoke();
       }
     }, 30000);
+    it('14 RFD-01 faktur dibayar transfer: uang retur lewat transfer balik yang disetujui Pemeriksa, bukan laci', async () => {
+      const audit = new AuditService();
+      const access = new AccessPolicyService(f.db);
+      const makerRole = (
+        await sql<{ role_id: string }>`SELECT role_id FROM user_roles WHERE company_id=${f.company}
+          AND user_id=${f.actor.userId} LIMIT 1`.execute(f.db)
+      ).rows[0]!.role_id;
+      // Catalog-only permissions are granted to nobody outside this test (permission-catalog test).
+      const revoke = () =>
+        sql`DELETE FROM role_permissions WHERE company_id=${f.company}
+          AND role_id IN (${makerRole}::uuid,${f.checkerRole}::uuid)
+          AND permission_id IN (SELECT id FROM permissions
+            WHERE code IN ('master.payment_method.update','return.sales.refund_transfer'))`.execute(
+          f.db,
+        );
+      try {
+        // Store setup: a bank transfer method enabled at the counter (maker-checker), a bank.
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${makerRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code='master.payment_method.update' ON CONFLICT DO NOTHING`.execute(f.db);
+        const transfer = randomUUID(),
+          bank = randomUUID(),
+          otherBank = randomUUID();
+        await sql`INSERT INTO payment_methods(id,company_id,code,name,method_type,requires_reference,created_by)
+          VALUES(${transfer},${f.company},'TRANSFER','Transfer bank','BANK_TRANSFER',true,${f.actor.userId})`.execute(
+          f.db,
+        );
+        await sql`INSERT INTO banks(id,company_id,code,name,account_no_masked,account_name,created_by)
+          VALUES(${bank},${f.company},'BCA-UJI','BCA','•••• 0000','Toko uji',${f.actor.userId}),
+            (${otherBank},${f.company},'MATI','Bank tutup','•••• 1111','Toko uji',${f.actor.userId})`.execute(
+          f.db,
+        );
+        await sql`UPDATE banks SET active=false WHERE id=${otherBank}::uuid`.execute(f.db);
+        const proposals = new PaymentConfigurationProposalService(
+          f.db,
+          access,
+          new IdempotencyService(),
+          f.requests,
+        );
+        const queued = (await proposals.proposeContext(f.actor, randomUUID(), transfer, {
+          counter_id: f.counter,
+          expected_method_version: 1,
+          effective_from: new Date(Date.now() + 1500).toISOString(),
+          effective_to: null,
+        })) as { approval_request_id: string };
+        await f.actions.record(f.checker, queued.approval_request_id, randomUUID(), {
+          action: 'APPROVE',
+          expectedVersion: 1,
+        });
+        await new Promise((done) => setTimeout(done, 1800));
+        // The Pemeriksa approves transfer refunds; the Owner/Finance (here: the checker) records them.
+        const policy = randomUUID();
+        await sql`INSERT INTO approval_policies(id,company_id,module,action_code,scope_type,scope_id,condition_json,effective_from,created_by)
+          VALUES(${policy},${f.company},'sales','return.sales.refund_transfer','COMPANY',${f.company},'{}',now()-interval '1 day',${f.actor.userId})`.execute(
+          f.db,
+        );
+        await sql`INSERT INTO approval_policy_steps(id,company_id,approval_policy_id,step_no,approver_role_id,min_approvals,allow_self_approval,created_by)
+          VALUES(${randomUUID()},${f.company},${policy},1,${f.checkerRole},1,false,${f.actor.userId})`.execute(
+          f.db,
+        );
+        const refunds = new SalesReturnRefundService(
+          f.db,
+          access,
+          f.audit,
+          f.outbox,
+          f.idempotency,
+          f.requests,
+          returns,
+          settler,
+        );
+        new SalesReturnRefundAdapter(f.registry, refunds).onModuleInit();
+
+        // A pickup sale of 7 (invoice 100.00) paid fully by bank transfer.
+        const customer = await f.customerService.saveCustomer(
+          f.actor,
+          randomUUID(),
+          f.input({ name: 'Bu Transfer' }),
+        );
+        const o = (await f.writer.create(
+          f.cashier,
+          randomUUID(),
+          f.draftInput({
+            customer_id: customer.id,
+            items: [{ sku_id: f.draftSku.id, unit_id: f.draftUnit.id, qty: '7.0000' }],
+          }),
+          f.context,
+        )) as { id: string };
+        const c = (await f.confirm.confirm(
+          f.cashier,
+          randomUUID(),
+          o.id,
+          { expected_version: 1 },
+          f.context,
+        )) as { version_no: number };
+        const sale = (await poster.post(
+          f.cashier,
+          randomUUID(),
+          o.id,
+          { expected_version: c.version_no },
+          f.context,
+        )) as { invoice: { id: string; document_no: string } };
+        const noncash = new NonCashPaymentService(
+          f.db,
+          access,
+          new IdempotencyService(),
+          f.audit,
+          f.outbox,
+          new DocumentNumberService(audit),
+          new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+        );
+        const draft = await noncash.create(f.cashier, randomUUID(), {
+          invoice_document_no: sale.invoice.document_no,
+          payment_method_code: 'TRANSFER',
+          amount: '100.00',
+          reference_no: 'TRX RETUR 01',
+          bank_id: bank,
+        });
+        await noncash.post(f.cashier, randomUUID(), draft.id, {
+          expected_version: draft.version_no,
+        });
+
+        // Return 1 of 7 (10.01): request, approve, receive.
+        const lineOf = (
+          await sql<{
+            id: string;
+          }>`SELECT id FROM sales_invoice_items WHERE sales_invoice_id=${sale.invoice.id}::uuid`.execute(
+            f.db,
+          )
+        ).rows[0]!.id;
+        const r = (await returns.create(f.cashier, randomUUID(), {
+          sales_invoice_id: sale.invoice.id,
+          items: [{ sales_invoice_item_id: lineOf, qty: '1', reason_code_id: reason }],
+        })) as Created;
+        await decide(r.approval.id, 'APPROVE');
+        await receive([{ condition: 'SELLABLE', qty: '1' }], { id: r.id });
+        const version = async () =>
+          ((await returns.get(f.cashier, r.id)) as { version_no: number }).version_no;
+
+        const preview = (await settler.preview(f.cashier, r.id)) as Record<string, unknown>;
+        expect(preview).toMatchObject({
+          offset_amount: '0.00',
+          refund_amount: '10.01',
+          refund_route: 'TRANSFER',
+          transfer: null,
+          can_pay_transfer: false,
+        });
+        expect(String(preview.problem)).toMatch(/transfer balik/u);
+        // Not from the cash drawer, and not before it is requested and approved.
+        await expect(settle(r.id)).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${f.checkerRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code='return.sales.refund_transfer' ON CONFLICT DO NOTHING`.execute(f.db);
+        const payBody = async (extra: Record<string, unknown> = {}) => ({
+          expected_version: await version(),
+          bank_id: bank,
+          reference_no: 'BALIK 0001',
+          ...extra,
+        });
+        await expect(
+          refunds.pay(f.checker, randomUUID(), r.id, await payBody()),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+
+        // 1. The cashier asks; repeat is safe; a second request is refused; no right is refused.
+        await expect(
+          refunds.request(f.noPermission, randomUUID(), r.id, {
+            expected_version: await version(),
+          }),
+        ).rejects.toMatchObject({ status: expect.any(Number) });
+        const key = randomUUID();
+        const asked = (await refunds.request(f.cashier, key, r.id, {
+          expected_version: await version(),
+        })) as { status: string; refund_amount: string; approval: { id: string } };
+        expect(asked).toMatchObject({
+          status: 'REQUESTED',
+          offset_amount: '0.00',
+          refund_amount: '10.01',
+        });
+        expect(
+          await refunds.request(f.cashier, key, r.id, { expected_version: await version() }),
+        ).toEqual(asked);
+        await expect(
+          refunds.request(f.cashier, randomUUID(), r.id, { expected_version: await version() }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        await expect(
+          refunds.pay(f.checker, randomUUID(), r.id, await payBody()),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+
+        // 2. The Pemeriksa approves; nothing moves yet.
+        await decide(asked.approval.id, 'APPROVE');
+        expect(await invoiceState(sale.invoice.id)).toMatchObject({
+          remaining: '0.00',
+          balance: '0.00',
+        });
+        expect(await settler.preview(f.checker, r.id)).toMatchObject({
+          transfer: { status: 'APPROVED', approval_status: 'APPROVED' },
+          can_pay_transfer: true,
+        });
+
+        // 3. The Owner/Finance records the transfer: cashier has no right, inactive bank refused.
+        await expect(
+          refunds.pay(f.cashier, randomUUID(), r.id, await payBody()),
+        ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await expect(
+          refunds.pay(f.checker, randomUUID(), r.id, await payBody({ bank_id: otherBank })),
+        ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+        const payKey = randomUUID();
+        const body = await payBody();
+        const paid = await refunds.pay(f.checker, payKey, r.id, body);
+        expect(paid).toMatchObject({
+          status: 'SETTLED',
+          offset_amount: '0.00',
+          refund_amount: '10.01',
+          refund_method: 'TRANSFER',
+          reference_no: 'BALIK 0001',
+        });
+        expect(await refunds.pay(f.checker, payKey, r.id, body)).toEqual(paid);
+        expect(await invoiceState(sale.invoice.id)).toMatchObject({
+          paid: '100.00',
+          remaining: '0.00',
+          balance: '0.00',
+        });
+        const effects = (
+          await sql<{
+            method: string;
+            cash: string | null;
+            transfer: string;
+            moves: string;
+          }>`SELECT k.refund_method method,k.cash_session_id cash,t.status transfer,
+              (SELECT count(*) FROM cash_movements m WHERE m.reference_id=k.id)::text moves
+            FROM sales_return_settlements k
+            JOIN sales_return_refund_transfers t ON t.id=k.refund_transfer_id
+            WHERE k.sales_return_id=${r.id}::uuid`.execute(f.db)
+        ).rows;
+        expect(effects).toEqual([{ method: 'TRANSFER', cash: null, transfer: 'PAID', moves: '0' }]);
+        // The database refuses shortcuts: a paid transfer cannot change or be deleted.
+        await expect(
+          sql`UPDATE sales_return_refund_transfers SET reference_no='LAIN' WHERE sales_return_id=${r.id}::uuid`.execute(
+            f.db,
+          ),
+        ).rejects.toMatchObject({ code: '23514' });
+        await expect(
+          sql`DELETE FROM sales_return_refund_transfers WHERE sales_return_id=${r.id}::uuid`.execute(
+            f.db,
+          ),
+        ).rejects.toMatchObject({ code: '23514' });
+      } finally {
+        await revoke();
+      }
+    }, 90000);
   },
 );

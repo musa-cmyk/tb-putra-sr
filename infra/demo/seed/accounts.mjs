@@ -243,6 +243,9 @@ export const DEMO_ROLES = {
       'report.margin.read',
       'report.generate',
       'reconciliation.read',
+      // RFD-01 (Owner 2026-11-26): the Owner/Finance records approved transfer refunds.
+      'return.sales.read',
+      'return.sales.refund_transfer',
     ],
   },
 };
@@ -268,6 +271,8 @@ export const DEMO_POLICIES = [
   ['sales', 'sales.order.credit_override'],
   // RET-03 (Owner 2026-11-26): every sales return is approved by the Pemeriksa.
   ['sales', 'return.sales.create'],
+  // RFD-01: a transfer refund (invoice paid by transfer/QRIS) is approved by the Pemeriksa.
+  ['sales', 'return.sales.refund_transfer'],
   ['pricing', 'pricing.manual_limit.activate'],
   ['pricing', 'pricing.manual_limit.deactivate'],
   ['master', 'master.price_list.activate_item'],

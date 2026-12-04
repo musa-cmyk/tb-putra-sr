@@ -5,6 +5,7 @@ import { AppError, success, type AuthenticatedRequest } from '../../common/contr
 import { SalesReturnService } from './sales-return.service.js';
 import { SalesReturnReceiveService } from './sales-return-receive.service.js';
 import { SalesReturnSettleService } from './sales-return-settle.service.js';
+import { SalesReturnRefundService } from './sales-return-refund.service.js';
 
 const idempotencyKey = (req: AuthenticatedRequest) => {
   const value = req.headers['idempotency-key'];
@@ -23,6 +24,7 @@ export class SalesReturnController {
     private readonly service: SalesReturnService,
     private readonly receipts: SalesReturnReceiveService,
     private readonly settlements: SalesReturnSettleService,
+    private readonly refunds: SalesReturnRefundService,
   ) {}
 
   @Get()
@@ -114,5 +116,43 @@ export class SalesReturnController {
   ) {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.service.cancel(req.actor, idempotencyKey(req), id, body));
+  }
+
+  @Post(':returnId/refund-transfer-request')
+  @HttpCode(201)
+  @RequirePermission('return.sales.settle')
+  async requestTransfer(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.refunds.request(req.actor, idempotencyKey(req), id, body));
+  }
+
+  /** RFD-01: the Owner/Finance opens the same preview before recording a transfer refund. */
+  @Get(':returnId/refund-transfer')
+  @RequirePermission('return.sales.refund_transfer')
+  async transferPreview(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.settlements.preview(req.actor, id));
+  }
+
+  @Post(':returnId/refund-transfer')
+  @HttpCode(200)
+  @RequirePermission('return.sales.refund_transfer')
+  async payTransfer(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.refunds.pay(req.actor, idempotencyKey(req), id, body));
   }
 }
