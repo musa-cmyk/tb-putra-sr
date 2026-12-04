@@ -221,9 +221,32 @@ export class CashSessionCloseService {
                 AND refund_cash_session_id=${id}::uuid AND status='POSTED' FOR SHARE`.execute(trx)
             ).rows.map((v) => [v.id, cashCents(v.refund_amount)]),
           );
+          // RET-06: a sales return settlement refunds cash from the settling cashier's drawer (000092).
+          const returnRefunds = new Map(
+            (
+              await sql<{
+                id: string;
+                refund_amount: string;
+              }>`SELECT id,refund_amount::text FROM sales_return_settlements WHERE company_id=${actor.companyId}
+                AND cash_session_id=${id}::uuid AND refund_amount>0 FOR SHARE`.execute(trx)
+            ).rows.map((v) => [v.id, cashCents(v.refund_amount)]),
+          );
           const net = new Map<string, bigint>();
           let ledger = 0n;
           for (const m of movements) {
+            if (
+              m.movement_type === 'SALES_RETURN_REFUND' &&
+              m.reference_type === 'sales_return_settlement'
+            ) {
+              const refund = returnRefunds.get(m.reference_id);
+              if (refund === undefined || cashCents(m.amount) !== -refund)
+                throw blocked(
+                  'Pengembalian uang retur tidak cocok dengan catatan; kas tidak dapat ditutup.',
+                );
+              returnRefunds.delete(m.reference_id);
+              ledger += cashCents(m.amount);
+              continue;
+            }
             if (
               m.movement_type === 'SALES_VOID_REFUND' &&
               m.reference_type === 'sales_order_void'
@@ -252,6 +275,10 @@ export class CashSessionCloseService {
           if (refunds.size)
             throw blocked(
               'Pengembalian uang batal penjualan tidak cocok dengan catatan; kas tidak dapat ditutup.',
+            );
+          if (returnRefunds.size)
+            throw blocked(
+              'Pengembalian uang retur tidak cocok dengan catatan; kas tidak dapat ditutup.',
             );
           const cashLines = (
             await sql<{

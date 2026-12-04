@@ -17,6 +17,22 @@ import {
   SalesReturnReceiveService,
   issueUnitCost,
 } from '../../src/modules/returns/sales-return-receive.service.js';
+import {
+  SalesReturnSettleService,
+  splitSettlement,
+} from '../../src/modules/returns/sales-return-settle.service.js';
+import { AuditService } from '../../src/modules/audit/audit.service.js';
+import { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
+import { CashSessionOpenService } from '../../src/modules/cash-sessions/cash-session-open.service.js';
+import { CashSessionCloseService } from '../../src/modules/cash-sessions/cash-session-close.service.js';
+import { CashPaymentPostService } from '../../src/modules/payments/cash-payment-post.service.js';
+import { CashPaymentDraftService } from '../../src/modules/payments/cash-payment-draft.service.js';
+import {
+  CashContextConfigurationAdapter,
+  ReceiptSequenceConfigurationAdapter,
+} from '../../src/modules/payments/payment-configuration.adapter.js';
+import { PaymentConfigurationProposalService } from '../../src/modules/payments/payment-configuration-proposal.service.js';
+import { SalesVoidService } from '../../src/modules/sales/sales-void.service.js';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): a return is requested from a posted invoice line,
 // within 7 days, for returnable products only, at most what the customer received minus earlier
@@ -64,6 +80,15 @@ describe('RET-04 modal barang retur (tanpa database)', () => {
   });
 });
 
+describe('RET-06 potong piutang dulu, sisanya uang tunai (tanpa database)', () => {
+  it('lunas: semua jadi uang; utang lebih besar: semua memotong utang; sebagian: dibagi', () => {
+    expect(splitSettlement('30.03', '0.00')).toEqual({ offset: '0.00', refund: '30.03' });
+    expect(splitSettlement('30.03', '70.07')).toEqual({ offset: '30.03', refund: '0.00' });
+    expect(splitSettlement('30.03', '10.00')).toEqual({ offset: '10.00', refund: '20.03' });
+    expect(splitSettlement('30.03', '30.03')).toEqual({ offset: '30.03', refund: '0.00' });
+  });
+});
+
 describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
   'RET-01/02/03 permintaan retur penjualan usaha',
   () => {
@@ -71,6 +96,9 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       f: Awaited<ReturnType<typeof salesConfirmFixture>>,
       returns: SalesReturnService,
       receiver: SalesReturnReceiveService,
+      settler: SalesReturnSettleService,
+      inventory: InventoryPostingService,
+      poster: SalesPostService,
       thirdId: string,
       invoiceNo: string,
       invoiceId: string,
@@ -110,8 +138,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
     beforeAll(async () => {
       pg = await pricingPostgres();
       f = await salesConfirmFixture(pg.database, { live: true });
-      const inventory = new InventoryPostingService(f.db, f.audit, f.idempotency, f.outbox);
-      const poster = new SalesPostService(
+      inventory = new InventoryPostingService(f.db, f.audit, f.idempotency, f.outbox);
+      poster = new SalesPostService(
         f.db,
         f.writer.access,
         f.runtime,
@@ -140,9 +168,19 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         inventory,
         returns,
       );
+      settler = new SalesReturnSettleService(
+        f.db,
+        new AccessPolicyService(f.db),
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        returns,
+      );
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
-        WHERE code IN ('sales.order.post','return.sales.create','return.sales.read','return.sales.receive')
+        WHERE code IN ('sales.order.post','return.sales.create','return.sales.read','return.sales.receive',
+          'return.sales.settle','cash.session.open','cash.session.close','payment.receipt.create',
+          'payment.receipt.post','sales.order.void')
         ON CONFLICT DO NOTHING`.execute(f.db);
       await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
         SELECT ${f.company},${f.checkerRole},id,'ALLOW',${f.actor.userId} FROM permissions
@@ -509,5 +547,270 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
           WHERE id=${firstId}::uuid`.execute(f.db),
       ).rejects.toMatchObject({ code: '23514' });
     }, 30000);
+    const invoiceState = async (id = invoiceId) =>
+      (
+        await sql<{ paid: string; remaining: string; status: string; balance: string }>`SELECT
+            paid_amount_cache::text paid,remaining_amount_cache::text remaining,payment_status status,
+            (SELECT sum(amount_delta) FROM receivable_ledger r WHERE r.sales_invoice_id=i.id)::text balance
+          FROM sales_invoices i WHERE id=${id}::uuid`.execute(f.db)
+      ).rows[0]!;
+    const settle = async (id: string, key = randomUUID(), actor = f.cashier) => {
+      const d = (await returns.get(f.cashier, id)) as { version_no: number };
+      return settler.settle(actor, key, id, { expected_version: d.version_no }) as Promise<{
+        status: string;
+        offset_amount: string;
+        refund_amount: string;
+      }>;
+    };
+
+    it('11 faktur belum lunas: retur memotong piutang dulu, tanpa uang keluar; ulang aman', async () => {
+      const preview = (await settler.preview(f.cashier, firstId)) as {
+        invoice_owed: string;
+        offset_amount: string;
+        refund_amount: string;
+        problem: string | null;
+      };
+      expect(preview).toMatchObject({
+        // The invoice total is rounded to Rp100 (70.07 -> 100.00).
+        invoice_owed: '100.00',
+        offset_amount: '30.03',
+        refund_amount: '0.00',
+        problem: null,
+      });
+      await expect(settle(firstId, randomUUID(), f.noPermission)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+      await expect(settle(thirdId)).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      const key = randomUUID();
+      const r = await settle(firstId, key);
+      expect(r).toMatchObject({ status: 'SETTLED', offset_amount: '30.03', refund_amount: '0.00' });
+      expect(await settler.settle(f.cashier, key, firstId, { expected_version: 4 })).toEqual(r);
+      expect(await invoiceState()).toEqual({
+        paid: '30.03',
+        remaining: '69.97',
+        status: 'PARTIAL',
+        balance: '69.97',
+      });
+      await expect(settle(firstId)).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        sql`UPDATE sales_return_settlements SET refund_amount=1 WHERE sales_return_id=${firstId}::uuid`.execute(
+          f.db,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+    }, 30000);
+
+    it('12 penjualan tunai lunas: retur dikembalikan tunai dari laci kasir, laci tetap bisa ditutup', async () => {
+      const audit = new AuditService();
+      const access = new AccessPolicyService(f.db);
+      const numbers = new DocumentNumberService(audit);
+      // Store setup through the real maker-checker path: cash session and receipt numbering,
+      // the cash method at this counter.
+      await sql`INSERT INTO document_sequences(id,company_id,branch_id,document_type,prefix_template,period_pattern,last_value,reset_policy,effective_from,created_by)
+        VALUES(${randomUUID()},${f.company},NULL,'CASH_SESSION','KAS-{SEQ}','NONE',0,'NONE',now(),${f.actor.userId})`.execute(
+        f.db,
+      );
+      const makerRole = (
+        await sql<{ role_id: string }>`SELECT role_id FROM user_roles WHERE company_id=${f.company}
+          AND user_id=${f.actor.userId} LIMIT 1`.execute(f.db)
+      ).rows[0]!.role_id;
+      await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+        SELECT ${f.company},${makerRole},id,'ALLOW',${f.actor.userId} FROM permissions
+        WHERE code IN ('master.payment_method.update','admin.document_sequence.create') ON CONFLICT DO NOTHING`.execute(
+        f.db,
+      );
+      for (const [module, action] of [
+        ['master.payment_method', 'master.payment_method.update'],
+        ['admin.document_sequence', 'admin.document_sequence.create'],
+      ] as const) {
+        const policy = randomUUID();
+        await sql`INSERT INTO approval_policies(id,company_id,module,action_code,scope_type,scope_id,condition_json,effective_from,created_by)
+          VALUES(${policy},${f.company},${module},${action},'COMPANY',${f.company},'{}',now()-interval '1 day',${f.actor.userId})`.execute(
+          f.db,
+        );
+        await sql`INSERT INTO approval_policy_steps(id,company_id,approval_policy_id,step_no,approver_role_id,min_approvals,allow_self_approval,created_by)
+          VALUES(${randomUUID()},${f.company},${policy},1,${f.checkerRole},1,false,${f.actor.userId})`.execute(
+          f.db,
+        );
+      }
+      new CashContextConfigurationAdapter(f.registry, access).onModuleInit();
+      new ReceiptSequenceConfigurationAdapter(f.registry, access).onModuleInit();
+      const proposals = new PaymentConfigurationProposalService(
+        f.db,
+        access,
+        new IdempotencyService(),
+        f.requests,
+      );
+      const approve = (request: string) =>
+        f.actions.record(f.checker, request, randomUUID(), {
+          action: 'APPROVE',
+          expectedVersion: 1,
+        });
+      const soon = () => new Date(Date.now() + 1500).toISOString();
+      const sequence = (await proposals.proposeSequence(f.actor, randomUUID(), {
+        branch_id: f.branch,
+        prefix_template: 'KW/{BR}/{PERIOD}/{SEQ:4}',
+        period_pattern: 'YYYYMM',
+        effective_from: soon(),
+        effective_to: null,
+      })) as { approval_request_id: string };
+      await approve(sequence.approval_request_id);
+      const cash = randomUUID();
+      await sql`INSERT INTO payment_methods(id,company_id,code,name,method_type,created_by)
+        VALUES(${cash},${f.company},'TUNAI','Tunai','CASH',${f.actor.userId})`.execute(f.db);
+      const context = (await proposals.proposeContext(f.actor, randomUUID(), cash, {
+        counter_id: f.counter,
+        expected_method_version: 1,
+        effective_from: soon(),
+        effective_to: null,
+      })) as { approval_request_id: string };
+      await approve(context.approval_request_id);
+      // The 000069 configuration permissions stay granted to nobody outside this setup.
+      await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${makerRole}
+        AND permission_id IN (SELECT id FROM permissions
+          WHERE code IN ('master.payment_method.update','admin.document_sequence.create'))`.execute(
+        f.db,
+      );
+      await new Promise((done) => setTimeout(done, 1800));
+      const drawer = await new CashSessionOpenService(
+        f.db,
+        access,
+        f.idempotency,
+        f.audit,
+        f.outbox,
+        numbers,
+      ).open(f.cashier, randomUUID(), { counter_id: f.counter, opening_amount: '100.00' });
+
+      // A pickup sale of 7 (70.07, invoice rounded to 100.00), paid in cash at the counter.
+      const customer = await f.customerService.saveCustomer(
+        f.actor,
+        randomUUID(),
+        f.input({ name: 'Pak Tunai' }),
+      );
+      const o = (await f.writer.create(
+        f.cashier,
+        randomUUID(),
+        f.draftInput({
+          customer_id: customer.id,
+          items: [{ sku_id: f.draftSku.id, unit_id: f.draftUnit.id, qty: '7.0000' }],
+        }),
+        f.context,
+      )) as { id: string };
+      const c = (await f.confirm.confirm(
+        f.cashier,
+        randomUUID(),
+        o.id,
+        { expected_version: 1 },
+        f.context,
+      )) as { version_no: number };
+      const sale = (await poster.post(
+        f.cashier,
+        randomUUID(),
+        o.id,
+        { expected_version: c.version_no },
+        f.context,
+      )) as { invoice: { id: string; document_no: string } };
+      const post = new CashPaymentPostService(
+        f.db,
+        access,
+        new IdempotencyService(),
+        f.audit,
+        f.outbox,
+      );
+      const draft = await new CashPaymentDraftService(
+        f.db,
+        post,
+        access,
+        new IdempotencyService(),
+        f.audit,
+        f.outbox,
+        numbers,
+      ).create(f.cashier, randomUUID(), {
+        invoice_document_no: sale.invoice.document_no,
+        payment_method_code: 'TUNAI',
+        amount: '100.00',
+        tendered_amount: '100.00',
+        change_amount: '0.00',
+        reference_no: null,
+      });
+      await post.post(f.cashier, randomUUID(), draft.id, draft.draft_post_intent);
+      expect(await invoiceState(sale.invoice.id)).toMatchObject({
+        remaining: '0.00',
+        balance: '0.00',
+      });
+
+      // Return 1 of 7: request, approve, receive, then settle in cash.
+      const lineOf = (
+        await sql<{
+          id: string;
+        }>`SELECT id FROM sales_invoice_items WHERE sales_invoice_id=${sale.invoice.id}::uuid`.execute(
+          f.db,
+        )
+      ).rows[0]!.id;
+      const r = (await returns.create(f.cashier, randomUUID(), {
+        sales_invoice_id: sale.invoice.id,
+        items: [{ sales_invoice_item_id: lineOf, qty: '1', reason_code_id: reason }],
+      })) as Created;
+      expect(r.return_value).toBe('10.01');
+      await decide(r.approval.id, 'APPROVE');
+      await receive([{ condition: 'SELLABLE', qty: '1' }], { id: r.id });
+      const preview = (await settler.preview(f.cashier, r.id)) as Record<string, unknown>;
+      expect(preview).toMatchObject({
+        invoice_owed: '0.00',
+        offset_amount: '0.00',
+        refund_amount: '10.01',
+        problem: null,
+        drawer: { id: drawer.id },
+      });
+      // A void is refused once the sale has a return.
+      const voidContext = (await new SalesVoidService(
+        f.db,
+        access,
+        f.runtime,
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        inventory,
+        f.requests,
+      ).context(f.cashier, o.id, f.context)) as { blockers: string[] };
+      expect(voidContext.blockers).toContain('HAS_RETURN');
+
+      const done = await settle(r.id);
+      expect(done).toMatchObject({
+        status: 'SETTLED',
+        offset_amount: '0.00',
+        refund_amount: '10.01',
+      });
+      expect(await invoiceState(sale.invoice.id)).toMatchObject({
+        remaining: '0.00',
+        balance: '0.00',
+      });
+      const money = (
+        await sql<{
+          expected: string;
+          refunds: string;
+        }>`SELECT expected_amount_cache::text expected,
+            (SELECT sum(amount_delta) FROM cash_movements m WHERE m.cash_session_id=s.id
+              AND m.movement_type='SALES_RETURN_REFUND')::text refunds
+          FROM cash_sessions s WHERE id=${drawer.id}::uuid`.execute(f.db)
+      ).rows[0]!;
+      expect(money).toEqual({ expected: '189.99', refunds: '-10.01' });
+      const session = (
+        await sql<{
+          version_no: number;
+        }>`SELECT version_no FROM cash_sessions WHERE id=${drawer.id}::uuid`.execute(f.db)
+      ).rows[0]!;
+      const closed = await new CashSessionCloseService(
+        f.db,
+        access,
+        f.idempotency,
+        f.audit,
+        f.outbox,
+        f.requests,
+      ).close(f.cashier, randomUUID(), drawer.id, {
+        expected_version: session.version_no,
+        counted_amount: '189.99',
+      });
+      expect(closed).toMatchObject({ status: 'CLOSED' });
+    }, 90000);
   },
 );

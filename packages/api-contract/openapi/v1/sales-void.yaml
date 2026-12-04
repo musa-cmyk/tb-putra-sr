@@ -292,6 +292,7 @@ components:
               - DRAWER_REQUIRED
               - DRAWER_SHORT
               - PENDING_REQUEST
+              - HAS_RETURN
         reasons:
           type: array
           items:
