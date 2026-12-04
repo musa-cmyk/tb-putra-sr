@@ -76,6 +76,10 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/payment-receipts/{receiptId}',
       '/api/v1/payment-receipts/{receiptId}/cancel',
       '/api/v1/payment-receipts/{receiptId}/post',
+      // AP-02 (Owner 2026-12-04): supplier payments against posted supplier invoices.
+      '/api/v1/supplier-payments',
+      '/api/v1/supplier-payments/{id}',
+      '/api/v1/supplier-payments/{id}/post',
     ]);
     // CRD-01c (Lock API PAY-07/PAY-08): receivable aging and the customer sub-ledger, read only.
     expect(paths.filter((path) => /receivable/.test(path)).sort()).toEqual([

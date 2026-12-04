@@ -231,9 +231,29 @@ export class CashSessionCloseService {
                 AND cash_session_id=${id}::uuid AND refund_amount>0 FOR SHARE`.execute(trx)
             ).rows.map((v) => [v.id, cashCents(v.refund_amount)]),
           );
+          // AP-02: a supplier cash payment leaves the payer's drawer (000097).
+          const supplierPayments = new Map(
+            (
+              await sql<{
+                id: string;
+                total_amount: string;
+              }>`SELECT id,total_amount::text FROM supplier_payments WHERE company_id=${actor.companyId}
+                AND cash_session_id=${id}::uuid AND status='POSTED' FOR SHARE`.execute(trx)
+            ).rows.map((v) => [v.id, cashCents(v.total_amount)]),
+          );
           const net = new Map<string, bigint>();
           let ledger = 0n;
           for (const m of movements) {
+            if (m.movement_type === 'SUPPLIER_PAYMENT' && m.reference_type === 'supplier_payment') {
+              const paid = supplierPayments.get(m.reference_id);
+              if (paid === undefined || cashCents(m.amount) !== -paid)
+                throw blocked(
+                  'Pembayaran supplier tidak cocok dengan catatan; kas tidak dapat ditutup.',
+                );
+              supplierPayments.delete(m.reference_id);
+              ledger += cashCents(m.amount);
+              continue;
+            }
             if (
               m.movement_type === 'SALES_RETURN_REFUND' &&
               m.reference_type === 'sales_return_settlement'
@@ -279,6 +299,10 @@ export class CashSessionCloseService {
           if (returnRefunds.size)
             throw blocked(
               'Pengembalian uang retur tidak cocok dengan catatan; kas tidak dapat ditutup.',
+            );
+          if (supplierPayments.size)
+            throw blocked(
+              'Pembayaran supplier tidak cocok dengan catatan; kas tidak dapat ditutup.',
             );
           const cashLines = (
             await sql<{

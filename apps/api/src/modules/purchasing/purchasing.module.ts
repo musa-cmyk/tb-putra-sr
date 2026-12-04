@@ -16,8 +16,11 @@ import {
   SupplierController,
   SupplierContactController,
   SupplierInvoiceController,
+  SupplierPaymentController,
+  PayablesController,
   SkuReceiptPolicyController,
 } from './purchasing.controller.js';
+import { SupplierPaymentService } from './supplier-payment.service.js';
 import { SkuReceiptPolicyService } from './sku-receipt-policy.service.js';
 import { SupplierInvoiceService, PurchaseReturnPhysicalPort } from './supplier-invoice.service.js';
 import { SupplierService } from './supplier.service.js';
@@ -30,6 +33,8 @@ import { SupplierInvoiceApprovalAdapter } from './supplier-invoice-approval.adap
     PurchaseOrderController,
     GoodsReceiptController,
     SupplierInvoiceController,
+    SupplierPaymentController,
+    PayablesController,
     SkuReceiptPolicyController,
   ],
   providers: [
@@ -41,6 +46,7 @@ import { SupplierInvoiceApprovalAdapter } from './supplier-invoice-approval.adap
     PurchaseOrderService,
     GoodsReceiptService,
     SupplierInvoiceService,
+    SupplierPaymentService,
     PurchaseReturnPhysicalPort,
     PurchaseOrderApprovalAdapter,
     GoodsReceiptApprovalAdapter,

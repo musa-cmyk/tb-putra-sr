@@ -1,0 +1,234 @@
+openapi: 3.1.0
+info:
+  title: Hutang dan pembayaran supplier (AP-02)
+  version: 0.1.0-ap-02
+  description: 'PUR-14/15 dan PAYB-02 (Keputusan Owner 2026-12-04 nomor 2): daftar tagihan supplier
+    yang masih berhutang, pembayaran ke supplier dengan alokasi ke tagihan yang sudah dibukukan,
+    lalu dibukukan sekali (buku hutang PAYMENT per alokasi; tunai keluar dari laci kas pembayar
+    sendiri, atau transfer dengan rekening toko dan nomor referensi). Cakupan: cabang; DENY menang.'
+paths:
+  /api/v1/payables:
+    get:
+      operationId: listPayables
+      tags: [Payables]
+      x-required-permission: payable.payment.read
+      description: Tagihan supplier yang sudah dibukukan dan masih ada sisa hutang, jatuh tempo terlama dulu.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: supplier_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: branch_id, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Sisa hutang
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [items, total_remaining]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/PayableInvoice' }
+                      total_remaining: { $ref: '#/components/schemas/Money' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '422': *error
+  /api/v1/supplier-payments:
+    post:
+      operationId: createSupplierPayment
+      tags: [Payables]
+      x-required-permission: payable.payment.create
+      description:
+        'PUR-14: draf pembayaran supplier dengan alokasi ke tagihan yang sudah dibukukan (supplier dan
+        cabang yang sama, tidak melebihi sisa hutang). Tunai atau transfer bank (rekening toko dan
+        nomor referensi wajib). Belum ada uang atau hutang yang bergerak.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &key { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [branch_id, supplier_id, payment_method_id, allocations]
+              properties:
+                branch_id: { type: string, format: uuid }
+                supplier_id: { type: string, format: uuid }
+                payment_method_id: { type: string, format: uuid }
+                bank_id: { type: [string, 'null'], format: uuid }
+                reference_no: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+                notes: { type: [string, 'null'], maxLength: 500 }
+                allocations:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [supplier_invoice_id, amount]
+                    properties:
+                      supplier_invoice_id: { type: string, format: uuid }
+                      amount: { type: string, pattern: '^\d{1,17}(?:\.\d{1,2})?$' }
+      responses:
+        '201':
+          description: Draf pembayaran
+          headers: *nostore
+          content:
+            application/json:
+              schema: &paymentSuccess
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SupplierPayment' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/supplier-payments/{id}:
+    get:
+      operationId: readSupplierPayment
+      tags: [Payables]
+      x-required-permission: payable.payment.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - &id { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Pembayaran supplier
+          headers: *nostore
+          content:
+            application/json:
+              schema: *paymentSuccess
+        '401': *error
+        '403': *error
+        '404': *error
+  /api/v1/supplier-payments/{id}/post:
+    post:
+      operationId: postSupplierPayment
+      tags: [Payables]
+      x-required-permission: payable.payment.post
+      description:
+        'PUR-15: bukukan sekali. Sisa hutang tiap tagihan diperiksa ulang; buku hutang PAYMENT per
+        alokasi, cache tagihan, dan uang (laci kas sendiri yang terbuka di cabang, uang laci harus
+        cukup; atau transfer) bergerak bersama. Nomor referensi transfer sekali per rekening.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - *id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './openapi.yaml#/components/schemas/PurchasingVersion' }
+      responses:
+        '200':
+          description: Pembayaran dibukukan
+          headers: *nostore
+          content:
+            application/json:
+              schema: *paymentSuccess
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
+    PayableInvoice:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          branch_id,
+          supplier_id,
+          supplier_name,
+          supplier_invoice_no,
+          invoice_date,
+          due_date,
+          original_amount,
+          remaining_amount,
+          version_no,
+          days_overdue,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        supplier_id: { type: string, format: uuid }
+        supplier_name: { type: string }
+        supplier_invoice_no: { type: string }
+        invoice_date: { type: string, format: date }
+        due_date: { type: string, format: date }
+        original_amount: { $ref: '#/components/schemas/Money' }
+        remaining_amount: { $ref: '#/components/schemas/Money' }
+        version_no: { type: integer }
+        days_overdue: { type: integer, minimum: 0 }
+    SupplierPayment:
+      type: object
+      additionalProperties: true
+      required:
+        [
+          id,
+          branch_id,
+          supplier_id,
+          supplier_name,
+          status,
+          method_type,
+          total_amount,
+          version_no,
+          allocations,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        supplier_id: { type: string, format: uuid }
+        supplier_name: { type: string }
+        status: { type: string, enum: [DRAFT, POSTED, CANCELLED] }
+        method_type: { type: string, enum: [CASH, BANK_TRANSFER] }
+        method_name: { type: string }
+        bank_id: { type: [string, 'null'], format: uuid }
+        bank_name: { type: [string, 'null'] }
+        reference_no: { type: [string, 'null'] }
+        total_amount: { $ref: '#/components/schemas/Money' }
+        paid_at: { type: [string, 'null'], format: date-time }
+        cash_session_id: { type: [string, 'null'], format: uuid }
+        version_no: { type: integer }
+        drawer:
+          type: [object, 'null']
+          properties:
+            id: { type: string, format: uuid }
+            document_no: { type: string }
+        allocations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, supplier_invoice_id, supplier_invoice_no, amount]
+            properties:
+              id: { type: string, format: uuid }
+              supplier_invoice_id: { type: string, format: uuid }
+              supplier_invoice_no: { type: string }
+              amount: { $ref: '#/components/schemas/Money' }

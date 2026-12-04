@@ -148,7 +148,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
       ],
     ],
     ['receipts', ['DRAFT', 'PENDING_APPROVAL', 'POSTED', 'CANCELLED']],
-    ['invoices', ['DRAFT']],
+    ['invoices', ['DRAFT', 'PENDING_APPROVAL', 'POSTED']],
   ] as const)('P07 %s filters use only canonical persisted states', async (kind, statuses) => {
     state.profile.permissions.push('payable.invoice.read');
     document = { items: [], next_cursor: null };

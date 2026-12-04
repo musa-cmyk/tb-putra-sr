@@ -4372,6 +4372,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Tagihan supplier yang sudah dibukukan dan masih ada sisa hutang, jatuh tempo terlama dulu. */
+        get: operations["listPayables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PUR-14: draf pembayaran supplier dengan alokasi ke tagihan yang sudah dibukukan (supplier dan cabang yang sama, tidak melebihi sisa hutang). Tunai atau transfer bank (rekening toko dan nomor referensi wajib). Belum ada uang atau hutang yang bergerak. */
+        post: operations["createSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readSupplierPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-payments/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PUR-15: bukukan sekali. Sisa hutang tiap tagihan diperiksa ulang; buku hutang PAYMENT per alokasi, cache tagihan, dan uang (laci kas sendiri yang terbuka di cabang, uang laci harus cukup; atau transfer) bergerak bersama. Nomor referensi transfer sekali per rekening. */
+        post: operations["postSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supplier-invoices/{id}/post": {
         parameters: {
             query?: never;
@@ -10595,6 +10662,64 @@ export interface components {
         BranchesEnvelope: {
             data: components["schemas"]["Branch"][];
             meta: components["schemas"]["schemas-Meta"];
+        };
+        "supplier-payments_components-schemas-Money": string;
+        PayableInvoice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_name: string;
+            supplier_invoice_no: string;
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date: string;
+            original_amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+            remaining_amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+            version_no: number;
+            days_overdue: number;
+        };
+        SupplierPayment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            supplier_id: string;
+            supplier_name: string;
+            /** @enum {string} */
+            status: "DRAFT" | "POSTED" | "CANCELLED";
+            /** @enum {string} */
+            method_type: "CASH" | "BANK_TRANSFER";
+            method_name?: string;
+            /** Format: uuid */
+            bank_id?: string | null;
+            bank_name?: string | null;
+            reference_no?: string | null;
+            total_amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+            /** Format: date-time */
+            paid_at?: string | null;
+            /** Format: uuid */
+            cash_session_id?: string | null;
+            version_no: number;
+            drawer?: {
+                /** Format: uuid */
+                id?: string;
+                document_no?: string;
+            } | null;
+            allocations: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                supplier_invoice_id: string;
+                supplier_invoice_no: string;
+                amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+            }[];
+        } & {
+            [key: string]: unknown;
         };
         SalesFileStatus: {
             /** Format: uuid */
@@ -22740,6 +22865,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoodsReceiptReversalSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listPayables: {
+        parameters: {
+            query?: {
+                supplier_id?: string;
+                branch_id?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sisa hutang */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["PayableInvoice"][];
+                            total_remaining: components["schemas"]["supplier-payments_components-schemas-Money"];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    branch_id: string;
+                    /** Format: uuid */
+                    supplier_id: string;
+                    /** Format: uuid */
+                    payment_method_id: string;
+                    /** Format: uuid */
+                    bank_id?: string | null;
+                    reference_no?: string | null;
+                    notes?: string | null;
+                    allocations: {
+                        /** Format: uuid */
+                        supplier_invoice_id: string;
+                        amount: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Draf pembayaran */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupplierPayment"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pembayaran supplier */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupplierPayment"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    postSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Pembayaran dibukukan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupplierPayment"];
+                        meta: components["schemas"]["Meta"];
+                    };
                 };
             };
             401: components["responses"]["Error"];
