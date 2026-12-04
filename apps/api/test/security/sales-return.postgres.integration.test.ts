@@ -818,45 +818,54 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
           SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
           WHERE code IN (${sql.join(codes)}) ON CONFLICT DO NOTHING`.execute(f.db);
+      // report.read is catalog-only in shared-database tests (permission-catalog test): revoke after.
+      const revoke = () =>
+        sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.cashierRole}
+          AND permission_id IN (SELECT id FROM permissions
+            WHERE code IN ('report.read','report.margin.read'))`.execute(f.db);
       await grant(['report.read', 'sales.order.read']);
-      const report = new SalesSummaryService(f.db, new AccessPolicyService(f.db));
-      type Summary = {
-        metric_version: string;
-        totals: {
-          booked_sales: string;
-          returns_settled: number;
-          returns_value: string;
-          net_sales: string;
+      try {
+        const report = new SalesSummaryService(f.db, new AccessPolicyService(f.db));
+        type Summary = {
+          metric_version: string;
+          totals: {
+            booked_sales: string;
+            returns_settled: number;
+            returns_value: string;
+            net_sales: string;
+          };
+          profit: Record<string, unknown> | null;
         };
-        profit: Record<string, unknown> | null;
-      };
-      const without = (await report.summary(f.cashier, {})) as Summary;
-      expect(without.metric_version).toBe('SALES-SUMMARY-2');
-      // Two pickup sales of 7 x 10.01 (each invoice rounded to 100.00); returns of 30.03 and 10.01.
-      expect(without.totals).toMatchObject({
-        booked_sales: '200.00',
-        returns_settled: 2,
-        returns_value: '40.04',
-        net_sales: '159.96',
-      });
-      expect(without.profit).toBeNull();
-      await grant(['report.margin.read']);
-      const withMargin = (await report.summary(f.cashier, {})) as Summary;
-      // Goods left at 7.00 each (14 x 7 = 98.00); returned goods came back at 7.00 (4 x 7 = 28.00).
-      expect(withMargin.profit).toEqual({
-        method: 'WEIGHTED_AVERAGE',
-        goods_sales: '140.14',
-        cogs: '98.00',
-        returns_value: '40.04',
-        returns_cost: '28.00',
-        net_goods_sales: '100.10',
-        net_cogs: '70.00',
-        gross_profit: '30.10',
-        margin_percent: '30.07',
-        not_delivered: { lines: 0, sales: '0.00' },
-        unknown_cost: { lines: 0, sales: '0.00' },
-        unknown_cost_returns: '0.00',
-      });
+        const without = (await report.summary(f.cashier, {})) as Summary;
+        expect(without.metric_version).toBe('SALES-SUMMARY-2');
+        // Two pickup sales of 7 x 10.01 (each invoice rounded to 100.00); returns of 30.03 and 10.01.
+        expect(without.totals).toMatchObject({
+          booked_sales: '200.00',
+          returns_settled: 2,
+          returns_value: '40.04',
+          net_sales: '159.96',
+        });
+        expect(without.profit).toBeNull();
+        await grant(['report.margin.read']);
+        const withMargin = (await report.summary(f.cashier, {})) as Summary;
+        // Goods left at 7.00 each (14 x 7 = 98.00); returned goods came back at 7.00 (4 x 7 = 28.00).
+        expect(withMargin.profit).toEqual({
+          method: 'WEIGHTED_AVERAGE',
+          goods_sales: '140.14',
+          cogs: '98.00',
+          returns_value: '40.04',
+          returns_cost: '28.00',
+          net_goods_sales: '100.10',
+          net_cogs: '70.00',
+          gross_profit: '30.10',
+          margin_percent: '30.07',
+          not_delivered: { lines: 0, sales: '0.00' },
+          unknown_cost: { lines: 0, sales: '0.00' },
+          unknown_cost_returns: '0.00',
+        });
+      } finally {
+        await revoke();
+      }
     }, 30000);
   },
 );

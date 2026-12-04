@@ -787,10 +787,18 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         WHERE code IN ('report.read','sales.order.read','report.margin.read') ON CONFLICT DO NOTHING`.execute(
         f.db,
       );
-      const r = (await new SalesSummaryService(f.db, new AccessPolicyService(f.db)).summary(
-        f.cashier,
-        {},
-      )) as { profit: Record<string, unknown> };
+      let r: { profit: Record<string, unknown> };
+      try {
+        r = (await new SalesSummaryService(f.db, new AccessPolicyService(f.db)).summary(
+          f.cashier,
+          {},
+        )) as { profit: Record<string, unknown> };
+      } finally {
+        // report.read stays catalog-only in shared-database tests (permission-catalog test).
+        await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.cashierRole}
+          AND permission_id IN (SELECT id FROM permissions
+            WHERE code IN ('report.read','report.margin.read'))`.execute(f.db);
+      }
       // The delivery line of 7 had 2 delivered (cost unknown: the fixture's opening stock has no
       // cost) and the rest returned to stock: not all with the customer, so it is shown apart and
       // never counted as profit at zero cost.
