@@ -30,7 +30,7 @@ export type ReturnDetail = {
 const text = {
   'id-ID': {
     title: (no: string) => `Terima barang retur ${no}`,
-    help: 'Hitung barang yang dibawa pelanggan. Barang yang masih bagus masuk "Layak jual" (kembali jadi stok). Barang rusak masuk "Rusak" (disimpan terpisah, tidak dijual).',
+    help: 'Pelanggan harus membawa semua barang retur. Hitung barangnya: yang masih bagus masuk "Layak jual" (kembali jadi stok), yang rusak masuk "Rusak" (disimpan terpisah, tidak dijual). Layak jual + rusak harus sama dengan jumlah retur.',
     loading: 'Memuat retur…',
     asked: 'Diretur',
     already: 'Sudah diterima',
@@ -42,6 +42,8 @@ const text = {
     nothing: 'Isi jumlah layak jual atau rusak pada minimal satu barang.',
     tooMuch: (name: string, left: string, unit: string) =>
       `${name}: paling banyak ${left} ${unit} lagi.`,
+    incomplete: (name: string, left: string, got: string, unit: string) =>
+      `Pelanggan harus membawa semua barang retur. ${name}: perlu ${left} ${unit}, tercatat ${got} ${unit}. Jika barang tidak dibawa semua, batalkan retur ini.`,
     submit: 'Simpan penerimaan',
     saving: 'Menyimpan…',
     close: 'Tutup',
@@ -49,7 +51,7 @@ const text = {
   },
   'en-US': {
     title: (no: string) => `Receive return goods ${no}`,
-    help: 'Count the goods the customer brought back. Goods in good condition go to "Sellable" (back to stock). Damaged goods go to "Damaged" (kept apart, never sold).',
+    help: 'The customer must bring every returned item. Count them: good ones go to "Sellable" (back to stock), damaged ones to "Damaged" (kept apart, never sold). Sellable + damaged must equal the returned quantity.',
     loading: 'Loading return…',
     asked: 'Returned',
     already: 'Already received',
@@ -60,6 +62,8 @@ const text = {
     note: 'Notes (optional)',
     nothing: 'Enter a sellable or damaged quantity on at least one item.',
     tooMuch: (name: string, left: string, unit: string) => `${name}: at most ${left} ${unit} more.`,
+    incomplete: (name: string, left: string, got: string, unit: string) =>
+      `The customer must bring every returned item. ${name}: needs ${left} ${unit}, counted ${got} ${unit}. If not everything is brought, cancel this return.`,
     submit: 'Save receipt',
     saving: 'Saving…',
     close: 'Close',
@@ -126,8 +130,14 @@ export function ReceiveReturn({
     }
     for (const item of d.items) {
       const left = units(item.qty) - units(item.received_qty);
-      if (units(good[item.id] ?? '') + units(bad[item.id] ?? '') > left) {
+      const got = units(good[item.id] ?? '') + units(bad[item.id] ?? '');
+      if (got > left) {
         setProblem(t.tooMuch(item.description, show(left), item.unit));
+        return;
+      }
+      // RET-07 (Owner 2026-12-04): every returned item comes back at once.
+      if (got !== left) {
+        setProblem(t.incomplete(item.description, show(left), show(got), item.unit));
         return;
       }
     }

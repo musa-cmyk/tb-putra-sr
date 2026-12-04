@@ -500,6 +500,96 @@ export class SalesReturnService {
     });
   }
 
+  /**
+   * RET-07 (Owner 2026-12-04): an approved return whose goods the customer did not bring (all of
+   * them) is cancelled. Nothing was received, so no stock or money moves; the quantity is free
+   * for a new request. Same permission as making the request.
+   */
+  async cancel(actor: ActorContext, key: string, rawId: string, raw: unknown) {
+    const id = z.string().uuid().parse(rawId);
+    const input = z
+      .object({
+        expected_version: z.number().int().positive().max(2147483646),
+        note: z
+          .string()
+          .transform((v) => v.normalize('NFC').trim())
+          .pipe(z.string().min(1).max(500)),
+      })
+      .strict()
+      .parse(raw);
+    z.string().min(1).max(128).parse(key);
+    return this.transaction(async (trx) => {
+      if (!(await this.access.hasPermission(actor, SALES_RETURN_ACTION, trx)))
+        throw new AppError(403, 'FORBIDDEN', 'Izin retur penjualan diperlukan.');
+      const found = await this.row(trx, actor.companyId, id).catch(() => null);
+      if (
+        !found ||
+        !this.access.isContextAllowed(
+          await this.access.scopes(actor, trx),
+          actor.companyId,
+          found.branch_id,
+        )
+      )
+        throw new AppError(404, 'NOT_FOUND', 'Retur penjualan tidak ditemukan.');
+      await this.lock(trx, actor.companyId, id);
+      const row = await this.row(trx, actor.companyId, id);
+      const claim = await this.idempotency.claim(trx, {
+        companyId: actor.companyId,
+        actorId: actor.userId,
+        scope: 'return.sales.cancel',
+        key,
+        requestHash: this.idempotency.requestHash({ id, input, actor: actor.userId }),
+      });
+      if (claim.replay) return claim.responseJson;
+      if (row.version_no !== input.expected_version)
+        throw new AppError(409, 'VERSION_CONFLICT', 'Retur sudah berubah; muat ulang.');
+      if (row.status !== 'APPROVED')
+        throw new AppError(
+          409,
+          'STATE_CONFLICT',
+          'Hanya retur yang sudah disetujui dan barangnya belum diterima yang bisa dibatalkan.',
+        );
+      await sql`UPDATE sales_returns SET status='CANCELLED',version_no=version_no+1,
+          ended_at=clock_timestamp(),updated_at=now(),updated_by=${actor.userId}
+        WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(trx);
+      const result = {
+        id,
+        document_no: row.document_no,
+        status: 'CANCELLED' as const,
+        version_no: row.version_no + 1,
+      };
+      await this.audit.append(trx, {
+        companyId: actor.companyId,
+        actorUserId: actor.userId,
+        actorType: 'USER',
+        action: 'sales.return.cancelled',
+        entityType: 'sales_return',
+        entityId: id,
+        requestId: actor.requestId,
+        branchId: row.branch_id,
+        before: { status: row.status, version_no: row.version_no },
+        after: { ...result, note: input.note },
+      });
+      await this.outbox.append(trx, {
+        companyId: actor.companyId,
+        aggregateType: 'sales_return',
+        aggregateId: id,
+        eventType: 'sales.return.cancelled',
+        requestId: actor.requestId,
+        payload: { ...result, note: input.note },
+      });
+      await this.idempotency.complete(trx, {
+        id: claim.id,
+        actorId: actor.userId,
+        responseCode: 200,
+        responseJson: json(result),
+        resourceType: 'sales_return',
+        resourceId: id,
+      });
+      return json(result);
+    });
+  }
+
   /** Requests of this invoice whose approval ended are closed, so their quantity is free again. */
   private async closeEnded(trx: Trx, actor: ActorContext, invoiceId: string) {
     await sql`UPDATE sales_returns r SET status=CASE WHEN a.status='REJECTED' THEN 'REJECTED' ELSE 'CANCELLED' END,

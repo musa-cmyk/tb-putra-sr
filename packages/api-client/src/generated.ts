@@ -551,7 +551,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description RET-04/05: terima barang retur yang sudah disetujui dan pilah kondisinya. SELLABLE kembali ke lokasi stok baris penjualan (stok bebas); DAMAGED masuk lokasi barang rusak cabang (tidak dijual). Modal dari modal saat barang keluar. Boleh sebagian; status RECEIVING sampai semua jumlah diterima, lalu RECEIVED. Tidak ada uang yang bergerak. */
+        /** @description RET-04/05: terima barang retur yang sudah disetujui dan pilah kondisinya. SELLABLE kembali ke lokasi stok baris penjualan (stok bebas); DAMAGED masuk lokasi barang rusak cabang (tidak dijual). Modal dari modal saat barang keluar. RET-07 (Owner 2026-12-04): pelanggan harus membawa semua barang; satu penerimaan mencakup seluruh jumlah setiap barang (layak jual + rusak = jumlah retur), bila kurang ditolak (422 RETURN_INCOMPLETE), lalu status RECEIVED. Tidak ada uang yang bergerak. */
         post: operations["receiveSalesReturn"];
         delete?: never;
         options?: never;
@@ -587,6 +587,23 @@ export interface paths {
         put?: never;
         /** @description RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua. Faktur yang dibayar transfer/QRIS belum bisa dikembalikan tunai di sini (RFD-01). */
         post: operations["settleSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{returnId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description RET-07 (Owner 2026-12-04): batalkan retur yang sudah disetujui tetapi barangnya tidak dibawa semua oleh pelanggan. Belum ada barang yang diterima, jadi stok dan uang tidak bergerak; jumlahnya bebas untuk pengajuan baru. Catatan wajib. */
+        post: operations["cancelSalesReturn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12595,6 +12612,54 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    cancelSalesReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                returnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Retur dibatalkan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            document_no: string;
+                            /** @constant */
+                            status: "CANCELLED";
+                            version_no: number;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listDeliveryOrders: {

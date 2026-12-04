@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Retur penjualan (RET-01..RET-06)
-  version: 0.3.0-ret-settle
+  version: 0.4.0-ret-complete
   description: 'Lock API RET-01 (cari retur) dan RET-02 (ajukan retur dari faktur). Keputusan Owner
     2026-11-26 RET-01..04 (00-governance/OPERATIONS_POLICY_OWNER_DECISION_2026-11-26.md): batas 7
     hari kalender sejak barang sampai (tanggal faktur untuk ambil sendiri, tanggal bukti terima untuk
@@ -171,8 +171,10 @@ paths:
       description:
         'RET-04/05: terima barang retur yang sudah disetujui dan pilah kondisinya. SELLABLE kembali
         ke lokasi stok baris penjualan (stok bebas); DAMAGED masuk lokasi barang rusak cabang (tidak
-        dijual). Modal dari modal saat barang keluar. Boleh sebagian; status RECEIVING sampai semua
-        jumlah diterima, lalu RECEIVED. Tidak ada uang yang bergerak.'
+        dijual). Modal dari modal saat barang keluar. RET-07 (Owner 2026-12-04): pelanggan harus
+        membawa semua barang; satu penerimaan mencakup seluruh jumlah setiap barang (layak jual +
+        rusak = jumlah retur), bila kurang ditolak (422 RETURN_INCOMPLETE), lalu status RECEIVED.
+        Tidak ada uang yang bergerak.'
       security: [{ bearerAuth: [] }]
       parameters:
         - *company
@@ -291,6 +293,56 @@ paths:
         '409': *error
         '422': *error
         '503': *error
+  /api/v1/sales-returns/{returnId}/cancel:
+    post:
+      operationId: cancelSalesReturn
+      tags: [Returns]
+      x-required-permission: return.sales.create
+      description:
+        'RET-07 (Owner 2026-12-04): batalkan retur yang sudah disetujui tetapi barangnya tidak dibawa
+        semua oleh pelanggan. Belum ada barang yang diterima, jadi stok dan uang tidak bergerak;
+        jumlahnya bebas untuk pengajuan baru. Catatan wajib.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, note]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                note: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Retur dibatalkan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [id, document_no, status, version_no]
+                    properties:
+                      id: { type: string, format: uuid }
+                      document_no: { type: string }
+                      status: { type: string, const: CANCELLED }
+                      version_no: { type: integer }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
