@@ -21,6 +21,9 @@ export type SalesSummary = {
     voided_amount: string;
     voids_posted: number;
     void_refunds: string;
+    returns_settled: number;
+    returns_value: string;
+    net_sales: string;
     collected: string | null;
   };
   days: {
@@ -28,6 +31,7 @@ export type SalesSummary = {
     invoices: number;
     booked_sales: string;
     voided_amount: string;
+    returns_value: string;
     collected: string | null;
   }[];
   payments_by_method:
@@ -48,7 +52,21 @@ export type SalesSummary = {
     amount: string;
     orders: number;
   }[];
-  cogs: { available: boolean; reason: string };
+  /** COST-01; null without `report.margin.read`. */
+  profit: {
+    method: string;
+    goods_sales: string;
+    cogs: string;
+    returns_value: string;
+    returns_cost: string;
+    net_goods_sales: string;
+    net_cogs: string;
+    gross_profit: string;
+    margin_percent: string | null;
+    not_delivered: { lines: number; sales: string };
+    unknown_cost: { lines: number; sales: string };
+    unknown_cost_returns: string;
+  } | null;
 };
 
 export type Preset = 'TODAY' | 'YESTERDAY' | 'LAST7' | 'THIS_MONTH' | 'CUSTOM';
@@ -85,7 +103,7 @@ export const salesText = {
   'id-ID': {
     title: 'Laporan penjualan',
     intro:
-      'Ringkasan penjualan yang sudah diposting. Penjualan yang dibatalkan tidak dihitung dan ditampilkan terpisah. Angka dihitung ulang setiap kali dimuat.',
+      'Ringkasan penjualan yang sudah tercatat. Penjualan yang dibatalkan tidak dihitung dan ditampilkan terpisah; retur yang sudah selesai mengurangi penjualan. Angka dihitung ulang setiap kali dimuat.',
     period: 'Periode',
     filterForm: 'Saring laporan',
     presets: {
@@ -103,7 +121,7 @@ export const salesText = {
     loading: 'Memuat laporan…',
     asOf: 'Data per',
     basis:
-      'Penjualan dihitung menurut tanggal faktur diposting, uang masuk menurut tanggal bukti bayar diposting.',
+      'Penjualan dihitung menurut tanggal faktur, uang masuk menurut tanggal bukti bayar, retur menurut tanggal retur diselesaikan.',
     sales: 'Penjualan',
     invoices: 'Jumlah faktur',
     average: 'Rata-rata per faktur',
@@ -127,7 +145,25 @@ export const salesText = {
     orders: 'Transaksi',
     none: 'Tidak ada penjualan pada periode ini.',
     noPayments: 'Akun Anda tidak boleh melihat uang masuk.',
-    cogs: 'Modal (HPP) dan laba kotor belum ditampilkan: metode HPP dan rumus laba masih menunggu keputusan Pemilik.',
+    returns: 'Retur selesai',
+    returnNote: '{n} retur, mengurangi penjualan',
+    netSales: 'Penjualan bersih',
+    profitTitle: 'Laba kotor',
+    profitIntro:
+      'Modal (HPP) diambil dari nilai stok saat barang keluar (rata-rata tertimbang). Barang yang belum sampai ke pelanggan atau modalnya belum diketahui tidak dihitung di sini dan ditampilkan terpisah.',
+    goodsSales: 'Penjualan barang (modal diketahui)',
+    cogs: 'Modal barang terjual (HPP)',
+    returnsValue: 'Retur barang',
+    returnsCost: 'Modal barang yang kembali',
+    netGoods: 'Penjualan barang bersih',
+    netCogs: 'HPP bersih',
+    grossProfit: 'Laba kotor',
+    margin: 'Margin',
+    notDelivered: 'Belum sampai ke pelanggan',
+    unknownCost: 'Modal belum diketahui',
+    lines: '{n} baris',
+    unknownReturns: 'Retur dengan modal belum diketahui',
+    noMargin: 'Akun Anda tidak boleh melihat modal dan laba.',
     csv: 'Unduh CSV',
     total: 'Total',
     unknown: 'Laporan belum bisa dimuat. Muat ulang halaman lalu coba lagi.',
@@ -176,7 +212,25 @@ export const salesText = {
     orders: 'Sales',
     none: 'No sales in this period.',
     noPayments: 'Your account may not see money received.',
-    cogs: 'Cost of goods and gross profit are not shown yet: the costing method and profit formula await the owner’s decision.',
+    returns: 'Settled returns',
+    returnNote: '{n} returns, deducted from sales',
+    netSales: 'Net sales',
+    profitTitle: 'Gross profit',
+    profitIntro:
+      'Cost of goods comes from the stock value when the goods left (weighted average). Goods not yet with the customer, or with unknown cost, are not counted here and are shown apart.',
+    goodsSales: 'Goods sales (known cost)',
+    cogs: 'Cost of goods sold',
+    returnsValue: 'Returned goods',
+    returnsCost: 'Cost of goods returned',
+    netGoods: 'Net goods sales',
+    netCogs: 'Net cost of goods',
+    grossProfit: 'Gross profit',
+    margin: 'Margin',
+    notDelivered: 'Not yet with the customer',
+    unknownCost: 'Cost not known',
+    lines: '{n} lines',
+    unknownReturns: 'Returns with unknown cost',
+    noMargin: 'Your account may not see cost and profit.',
     csv: 'Download CSV',
     total: 'Total',
     unknown: 'The report could not be loaded. Reload the page and try again.',
@@ -216,9 +270,38 @@ export function salesCsv(data: SalesSummary, t: SalesText, user: string): string
       [t.discount, data.totals.discount_total],
       [t.collected, data.totals.collected],
       [t.voided, data.totals.voided_amount],
+      [t.returns, data.totals.returns_value],
+      [t.netSales, data.totals.net_sales],
+      ...(data.profit
+        ? [
+            [],
+            [t.profitTitle],
+            [t.goodsSales, data.profit.goods_sales],
+            [t.cogs, data.profit.cogs],
+            [t.returnsValue, data.profit.returns_value],
+            [t.returnsCost, data.profit.returns_cost],
+            [t.netGoods, data.profit.net_goods_sales],
+            [t.netCogs, data.profit.net_cogs],
+            [t.grossProfit, data.profit.gross_profit],
+            [
+              t.margin,
+              data.profit.margin_percent === null ? null : `${data.profit.margin_percent}%`,
+            ],
+            [t.notDelivered, data.profit.not_delivered.sales],
+            [t.unknownCost, data.profit.unknown_cost.sales],
+            [t.unknownReturns, data.profit.unknown_cost_returns],
+          ]
+        : []),
       [],
-      [t.date, t.invoices, t.sales, t.voided, t.collected],
-      ...data.days.map((d) => [d.date, d.invoices, d.booked_sales, d.voided_amount, d.collected]),
+      [t.date, t.invoices, t.sales, t.voided, t.returns, t.collected],
+      ...data.days.map((d) => [
+        d.date,
+        d.invoices,
+        d.booked_sales,
+        d.voided_amount,
+        d.returns_value,
+        d.collected,
+      ]),
       [],
       [t.product, 'SKU', t.qty, t.amount],
       ...data.top_products.map((p) => [p.name, p.sku, `${p.qty_base} ${p.unit}`, p.amount]),

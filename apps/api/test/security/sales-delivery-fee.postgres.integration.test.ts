@@ -2,9 +2,10 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SalesSummaryService } from '../../src/modules/sales-report/sales-summary.service.js';
+import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { pricingPostgres } from '../helpers/pricing.fixture.js';
 import { salesConfirmFixture } from '../helpers/sales-confirm.fixture.js';
-import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { InventoryPostingService } from '../../src/modules/inventory/inventory-posting.service.js';
 import { DocumentNumberService } from '../../src/modules/purchasing/document-number.service.js';
 import { DeliveryOrderService } from '../../src/modules/delivery/delivery-order.service.js';
@@ -780,5 +781,41 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         expect.arrayContaining(['delivery.failed', 'delivery.returned', 'delivery.closed']),
       );
     }, 60000);
+    it('09 COST-01 laporan: HPP antar tercatat saat diterima; yang tidak sampai dipisah', async () => {
+      await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+        SELECT ${f.company},${f.cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+        WHERE code IN ('report.read','sales.order.read','report.margin.read') ON CONFLICT DO NOTHING`.execute(
+        f.db,
+      );
+      let r: { profit: Record<string, unknown> };
+      try {
+        r = (await new SalesSummaryService(f.db, new AccessPolicyService(f.db)).summary(
+          f.cashier,
+          {},
+        )) as { profit: Record<string, unknown> };
+      } finally {
+        // report.read stays catalog-only in shared-database tests (permission-catalog test).
+        await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.cashierRole}
+          AND permission_id IN (SELECT id FROM permissions
+            WHERE code IN ('report.read','report.margin.read'))`.execute(f.db);
+      }
+      // The delivery line of 7 had 2 delivered (cost unknown: the fixture's opening stock has no
+      // cost) and the rest returned to stock: not all with the customer, so it is shown apart and
+      // never counted as profit at zero cost.
+      expect(r.profit).toEqual({
+        method: 'WEIGHTED_AVERAGE',
+        goods_sales: '0.00',
+        cogs: '0.00',
+        returns_value: '0.00',
+        returns_cost: '0.00',
+        net_goods_sales: '0.00',
+        net_cogs: '0.00',
+        gross_profit: '0.00',
+        margin_percent: null,
+        not_delivered: { lines: 1, sales: '70.07' },
+        unknown_cost: { lines: 0, sales: '0.00' },
+        unknown_cost_returns: '0.00',
+      });
+    }, 30000);
   },
 );

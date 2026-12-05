@@ -10,13 +10,20 @@ import { AccessPolicyService } from '../identity-access/access-policy.service.js
 // summary for a period of Asia/Jakarta days. Date basis is declared per metric:
 //   - sales: invoice posting date (sales_invoices.posted_at);
 //   - payments: receipt posting date (payment_receipts.posted_at, status POSTED);
-//   - voids: void posting date (sales_order_voids.posted_at, status POSTED).
+//   - voids: void posting date (sales_order_voids.posted_at, status POSTED);
+//   - returns: return settlement date (sales_return_settlements.settled_at).
 // Booked sales exclude voided (REVERSED) invoices (BR-12.03); voids are shown separately.
-// COGS and margin are not reported: the cost method (BR-06.11) and the profit formula
-// (BR-12.12) are still PENDING an Owner decision. Branch scope follows the user (BR-12.07).
+// Net sales = booked sales - settled sales returns (BR-12.05).
+// COST-01 (Owner 2026-11-26, closes BR-06.11/BR-12.12): gross profit = net goods sales - COGS,
+// where COGS is the inventory ledger value at issue (SALE_ISSUE: at invoice posting for pickup,
+// at proof of delivery for delivery) and a settled return gives back the value its goods came
+// in with. A line whose goods are not all issued yet, or whose cost is unknown, is shown apart
+// and never counted as zero cost. Cost and profit need `report.margin.read` (PRD: "Cost dan aksi
+// finance mengikuti permission"). Branch scope follows the user (BR-12.07).
 
 type Trx = Transaction<DatabaseSchema>;
-export const METRIC_VERSION = 'SALES-SUMMARY-1';
+export const METRIC_VERSION = 'SALES-SUMMARY-2';
+export const MARGIN_PERMISSION = 'report.margin.read';
 export const MAX_DAYS = 31;
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 export const salesSummaryQuery = z
@@ -81,6 +88,7 @@ export class SalesSummaryService {
           if (!(await this.access.hasPermission(actor, permission, trx)))
             throw new AppError(403, 'FORBIDDEN', 'Izin laporan penjualan diperlukan.');
         const withPayments = await this.access.hasPermission(actor, 'payment.receipt.read', trx);
+        const withMargin = await this.access.hasPermission(actor, MARGIN_PERMISSION, trx);
         const today = (
           await sql<{ at: Date; day: string }>`SELECT clock_timestamp() AS "at",
             to_char((clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date,'YYYY-MM-DD') AS "day"`.execute(
@@ -183,6 +191,78 @@ export class SalesSummaryService {
               ORDER BY sum(it.line_total) DESC,s.sku LIMIT 10`.execute(trx)
         ).rows;
 
+        // Sales returns settled in the period (RET-06), at their settlement date.
+        const settledReturns = (
+          await sql<{
+            day: string;
+            returns: number;
+            value: string;
+          }>`SELECT ${jday('k.settled_at')} AS day,count(*)::int returns,
+                sum(k.return_value)::numeric(19,2)::text value
+              FROM sales_return_settlements k
+              JOIN sales_returns r ON r.company_id=k.company_id AND r.id=k.sales_return_id
+              WHERE k.company_id=${actor.companyId} AND r.branch_id IN (${branchList})
+                AND k.settled_at>=${lo} AND k.settled_at<${hi}
+              GROUP BY 1`.execute(trx)
+        ).rows;
+        // COST-01: per invoice line, what has left stock and at what recorded cost.
+        const costLines = withMargin
+          ? (
+              await sql<{
+                line_total: string;
+                issued: string;
+                qty: string;
+                cost: string | null;
+                known: boolean | null;
+              }>`WITH lines AS (
+                  SELECT it.id,it.line_total,it.qty_base,i.id invoice_id
+                  FROM sales_invoices i
+                  JOIN sales_order_items it ON it.company_id=i.company_id AND it.sales_order_id=i.sales_order_id
+                  WHERE i.company_id=${actor.companyId} AND i.branch_id IN (${branchList})
+                    AND i.status='POSTED' AND i.posted_at>=${lo} AND i.posted_at<${hi}),
+                issued AS (
+                  SELECT l.reference_line_id item_id,l.qty_delta_base q,l.value_delta v
+                  FROM inventory_ledger l JOIN lines ON lines.id=l.reference_line_id
+                    AND lines.invoice_id=l.reference_id
+                  WHERE l.company_id=${actor.companyId} AND l.movement_type='SALE_ISSUE'
+                    AND l.reference_type='SALES_INVOICE'
+                  UNION ALL
+                  SELECT d.sales_order_item_id,l.qty_delta_base,l.value_delta
+                  FROM delivery_order_completion_items ci
+                  JOIN delivery_order_items d ON d.company_id=ci.company_id AND d.id=ci.delivery_order_item_id
+                  JOIN lines ON lines.id=d.sales_order_item_id
+                  JOIN inventory_ledger l ON l.company_id=ci.company_id AND l.id=ci.issue_ledger_id
+                  WHERE ci.company_id=${actor.companyId})
+                SELECT lines.line_total::text,coalesce(-sum(issued.q),0)::text issued,
+                  lines.qty_base::text qty,(-sum(issued.v))::numeric(19,2)::text cost,
+                  bool_and(issued.v IS NOT NULL) known
+                FROM lines LEFT JOIN issued ON issued.item_id=lines.id
+                GROUP BY lines.id,lines.line_total,lines.qty_base`.execute(trx)
+            ).rows
+          : [];
+        // A settled return gives back the value its goods came in with (RET-04/05 receipt).
+        const returnCosts = withMargin
+          ? (
+              await sql<{
+                value: string;
+                cost: string | null;
+                known: boolean | null;
+              }>`SELECT k.return_value::text value,
+                  (SELECT sum(l.value_delta) FROM sales_return_receipts rc
+                    JOIN inventory_ledger l ON l.company_id=rc.company_id
+                      AND l.inventory_posting_id=rc.inventory_posting_id
+                    WHERE rc.company_id=k.company_id AND rc.sales_return_id=k.sales_return_id)::numeric(19,2)::text cost,
+                  (SELECT bool_and(l.value_delta IS NOT NULL) FROM sales_return_receipts rc
+                    JOIN inventory_ledger l ON l.company_id=rc.company_id
+                      AND l.inventory_posting_id=rc.inventory_posting_id
+                    WHERE rc.company_id=k.company_id AND rc.sales_return_id=k.sales_return_id) known
+                FROM sales_return_settlements k
+                JOIN sales_returns r ON r.company_id=k.company_id AND r.id=k.sales_return_id
+                WHERE k.company_id=${actor.companyId} AND r.branch_id IN (${branchList})
+                  AND k.settled_at>=${lo} AND k.settled_at<${hi}`.execute(trx)
+            ).rows
+          : [];
+
         // Aggregate in cents (bigint) to avoid floating point.
         const cents = (v: string | null | undefined) => {
           const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/u.exec(v ?? '0');
@@ -197,11 +277,12 @@ export class SalesSummaryService {
         };
         const days = new Map<
           string,
-          { invoices: number; booked: bigint; voided: bigint; collected: bigint }
+          { invoices: number; booked: bigint; voided: bigint; returned: bigint; collected: bigint }
         >();
         const dayRow = (d: string) => {
           let r = days.get(d);
-          if (!r) days.set(d, (r = { invoices: 0, booked: 0n, voided: 0n, collected: 0n }));
+          if (!r)
+            days.set(d, (r = { invoices: 0, booked: 0n, voided: 0n, returned: 0n, collected: 0n }));
           return r;
         };
         const perBranch = new Map<string, { invoices: number; booked: bigint }>();
@@ -239,6 +320,72 @@ export class SalesSummaryService {
           refunds += cents(v.refund);
           voidCount += v.voids;
         }
+        let returned = 0n,
+          returnCount = 0;
+        for (const r of settledReturns) {
+          returned += cents(r.value);
+          returnCount += r.returns;
+          dayRow(r.day).returned += cents(r.value);
+        }
+        // COST-01 profit, only with the margin permission.
+        const profit = (() => {
+          if (!withMargin) return null;
+          const qty = (v: string) => {
+            const [i = '0', f = ''] = v.split('.');
+            return BigInt(i) * 10000n + BigInt((f + '0000').slice(0, 4));
+          };
+          let costedSales = 0n,
+            cogs = 0n,
+            pendingSales = 0n,
+            pendingLines = 0,
+            unknownSales = 0n,
+            unknownLines = 0;
+          for (const l of costLines) {
+            const total = cents(l.line_total);
+            if (qty(l.issued) < qty(l.qty)) {
+              pendingSales += total;
+              pendingLines++;
+            } else if (!l.known || l.cost === null) {
+              unknownSales += total;
+              unknownLines++;
+            } else {
+              costedSales += total;
+              cogs += cents(l.cost);
+            }
+          }
+          let costedReturns = 0n,
+            returnCost = 0n,
+            unknownReturns = 0n;
+          for (const r of returnCosts) {
+            if (!r.known || r.cost === null) unknownReturns += cents(r.value);
+            else {
+              costedReturns += cents(r.value);
+              returnCost += cents(r.cost);
+            }
+          }
+          const netSales = costedSales - costedReturns,
+            netCogs = cogs - returnCost,
+            gross = netSales - netCogs;
+          // Margin in basis points of net sales, HALF_UP; null without sales.
+          const bp =
+            netSales > 0n
+              ? ((gross * 10000n * 2n) / netSales + (gross >= 0n ? 1n : -1n)) / 2n
+              : null;
+          return {
+            method: 'WEIGHTED_AVERAGE',
+            goods_sales: money(costedSales),
+            cogs: money(cogs),
+            returns_value: money(costedReturns),
+            returns_cost: money(returnCost),
+            net_goods_sales: money(netSales),
+            net_cogs: money(netCogs),
+            gross_profit: money(gross),
+            margin_percent: bp === null ? null : money(bp),
+            not_delivered: { lines: pendingLines, sales: money(pendingSales) },
+            unknown_cost: { lines: unknownLines, sales: money(unknownSales) },
+            unknown_cost_returns: money(unknownReturns),
+          };
+        })();
         let collected = 0n;
         const methods = new Map<
           string,
@@ -263,7 +410,12 @@ export class SalesSummaryService {
           data_as_of: today.at.toISOString(),
           metric_version: METRIC_VERSION,
           period: { from, to, days: span.days, timezone: 'Asia/Jakarta' },
-          date_basis: { sales: 'INVOICE_POSTED', payments: 'RECEIPT_POSTED', voids: 'VOID_POSTED' },
+          date_basis: {
+            sales: 'INVOICE_POSTED',
+            payments: 'RECEIPT_POSTED',
+            voids: 'VOID_POSTED',
+            returns: 'RETURN_SETTLED',
+          },
           scope: {
             all_allowed: !query.branch_id,
             branches: scope,
@@ -279,6 +431,9 @@ export class SalesSummaryService {
             voided_amount: money(voidedAmount),
             voids_posted: voidCount,
             void_refunds: money(refunds),
+            returns_settled: returnCount,
+            returns_value: money(returned),
+            net_sales: money(booked - returned),
             collected: payments ? money(collected) : null,
           },
           days: [...days.entries()]
@@ -288,6 +443,7 @@ export class SalesSummaryService {
               invoices: r.invoices,
               booked_sales: money(r.booked),
               voided_amount: money(r.voided),
+              returns_value: money(r.returned),
               collected: payments ? money(r.collected) : null,
             })),
           payments_by_method: payments
@@ -303,7 +459,7 @@ export class SalesSummaryService {
             booked_sales: money(perBranch.get(b.id)?.booked ?? 0n),
           })),
           top_products: products,
-          cogs: { available: false, reason: 'BR-06.11/BR-12.12 PENDING' },
+          profit,
         });
       });
   }

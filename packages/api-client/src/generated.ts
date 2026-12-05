@@ -9044,11 +9044,15 @@ export interface components {
         };
         "sales-report_components-schemas-Money": string;
         NullableMoney: components["schemas"]["sales-report_components-schemas-Money"] | null;
+        LineBucket: {
+            lines: number;
+            sales: components["schemas"]["sales-report_components-schemas-Money"];
+        };
         SalesSummary: {
             /** Format: date-time */
             data_as_of: string;
             /** @constant */
-            metric_version: "SALES-SUMMARY-1";
+            metric_version: "SALES-SUMMARY-2";
             period: {
                 /** Format: date */
                 from: string;
@@ -9065,6 +9069,8 @@ export interface components {
                 payments: "RECEIPT_POSTED";
                 /** @constant */
                 voids: "VOID_POSTED";
+                /** @constant */
+                returns: "RETURN_SETTLED";
             };
             scope: {
                 all_allowed: boolean;
@@ -9081,6 +9087,10 @@ export interface components {
                 voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
                 voids_posted: number;
                 void_refunds: components["schemas"]["sales-report_components-schemas-Money"];
+                returns_settled: number;
+                returns_value: components["schemas"]["sales-report_components-schemas-Money"];
+                /** @description Penjualan tercatat dikurangi retur yang selesai di periode ini. */
+                net_sales: components["schemas"]["sales-report_components-schemas-Money"];
                 collected: components["schemas"]["NullableMoney"];
             };
             days: {
@@ -9089,6 +9099,7 @@ export interface components {
                 invoices: number;
                 booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
                 voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
+                returns_value: components["schemas"]["sales-report_components-schemas-Money"];
                 collected: components["schemas"]["NullableMoney"];
             }[];
             payments_by_method: {
@@ -9116,11 +9127,23 @@ export interface components {
                 amount: components["schemas"]["sales-report_components-schemas-Money"];
                 orders: number;
             }[];
-            cogs: {
+            /** @description COST-01: laba kotor = penjualan barang bersih - HPP (nilai buku stok saat barang keluar, rata-rata tertimbang). Baris yang barangnya belum semua sampai ke pelanggan atau modalnya belum diketahui dipisahkan, tidak dianggap nol. Null tanpa izin report.margin.read. */
+            profit: {
                 /** @constant */
-                available: false;
-                reason: string;
-            };
+                method: "WEIGHTED_AVERAGE";
+                goods_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                cogs: components["schemas"]["sales-report_components-schemas-Money"];
+                returns_value: components["schemas"]["sales-report_components-schemas-Money"];
+                returns_cost: components["schemas"]["sales-report_components-schemas-Money"];
+                net_goods_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                net_cogs: components["schemas"]["sales-report_components-schemas-Money"];
+                gross_profit: components["schemas"]["sales-report_components-schemas-Money"];
+                /** @description Persen dari penjualan barang bersih, dua angka desimal; null bila nol. */
+                margin_percent: components["schemas"]["NullableMoney"];
+                not_delivered: components["schemas"]["LineBucket"];
+                unknown_cost: components["schemas"]["LineBucket"];
+                unknown_cost_returns: components["schemas"]["sales-report_components-schemas-Money"];
+            } | null;
         };
         StockReportInput: {
             /** @constant */
