@@ -7,6 +7,8 @@
 --   * goods on a posted supplier invoice: the payable is reduced (PAYABLE_OFFSET, payable_ledger
 --     RETURN_CREDIT at the invoice price, invoice caches like a payment).
 -- Supplier refunds and credit notes for already-paid invoices are not built yet (refused).
+-- Owner 2026-12-05: every purchase return is approved by the Pemeriksa (F0-B subject
+-- purchase.return, action purchase.return.create) before the goods can be sent.
 -- NOT_INVOICED is an additive settlement value next to the locked CREDIT_NOTE/REFUND/PAYABLE_OFFSET.
 
 INSERT INTO permissions(id,code,module,action,description,sensitive) VALUES
@@ -25,7 +27,7 @@ CREATE TABLE purchase_returns (
   supplier_id uuid NOT NULL,
   goods_receipt_id uuid NOT NULL,
   return_date date NOT NULL,
-  status varchar(16) NOT NULL DEFAULT 'REQUESTED' CHECK(status IN ('REQUESTED','DISPATCHED','CANCELLED')),
+  status varchar(16) NOT NULL DEFAULT 'REQUESTED' CHECK(status IN ('REQUESTED','APPROVED','DISPATCHED','CANCELLED')),
   settlement_type varchar(24) CHECK(settlement_type IN ('CREDIT_NOTE','REFUND','PAYABLE_OFFSET','NOT_INVOICED')),
   approval_request_id uuid,
   reason_code_id uuid NOT NULL,
@@ -94,7 +96,7 @@ BEGIN
   END IF;
   IF (to_jsonb(NEW)-ARRAY['supplier_invoice_item_id','offset_qty_base','offset_amount'])
        IS DISTINCT FROM (to_jsonb(OLD)-ARRAY['supplier_invoice_item_id','offset_qty_base','offset_amount'])
-     OR OLD.supplier_invoice_item_id IS NOT NULL OR parent<>'REQUESTED' THEN
+     OR OLD.supplier_invoice_item_id IS NOT NULL OR parent<>'APPROVED' THEN
     RAISE EXCEPTION 'Purchase return lines are immutable' USING ERRCODE='23514';
   END IF;
   RETURN NEW;
@@ -103,8 +105,8 @@ CREATE TRIGGER purchase_return_items_guard BEFORE INSERT OR UPDATE OR DELETE ON 
   FOR EACH ROW EXECUTE FUNCTION guard_purchase_return_item();
 
 CREATE FUNCTION guard_purchase_return_write() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE mutable text[] := ARRAY['status','version_no','settlement_type','return_value','offset_amount',
-  'inventory_posting_id','payable_posting_id','dispatched_at','dispatched_by','dispatch_txid'];
+DECLARE request_status text; mutable text[] := ARRAY['status','version_no','settlement_type','offset_amount',
+  'inventory_posting_id','payable_posting_id','dispatched_at','dispatched_by','dispatch_txid','approval_request_id'];
 BEGIN
   IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Purchase return history is preserved' USING ERRCODE='23514'; END IF;
   IF TG_OP='INSERT' THEN
@@ -113,11 +115,26 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
-  IF (to_jsonb(NEW)-mutable) IS DISTINCT FROM (to_jsonb(OLD)-mutable) OR NEW.version_no<>OLD.version_no+1 THEN
+  IF (to_jsonb(NEW)-mutable) IS DISTINCT FROM (to_jsonb(OLD)-mutable) THEN
     RAISE EXCEPTION 'Purchase return facts are immutable' USING ERRCODE='23514';
   END IF;
-  IF OLD.status='REQUESTED' AND NEW.status='DISPATCHED' AND NEW.dispatch_txid=txid_current() THEN RETURN NEW; END IF;
-  IF OLD.status='REQUESTED' AND NEW.status='CANCELLED' AND NEW.dispatched_at IS NULL AND NEW.offset_amount=0 THEN RETURN NEW; END IF;
+  SELECT status INTO request_status FROM approval_requests WHERE company_id=NEW.company_id AND id=NEW.approval_request_id;
+  -- The approval is bound once to the new request, without a version change.
+  IF OLD.status='REQUESTED' AND NEW.status='REQUESTED' AND OLD.approval_request_id IS NULL
+    AND NEW.approval_request_id IS NOT NULL AND NEW.version_no=OLD.version_no
+    AND request_status IN ('PENDING','IN_REVIEW') THEN RETURN NEW; END IF;
+  IF NEW.approval_request_id IS DISTINCT FROM OLD.approval_request_id OR NEW.version_no<>OLD.version_no+1 THEN
+    RAISE EXCEPTION 'Purchase return facts are immutable' USING ERRCODE='23514';
+  END IF;
+  -- The Pemeriksa approved (F0-B activation).
+  IF OLD.status='REQUESTED' AND NEW.status='APPROVED' AND request_status IN ('PENDING','IN_REVIEW','APPROVED')
+    THEN RETURN NEW; END IF;
+  IF OLD.status='APPROVED' AND NEW.status='DISPATCHED' AND NEW.dispatch_txid=txid_current()
+    AND request_status='APPROVED' THEN RETURN NEW; END IF;
+  -- A request the Pemeriksa did not approve, or an approved one not sent, can be cancelled.
+  IF NEW.status='CANCELLED' AND NEW.dispatched_at IS NULL AND NEW.offset_amount=0
+    AND (OLD.status='APPROVED' OR (OLD.status='REQUESTED'
+      AND request_status IN ('REJECTED','RETURNED','CANCELLED','EXPIRED'))) THEN RETURN NEW; END IF;
   RAISE EXCEPTION 'Purchase return transition is not available' USING ERRCODE='23514';
 END $$;
 CREATE TRIGGER purchase_returns_guard BEFORE INSERT OR UPDATE OR DELETE ON purchase_returns

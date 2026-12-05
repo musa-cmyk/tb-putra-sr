@@ -4382,7 +4382,7 @@ export interface paths {
         /** @description 100 retur pembelian terbaru yang boleh dilihat. */
         get: operations["listPurchaseReturns"];
         put?: never;
-        /** @description PUR-16: ajukan retur dari satu penerimaan barang yang sudah diposting; jumlah per baris tidak boleh melebihi yang masih ada (diterima dikurangi pembalikan, retur terkirim, dan permintaan retur yang masih hidup). Alasan PURCHASING wajib. Stok belum bergerak. */
+        /** @description PUR-16: ajukan retur dari satu penerimaan barang yang sudah diposting; jumlah per baris tidak boleh melebihi yang masih ada (diterima dikurangi pembalikan, retur terkirim, dan permintaan retur yang masih hidup). Alasan PURCHASING wajib. Stok belum bergerak; permintaan langsung menunggu Pemeriksa (approval_request_id). */
         post: operations["createPurchaseReturn"];
         delete?: never;
         options?: never;
@@ -4406,6 +4406,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Batalkan retur yang ditolak/dikembalikan Pemeriksa, atau yang sudah disetujui tetapi barangnya belum dikirim. Tidak ada stok atau hutang yang bergerak. */
+        post: operations["cancelPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-returns/{id}/dispatch": {
         parameters: {
             query?: never;
@@ -4415,7 +4432,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description PUR-17: barang diserahkan ke pemasok. Sekali dan atomik: stok keluar dari lokasi penerimaan, bukti fisik retur, dan penyelesaian hutang (lihat deskripsi dokumen). */
+        /** @description PUR-17: barang diserahkan ke pemasok, hanya setelah disetujui Pemeriksa. Sekali dan atomik: stok keluar dari lokasi penerimaan, bukti fisik retur, dan penyelesaian hutang (lihat deskripsi dokumen). */
         post: operations["dispatchPurchaseReturn"];
         delete?: never;
         options?: never;
@@ -10715,7 +10732,7 @@ export interface components {
             meta: components["schemas"]["schemas-Meta"];
         };
         /** @enum {string} */
-        "schemas-ReturnStatus": "REQUESTED" | "DISPATCHED" | "CANCELLED";
+        "schemas-ReturnStatus": "REQUESTED" | "APPROVED" | "DISPATCHED" | "CANCELLED";
         /** @enum {string|null} */
         Settlement: "CREDIT_NOTE" | "REFUND" | "PAYABLE_OFFSET" | "NOT_INVOICED" | null;
         "purchase-returns_components-schemas-Money": string;
@@ -10735,6 +10752,7 @@ export interface components {
             return_value: components["schemas"]["purchase-returns_components-schemas-Money"];
             offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
             version_no: number;
+            approval_status: string | null;
         };
         PurchaseReturn: {
             /** Format: uuid */
@@ -23084,6 +23102,44 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    cancelPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Retur dibatalkan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PurchaseReturn"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     dispatchPurchaseReturn: {

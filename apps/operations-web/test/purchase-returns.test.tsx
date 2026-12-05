@@ -62,7 +62,9 @@ describe('AP-03 retur pembelian', () => {
     fireEvent.change(screen.getByLabelText('Alasan'), { target: { value: reason } });
     fireEvent.change(screen.getByLabelText('Catatan'), { target: { value: ' Retak ' } });
     fireEvent.click(submit);
-    expect(await screen.findByText(/Retur ke pemasok diajukan/u)).toBeInTheDocument();
+    expect(
+      await screen.findByText('Retur ke pemasok diajukan dan menunggu persetujuan Pemeriksa.'),
+    ).toBeInTheDocument();
     const call = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(String(call[0])).toMatch(/\/purchase-returns$/u);
     expect(JSON.parse(String(call[1]!.body))).toEqual({
@@ -73,7 +75,7 @@ describe('AP-03 retur pembelian', () => {
     });
   });
 
-  it('daftar retur: kirim ke pemasok memakai versi; yang sudah dikirim tanpa tombol', async () => {
+  it('daftar retur: kirim hanya setelah disetujui Pemeriksa, memakai versi; yang sudah dikirim tanpa tombol', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) =>
       init?.method === 'POST'
         ? respond({ id: ret, status: 'DISPATCHED', offset_amount: '40.00' })
@@ -84,11 +86,24 @@ describe('AP-03 retur pembelian', () => {
                 supplier_name: 'CV Semen Jaya',
                 goods_receipt_no: 'GR-0001',
                 return_date: '2026-12-04',
-                status: 'REQUESTED',
+                status: 'APPROVED',
                 settlement_type: null,
                 return_value: '30000.00',
                 offset_amount: '0.00',
+                version_no: 2,
+                approval_status: 'APPROVED',
+              },
+              {
+                id: 'ff000000-0000-4000-8000-000000000022',
+                supplier_name: 'CV Semen Jaya',
+                goods_receipt_no: 'GR-0003',
+                return_date: '2026-12-04',
+                status: 'REQUESTED',
+                settlement_type: null,
+                return_value: '5000.00',
+                offset_amount: '0.00',
                 version_no: 1,
+                approval_status: 'PENDING',
               },
               {
                 id: 'ff000000-0000-4000-8000-000000000021',
@@ -109,12 +124,19 @@ describe('AP-03 retur pembelian', () => {
     expect(
       screen.queryByRole('button', { name: 'Kirim ke pemasok GR-0002' }),
     ).not.toBeInTheDocument();
+    // Waiting for the Pemeriksa: no send and no cancel yet.
+    expect(screen.getByText('Menunggu Pemeriksa')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Kirim ke pemasok GR-0003' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Batalkan GR-0003' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Batalkan GR-0001' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Kirim ke pemasok GR-0001' }));
     expect(
       await screen.findByText('Barang dikirim ke pemasok. Hutang berkurang Rp 40.00.'),
     ).toBeInTheDocument();
     const call = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
     expect(String(call[0])).toContain(`/purchase-returns/${ret}/dispatch`);
-    expect(JSON.parse(String(call[1]!.body))).toEqual({ expected_version: 1 });
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ expected_version: 2 });
   });
 });

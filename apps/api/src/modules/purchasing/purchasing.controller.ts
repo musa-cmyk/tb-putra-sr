@@ -764,6 +764,29 @@ export class PurchaseReturnController {
     reply.header('Cache-Control', 'no-store');
     return purchasingSuccess(req, reply, await this.service.create(req.actor, key, body));
   }
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @RequirePermission('purchase.return.create')
+  async cancel(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(
+      req,
+      reply,
+      await this.service.cancel(
+        req.actor,
+        id,
+        key,
+        parseExpectedVersion(req, versionSchema.parse(body).expected_version),
+      ),
+    );
+  }
+
   @Post(':id/dispatch')
   @HttpCode(200)
   @RequirePermission('purchase.return.dispatch')
