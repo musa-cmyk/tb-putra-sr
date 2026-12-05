@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: Retur penjualan (RET-01..RET-06)
-  version: 0.4.0-ret-complete
+  title: Retur penjualan (RET-01..RET-07, RFD-01)
+  version: 0.5.0-refund-transfer
   description: 'Lock API RET-01 (cari retur) dan RET-02 (ajukan retur dari faktur). Keputusan Owner
     2026-11-26 RET-01..04 (00-governance/OPERATIONS_POLICY_OWNER_DECISION_2026-11-26.md): batas 7
     hari kalender sejak barang sampai (tanggal faktur untuk ambil sendiri, tanggal bukti terima untuk
@@ -259,7 +259,8 @@ paths:
         'RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah
         diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan
         tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua.
-        Faktur yang dibayar transfer/QRIS belum bisa dikembalikan tunai di sini (RFD-01).'
+        Faktur yang dibayar transfer/QRIS tidak dikembalikan tunai di sini: lewat transfer balik
+        (RFD-01, /refund-transfer-request lalu /refund-transfer).'
       security: [{ bearerAuth: [] }]
       parameters:
         - *company
@@ -343,6 +344,147 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/sales-returns/{returnId}/refund-transfer-request:
+    post:
+      operationId: requestSalesReturnRefundTransfer
+      tags: [Returns]
+      x-required-permission: return.sales.settle
+      description:
+        'RFD-01 (Owner 2026-11-26): faktur yang dibayar (sebagian) transfer/QRIS mengembalikan uang
+        retur lewat transfer, bukan dari laci. Kasir mengajukan transfer balik untuk retur yang semua
+        barangnya sudah diterima; potong utang dan jumlah transfer dikunci saat pengajuan dan
+        menunggu Pemeriksa (F0-B subject sales.return.refund, action return.sales.refund_transfer).
+        Tidak ada uang yang bergerak.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Transfer balik diajukan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      [
+                        id,
+                        sales_return_id,
+                        document_no,
+                        status,
+                        offset_amount,
+                        refund_amount,
+                        approval,
+                      ]
+                    properties:
+                      id: { type: string, format: uuid }
+                      sales_return_id: { type: string, format: uuid }
+                      document_no: { type: string }
+                      status: { type: string, const: REQUESTED }
+                      offset_amount: { $ref: '#/components/schemas/Money' }
+                      refund_amount: { $ref: '#/components/schemas/Money' }
+                      approval:
+                        type: object
+                        additionalProperties: false
+                        required: [id, document_no, status]
+                        properties:
+                          id: { type: string, format: uuid }
+                          document_no: { type: string }
+                          status: { type: string }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/sales-returns/{returnId}/refund-transfer:
+    get:
+      operationId: readSalesReturnRefundTransfer
+      tags: [Returns]
+      x-required-permission: return.sales.refund_transfer
+      description:
+        'RFD-01: pratinjau yang sama dengan /settlement untuk Pemilik/Keuangan yang mencatat transfer
+        balik.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Pratinjau penyelesaian
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnSettlementPreview' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+    post:
+      operationId: paySalesReturnRefundTransfer
+      tags: [Returns]
+      x-required-permission: return.sales.refund_transfer
+      description:
+        'RFD-01: Pemilik/Keuangan (bukan yang mengajukan) mencatat transfer balik yang sudah disetujui
+        Pemeriksa: rekening toko dan nomor referensi transfer. Retur selesai sekali: piutang
+        RETURN_CREDIT/RETURN_REFUND seperti RET-06, potong utang faktur bila ada, tanpa gerakan laci
+        kas. Bila sisa utang faktur berubah sejak disetujui, ditolak dan harus diajukan ulang.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, bank_id, reference_no]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                bank_id: { type: string, format: uuid }
+                reference_no: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        '200':
+          description: Retur selesai lewat transfer balik
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SalesReturnTransferSettled' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+        '503': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
@@ -424,6 +566,9 @@ components:
           offset_amount,
           refund_amount,
           drawer,
+          refund_route,
+          transfer,
+          can_pay_transfer,
           problem,
         ]
       properties:
@@ -449,6 +594,25 @@ components:
           properties:
             id: { type: string, format: uuid }
             document_no: { type: string }
+        refund_route:
+          description:
+            NONE (tidak ada uang kembali), CASH (laci kasir, RET-06) atau TRANSFER (transfer balik,
+            RFD-01, bila faktur dibayar transfer/QRIS).
+          type: string
+          enum: [NONE, CASH, TRANSFER]
+        transfer:
+          description: Pengajuan transfer balik terakhir, bila ada.
+          type: [object, 'null']
+          additionalProperties: false
+          required: [id, status, approval_status, approval_no]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [REQUESTED, APPROVED, PAID, REJECTED, CANCELLED] }
+            approval_status: { type: [string, 'null'] }
+            approval_no: { type: [string, 'null'] }
+        can_pay_transfer:
+          description: Pengguna ini boleh mencatat transfer balik (Pemilik/Keuangan).
+          type: boolean
         problem:
           description: Alasan belum bisa diselesaikan; null bila bisa.
           type: [string, 'null']
@@ -480,6 +644,39 @@ components:
         offset_amount: { $ref: '#/components/schemas/Money' }
         refund_amount: { $ref: '#/components/schemas/Money' }
         cash_session_id: { type: [string, 'null'], format: uuid }
+        settled_at: { type: string, format: date-time }
+    SalesReturnTransferSettled:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          document_no,
+          status,
+          version_no,
+          settlement_id,
+          invoice_no,
+          return_value,
+          offset_amount,
+          refund_amount,
+          refund_method,
+          bank,
+          reference_no,
+          settled_at,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        document_no: { type: string }
+        status: { type: string, const: SETTLED }
+        version_no: { type: integer }
+        settlement_id: { type: string, format: uuid }
+        invoice_no: { type: string }
+        return_value: { $ref: '#/components/schemas/Money' }
+        offset_amount: { $ref: '#/components/schemas/Money' }
+        refund_amount: { $ref: '#/components/schemas/Money' }
+        refund_method: { type: string, const: TRANSFER }
+        bank: { type: string }
+        reference_no: { type: string }
         settled_at: { type: string, format: date-time }
     SalesReturnEligibility:
       type: object

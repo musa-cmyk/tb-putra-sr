@@ -124,6 +124,10 @@ paths:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1settle'
   /api/v1/sales-returns/{returnId}/cancel:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1cancel'
+  /api/v1/sales-returns/{returnId}/refund-transfer-request:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1refund-transfer-request'
+  /api/v1/sales-returns/{returnId}/refund-transfer:
+    $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1refund-transfer'
   /api/v1/delivery-orders:
     $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders'
   /api/v1/delivery-orders/{deliveryId}:
