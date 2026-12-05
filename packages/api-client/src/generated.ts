@@ -2214,6 +2214,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/products/{slug}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Foto produk publik (IMG-01)
+         * @description Keputusan Owner 2026-11-26 IMG-01: foto produk yang diunggah pengguna berizin adalah foto publik yang disetujui. Hanya untuk produk yang dipublikasikan di host ini; produk tanpa foto, tidak dipublikasikan, atau foto yang isinya tidak cocok dengan catatannya = 404. Parameter v hanya kunci cache.
+         */
+        get: operations["PUB-API-003-IMG"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/categories": {
         parameters: {
             query?: never;
@@ -10299,7 +10319,8 @@ export interface components {
             description: string | null;
             category: components["schemas"]["Named"];
             brand: components["schemas"]["Named"] | null;
-            image_url: null;
+            /** Format: uri */
+            image_url: string | null;
             variants: {
                 label: string;
                 unit: string;
@@ -10440,7 +10461,11 @@ export interface components {
             description: string | null;
             category: components["schemas"]["Named"];
             brand: components["schemas"]["Named"] | null;
-            image_url: null;
+            /**
+             * Format: uri
+             * @description Foto produk (IMG-01) di host publik, dengan versi; null = gambar pengganti berlogo.
+             */
+            image_url: string | null;
             variants: {
                 label: string;
                 unit: string;
@@ -18076,6 +18101,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["schemas-ProductEnvelope"];
                 };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PUB-API-003-IMG": {
+        parameters: {
+            query?: {
+                v?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Foto JPEG, PNG, atau WebP */
+            200: {
+                headers: {
+                    ETag?: string;
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Tidak berubah (If-None-Match) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: components["responses"]["Hidden"];
             422: components["responses"]["Invalid"];

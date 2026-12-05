@@ -137,9 +137,12 @@ export class ProductPublicationService {
         await this.validate(trx, actor.companyId, row, candidate);
         const mapped =
           await sql<ProductRow>`SELECT p.id,p.public_slug,COALESCE(p.public_name,p.name) name,p.public_description,p.seo_title,p.seo_description,p.public_sort_order,
-        c.code category_code,c.name category_name,b.code brand_code,b.name brand_name FROM products p
+        c.code category_code,c.name category_name,b.code brand_code,b.name brand_name,
+        trim(a.sha256) image_sha256 FROM products p
         JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
         LEFT JOIN brands b ON b.company_id=p.company_id AND b.id=p.brand_id AND b.active AND b.deleted_at IS NULL
+        LEFT JOIN attachments a ON a.company_id=p.company_id AND a.id=p.image_attachment_id
+          AND a.classification='PRODUCT_IMAGE' AND a.deleted_at IS NULL
         WHERE p.company_id=${actor.companyId} AND p.id=${id}`.execute(trx);
         const host = await sql<{
           hostname: string;

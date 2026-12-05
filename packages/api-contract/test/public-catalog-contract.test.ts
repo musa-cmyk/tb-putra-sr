@@ -11,12 +11,13 @@ interface CatalogDocument {
   components: { schemas: { Product: Schema; Site: Schema } };
 }
 
-describe('PUB-API-001..005: kontrak katalog baca', () => {
-  it('Kelima endpoint anonim hanya GET dengan identitas stabil dan respons tertutup', async () => {
+describe('PUB-API-001..005 + IMG-01: kontrak katalog baca', () => {
+  it('Keenam endpoint anonim hanya GET dengan identitas stabil dan respons tertutup', async () => {
     const document = YAML.parse(
       await readFile(new URL('../openapi/v1/public-catalog.yaml', import.meta.url), 'utf8'),
     ) as CatalogDocument;
-    expect(Object.keys(document.paths)).toHaveLength(5);
+    // IMG-01 (Owner 2026-11-26) adds the public product photo (PUB-API-003-IMG).
+    expect(Object.keys(document.paths)).toHaveLength(6);
     const ids = [];
     for (const path of Object.values(document.paths)) {
       expect(Object.keys(path)).toEqual(['get']);
@@ -27,6 +28,7 @@ describe('PUB-API-001..005: kontrak katalog baca', () => {
       'PUB-API-001',
       'PUB-API-002',
       'PUB-API-003',
+      'PUB-API-003-IMG',
       'PUB-API-004',
       'PUB-API-005',
     ]);
@@ -64,9 +66,14 @@ describe('PUB-API-001..005: kontrak katalog baca', () => {
     const root = YAML.parse(
       await readFile(new URL('../openapi/v1/openapi.yaml', import.meta.url), 'utf8'),
     ) as { paths: Record<string, { $ref: string }> };
-    const paths = ['site', 'products', 'products/{slug}', 'categories', 'branches'].map(
-      (name) => '/api/v1/public/' + name,
-    );
+    const paths = [
+      'site',
+      'products',
+      'products/{slug}',
+      'products/{slug}/image',
+      'categories',
+      'branches',
+    ].map((name) => '/api/v1/public/' + name);
     for (const path of paths)
       expect(root.paths[path].$ref).toContain('./public-catalog.yaml#/paths/');
   });

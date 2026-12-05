@@ -302,6 +302,8 @@ paths:
     $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1products'
   /api/v1/public/products/{slug}:
     $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1products~1{slug}'
+  /api/v1/public/products/{slug}/image:
+    $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1products~1{slug}~1image'
   /api/v1/public/categories:
     $ref: './public-catalog.yaml#/paths/~1api~1v1~1public~1categories'
   /api/v1/public/branches:

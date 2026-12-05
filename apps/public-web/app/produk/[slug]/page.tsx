@@ -1,6 +1,6 @@
 import Link from '../../public-link';
 import { catalog, type PublicProduct } from '../../catalog-api';
-import { PublicFrame, Inquiry } from '../../catalog-components';
+import { PublicFrame, Inquiry, ProductVisual } from '../../catalog-components';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params,
     { data: p } = await catalog<PublicProduct>(`products/${encodeURIComponent(slug)}`);
@@ -19,9 +19,7 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
         <Link href="/produk">Produk</Link> / {product.name}
       </nav>
       <div className="detail">
-        <div className="product-visual" aria-hidden="true">
-          Informasi produk
-        </div>
+        <ProductVisual product={product} large />
         <section>
           <p className="eyebrow">{product.category.name}</p>
           <h1>{product.name}</h1>
