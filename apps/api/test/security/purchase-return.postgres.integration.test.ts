@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PurchasingRecord } from '../../src/modules/purchasing/purchasing-kernel.service.js';
 import { PurchaseReturnService } from '../../src/modules/purchasing/purchase-return.service.js';
+import { PurchaseReturnApprovalAdapter } from '../../src/modules/purchasing/purchase-return-approval.adapter.js';
 import { SupplierPaymentService } from '../../src/modules/purchasing/supplier-payment.service.js';
 import { purchasingFixture, type PurchasingFixture } from '../helpers/purchasing-native.fixture.js';
 
@@ -22,7 +23,14 @@ describe.skipIf(!enabled)('AP-03 retur pembelian', () => {
   });
   beforeEach(async () => {
     f = await purchasingFixture(pool, db);
-    returns = new PurchaseReturnService(f.kernel, f.receipts, f.physicalReturn, f.inventory);
+    returns = new PurchaseReturnService(
+      f.kernel,
+      f.receipts,
+      f.physicalReturn,
+      f.inventory,
+      f.requests,
+    );
+    new PurchaseReturnApprovalAdapter(f.registry, returns).onModuleInit();
   }, 60_000);
   afterAll(async () => {
     await db?.destroy();
@@ -40,6 +48,10 @@ describe.skipIf(!enabled)('AP-03 retur pembelian', () => {
       notes: 'Barang cacat',
       lines: [{ goods_receipt_item_id: line, qty_base: qty }],
     });
+  const approved = async (asked: PurchasingRecord) => {
+    await f.approve((asked.approval_request_id as string) ?? '');
+    return asked.id as string;
+  };
   const invoice = (po: PurchasingRecord, line: string, no: string, qty = '10') =>
     f.invoices.create(f.maker, randomUUID(), {
       supplier_id: f.supplier,
@@ -88,20 +100,34 @@ describe.skipIf(!enabled)('AP-03 retur pembelian', () => {
     expect(await f.effect(gr)).toBe('10.0000');
     // A live request holds its quantity.
     await expect(request(gr, line, '8')).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+    // Owner 2026-12-05: nothing is sent before the Pemeriksa approves; the maker cannot approve.
+    expect(asked).toMatchObject({ approval_status: 'PENDING' });
     await expect(
-      returns.dispatch(f.maker, asked.id as string, randomUUID(), 2),
+      returns.dispatch(f.maker, asked.id as string, randomUUID(), 1),
+    ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+    await expect(
+      f.actions.record(f.maker, asked.approval_request_id as string, randomUUID(), {
+        action: 'APPROVE',
+        expectedVersion: 1,
+        comment: null,
+      }),
+    ).rejects.toBeDefined();
+    await approved(asked);
+    expect(await f.effect(gr)).toBe('10.0000');
+    await expect(
+      returns.dispatch(f.maker, asked.id as string, randomUUID(), 1),
     ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
     const sendKey = randomUUID();
-    const sent = await returns.dispatch(f.maker, asked.id as string, sendKey, 1);
+    const sent = await returns.dispatch(f.maker, asked.id as string, sendKey, 2);
     expect(sent).toMatchObject({
       status: 'DISPATCHED',
       settlement_type: 'NOT_INVOICED',
       offset_amount: '0.00',
-      version_no: 2,
+      version_no: 3,
     });
-    expect(await returns.dispatch(f.maker, asked.id as string, sendKey, 1)).toEqual(sent);
+    expect(await returns.dispatch(f.maker, asked.id as string, sendKey, 2)).toEqual(sent);
     await expect(
-      returns.dispatch(f.maker, asked.id as string, randomUUID(), 2),
+      returns.dispatch(f.maker, asked.id as string, randomUUID(), 3),
     ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
     expect(await f.effect(gr)).toBe('7.0000');
     // Only the 7 kept can still be billed.
@@ -123,7 +149,8 @@ describe.skipIf(!enabled)('AP-03 retur pembelian', () => {
     const inv = await invoice(po, line, 'AP3-POSTED');
     await f.invoices.post(f.maker, inv.id as string, randomUUID(), 1);
     const asked = await request(gr, line, '4');
-    const sent = await returns.dispatch(f.maker, asked.id as string, randomUUID(), 1);
+    await approved(asked);
+    const sent = await returns.dispatch(f.maker, asked.id as string, randomUUID(), 2);
     expect(sent).toMatchObject({
       status: 'DISPATCHED',
       settlement_type: 'PAYABLE_OFFSET',
@@ -167,8 +194,9 @@ describe.skipIf(!enabled)('AP-03 retur pembelian', () => {
     });
     await payments.post(f.maker, pay.id as string, randomUUID(), 1);
     const asked = await request(gr, line, '2');
+    await approved(asked);
     await expect(
-      returns.dispatch(f.maker, asked.id as string, randomUUID(), 1),
+      returns.dispatch(f.maker, asked.id as string, randomUUID(), 2),
     ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
     expect(await f.effect(gr)).toBe('10.0000');
     expect(await payable(inv.id as string)).toEqual({
@@ -177,8 +205,28 @@ describe.skipIf(!enabled)('AP-03 retur pembelian', () => {
       ledger: '0.00',
     });
     expect(await returns.detail(f.maker, asked.id as string)).toMatchObject({
-      status: 'REQUESTED',
+      status: 'APPROVED',
     });
     expect(((await returns.list(f.maker)) as { items: unknown[] }).items).toHaveLength(1);
+  });
+
+  it('04 ditolak Pemeriksa: jumlah dilepas, retur bisa dibatalkan; disetujui belum dikirim juga bisa', async () => {
+    const { gr, line } = await received();
+    const asked = await request(gr, line, '6');
+    await expect(request(gr, line, '5')).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+    await expect(
+      returns.cancel(f.maker, asked.id as string, randomUUID(), 1),
+    ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+    await f.approve(asked.approval_request_id as string, 'REJECT');
+    // The rejected request no longer holds its quantity.
+    const other = await request(gr, line, '5');
+    expect(await returns.cancel(f.maker, asked.id as string, randomUUID(), 1)).toMatchObject({
+      status: 'CANCELLED',
+    });
+    await approved(other);
+    expect(await returns.cancel(f.maker, other.id as string, randomUUID(), 2)).toMatchObject({
+      status: 'CANCELLED',
+    });
+    expect(await f.effect(gr)).toBe('10.0000');
   });
 });

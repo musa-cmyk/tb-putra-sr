@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { AppError, type ActorContext } from '../../common/contracts.js';
+import { ApprovalRequestService } from '../approvals/approval-request.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import { GoodsReceiptService } from './goods-receipt.service.js';
 import {
@@ -20,10 +21,13 @@ import { PurchaseReturnPhysicalPort } from './supplier-invoice.service.js';
 // the canonical physical-return port and settles at once: what was never invoiced only shrinks what
 // can still be billed; goods already on a posted supplier invoice reduce that payable at the invoice
 // price (RETURN_CREDIT). Refunds/credit notes for invoices already paid are refused for now.
+// Owner 2026-12-05: every purchase return is approved by the Pemeriksa (F0-B) before sending.
 
 export const RETURN_READ = 'purchase.return.read';
 export const RETURN_CREATE = 'purchase.return.create';
 export const RETURN_DISPATCH = 'purchase.return.dispatch';
+export const RETURN_SUBJECT = 'purchase.return';
+const ENDED = ['REJECTED', 'RETURNED', 'CANCELLED', 'EXPIRED'];
 
 const uuid = z
   .string()
@@ -68,6 +72,10 @@ type ReturnRow = {
   offset_amount: string;
   dispatched_at: string | null;
   version_no: number;
+  approval_request_id: string | null;
+  approval_status: string | null;
+  approval_no: string | null;
+  created_by: string;
 };
 type ReturnLine = {
   id: string;
@@ -96,15 +104,18 @@ export class PurchaseReturnService {
     private readonly receipts: GoodsReceiptService,
     private readonly port: PurchaseReturnPhysicalPort,
     private readonly inventory: InventoryPostingService,
+    private readonly requests: ApprovalRequestService,
   ) {}
 
   private async row(trx: PurchasingTransaction, companyId: string, id: string, lock = false) {
     const row = (
       await sql<ReturnRow>`SELECT r.id,r.company_id,r.branch_id,r.warehouse_id,r.supplier_id,s.name supplier_name,
           r.goods_receipt_id,g.document_no goods_receipt_no,r.return_date::text,r.status,r.settlement_type,
-          r.reason_code_id,r.notes,r.return_value::text,r.offset_amount::text,r.dispatched_at,r.version_no
+          r.reason_code_id,r.notes,r.return_value::text,r.offset_amount::text,r.dispatched_at,r.version_no,
+          r.approval_request_id,a.status approval_status,a.document_no approval_no,r.created_by
         FROM purchase_returns r JOIN suppliers s ON s.company_id=r.company_id AND s.id=r.supplier_id
         JOIN goods_receipts g ON g.company_id=r.company_id AND g.id=r.goods_receipt_id
+        LEFT JOIN approval_requests a ON a.company_id=r.company_id AND a.id=r.approval_request_id
         WHERE r.company_id=${companyId} AND r.id=${id}::uuid ${lock ? sql`FOR UPDATE OF r` : sql``}`.execute(
         trx,
       )
@@ -169,10 +180,13 @@ export class PurchaseReturnService {
           return_value: string;
           offset_amount: string;
           version_no: number;
+          approval_status: string | null;
         }>`SELECT r.id,r.branch_id,r.warehouse_id,s.name supplier_name,g.document_no goods_receipt_no,
-            r.return_date::text,r.status,r.settlement_type,r.return_value::text,r.offset_amount::text,r.version_no
+            r.return_date::text,r.status,r.settlement_type,r.return_value::text,r.offset_amount::text,r.version_no,
+            a.status approval_status
           FROM purchase_returns r JOIN suppliers s ON s.company_id=r.company_id AND s.id=r.supplier_id
           JOIN goods_receipts g ON g.company_id=r.company_id AND g.id=r.goods_receipt_id
+          LEFT JOIN approval_requests a ON a.company_id=r.company_id AND a.id=r.approval_request_id
           WHERE r.company_id=${actor.companyId} ORDER BY r.created_at DESC,r.id LIMIT 100`.execute(
           trx,
         )
@@ -181,6 +195,104 @@ export class PurchaseReturnService {
       );
       return json({ items: rows }) as PurchasingRecord;
     });
+  }
+
+  /** F0-B subject read for the purchase return approval adapter. */
+  async approvalRow(trx: PurchasingTransaction, companyId: string, id: string, lock = false) {
+    return this.row(trx, companyId, id, lock);
+  }
+
+  /** What the Pemeriksa approves: the return lines and value, fixed at request time. */
+  async canonical(trx: PurchasingTransaction, row: ReturnRow) {
+    return json({
+      purchase_return_id: row.id,
+      supplier: row.supplier_name,
+      goods_receipt_no: row.goods_receipt_no,
+      reason_code_id: row.reason_code_id,
+      notes: row.notes,
+      return_value: row.return_value,
+      lines: (await this.lines(trx, row.company_id, row.id)).map((l) => ({
+        goods_receipt_item_id: l.goods_receipt_item_id,
+        sku: l.sku,
+        qty_base: l.qty_base,
+        unit_cost: l.unit_cost,
+      })),
+    });
+  }
+
+  async describe(trx: PurchasingTransaction, row: ReturnRow) {
+    const lines = await this.lines(trx, row.company_id, row.id);
+    return json({
+      ringkasan: `Retur ke pemasok ${row.supplier_name} dari penerimaan ${row.goods_receipt_no}: ${lines.map((l) => `${l.sku} ${l.qty_base}`).join(', ')} (nilai Rp ${row.return_value}).`,
+      pemasok: row.supplier_name,
+      penerimaan: row.goods_receipt_no,
+      nilai: row.return_value,
+      catatan: row.notes,
+      jika_disetujui:
+        'Barang boleh dikirim ke pemasok; saat dikirim stok berkurang dan hutang ke pemasok dipotong bila sudah ditagih.',
+    });
+  }
+
+  async lock(trx: PurchasingTransaction, companyId: string, id: string) {
+    await this.row(trx, companyId, id, true);
+  }
+
+  /** F0-B activation: the Pemeriksa approved; the goods may now be sent. */
+  async activate(trx: PurchasingTransaction, actor: ActorContext, id: string) {
+    const row = await this.row(trx, actor.companyId, id, true);
+    if (row.status !== 'REQUESTED') conflict('Retur pembelian ini tidak menunggu persetujuan.');
+    await sql`UPDATE purchase_returns SET status='APPROVED',version_no=version_no+1
+      WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(trx);
+    return {
+      id,
+      status: 'APPROVED',
+      version_no: row.version_no + 1,
+      supplier: row.supplier_name,
+      goods_receipt_no: row.goods_receipt_no,
+      return_value: row.return_value,
+    };
+  }
+
+  /** A return the Pemeriksa did not approve, or an approved one not sent, is cancelled. */
+  async cancel(actor: ActorContext, rawId: string, key: string, expectedVersion: number) {
+    const id = uuid.parse(rawId);
+    z.string().min(1).max(128).parse(key);
+    return this.kernel.command(
+      actor,
+      RETURN_CREATE,
+      key,
+      'purchase_return.cancel',
+      { id, expectedVersion },
+      async (trx) => {
+        const row = await this.row(trx, actor.companyId, id);
+        await this.kernel.authorize(trx, actor, RETURN_CREATE, row.branch_id, row.warehouse_id);
+      },
+      async (trx) => {
+        const row = await this.row(trx, actor.companyId, id, true);
+        if (row.version_no !== expectedVersion)
+          throw new AppError(409, 'VERSION_CONFLICT', 'Retur pembelian sudah berubah; muat ulang.');
+        if (!(
+          row.status === 'APPROVED' ||
+          (row.status === 'REQUESTED' && ENDED.includes(row.approval_status ?? ''))
+        ))
+          conflict(
+            'Hanya retur yang ditolak Pemeriksa atau disetujui tetapi belum dikirim yang bisa dibatalkan.',
+          );
+        await sql`UPDATE purchase_returns SET status='CANCELLED',version_no=version_no+1
+          WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(trx);
+        const result = await this.view(trx, actor.companyId, id);
+        await this.kernel.evidence(
+          trx,
+          actor,
+          'purchase_return',
+          id,
+          'purchase.return.cancelled',
+          result,
+          row.branch_id,
+        );
+        return result;
+      },
+    );
   }
 
   /** PUR-16: request a return from a posted goods receipt; nothing moves. */
@@ -223,8 +335,12 @@ export class PurchaseReturnService {
               q: string;
             }>`SELECT coalesce(sum(i.qty_base),0)::text q FROM purchase_return_items i
               JOIN purchase_returns r ON r.company_id=i.company_id AND r.id=i.purchase_return_id
+              LEFT JOIN approval_requests a ON a.company_id=r.company_id AND a.id=r.approval_request_id
               WHERE i.company_id=${actor.companyId} AND i.goods_receipt_item_id=${line.id}::uuid
-                AND r.status='REQUESTED'`.execute(trx)
+                AND (r.status='APPROVED' OR (r.status='REQUESTED'
+                  AND coalesce(a.status,'PENDING') NOT IN ('REJECTED','RETURNED','CANCELLED','EXPIRED')))`.execute(
+              trx,
+            )
           ).rows[0]!.q;
           const left = formatted(
             scaled(await this.receipts.remaining(trx, actor, line), 4) - scaled(pending, 4),
@@ -250,6 +366,22 @@ export class PurchaseReturnService {
               ${i.line.sku_id}::uuid,${i.qty}::numeric,${i.line.unit_cost}::numeric,${input.reason_code_id}::uuid)`.execute(
             trx,
           );
+        const created = await this.row(trx, actor.companyId, id);
+        const approval = await this.requests.createWithinTransaction(
+          trx,
+          actor,
+          `purchase-return:${id}`,
+          {
+            subjectType: RETURN_SUBJECT,
+            subjectId: id,
+            actionCode: RETURN_CREATE,
+            proposedPayload: await this.canonical(trx, created),
+            payloadSchemaVersion: 1,
+            expectedSubjectVersion: 1,
+          },
+        );
+        await sql`UPDATE purchase_returns SET approval_request_id=${approval.id}::uuid
+          WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(trx);
         const result = await this.view(trx, actor.companyId, id);
         await this.kernel.evidence(
           trx,
@@ -283,7 +415,8 @@ export class PurchaseReturnService {
         const row = await this.row(trx, actor.companyId, id, true);
         if (row.version_no !== expectedVersion)
           throw new AppError(409, 'VERSION_CONFLICT', 'Retur pembelian sudah berubah; muat ulang.');
-        if (row.status !== 'REQUESTED')
+        if (row.status === 'REQUESTED') conflict('Retur pembelian harus disetujui Pemeriksa dulu.');
+        if (row.status !== 'APPROVED')
           conflict('Retur pembelian ini sudah dikirim atau dibatalkan.');
         const receipt = await this.receipts.row(trx, actor, row.goods_receipt_id);
         await this.receipts.lockReceiving(trx, actor, receipt);

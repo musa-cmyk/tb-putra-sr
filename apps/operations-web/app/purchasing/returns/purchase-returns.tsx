@@ -10,6 +10,7 @@ import { useSession } from '../../providers';
 // AP-03 (Owner decision 2026-12-04 no.2): goods back to the supplier from a posted goods receipt.
 // Asking moves nothing; sending takes the stock out and settles: not-yet-billed goods simply cannot
 // be billed any more, goods on a posted supplier invoice reduce what the store owes on it.
+// Owner 2026-12-05: the Pemeriksa approves every return before the goods are sent.
 type ReceiptLine = {
   id: string;
   sku_id: string;
@@ -22,12 +23,14 @@ export type PurchaseReturnSummary = {
   supplier_name: string;
   goods_receipt_no: string;
   return_date: string;
-  status: 'REQUESTED' | 'DISPATCHED' | 'CANCELLED';
+  status: 'REQUESTED' | 'APPROVED' | 'DISPATCHED' | 'CANCELLED';
   settlement_type: string | null;
   return_value: string;
   offset_amount: string;
   version_no: number;
+  approval_status?: string | null;
 };
+const ENDED = ['REJECTED', 'RETURNED', 'CANCELLED', 'EXPIRED'];
 
 const text = {
   'id-ID': {
@@ -39,7 +42,7 @@ const text = {
     chooseReason: 'Pilih alasan',
     notes: 'Catatan',
     submit: 'Ajukan retur',
-    asked: 'Retur ke pemasok diajukan. Kirim barangnya dari halaman Retur pembelian.',
+    asked: 'Retur ke pemasok diajukan dan menunggu persetujuan Pemeriksa.',
     empty: 'Belum ada retur pembelian.',
     loading: 'Memuat retur…',
     supplier: 'Pemasok',
@@ -47,7 +50,15 @@ const text = {
     date: 'Tanggal',
     status: 'Status',
     value: 'Nilai',
-    statuses: { REQUESTED: 'Diajukan', DISPATCHED: 'Dikirim', CANCELLED: 'Dibatalkan' },
+    statuses: {
+      REQUESTED: 'Menunggu Pemeriksa',
+      APPROVED: 'Disetujui, siap dikirim',
+      DISPATCHED: 'Dikirim',
+      CANCELLED: 'Dibatalkan',
+    },
+    rejected: 'Tidak disetujui Pemeriksa',
+    cancel: 'Batalkan',
+    cancelled: 'Retur pembelian dibatalkan.',
     settled: {
       NOT_INVOICED: 'Belum ditagih: sisa tagihan berkurang',
       PAYABLE_OFFSET: 'Memotong hutang',
@@ -64,7 +75,7 @@ const text = {
     chooseReason: 'Choose reason',
     notes: 'Notes',
     submit: 'Request return',
-    asked: 'Return to supplier requested. Send the goods from the Purchase returns page.',
+    asked: 'Return to supplier requested; waiting for the checker.',
     empty: 'No purchase returns yet.',
     loading: 'Loading returns…',
     supplier: 'Supplier',
@@ -72,7 +83,15 @@ const text = {
     date: 'Date',
     status: 'Status',
     value: 'Value',
-    statuses: { REQUESTED: 'Requested', DISPATCHED: 'Sent', CANCELLED: 'Cancelled' },
+    statuses: {
+      REQUESTED: 'Waiting for checker',
+      APPROVED: 'Approved, ready to send',
+      DISPATCHED: 'Sent',
+      CANCELLED: 'Cancelled',
+    },
+    rejected: 'Not approved by the checker',
+    cancel: 'Cancel',
+    cancelled: 'Purchase return cancelled.',
     settled: {
       NOT_INVOICED: 'Not billed: billable quantity reduced',
       PAYABLE_OFFSET: 'Reduces payable',
@@ -199,6 +218,7 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
   const { accessToken, profile } = useSession();
   const companyId = profile?.session.context?.company_id;
   const canDispatch = Boolean(profile?.permissions.includes('purchase.return.dispatch'));
+  const canCancel = Boolean(profile?.permissions.includes('purchase.return.create'));
   const client = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
@@ -213,15 +233,16 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
       }),
   });
 
-  async function dispatch(r: PurchaseReturnSummary) {
+  async function run(r: PurchaseReturnSummary, action: 'dispatch' | 'cancel') {
     if (busy || !accessToken || !companyId) return;
     setBusy(r.id);
     setMessage(null);
-    const key = keys.current.get(r.id) ?? crypto.randomUUID();
-    keys.current.set(r.id, key);
+    const slot = `${action}:${r.id}`;
+    const key = keys.current.get(slot) ?? crypto.randomUUID();
+    keys.current.set(slot, key);
     try {
       const done = await apiRequest<{ offset_amount: string }>(
-        `/api/v1/purchase-returns/${encodeURIComponent(r.id)}/dispatch`,
+        `/api/v1/purchase-returns/${encodeURIComponent(r.id)}/${action}`,
         {
           method: 'POST',
           accessToken,
@@ -230,12 +251,15 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
           body: { expected_version: r.version_no },
         },
       );
-      keys.current.delete(r.id);
-      setMessage({ kind: 'success', text: t.sent(done.data.offset_amount) });
+      keys.current.delete(slot);
+      setMessage({
+        kind: 'success',
+        text: action === 'dispatch' ? t.sent(done.data.offset_amount) : t.cancelled,
+      });
       void client.invalidateQueries({ queryKey: ['purchase-returns'] });
       void client.invalidateQueries({ queryKey: ['payables'] });
     } catch (e) {
-      if (e instanceof ApiError && (e.status ?? 500) < 500) keys.current.delete(r.id);
+      if (e instanceof ApiError && (e.status ?? 500) < 500) keys.current.delete(slot);
       setMessage({ kind: 'error', text: e instanceof ApiError ? e.message : t.unknown });
     } finally {
       setBusy(null);
@@ -263,7 +287,7 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                 <th scope="col">{t.date}</th>
                 <th scope="col">{t.value}</th>
                 <th scope="col">{t.status}</th>
-                {canDispatch ? <th scope="col">{t.dispatch}</th> : null}
+                {canDispatch || canCancel ? <th scope="col">{t.dispatch}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -274,7 +298,9 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                   <td>{r.return_date}</td>
                   <td>{rupiah(locale, r.return_value)}</td>
                   <td>
-                    {t.statuses[r.status]}
+                    {r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? '')
+                      ? t.rejected
+                      : t.statuses[r.status]}
                     {r.settlement_type && t.settled[r.settlement_type] ? (
                       <>
                         <br />
@@ -282,16 +308,29 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                       </>
                     ) : null}
                   </td>
-                  {canDispatch ? (
-                    <td>
-                      {r.status === 'REQUESTED' ? (
+                  {canDispatch || canCancel ? (
+                    <td className="compact-actions">
+                      {canDispatch && r.status === 'APPROVED' ? (
                         <Button
                           type="button"
                           disabled={busy !== null}
                           aria-label={`${t.dispatch} ${r.goods_receipt_no}`}
-                          onClick={() => void dispatch(r)}
+                          onClick={() => void run(r, 'dispatch')}
                         >
                           {t.dispatch}
+                        </Button>
+                      ) : null}
+                      {canCancel &&
+                      (r.status === 'APPROVED' ||
+                        (r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? ''))) ? (
+                        <Button
+                          type="button"
+                          className="secondary"
+                          disabled={busy !== null}
+                          aria-label={`${t.cancel} ${r.goods_receipt_no}`}
+                          onClick={() => void run(r, 'cancel')}
+                        >
+                          {t.cancel}
                         </Button>
                       ) : null}
                     </td>

@@ -5,6 +5,14 @@ PRD-PUR-007, BR-08.09 (stok berkurang saat barang dikirim; penyelesaian ke pemas
 tetapi tertaut), Lock API PUR-16/17, alur Return bagian 17–19, Lock Database `purchase_returns`
 dan `purchase_return_items`, F4-DEC-014 (memakai port fisik retur yang sudah ada).
 
+## Persetujuan (keputusan Owner 2026-12-05)
+
+**Setiap retur pembelian disetujui Pemeriksa** sebelum barang dikirim (F0-B subject
+`purchase.return`, action `purchase.return.create`; pembuat tidak boleh menyetujui sendiri).
+Status: Menunggu Pemeriksa (REQUESTED) → Disetujui (APPROVED) → Dikirim (DISPATCHED). Retur yang
+ditolak/dikembalikan Pemeriksa melepas jumlahnya dan bisa dibatalkan; retur yang disetujui tetapi
+belum dikirim juga bisa dibatalkan (`POST /api/v1/purchase-returns/{id}/cancel`).
+
 ## Isi
 
 - `POST /api/v1/purchase-returns` (izin `purchase.return.create`): ajukan retur dari **satu
@@ -37,22 +45,22 @@ bergerak). Mohon persetujuan Owner atas tambahan ini.
 
 ## Asumsi yang perlu diketahui Owner
 
-- Retur pembelian dari penerimaan barang **tanpa persetujuan Pemeriksa** (alur mewajibkan
-  persetujuan hanya untuk nilai besar/tanpa penerimaan; batasnya CONFIG BR-08.11 belum ada).
 - Pemasok yang menolak barang retur (DISPUTED), penggantian barang, nota kredit dan refund pemasok
   belum dibuat.
 - Barang dari tagihan berpajak belum didukung (ditolak dengan pesan jelas).
 
 ## Demo (bukan produksi)
 
-Peran Gudang demo mendapat `purchase.return.read/create/dispatch`.
+Peran Gudang demo mendapat `purchase.return.read/create/dispatch`; kebijakan persetujuan
+`('purchasing','purchase.return.create')` → Pemeriksa.
 
 ## Bukti uji
 
-- PostgreSQL `purchase-return.postgres.integration.test.ts` 3/3: lebih dari yang diterima ditolak,
+- PostgreSQL `purchase-return.postgres.integration.test.ts` 4/4 (termasuk: belum disetujui tidak
+  bisa dikirim, pembuat tidak bisa menyetujui, ditolak → jumlah dilepas dan bisa dibatalkan): lebih dari yang diterima ditolak,
   tanpa izin ditolak, permintaan tidak mengubah stok dan memegang jumlahnya, ulang aman, versi lama
   ditolak, kirim → stok berkurang dan sisa tagihan berkurang, tidak bisa dikirim dua kali,
   database menolak ubah/hapus; dari tagihan dibukukan → hutang 100 jadi 60, stok 6; tagihan lunas →
   ditolak, stok dan hutang tetap.
-- Suite pembelian/hutang lain tetap lulus (108/108). Web `purchase-returns.test.tsx` 2/2; kontrak
+- Suite pembelian/hutang lain tetap lulus (89/89 untuk empat berkas pg terkait). Web `purchase-returns.test.tsx` 2/2; kontrak
   46/46.

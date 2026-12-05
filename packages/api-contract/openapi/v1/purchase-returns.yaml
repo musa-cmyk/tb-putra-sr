@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: Retur pembelian (AP-03)
-  version: 0.1.0-ap-03
+  version: 0.2.0-ap-03-approval
   description:
     'PUR-16/17, BR-08.09 (Keputusan Owner 2026-12-04 nomor 2): retur barang ke pemasok dari
     baris penerimaan barang yang sudah diposting. Permintaan tidak menggerakkan stok. Kirim
     mengeluarkan stok (inventory PURCHASE_RETURN) dan sekaligus menyelesaikan: barang yang belum
     ditagih mengurangi sisa yang bisa ditagih (NOT_INVOICED); barang di tagihan yang sudah dibukukan
     memotong hutang tagihan itu sebesar harga tagihan (PAYABLE_OFFSET, buku hutang RETURN_CREDIT).
-    Tagihan yang sudah lunas ditolak (nota kredit/refund pemasok belum tersedia). Cakupan: cabang
+    Tagihan yang sudah lunas ditolak (nota kredit/refund pemasok belum tersedia). Setiap retur
+    harus disetujui Pemeriksa (Owner 2026-12-05; F0-B subject purchase.return) sebelum dikirim. Cakupan: cabang
     dan gudang; DENY menang.'
 paths:
   /api/v1/purchase-returns:
@@ -52,7 +53,8 @@ paths:
       description:
         'PUR-16: ajukan retur dari satu penerimaan barang yang sudah diposting; jumlah per baris tidak
         boleh melebihi yang masih ada (diterima dikurangi pembalikan, retur terkirim, dan permintaan
-        retur yang masih hidup). Alasan PURCHASING wajib. Stok belum bergerak.'
+        retur yang masih hidup). Alasan PURCHASING wajib. Stok belum bergerak; permintaan langsung
+        menunggu Pemeriksa (approval_request_id).'
       security: [{ bearerAuth: [] }]
       parameters:
         - *company
@@ -116,13 +118,43 @@ paths:
         '401': *error
         '403': *error
         '404': *error
+  /api/v1/purchase-returns/{id}/cancel:
+    post:
+      operationId: cancelPurchaseReturn
+      tags: [Purchasing]
+      x-required-permission: purchase.return.create
+      description:
+        'Batalkan retur yang ditolak/dikembalikan Pemeriksa, atau yang sudah disetujui tetapi barangnya
+        belum dikirim. Tidak ada stok atau hutang yang bergerak.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *key
+        - *id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './openapi.yaml#/components/schemas/PurchasingVersion' }
+      responses:
+        '200':
+          description: Retur dibatalkan
+          headers: *nostore
+          content:
+            application/json:
+              schema: *success
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
   /api/v1/purchase-returns/{id}/dispatch:
     post:
       operationId: dispatchPurchaseReturn
       tags: [Purchasing]
       x-required-permission: purchase.return.dispatch
       description:
-        'PUR-17: barang diserahkan ke pemasok. Sekali dan atomik: stok keluar dari lokasi penerimaan,
+        'PUR-17: barang diserahkan ke pemasok, hanya setelah disetujui Pemeriksa. Sekali dan atomik: stok keluar dari lokasi penerimaan,
         bukti fisik retur, dan penyelesaian hutang (lihat deskripsi dokumen).'
       security: [{ bearerAuth: [] }]
       parameters:
@@ -151,7 +183,7 @@ components:
     bearerAuth: { type: http, scheme: bearer }
   schemas:
     Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
-    ReturnStatus: { type: string, enum: [REQUESTED, DISPATCHED, CANCELLED] }
+    ReturnStatus: { type: string, enum: [REQUESTED, APPROVED, DISPATCHED, CANCELLED] }
     Settlement:
       type: [string, 'null']
       enum: [CREDIT_NOTE, REFUND, PAYABLE_OFFSET, NOT_INVOICED, null]
@@ -171,6 +203,7 @@ components:
           return_value,
           offset_amount,
           version_no,
+          approval_status,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -184,6 +217,7 @@ components:
         return_value: { $ref: '#/components/schemas/Money' }
         offset_amount: { $ref: '#/components/schemas/Money' }
         version_no: { type: integer }
+        approval_status: { type: [string, 'null'] }
     PurchaseReturn:
       type: object
       additionalProperties: true

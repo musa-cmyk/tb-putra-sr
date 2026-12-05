@@ -54,6 +54,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/delivery-orders/{deliveryId}/return-to-warehouse',
       '/api/v1/purchase-returns',
       '/api/v1/purchase-returns/{id}',
+      '/api/v1/purchase-returns/{id}/cancel',
       '/api/v1/purchase-returns/{id}/dispatch',
       '/api/v1/sales-orders/{orderId}/delivery-plan',
       // RET-01/02 (Owner 2026-11-26 RET-01..04): request from the invoice; RET-03 via F0-B.
@@ -156,6 +157,7 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       // AP-03 (Owner 2026-12-04): returns to the supplier from a posted goods receipt.
       '/api/v1/purchase-returns',
       '/api/v1/purchase-returns/{id}',
+      '/api/v1/purchase-returns/{id}/cancel',
       '/api/v1/purchase-returns/{id}/dispatch',
     ]);
     const operations = Object.values(document.paths).flatMap((path) =>
