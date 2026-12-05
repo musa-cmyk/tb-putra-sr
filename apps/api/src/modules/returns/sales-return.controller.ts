@@ -102,4 +102,17 @@ export class SalesReturnController {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.settlements.settle(req.actor, idempotencyKey(req), id, body));
   }
+
+  @Post(':returnId/cancel')
+  @HttpCode(200)
+  @RequirePermission('return.sales.create')
+  async cancel(
+    @Req() req: AuthenticatedRequest,
+    @Param('returnId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.cancel(req.actor, idempotencyKey(req), id, body));
+  }
 }

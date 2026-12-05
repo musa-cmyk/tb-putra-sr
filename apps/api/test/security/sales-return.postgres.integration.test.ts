@@ -478,48 +478,49 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       expect((await detail()).status).toBe('APPROVED');
     }, 30000);
 
-    it('08 kasir terima 2 layak jual: kembali ke gudang asal dengan modal saat dijual; ulang aman', async () => {
+    it('08 RET-07 barang harus lengkap: kurang ditolak; lengkap (2 layak jual + 1 rusak) diterima sekali; ulang aman', async () => {
+      await expect(receive([{ condition: 'SELLABLE', qty: '2' }])).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      expect((await detail()).status).toBe('APPROVED');
       const before = await atLocation(f.location);
       const key = randomUUID();
-      const r = await receive([{ condition: 'SELLABLE', qty: '2' }], { key });
-      expect(r).toMatchObject({ status: 'RECEIVING', version_no: 3 });
-      expect(await receive([{ condition: 'SELLABLE', qty: '2' }], { key, version: 2 })).toEqual(r);
+      const items = [
+        { condition: 'SELLABLE' as const, qty: '2' },
+        { condition: 'DAMAGED' as const, qty: '1' },
+      ];
+      const r = await receive(items, { key });
+      expect(r).toMatchObject({ status: 'RECEIVED', version_no: 3 });
+      expect(await receive(items, { key, version: 2 })).toEqual(r);
       expect(Number(await atLocation(f.location)) - Number(before)).toBe(2);
       const ledger = (
         await sql<{ movement_type: string; unit_cost: string; value_delta: string }>`SELECT
             movement_type,unit_cost::text,value_delta::text FROM inventory_ledger
-          WHERE reference_type='SALES_RETURN_RECEIPT' AND reference_id=${r.receipt_id}::uuid`.execute(
-          f.db,
-        )
+          WHERE reference_type='SALES_RETURN_RECEIPT' AND reference_id=${r.receipt_id}::uuid
+          ORDER BY movement_type DESC`.execute(f.db)
       ).rows;
       expect(ledger).toEqual([
         { movement_type: 'SALES_RETURN_SELLABLE', unit_cost: '7.000000', value_delta: '14.00' },
+        { movement_type: 'SALES_RETURN_DAMAGED', unit_cost: '7.000000', value_delta: '7.00' },
       ]);
       expect((await detail()).items[0]).toMatchObject({
-        received_qty: '2.0000',
-        condition_code: 'SELLABLE',
+        received_qty: '3.0000',
+        condition_code: 'MIXED',
       });
     }, 30000);
 
-    it('09 terima 1 rusak: masuk lokasi barang rusak cabang (tidak dijual), retur selesai diterima', async () => {
-      const r = await receive([{ condition: 'DAMAGED', qty: '1' }]);
-      expect(r).toMatchObject({ status: 'RECEIVED', version_no: 4 });
+    it('09 rusak masuk lokasi barang rusak cabang (tidak dijual); retur disetujui yang barangnya tidak dibawa dibatalkan', async () => {
       const loc = (
         await sql<{
           id: string;
-          branch_id: string;
           sellable: boolean;
           warehouse_id: string | null;
-        }>`SELECT
-            l.id,l.branch_id,l.sellable,l.warehouse_id FROM stock_locations l
+        }>`SELECT l.id,l.sellable,l.warehouse_id FROM stock_locations l
           WHERE l.company_id=${f.company} AND l.location_type='DAMAGED'`.execute(f.db)
       ).rows;
       expect(loc).toHaveLength(1);
       expect(loc[0]).toMatchObject({ sellable: false, warehouse_id: null });
       expect(await atLocation(loc[0]!.id)).toBe('1.0000');
-      const d = await detail();
-      expect(d).toMatchObject({ status: 'RECEIVED' });
-      expect(d.items[0]).toMatchObject({ received_qty: '3.0000', condition_code: 'MIXED' });
       await expect(receive([{ condition: 'SELLABLE', qty: '1' }])).rejects.toMatchObject({
         code: 'STATE_CONFLICT',
       });
@@ -527,7 +528,55 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         await sql<{ event_type: string }>`SELECT event_type FROM outbox_events
           WHERE aggregate_id=${firstId}::uuid ORDER BY created_at`.execute(f.db)
       ).rows.map((e) => e.event_type);
-      expect(events.filter((e) => e === 'sales.return.received')).toHaveLength(2);
+      expect(events.filter((e) => e === 'sales.return.received')).toHaveLength(1);
+      // RET-07: the third return is approved, but the customer never brings the goods.
+      const third = (await returns.get(f.cashier, thirdId)) as { version_no: number };
+      await expect(
+        returns.cancel(f.cashier, randomUUID(), thirdId, {
+          expected_version: third.version_no,
+          note: 'Tidak datang',
+        }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      const approvalId = (
+        await sql<{ id: string }>`SELECT approval_request_id::text id FROM sales_returns
+          WHERE id=${thirdId}::uuid`.execute(f.db)
+      ).rows[0]!.id;
+      await decide(approvalId, 'APPROVE');
+      const approved = (await returns.get(f.cashier, thirdId)) as { version_no: number };
+      await expect(
+        returns.cancel(f.noPermission, randomUUID(), thirdId, {
+          expected_version: approved.version_no,
+          note: 'x',
+        }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(
+        returns.cancel(f.cashier, randomUUID(), thirdId, {
+          expected_version: approved.version_no - 1,
+          note: 'Tidak datang',
+        }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      const stockBefore = await stock();
+      const key = randomUUID();
+      const cancelled = await returns.cancel(f.cashier, key, thirdId, {
+        expected_version: approved.version_no,
+        note: 'Pelanggan tidak membawa semua barang',
+      });
+      expect(cancelled).toMatchObject({ status: 'CANCELLED' });
+      expect(
+        await returns.cancel(f.cashier, key, thirdId, {
+          expected_version: approved.version_no,
+          note: 'Pelanggan tidak membawa semua barang',
+        }),
+      ).toEqual(cancelled);
+      expect(await stock()).toBe(stockBefore);
+      await expect(
+        receive([{ condition: 'SELLABLE', qty: '4' }], { id: thirdId }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      // The database refuses a receipt left partly received, and cancelling a received return.
+      await expect(
+        sql`UPDATE sales_returns SET status='CANCELLED',version_no=version_no+1,ended_at=now(),
+          updated_by=${f.actor.userId} WHERE id=${firstId}::uuid`.execute(f.db),
+      ).rejects.toMatchObject({ code: '23514' });
     }, 30000);
 
     it('10 database menolak jalan pintas: ubah/hapus penerimaan, status diterima tanpa penerimaan', async () => {
@@ -585,7 +634,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       const key = randomUUID();
       const r = await settle(firstId, key);
       expect(r).toMatchObject({ status: 'SETTLED', offset_amount: '30.03', refund_amount: '0.00' });
-      expect(await settler.settle(f.cashier, key, firstId, { expected_version: 4 })).toEqual(r);
+      expect(await settler.settle(f.cashier, key, firstId, { expected_version: 3 })).toEqual(r);
       expect(await invoiceState()).toEqual({
         paid: '30.03',
         remaining: '69.97',

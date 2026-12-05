@@ -8,6 +8,7 @@ import type { Locale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { ReceiveReturn } from './receive-return';
 import { SettleReturn } from './settle-return';
+import { CancelReturn } from './cancel-return';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): the counter finds the invoice by its number, enters
 // how much of each line comes back and why, and submits; every return then waits for the
@@ -86,6 +87,7 @@ const text = {
     colAction: 'Tindakan',
     receive: (no: string) => `Terima barang ${no}`,
     settle: (no: string) => `Selesaikan ${no}`,
+    cancel: (no: string) => `Batalkan ${no}`,
     unknown: 'Belum bisa diproses. Coba lagi; data yang sama tidak tersimpan dua kali.',
     status: {
       REQUESTED: 'Menunggu Pemeriksa',
@@ -132,6 +134,7 @@ const text = {
     colAction: 'Action',
     receive: (no: string) => `Receive goods ${no}`,
     settle: (no: string) => `Settle ${no}`,
+    cancel: (no: string) => `Cancel ${no}`,
     unknown: 'Could not be processed. Try again; the same data is not saved twice.',
     status: {
       REQUESTED: 'Waiting for checker',
@@ -163,7 +166,8 @@ export function SalesReturns({
   const client = useQueryClient();
   const canReceive = can('return.sales.receive');
   const canSettle = can('return.sales.settle');
-  const canAct = canReceive || canSettle;
+  const canCancel = can('return.sales.create');
+  const canAct = canReceive || canSettle || canCancel;
   const [invoiceNo, setInvoiceNo] = useState('');
   const [found, setFound] = useState<Eligibility | null>(null);
   const [qty, setQty] = useState<Record<string, string>>({});
@@ -175,6 +179,7 @@ export function SalesReturns({
   const key = useRef<string | null>(null);
   const [receiving, setReceiving] = useState<string | null>(null);
   const [settling, setSettling] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
   const [received, setReceived] = useState('');
 
   const list = useQuery({
@@ -400,6 +405,22 @@ export function SalesReturns({
               }}
             />
           ) : null}
+          {cancelling && accessToken && companyId ? (
+            <CancelReturn
+              key={cancelling}
+              locale={locale}
+              returnId={cancelling}
+              accessToken={accessToken}
+              companyId={companyId}
+              onClose={() => setCancelling(null)}
+              onDone={(message) => {
+                setCancelling(null);
+                setReceived(message);
+                void client.invalidateQueries({ queryKey: ['sales-returns'] });
+                void client.invalidateQueries({ queryKey: ['sales-return'] });
+              }}
+            />
+          ) : null}
           {settling && accessToken && companyId ? (
             <SettleReturn
               key={settling}
@@ -452,10 +473,26 @@ export function SalesReturns({
                               onClick={() => {
                                 setReceived('');
                                 setSettling(null);
+                                setCancelling(null);
                                 setReceiving(r.id);
                               }}
                             >
                               {t.receive('').trim()}
+                            </Button>
+                          ) : null}
+                          {canCancel && r.status === 'APPROVED' ? (
+                            <Button
+                              type="button"
+                              className="secondary"
+                              aria-label={t.cancel(r.document_no)}
+                              onClick={() => {
+                                setReceived('');
+                                setReceiving(null);
+                                setSettling(null);
+                                setCancelling(r.id);
+                              }}
+                            >
+                              {t.cancel('').trim()}
                             </Button>
                           ) : null}
                           {canSettle && r.status === 'RECEIVED' ? (
@@ -465,6 +502,7 @@ export function SalesReturns({
                               onClick={() => {
                                 setReceived('');
                                 setReceiving(null);
+                                setCancelling(null);
                                 setSettling(r.id);
                               }}
                             >

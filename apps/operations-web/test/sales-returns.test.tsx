@@ -230,6 +230,14 @@ describe('RET-01/02 retur penjualan', () => {
     expect(
       await screen.findByText('Semen PC 50 kg: paling banyak 3 Sak lagi.'),
     ).toBeInTheDocument();
+    // RET-07: fewer than returned is refused on the screen.
+    fireEvent.change(good, { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan penerimaan' }));
+    expect(
+      await screen.findByText(
+        /Pelanggan harus membawa semua barang retur\. Semen PC 50 kg: perlu 3 Sak, tercatat 2 Sak/u,
+      ),
+    ).toBeInTheDocument();
     fireEvent.change(good, { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Simpan penerimaan' }));
     expect(
@@ -334,5 +342,49 @@ describe('RET-01/02 retur penjualan', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Selesaikan retur' })).toBeDisabled();
+  });
+
+  it('RET-07 retur disetujui yang barangnya tidak dibawa: dibatalkan dengan alasan', async () => {
+    const returnId = 'dd000000-0000-4000-8000-000000000080';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST')
+        return respond({
+          id: returnId,
+          document_no: 'RTJ/PST/202612/0006',
+          status: 'CANCELLED',
+          version_no: 3,
+        });
+      if (url.endsWith(`/sales-returns/${returnId}`))
+        return respond({ id: returnId, document_no: 'RTJ/PST/202612/0006', version_no: 2 });
+      return respond({
+        items: [
+          {
+            id: returnId,
+            document_no: 'RTJ/PST/202612/0006',
+            status: 'APPROVED',
+            invoice_no: 'INV/PST/202612/0011',
+            customer_name: 'Pak Budi',
+            return_value: '10000.00',
+            requested_at: '2026-12-04T02:00:00.000Z',
+          },
+        ],
+      });
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Batalkan RTJ/PST/202612/0006' }));
+    const submit = await screen.findByRole('button', { name: 'Batalkan retur' });
+    expect(submit).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Alasan pembatalan'), {
+      target: { value: ' Barang tidak dibawa ' },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText('Retur RTJ/PST/202612/0006 dibatalkan.')).toBeInTheDocument();
+    const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+    expect(String(post[0])).toContain(`/sales-returns/${returnId}/cancel`);
+    expect(JSON.parse(String(post[1]!.body))).toEqual({
+      expected_version: 2,
+      note: 'Barang tidak dibawa',
+    });
   });
 });

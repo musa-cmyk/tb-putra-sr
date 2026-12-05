@@ -19,8 +19,9 @@ import { SalesReturnService } from './sales-return.service.js';
 // - SELLABLE: back to the sale line's stock location as free stock (SALES_RETURN_SELLABLE).
 // - DAMAGED: to the branch's system "barang rusak" location, never sellable (SALES_RETURN_DAMAGED).
 // Both come in at the cost the goods left with (the SALE_ISSUE ledger of that sale line), so the
-// return reverses the cost of goods sold exactly. Partial receipts are allowed; the return is
-// RECEIVING until every requested quantity is in, then RECEIVED. No money moves here.
+// return reverses the cost of goods sold exactly. RET-07 (Owner 2026-12-04): the customer brings
+// every returned item, so one receipt takes in the whole return and it becomes RECEIVED; a return
+// whose goods were not brought is cancelled instead. No money moves here.
 
 type Trx = Transaction<DatabaseSchema>;
 export const SALES_RETURN_RECEIVE = 'return.sales.receive';
@@ -208,6 +209,17 @@ export class SalesReturnReceiveService {
         return { ...item, line, qty: formatted(q, 4) };
       });
 
+      // RET-07 (Owner 2026-12-04): the customer brings every returned item, all at once.
+      for (const line of lines.values()) {
+        const left = scaled(line.requested, 4) - scaled(line.received, 4);
+        const got = taking.get(line.id) ?? 0n;
+        if (got !== left)
+          throw AppError.validation(
+            'items',
+            'RETURN_INCOMPLETE',
+            `Pelanggan harus membawa semua barang retur. ${line.description}: perlu ${trimQty(formatted(left, 4))} ${line.unit}, tercatat ${trimQty(formatted(got, 4))} ${line.unit}.`,
+          );
+      }
       const damaged = items.some((i) => i.condition === 'DAMAGED')
         ? await this.damagedLocation(trx, actor, row.branch_id)
         : null;
