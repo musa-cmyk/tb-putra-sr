@@ -396,16 +396,59 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     render(<PurchasingDetail kind="orders" id={id} />, { wrapper: Wrapper });
     expect(await screen.findByText(new RegExp(message))).toBeVisible();
   });
-  it('has no financial POST button and shows Finance boundary', async () => {
-    document = { id, version_no: 1, status: 'DRAFT', supplier_invoice_no: 'TEST-INV' };
-    state.profile.permissions.push('payable.invoice.read');
+  it('AP-01 tagihan cocok: tombol bukukan jadi hutang mengirim versi', async () => {
+    document = {
+      id,
+      version_no: 3,
+      status: 'DRAFT',
+      match_status: 'MATCHED',
+      supplier_invoice_no: 'TEST-INV',
+    };
+    state.profile.permissions.push('payable.invoice.read', 'payable.invoice.post');
     render(<PurchasingDetail kind="invoices" id={id} />, { wrapper: Wrapper });
-    expect(await screen.findByText(/Pencatatan hutang menunggu modul Keuangan/)).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: /Posting invoice|Posting payable/ }),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText(/Stok tidak berubah/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Bukukan jadi hutang' }));
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(([url]) => String(url).endsWith(`/supplier-invoices/${id}/post`)),
+      ).toBe(true),
+    );
+    const call = vi
+      .mocked(fetch)
+      .mock.calls.find(([url]) => String(url).endsWith(`/supplier-invoices/${id}/post`))!;
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ expected_version: 3 });
     state.profile.permissions = state.profile.permissions.filter(
-      (permission) => permission !== 'payable.invoice.read',
+      (permission) => !permission.startsWith('payable.invoice.'),
+    );
+  });
+  it('AP-01 tagihan tidak cocok: ajukan ke Pemeriksa; sudah dibukukan: tampil sisa hutang', async () => {
+    state.profile.permissions.push('payable.invoice.read', 'payable.invoice.post');
+    document = {
+      id,
+      version_no: 1,
+      status: 'DRAFT',
+      match_status: 'MISMATCH',
+      supplier_invoice_no: 'TEST-INV',
+    };
+    const view = render(<PurchasingDetail kind="invoices" id={id} />, { wrapper: Wrapper });
+    expect(await screen.findByText(/Pemeriksa harus menyetujui selisihnya/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ajukan ke Pemeriksa' })).toBeVisible();
+    view.unmount();
+    document = {
+      id,
+      version_no: 2,
+      status: 'POSTED',
+      match_status: 'MATCHED',
+      remaining_amount_cache: '100.00',
+      supplier_invoice_no: 'TEST-INV',
+    };
+    render(<PurchasingDetail kind="invoices" id={id} />, { wrapper: Wrapper });
+    expect(await screen.findByText(/Sisa hutang tagihan ini: Rp 100.00/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Bukukan jadi hutang' })).not.toBeInTheDocument();
+    state.profile.permissions = state.profile.permissions.filter(
+      (permission) => !permission.startsWith('payable.invoice.'),
     );
   });
   it('refreshes an expired command session and preserves its idempotency identity', async () => {

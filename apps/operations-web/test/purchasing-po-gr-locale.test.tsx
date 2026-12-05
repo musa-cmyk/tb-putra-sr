@@ -240,7 +240,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
     expect(screen.getByRole('heading', { name: 'Supplier invoices' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'F4 invoices are limited to DRAFT and matching; AP posting is not available.',
+        'Invoices matching the PO and goods receipt can be posted to payables at once; mismatches need the checker.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Search')).toHaveValue('SYNTHETIC');
@@ -277,9 +277,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Draft and matching results are available. Payable posting awaits the canonical Finance service.',
-      ),
+      screen.getByText('Posting an invoice adds a payable to the supplier. Stock does not change.'),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Post.*invoice|Post.*payable|Edit draft/i }),

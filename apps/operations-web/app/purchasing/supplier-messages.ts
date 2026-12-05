@@ -539,7 +539,7 @@ const overviewId = {
     '/purchasing/orders': 'Draf, catatan harga saat itu, persetujuan, dan progres penerimaan.',
     '/purchasing/receiving': 'PO disetujui dengan sisa penerimaan terbuka.',
     '/purchasing/goods-receipts': 'Penerimaan, posting stok dan pembalikan tertaut.',
-    '/purchasing/invoices': 'Draf dan pencocokan dengan PO. Pencatatan hutang belum tersedia.',
+    '/purchasing/invoices': 'Tagihan pemasok, pencocokan dengan PO, dan pembukuan hutang.',
     '/purchasing/receipt-policies': 'Persyaratan eksplisit per SKU dan interval efektif.',
   },
 };
@@ -563,14 +563,20 @@ const overviewEn: typeof overviewId = {
     '/purchasing/orders': 'Drafts, commercial snapshots, approval and receiving progress.',
     '/purchasing/receiving': 'Approved POs with a remaining quantity open for receiving.',
     '/purchasing/goods-receipts': 'Receiving, stock posting and linked reversals.',
-    '/purchasing/invoices': 'Drafts and commercial matching. AP posting is not available.',
+    '/purchasing/invoices': 'Supplier invoices, PO matching and payable posting.',
     '/purchasing/receipt-policies': 'Explicit requirements per SKU and effective interval.',
   },
 };
 const invoiceId = {
   draftTitle: 'Draft tagihan pemasok',
-  listNotice: 'Faktur supplier saat ini hanya draf dan pencocokan; belum mencatat hutang.',
-  detailNotice: 'Draf dan hasil pencocokan tersedia. Pencatatan hutang menunggu modul Keuangan.',
+  listNotice:
+    'Tagihan yang cocok dengan PO dan penerimaan barang bisa langsung dibukukan jadi hutang; yang tidak cocok perlu persetujuan Pemeriksa.',
+  detailNotice: 'Membukukan tagihan menambah hutang ke pemasok. Stok tidak berubah.',
+  post: 'Bukukan jadi hutang',
+  postMismatch: 'Ajukan ke Pemeriksa',
+  mismatchNotice:
+    'Tagihan tidak cocok dengan PO/penerimaan barang. Pemeriksa harus menyetujui selisihnya; setelah disetujui tagihan otomatis menjadi hutang.',
+  postedNotice: (amount: string) => `Sudah menjadi hutang. Sisa hutang tagihan ini: Rp ${amount}.`,
   fields: {
     branch_id: 'Cabang',
     purchase_order_id: 'PO asal',
@@ -599,9 +605,15 @@ const invoiceId = {
 };
 const invoiceEn: typeof invoiceId = {
   draftTitle: 'Supplier invoice draft',
-  listNotice: 'F4 invoices are limited to DRAFT and matching; AP posting is not available.',
-  detailNotice:
-    'Draft and matching results are available. Payable posting awaits the canonical Finance service.',
+  listNotice:
+    'Invoices matching the PO and goods receipt can be posted to payables at once; mismatches need the checker.',
+  detailNotice: 'Posting an invoice adds a payable to the supplier. Stock does not change.',
+  post: 'Post to payables',
+  postMismatch: 'Send to checker',
+  mismatchNotice:
+    'This invoice does not match the PO/goods receipt. The checker must approve the variance; once approved it becomes a payable automatically.',
+  postedNotice: (amount: string) =>
+    `Posted as payable. Remaining payable on this invoice: Rp ${amount}.`,
   fields: {
     branch_id: 'Branch',
     purchase_order_id: 'Source PO',

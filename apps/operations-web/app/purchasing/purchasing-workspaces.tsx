@@ -663,7 +663,15 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                               : purchase.waitingNotice}
                   </Notice>
                 ) : null}
-                {kind === 'invoices' ? <Notice>{text.invoice.detailNotice}</Notice> : null}
+                {kind === 'invoices' ? (
+                  <Notice>
+                    {row.status === 'POSTED'
+                      ? text.invoice.postedNotice(purchasingText(row.remaining_amount_cache))
+                      : row.match_status === 'MISMATCH' && row.status === 'DRAFT'
+                        ? text.invoice.mismatchNotice
+                        : text.invoice.detailNotice}
+                  </Notice>
+                ) : null}
               </div>
               {row ? <CommercialEvidence row={row} locale={pageLocale} /> : null}
               {row.lines ? <EvidenceTable rows={row.lines} locale={pageLocale} /> : null}
@@ -768,6 +776,19 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                   (row.status === 'PENDING_APPROVAL' && row.approval_status === 'APPROVED')) &&
                 can('purchase.receipt.post') ? (
                   <button onClick={() => act('post')}>{purchase.postReceipt}</button>
+                ) : null}
+                {kind === 'invoices' &&
+                (row.status === 'DRAFT' ||
+                  (row.status === 'PENDING_APPROVAL' &&
+                    ['REJECTED', 'RETURNED', 'CANCELLED', 'EXPIRED'].includes(
+                      purchasingText(row.approval_status),
+                    ))) &&
+                can('payable.invoice.post') ? (
+                  <button onClick={() => act('post')}>
+                    {row.match_status === 'MISMATCH'
+                      ? text.invoice.postMismatch
+                      : text.invoice.post}
+                  </button>
                 ) : null}
                 {kind === 'suppliers' &&
                 row.active !== false &&

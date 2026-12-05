@@ -156,6 +156,7 @@ class Boundary implements Driver, DatabaseConnection {
     else if (s.startsWith('SELECT * FROM supplier_invoices')) {
       rows = [{ ...original, company_id: actor.companyId, branch_id: branch }];
     } else if (s.startsWith('SELECT * FROM supplier_invoice_items')) rows = [];
+    else if (s.includes('FROM payable_ledger')) rows = [{ b: '0' }];
     else if (/^(INSERT|UPDATE|DELETE)\b/u.test(s.trim())) {
       this.writes.push(q);
       this.events.push('WRITE');
@@ -218,7 +219,7 @@ function fixture() {
     {} as InventoryPostingService,
   );
   vi.spyOn(receipts, 'remaining').mockResolvedValue('10.0000');
-  const service = new SupplierInvoiceService(kernel, receipts);
+  const service = new SupplierInvoiceService(kernel, receipts, {} as ApprovalRequestService);
   const input = () => ({
     supplier_id: supplier,
     purchase_order_id: null,
@@ -366,7 +367,7 @@ describe('Profile MASTER / PUR-11 / AC-GEN-003/004/009 fresh invoice vs historic
       status: 'DRAFT',
       match_status: 'MISMATCH',
       original_amount: '6.00',
-      finance_dependency: 'UNAVAILABLE',
+      finance_dependency: 'AVAILABLE',
     });
     expect(result.match_facts_json).toMatchObject([
       {
