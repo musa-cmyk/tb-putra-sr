@@ -54,11 +54,11 @@ describe('SalesPostPanel (SAL-07)', () => {
     const onPosted = vi.fn();
     render(<SalesPostPanel order={order()} request={request} onPosted={onPosted} />);
     expect(request).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Tinjau posting penjualan' }));
-    expect(screen.getByText(/akan diposting menjadi faktur/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ya, posting dan terbitkan faktur' }));
-    await screen.findByText(/Hasil posting belum diketahui/);
-    fireEvent.click(screen.getByRole('button', { name: 'Ya, posting dan terbitkan faktur' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tinjau pembukuan penjualan' }));
+    expect(screen.getByText(/akan dibukukan menjadi faktur/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, bukukan dan terbitkan faktur' }));
+    await screen.findByText(/Hasil pembukuan belum diketahui/);
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, bukukan dan terbitkan faktur' }));
     await waitFor(() => expect(onPosted).toHaveBeenCalledWith(receipt));
     expect(request).toHaveBeenCalledTimes(2);
     const [path, first] = request.mock.calls[0] as [string, { idempotencyKey: string }];
@@ -72,8 +72,8 @@ describe('SalesPostPanel (SAL-07)', () => {
       .fn()
       .mockRejectedValue(new ApiError('INSUFFICIENT_STOCK', 'Stok tidak cukup.', undefined, 409));
     render(<SalesPostPanel order={order()} request={request} onPosted={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Tinjau posting penjualan' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ya, posting dan terbitkan faktur' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tinjau pembukuan penjualan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, bukukan dan terbitkan faktur' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Stok tidak cukup.');
   });
   it('asks for the Umum customer instead of posting a nameless order', () => {
@@ -108,7 +108,7 @@ describe('SalesPostPanel (SAL-07)', () => {
       />,
     );
     expect(screen.getByText(/stok tetap ditahan di gudang/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tinjau posting penjualan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tinjau pembukuan penjualan' })).toBeInTheDocument();
     expect(
       salesPostedMessage({
         id: 'o',
@@ -148,8 +148,8 @@ describe('SalesPostPanel (SAL-07)', () => {
       />,
     );
     expect(screen.getByText(/kredit \/ tempo/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Tinjau posting penjualan' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ya, posting dan terbitkan faktur' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tinjau pembukuan penjualan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, bukukan dan terbitkan faktur' }));
     expect(
       await screen.findByText('Utang pelanggan akan melewati batas kredit.'),
     ).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('SalesPostPanel (SAL-07)', () => {
       '/sales/orders/' + order().id + '/credit',
     );
     expect(
-      screen.queryByRole('button', { name: 'Tinjau posting penjualan' }),
+      screen.queryByRole('button', { name: 'Tinjau pembukuan penjualan' }),
     ).not.toBeInTheDocument();
   });
   it('summarises the issued invoice for the cashier', () => {

@@ -49,7 +49,7 @@ const messages = {
     'The report did not succeed. Check capacity and scanner availability before generating it again.',
   ],
   download: ['Unduh laporan CSV', 'Download CSV report'],
-  draft: ['Draf', 'Draft'],
+  draft: ['Konsep', 'Draft'],
   uploaded: ['File diunggah', 'File uploaded'],
   mapped: ['Pemetaan siap', 'Mapping ready'],
   validating: ['Sedang diperiksa', 'Validating'],

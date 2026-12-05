@@ -159,7 +159,7 @@ export function purchasingError(error: unknown, locale: Locale = 'id-ID'): strin
     SCOPE_FORBIDDEN: 'Konteks perusahaan atau gudang di luar kewenangan Anda.',
     VALIDATION_FAILED: 'Periksa isian dan kuantitas dokumen.',
     DEPENDENCY_UNAVAILABLE:
-      'Layanan domain yang diperlukan belum tersedia. Dokumen tidak diposting.',
+      'Layanan domain yang diperlukan belum tersedia. Dokumen tidak dibukukan.',
     INSUFFICIENT_STOCK: 'Stok tercatat tidak cukup untuk pembalikan.',
     AUTH_SESSION_CHANGED: 'Sesi atau konteks berubah. Muat ulang halaman.',
     AUTHENTICATION_REQUIRED: 'Silakan masuk kembali.',

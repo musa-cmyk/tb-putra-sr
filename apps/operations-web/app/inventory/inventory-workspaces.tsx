@@ -58,7 +58,7 @@ export function useWorkspaceText() {
     mutation:
       'Stok yang dicadangkan untuk transfer berubah lewat persetujuan, pengiriman, atau pembatalan yang diizinkan. Cadangan penjualan dibuat saat pengiriman dikonfirmasi dan dilepas bila pesanan dibatalkan.',
     freshness:
-      'Saldo ini hanya informasi. Sistem memeriksa ulang stok saat tindakan dijalankan; muat ulang setelah posting.',
+      'Saldo ini hanya informasi. Sistem memeriksa ulang stok saat tindakan dijalankan; muat ulang setelah pembukuan.',
   } as const;
   const en: Record<keyof typeof id, string> = {
     overview: 'Inventory overview',

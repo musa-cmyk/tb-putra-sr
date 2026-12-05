@@ -201,8 +201,10 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const user = userEvent.setup();
     render(<StockTransferListContent />, { wrapper: Wrapper });
     await screen.findByText('Belum ada transfer gudang di cabang/gudang Anda.');
-    await user.click(screen.getByRole('button', { name: 'Buat draft transfer' }));
-    const editor = screen.getByRole('heading', { name: 'Buat draft transfer' }).closest('section')!;
+    await user.click(screen.getByRole('button', { name: 'Buat konsep transfer' }));
+    const editor = screen
+      .getByRole('heading', { name: 'Buat konsep transfer' })
+      .closest('section')!;
     // Pasting opaque IDs exercises input events without 252 per-character timer delays.
     for (const [label, value] of [
       ['Gudang sumber', ids.sourceWarehouse],
@@ -217,7 +219,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       await user.paste(value);
     }
     await user.type(within(editor).getByLabelText('Kuantitas diminta'), '10.1250');
-    await user.click(within(editor).getByRole('button', { name: 'Buat draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Buat konsep' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/inventory/transfers/${ids.transfer}`));
     expect(request?.headers.get('Idempotency-Key')).toBeTruthy();
@@ -315,7 +317,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const notes = screen.getByLabelText('Catatan');
     await user.clear(notes);
     await user.type(notes, 'Revisi aman');
-    await user.click(screen.getByRole('button', { name: 'Simpan draft' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await waitFor(() => expect(requests.length).toBe(1));
     expect(requests[0]!.method).toBe('PATCH');
     expect(requests[0]!.headers.get('If-Match')).toBe('"v3"');
@@ -841,7 +843,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       (value) => value !== 'inventory.ledger.read',
     );
     rerender(view());
-    expect(screen.getByText('Bukti posting memerlukan izin baca kartu stok.')).toBeVisible();
+    expect(screen.getByText('Bukti pembukuan memerlukan izin baca kartu stok.')).toBeVisible();
     expect(screen.queryByText('posting-evidence-fixture')).not.toBeInTheDocument();
     client.clear();
   });

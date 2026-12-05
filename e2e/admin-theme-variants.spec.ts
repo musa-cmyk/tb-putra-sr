@@ -33,14 +33,14 @@ test('PRD-ADM-008 tema formulir transfer: loading/error/validasi lokal tanpa com
     await expect(
       page.getByText('Belum ada transfer gudang di cabang/gudang Anda.', { exact: true }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Buat draft transfer', exact: true }).click();
+    await page.getByRole('button', { name: 'Buat konsep transfer', exact: true }).click();
     const form = page.locator('form.adjustment-form');
     await expect(page.getByLabel('Gudang sumber', { exact: true })).toBeVisible();
     for (const theme of ['light', 'dark']) {
       await page.getByLabel('Gudang sumber', { exact: true }).focus();
       await page.keyboard.press('Tab');
       await expect(page.getByLabel('Gudang tujuan', { exact: true })).toBeFocused();
-      await form.getByRole('button', { name: 'Buat draft', exact: true }).click();
+      await form.getByRole('button', { name: 'Buat konsep', exact: true }).click();
       await expect(form.locator('.notice-error')).toBeVisible();
       proof.push(await checkThemeState(page, info, 'form-error', theme, true));
     }
@@ -72,7 +72,7 @@ test('PRD-ADM-008 tema editor PO: loading/error/input/disabled tanpa menyimpan',
     f.recoverRead();
     await page.getByRole('button', { name: 'Muat ulang', exact: true }).click();
     await expect(page.getByText('Belum ada dokumen yang sesuai.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Buat draft', exact: true }).click();
+    await page.getByRole('button', { name: 'Buat konsep', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Draft Pesanan pembelian (PO)', exact: true }),
     ).toBeVisible();

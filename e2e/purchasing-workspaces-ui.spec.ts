@@ -303,7 +303,7 @@ for (const width of [1280, 820, 390]) {
           page.getByRole('link', { name: 'Fixture supplier', exact: true }),
         ).toBeVisible();
         await capture('suppliers');
-        await page.getByRole('button', { name: 'Buat draft' }).click();
+        await page.getByRole('button', { name: 'Buat konsep' }).click();
         await expect(page.getByLabel('Nama pemasok')).toBeVisible();
       }
       await capture(route!.replaceAll('/', '-'));
@@ -323,12 +323,12 @@ test('P07 supplier create/contact update, receiving draft, posting and explicit 
   const writes = await fixture(page);
   await openWorkspace(page, '/purchasing');
   await openWorkspace(page, '/purchasing/suppliers');
-  await page.getByRole('button', { name: 'Buat draft' }).click();
+  await page.getByRole('button', { name: 'Buat konsep' }).click();
   await page.getByLabel('Kode pemasok').fill('TEST-NEW');
   await page.getByLabel('Nama pemasok').fill('New fixture supplier');
   await page.getByLabel('Alamat').fill('Browser fixture address');
   await page.getByLabel('Termin pembayaran (hari)').fill('14');
-  await page.getByRole('button', { name: 'Simpan draft' }).click();
+  await page.getByRole('button', { name: 'Simpan konsep' }).click();
   await expect
     .poll(() => writes.filter((write) => write.path === '/api/v1/master/suppliers').length)
     .toBe(1);
@@ -347,9 +347,9 @@ test('P07 supplier create/contact update, receiving draft, posting and explicit 
   expect(writes.filter((write) => write.path === '/api/v1/goods-receipts')).toHaveLength(0);
   await openWorkspace(page, `/purchasing/goods-receipts/${id}`);
   await expect(page.getByText('FIXTURE-POSTING', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: /Posting penerimaan/ }).click();
+  await page.getByRole('button', { name: /Bukukan penerimaan/ }).click();
   await expect(page.getByText('FIXTURE-POSTING', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Posting penerimaan/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Bukukan penerimaan/ })).toHaveCount(0);
   expect(writes.filter((write) => write.path.endsWith('/post'))).toHaveLength(1);
   await openWorkspace(page, '/purchasing/receipt-policies');
   await page.getByRole('combobox', { name: 'Produk', exact: true }).selectOption(id);

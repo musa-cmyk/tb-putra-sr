@@ -112,7 +112,7 @@ export function SalesPostPanel({
     !['PICKUP', 'DELIVERY'].includes(order.fulfillment_type) ||
     (order.settlement_intent !== 'CASH' && order.settlement_intent !== 'CREDIT')
   )
-    return <Notice>Cara penyerahan atau pelunasan pesanan ini belum dapat diposting.</Notice>;
+    return <Notice>Cara penyerahan atau pelunasan pesanan ini belum dapat dibukukan.</Notice>;
   const delivery = order.fulfillment_type === 'DELIVERY';
   const creditPage = { pathname: '/sales/orders/' + order.id + '/credit' };
   const creditBlocked = isCredit && (creditLimited || Boolean(credit?.needs_override));
@@ -145,7 +145,7 @@ export function SalesPostPanel({
       setError(
         e instanceof ApiError
           ? e.message
-          : 'Hasil posting belum diketahui. Muat ulang pesanan sebelum mencoba lagi; posting yang sama tidak akan tercatat dua kali.',
+          : 'Hasil pembukuan belum diketahui. Muat ulang pesanan sebelum mencoba lagi; pembukuan yang sama tidak akan tercatat dua kali.',
       );
     } finally {
       setBusy(false);
@@ -153,24 +153,24 @@ export function SalesPostPanel({
   }
   return (
     <fieldset disabled={busy} aria-busy={busy}>
-      <legend>Posting penjualan</legend>
+      <legend>Bukukan penjualan</legend>
       {delivery ? (
         <p>
-          Posting menerbitkan faktur dan mencatat piutang sebesar total pesanan. Barang{' '}
+          Pembukuan menerbitkan faktur dan mencatat piutang sebesar total pesanan. Barang{' '}
           <strong>diantar</strong>: stok tetap ditahan di gudang dan baru keluar saat barang
-          diberangkatkan. Setelah diposting, pesanan tidak dapat diubah atau dibatalkan dari sini.
+          diberangkatkan. Setelah dibukukan, pesanan tidak dapat diubah atau dibatalkan dari sini.
         </p>
       ) : (
         <p>
-          Posting menerbitkan faktur, mengeluarkan stok dari gudang, dan mencatat piutang sebesar
-          total pesanan. Setelah diposting, pesanan tidak dapat diubah atau dibatalkan dari sini.
+          Pembukuan menerbitkan faktur, mengeluarkan stok dari gudang, dan mencatat piutang sebesar
+          total pesanan. Setelah dibukukan, pesanan tidak dapat diubah atau dibatalkan dari sini.
         </p>
       )}
       {isCredit && (
         <>
           <p>
             Penjualan <strong>kredit / tempo</strong>: pelanggan membayar nanti. Batas kredit dan
-            faktur yang telat dibayar diperiksa lagi saat posting.
+            faktur yang telat dibayar diperiksa lagi saat pembukuan.
           </p>
           {credit && <CreditFacts data={credit} locale="id-ID" />}
         </>
@@ -178,7 +178,7 @@ export function SalesPostPanel({
       {error && <Notice kind="error">{error}</Notice>}
       {creditBlocked ? (
         <Notice kind="error">
-          Penjualan kredit ini perlu persetujuan Pemeriksa sebelum bisa diposting.{' '}
+          Penjualan kredit ini perlu persetujuan Pemeriksa sebelum bisa dibukukan.{' '}
           <Link href={creditPage}>Minta persetujuan Pemeriksa</Link>, atau batalkan pesanan lalu
           buat ulang dengan pembayaran tunai.
         </Notice>
@@ -186,17 +186,17 @@ export function SalesPostPanel({
         <>
           <Notice>
             Pesanan {order.document_no} sebesar {formatSalesDecimal(order.grand_total, 'id-ID')}{' '}
-            akan diposting menjadi faktur
+            akan dibukukan menjadi faktur
             {isCredit && credit?.due_date_if_posted_today
               ? ' kredit dengan jatuh tempo ' + credit.due_date_if_posted_today
               : ''}
             .
           </Notice>
-          <Button onClick={() => void submit()}>Ya, posting dan terbitkan faktur</Button>{' '}
+          <Button onClick={() => void submit()}>Ya, bukukan dan terbitkan faktur</Button>{' '}
           <Button onClick={() => setReview(false)}>Kembali</Button>
         </>
       ) : (
-        <Button onClick={() => setReview(true)}>Tinjau posting penjualan</Button>
+        <Button onClick={() => setReview(true)}>Tinjau pembukuan penjualan</Button>
       )}
     </fieldset>
   );

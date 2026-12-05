@@ -48,10 +48,10 @@ export function ConfirmWorkspace() {
   return (
     <Protected permission="sales.order.read">
       <AppHeader />
-      <PageShell title="Konfirmasi dan posting pesanan" eyebrow="Penjualan">
+      <PageShell title="Konfirmasi dan bukukan pesanan" eyebrow="Penjualan">
         <Notice>
           Konfirmasi belum membuat faktur, memproses pembayaran atau mengeluarkan stok. Faktur, stok
-          keluar dan piutang dibuat saat pesanan ambil sendiri diposting; ketersediaan stok
+          keluar dan piutang dibuat saat pesanan ambil sendiri dibukukan; ketersediaan stok
           diperiksa lagi saat itu.
         </Notice>
         <ConfirmSession
@@ -132,7 +132,7 @@ function ConfirmSession() {
     );
   const load = async () => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) {
-      setMessage('Isi kode pesanan dari draf tersimpan.');
+      setMessage('Isi kode pesanan dari konsep tersimpan.');
       return;
     }
     setBusy(true);
@@ -206,7 +206,7 @@ function ConfirmSession() {
       setSelectedCustomer(saved.customer_id ?? '');
       intent.current = null;
       setMessage(
-        'Pilihan tersimpan dan draf dihitung ulang. Tinjau total terbaru; ajukan ulang harga manual bila diperlukan. Belum ada pembayaran.',
+        'Pilihan tersimpan dan konsep dihitung ulang. Tinjau total terbaru; ajukan ulang harga manual bila diperlukan. Belum ada pembayaran.',
       );
     } catch (error) {
       failure(error);
@@ -242,7 +242,7 @@ function ConfirmSession() {
           ? 'Konfirmasi sudah tercatat. Status pesanan terkini: ' + current.status + '.'
           : order.fulfillment_type === 'DELIVERY'
             ? 'Pesanan dikonfirmasi dan stok dicadangkan. Pembayaran dan pengeluaran stok belum diproses. Stok ditahan sampai pembatalan resmi.'
-            : 'Pesanan dikonfirmasi. Lanjutkan dengan posting untuk menerbitkan faktur dan mengeluarkan stok.',
+            : 'Pesanan dikonfirmasi. Lanjutkan dengan pembukuan untuk menerbitkan faktur dan mengeluarkan stok.',
       );
     } catch (error) {
       failure(error);
@@ -482,11 +482,11 @@ function ConfirmSession() {
                   </p>
                 )}
                 <p>
-                  Menyimpan pilihan menghitung ulang draf memakai harga standar sesuai waktu draf.
-                  Pengajuan harga manual versi lama harus ditinjau dan diajukan ulang.
+                  Menyimpan pilihan menghitung ulang konsep memakai harga standar sesuai waktu
+                  konsep. Pengajuan harga manual versi lama harus ditinjau dan diajukan ulang.
                 </p>
                 <Button disabled={!selectedIntent} onClick={() => void saveIntent()}>
-                  Hitung ulang draf dan simpan pilihan
+                  Hitung ulang konsep dan simpan pilihan
                 </Button>
               </fieldset>
             )}
@@ -496,7 +496,7 @@ function ConfirmSession() {
                 <legend>Pembatalan pesanan</legend>
                 <p>
                   Pembatalan melepas stok yang dicadangkan pesanan ini. Hanya tersedia sebelum
-                  pembayaran, posting, dan pemenuhan.
+                  pembayaran, pembukuan, dan pemenuhan.
                 </p>
                 <label htmlFor="confirm-cancel-reason">Alasan pembatalan</label>{' '}
                 <select
@@ -593,7 +593,7 @@ function ConfirmSession() {
             )}
           {eligible && !order.customer_id && (
             <Notice>
-              Pesanan tanpa pelanggan tidak dapat diposting menjadi faktur. Untuk pembeli tanpa
+              Pesanan tanpa pelanggan tidak dapat dibukukan menjadi faktur. Untuk pembeli tanpa
               nama, pilih pelanggan &quot;Umum&quot; dan simpan pilihan sebelum konfirmasi.
             </Notice>
           )}
@@ -614,7 +614,7 @@ function ConfirmSession() {
               }}
             />
           ) : order.status === 'POSTED' ? (
-            <Notice>Pesanan sudah diposting menjadi faktur.</Notice>
+            <Notice>Pesanan sudah dibukukan menjadi faktur.</Notice>
           ) : (
             <Notice>
               Order ini tidak dapat dikonfirmasi dari bagian ini. Status tersimpan dapat ditinjau

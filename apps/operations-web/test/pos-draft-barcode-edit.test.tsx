@@ -60,7 +60,7 @@ async function show(includeOther = false) {
       initialOrderId={orderId}
     />,
   );
-  await user.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
+  await user.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
   await waitFor(() => expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.5000'));
   return { port, user };
 }
@@ -81,7 +81,7 @@ describe('L024-AC-002/004/005 draft resume and barcode quantity edits', () => {
     await applyQuantity(user, '2.5');
     await scanDuplicate(user);
     await user.click(screen.getByRole('button', { name: 'Gabung jumlah' }));
-    await user.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await waitFor(() => expect(port.update).toHaveBeenCalledOnce());
     expect(port.update.mock.calls[0]?.[2]).toEqual({
       items: [{ id: lineId, sku_id: option.sku_id, unit_id: option.unit_id, qty: '3.5000' }],

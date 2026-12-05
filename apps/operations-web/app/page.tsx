@@ -32,13 +32,13 @@ const shortcuts: Shortcut[] = [
   {
     href: '/sales/orders',
     permission: 'sales.order.read',
-    id: ['Pesanan penjualan', 'Lihat, konfirmasi, dan posting pesanan.'],
+    id: ['Pesanan penjualan', 'Lihat, konfirmasi, dan bukukan pesanan.'],
     en: ['Sales orders', 'Review, confirm, and post orders.'],
   },
   {
     href: '/payments/receipts',
     permission: 'payment.receipt.read',
-    id: ['Pembayaran', 'Catat struk tunai untuk tagihan yang sudah diposting.'],
+    id: ['Pembayaran', 'Catat struk tunai untuk tagihan yang sudah dibukukan.'],
     en: ['Payments', 'Record cash receipts for posted invoices.'],
   },
   {

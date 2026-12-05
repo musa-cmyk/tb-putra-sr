@@ -94,7 +94,7 @@ const text = {
     reference: 'Ref.',
     thanks: 'Terima kasih atas kunjungan Anda',
     printedBy: (name: string, at: string) => `Dicetak ${at} oleh ${name}`,
-    notPosted: 'Struk hanya bisa dicetak setelah penjualan diposting.',
+    notPosted: 'Struk hanya bisa dicetak setelah penjualan dibukukan.',
     forbidden: 'Anda belum punya izin mencetak struk.',
     missing: 'Penjualan ini tidak ditemukan atau di luar akses Anda.',
     unknown: 'Struk belum bisa disiapkan. Coba tekan Cetak struk lagi.',

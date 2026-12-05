@@ -73,7 +73,7 @@ export function AppHeader() {
         { href: '/sales/orders', label: t('salesOrders'), visible: has('sales.order.read') },
         {
           href: '/sales/manual-pricing',
-          label: en ? 'Draft prices' : 'Harga draf',
+          label: en ? 'Draft prices' : 'Harga konsep',
           visible: has('sales.price.override'),
         },
         {

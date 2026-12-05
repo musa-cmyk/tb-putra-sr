@@ -69,7 +69,7 @@ const text = {
     noReasons:
       'Belum ada alasan pembatalan (modul sales.void). Minta Pemilik menambahkannya di menu Kode alasan.',
     blockers: {
-      NOT_POSTED: 'Hanya penjualan yang sudah diposting yang bisa dibatalkan.',
+      NOT_POSTED: 'Hanya penjualan yang sudah dibukukan yang bisa dibatalkan.',
       NOT_PICKUP: 'Pembatalan penjualan antar belum tersedia.',
       NOT_TODAY: 'Penjualan hanya bisa dibatalkan pada hari yang sama.',
       NON_CASH_PAYMENT: 'Penjualan dengan pembayaran non-tunai belum bisa dibatalkan di sini.',

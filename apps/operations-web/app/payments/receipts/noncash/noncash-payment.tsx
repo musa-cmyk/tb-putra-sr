@@ -34,7 +34,7 @@ const text = {
   'id-ID': {
     title: 'Bayar transfer / QRIS',
     intro:
-      'Catat pembayaran transfer bank atau QRIS untuk faktur yang sudah diposting. Pastikan uangnya sudah masuk (cek mutasi atau notifikasi), lalu isi nomor referensinya. Pembayaran langsung tercatat lunas dan tidak memakai laci kas.',
+      'Catat pembayaran transfer bank atau QRIS untuk faktur yang sudah dibukukan. Pastikan uangnya sudah masuk (cek mutasi atau notifikasi), lalu isi nomor referensinya. Pembayaran langsung tercatat lunas dan tidak memakai laci kas.',
     back: 'Daftar pembayaran',
     invoice: 'Nomor faktur',
     method: 'Metode',

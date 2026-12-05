@@ -11,7 +11,7 @@ export const nameCorrectionMessages = {
     edit: 'Koreksi nama tampilan',
     name: 'Nama tampilan yang dikoreksi',
     reason: 'Alasan koreksi',
-    help: 'Hanya perbaikan nama tanpa mengubah arti metode. Jenis, kode, rekening, status, atau cara kerja tidak bisa diubah di sini. Transaksi lama tetap memakai nama lamanya. Draf atau pengajuan yang memakai versi lama bisa ditahan untuk ditinjau; tidak diperbarui otomatis.',
+    help: 'Hanya perbaikan nama tanpa mengubah arti metode. Jenis, kode, rekening, status, atau cara kerja tidak bisa diubah di sini. Transaksi lama tetap memakai nama lamanya. Konsep atau pengajuan yang memakai versi lama bisa ditahan untuk ditinjau; tidak diperbarui otomatis.',
     confirm: 'Saya memastikan koreksi ini tidak mengubah arti atau perilaku metode pembayaran.',
     save: 'Simpan koreksi nama',
     cancel: 'Batalkan koreksi',

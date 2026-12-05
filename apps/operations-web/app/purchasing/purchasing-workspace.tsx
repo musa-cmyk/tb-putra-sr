@@ -20,7 +20,7 @@ export const purchasingWorkspaces = [
     href: '/purchasing/orders',
     title: 'Pesanan pembelian (PO)',
     permission: 'purchase.order.read',
-    description: 'Draf, catatan harga saat itu, persetujuan, dan progres penerimaan.',
+    description: 'Konsep, catatan harga saat itu, persetujuan, dan progres penerimaan.',
   },
   {
     href: '/purchasing/receiving',
@@ -32,7 +32,7 @@ export const purchasingWorkspaces = [
     href: '/purchasing/goods-receipts',
     title: 'Penerimaan barang (GR)',
     permission: 'purchase.receipt.read',
-    description: 'Penerimaan, posting stok dan pembalikan tertaut.',
+    description: 'Penerimaan, pembukuan stok dan pembalikan tertaut.',
   },
   {
     href: '/purchasing/invoices',

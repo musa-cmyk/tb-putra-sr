@@ -346,7 +346,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
     state.command.mockRejectedValue(new Error('synthetic uncertain result'));
     render(<PurchasingList kind="invoices" />, { wrapper: Wrapper });
     await screen.findByRole('link', { name: 'SYNTHETIC-INVOICE' });
-    fireEvent.click(screen.getByRole('button', { name: 'Buat draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat konsep' }));
     await screen.findByRole('option', { name: 'Synthetic supplier' });
     fireEvent.change(screen.getByLabelText('Pemasok'), { target: { value: 'supplier-1' } });
     for (const [label, value] of [
@@ -364,7 +364,9 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
       fireEvent.change(screen.getByLabelText(label!), { target: { value } });
     }
     fireEvent.submit(screen.getByRole('form', { name: 'Form Purchasing' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Simpan draft' })).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Simpan konsep' })).toBeEnabled(),
+    );
     expect(state.command).toHaveBeenCalledTimes(1);
     english();
     expect(screen.getByRole('heading', { name: 'Supplier invoice draft' })).toBeInTheDocument();

@@ -1,10 +1,10 @@
 'use client';
 import { useLocale } from '../../lib/i18n';
 const id = {
-  title: 'Draf penjualan',
+  title: 'Konsep penjualan',
   section: 'Penjualan',
   boundary:
-    'Fondasi baca lokal. Membuat, mengonfirmasi, membayar dan memposting penjualan belum tersedia. Nilai berasal dari dokumen tersimpan; integrasi uang dan persetujuan belum diterima.',
+    'Fondasi baca lokal. Membuat, mengonfirmasi, membayar dan membukukan penjualan belum tersedia. Nilai berasal dari dokumen tersimpan; integrasi uang dan persetujuan belum diterima.',
   documents: 'Dokumen penjualan',
   search: 'Cari nomor, pelanggan atau cabang',
   branchFilter: 'Filter cabang',
@@ -27,7 +27,7 @@ const id = {
   all: 'Semua status',
   apply: 'Cari',
   reload: 'Muat ulang',
-  confirmOrPost: 'Konfirmasi atau posting pesanan',
+  confirmOrPost: 'Konfirmasi atau pembukuan pesanan',
   printReceipt: 'Cetak struk',
   voidSale: 'Batalkan penjualan',
   createDelivery: 'Buat surat jalan',
@@ -62,12 +62,12 @@ const id = {
   integration:
     'Ringkasan pembayaran, delivery dan persetujuan belum terintegrasi. Tidak ada perintah transaksi yang diaktifkan pada tahap baca ini.',
   states: {
-    DRAFT: 'Draf',
+    DRAFT: 'Konsep',
     RETURNED: 'Dikembalikan',
     PENDING_APPROVAL: 'Menunggu persetujuan',
     CONFIRMED: 'Dikonfirmasi',
     APPROVED: 'Disetujui',
-    POSTED: 'Diposting',
+    POSTED: 'Dibukukan',
     LOCKED: 'Dikunci',
     CANCELLED: 'Dibatalkan',
     VOID: 'Batal (void)',

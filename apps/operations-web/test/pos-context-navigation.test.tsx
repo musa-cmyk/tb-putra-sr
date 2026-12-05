@@ -139,13 +139,13 @@ describe('BR-01.03/BR-04.08: pindah Konteks cart DRAFT', () => {
           complete = done;
         }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     f.open();
     expect(f.navigate).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Tunggu permintaan');
     complete(receipt);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Simpan draf' })).not.toBeDisabled(),
+      expect(screen.getByRole('button', { name: 'Simpan konsep' })).not.toBeDisabled(),
     );
     f.open();
     expect(f.navigate).toHaveBeenCalledTimes(1);

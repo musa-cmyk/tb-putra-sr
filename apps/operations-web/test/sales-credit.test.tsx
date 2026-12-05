@@ -90,7 +90,7 @@ describe('CRD-01b halaman kredit penjualan', () => {
     expect(submit).toBeEnabled();
   });
 
-  it('dalam batas: tidak ada formulir, kasir diarahkan ke posting', () => {
+  it('dalam batas: tidak ada formulir, kasir diarahkan ke pembukuan', () => {
     view({
       ...base,
       reasons: [],
@@ -143,7 +143,7 @@ describe('CRD-01b halaman kredit penjualan', () => {
     expect(screen.getByText(/tidak boleh mengajukan pengecualian/)).toBeInTheDocument();
   });
 
-  it('pesan setelah posting kredit menyebut jatuh tempo', () => {
+  it('pesan setelah pembukuan kredit menyebut jatuh tempo', () => {
     expect(
       salesPostedMessage({
         id: 'x',
@@ -166,7 +166,7 @@ describe('CRD-01b halaman kredit penjualan', () => {
   });
 });
 
-describe('CRD-01b penjualan kredit yang sudah diposting', () => {
+describe('CRD-01b penjualan kredit yang sudah dibukukan', () => {
   afterEach(cleanup);
   it('tidak menampilkan proyeksi utang dan jatuh tempo lagi', () => {
     view({

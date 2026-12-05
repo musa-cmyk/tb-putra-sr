@@ -55,7 +55,7 @@ function show(initial?: DraftReceipt) {
   return { port, onOrderIdChange };
 }
 async function resume() {
-  fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
   await screen.findByTestId('draft-id');
 }
 afterEach(() => {
@@ -64,10 +64,10 @@ afterEach(() => {
 });
 
 describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
-  it('menolak resume dengan UUID receipt yang berbeda dari draf yang diminta', async () => {
+  it('menolak resume dengan UUID receipt yang berbeda dari konsep yang diminta', async () => {
     const { port } = show({ ...receipt(), id: id(99) });
-    fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
+    fireEvent.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi konsep tidak cocok');
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Jumlah baris 1')).not.toBeInTheDocument();
     expect(port.read).toHaveBeenCalledWith(orderId);
@@ -78,7 +78,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
     const value = receipt();
     value.items.push({ ...value.items[0]!, qty: '2.0000' });
     show(value);
-    fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
   });
@@ -90,13 +90,13 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
       ...receipt([{ ...receipt().items[0]!, qty: '2.0000' }]),
       id: id(99),
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi konsep tidak cocok');
     expect(screen.getByTestId('draft-id')).toHaveTextContent(orderId);
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('2');
     expect(onOrderIdChange).not.toHaveBeenCalled();
     port.update.mockResolvedValueOnce(receipt([{ ...receipt().items[0]!, qty: '2.0000' }]));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await waitFor(() => expect(onOrderIdChange).toHaveBeenCalledWith(orderId));
     expect(port.update).toHaveBeenCalledTimes(2);
     expect(port.update.mock.calls[1]).toEqual(port.update.mock.calls[0]);
@@ -105,8 +105,8 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
     const { port } = show(receipt());
     await resume();
     port.update.mockResolvedValueOnce(receipt([{ ...receipt().items[0]!, id: id(99) }]));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi konsep tidak cocok');
     expect(screen.getByTestId('draft-id')).toHaveTextContent(orderId);
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
     expect(port.update.mock.calls[0]?.[2]).toEqual({ items: receipt().items });
@@ -124,8 +124,8 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
         receipt().items[0]!,
       ]),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi konsep tidak cocok');
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
     expect(screen.getByLabelText('Jumlah baris 2')).toHaveValue('1.0000');
@@ -135,8 +135,8 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
     const { port, onOrderIdChange } = show();
     fireEvent.click(screen.getByRole('button', { name: 'Tambah barang' }));
     port.create.mockResolvedValueOnce(receipt([{ ...receipt().items[0]!, qty: '9.0000' }]));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi konsep tidak cocok');
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
     expect(onOrderIdChange).not.toHaveBeenCalled();
@@ -147,12 +147,12 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tambah barang' }));
     const saved = receipt([receipt().items[0]!, { ...receipt().items[0]!, id: id(84) }]);
     port.create.mockResolvedValueOnce(saved);
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await screen.findByTestId('draft-id');
     fireEvent.change(screen.getByLabelText('Jumlah baris 2'), { target: { value: '3' } });
     const items = [saved.items[0]!, { ...saved.items[1]!, qty: '3.0000' }];
     port.update.mockResolvedValueOnce({ ...saved, version_no: 2, items });
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await waitFor(() => expect(screen.getByTestId('draft-version')).toHaveTextContent('2'));
     expect(port.update).toHaveBeenCalledWith(orderId, 1, { items }, expect.any(String));
     expect(screen.getByLabelText('Jumlah baris 1')).toHaveValue('1.0000');
@@ -167,7 +167,7 @@ describe('L024-WR: identitas receipt dan UUID baris DRAFT', () => {
       if (kind === 'line UUID') value.items[0]!.id = 'invalid';
       if (kind === 'unsafe version') value.version_no = Number.MAX_SAFE_INTEGER + 1;
       if (kind === 'duplicate line UUID') value.items.push({ ...value.items[0]! });
-      expect(() => assertDraftReceiptIdentity(value)).toThrow('Isi draf tidak cocok');
+      expect(() => assertDraftReceiptIdentity(value)).toThrow('Isi konsep tidak cocok');
     },
   );
   it('perbandingan UUID tidak membedakan huruf besar dan kecil dan menerima versi positif', () => {

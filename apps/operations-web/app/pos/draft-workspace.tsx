@@ -52,7 +52,9 @@ const receiptIdentitySchema = z.object({
 });
 const sameUuid = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
 function receiptMismatch() {
-  return Error('Isi draf tidak cocok dengan yang tersimpan. Muat ulang draf sebelum melanjutkan.');
+  return Error(
+    'Isi konsep tidak cocok dengan yang tersimpan. Muat ulang konsep sebelum melanjutkan.',
+  );
 }
 // Validasi identitas respons saja; tidak memberi permission atau menghitung nominal server.
 export function assertDraftReceiptIdentity(value: DraftReceipt, expectedId?: string): void {
@@ -94,7 +96,7 @@ export function SalesDraftWorkspace({
   if (!enabled || !context || !port)
     return (
       <section>
-        <h1>Draf penjualan</h1>
+        <h1>Konsep penjualan</h1>
         <p>Writer DRAFT DEMO belum tersedia pada lingkungan ini.</p>
       </section>
     );
@@ -119,7 +121,7 @@ export function SalesDraftWorkspace({
   } catch {
     return (
       <section>
-        <h1>Draf penjualan</h1>
+        <h1>Konsep penjualan</h1>
         <p role="alert">Konteks atau pilihan barang tidak tersedia. Muat ulang sumber yang sah.</p>
       </section>
     );
@@ -191,7 +193,7 @@ function DraftSession({
     if (!registerOptionPicker) return;
     registerOptionPicker((optionId) => {
       if (busy || closed) {
-        setError('Tunggu permintaan selesai atau buka kembali draf sebelum memilih barang.');
+        setError('Tunggu permintaan selesai atau buka kembali konsep sebelum memilih barang.');
         return;
       }
       if (!options.some((option) => option.option_id === optionId)) {
@@ -411,8 +413,8 @@ function DraftSession({
       pending.current = null;
       setAnnouncement(
         hold
-          ? 'Draf disimpan dan ditutup. Hold tidak menahan stok.'
-          : 'Draf tersimpan. Belum menjadi penjualan.',
+          ? 'Konsep disimpan dan ditutup. Hold tidak menahan stok.'
+          : 'Konsep tersimpan. Belum menjadi penjualan.',
       );
       if (hold) setClosed(true);
       return true;
@@ -428,7 +430,7 @@ function DraftSession({
       !heldId ||
       (dirty &&
         !window.confirm(
-          'Ada perubahan belum disimpan. Muat ulang draf tersimpan dan buang perubahan di layar ini?',
+          'Ada perubahan belum disimpan. Muat ulang konsep tersimpan dan buang perubahan di layar ini?',
         ))
     )
       return;
@@ -460,16 +462,16 @@ function DraftSession({
       setDirty(false);
       setEdits({});
       pending.current = null;
-      setAnnouncement('Draf dibuka kembali dengan kode, nomor, dan versi tersimpan yang sama.');
+      setAnnouncement('Konsep dibuka kembali dengan kode, nomor, dan versi tersimpan yang sama.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Draf tidak dapat dibuka.');
+      setError(e instanceof Error ? e.message : 'Konsep tidak dapat dibuka.');
     } finally {
       setBusy(false);
     }
   }
   function clear() {
     if (!canCreate) return;
-    if (!window.confirm('Kosongkan keranjang di layar? Draf yang tersimpan tetap ada.')) return;
+    if (!window.confirm('Kosongkan keranjang di layar? Konsep yang tersimpan tetap ada.')) return;
     setCart(createTemporaryCart(context));
     setReceipt(null);
     onOrderIdChange?.(null);
@@ -477,7 +479,7 @@ function DraftSession({
     setEdits({});
     setDirty(false);
     pending.current = null;
-    setAnnouncement('Keranjang dikosongkan. Draf yang tersimpan tidak dihapus.');
+    setAnnouncement('Keranjang dikosongkan. Konsep yang tersimpan tidak dihapus.');
   }
   const Container = embedded ? 'section' : 'main';
   const Heading = embedded ? 'h2' : 'h1';
@@ -488,7 +490,7 @@ function DraftSession({
     : [];
   return (
     <Container className={styles.workspace}>
-      <Heading>Draf penjualan DEMO</Heading>
+      <Heading>Konsep penjualan DEMO</Heading>
       <p className={styles.banner}>
         Data sintetis lokal. Pajak latihan 10%. Belum menjadi penjualan. Hold tidak menahan stok.
       </p>
@@ -515,7 +517,7 @@ function DraftSession({
         <h2 id={id + '-context-title'}>Sebelum pindah konteks</h2>
         <p>
           Ada isi keranjang yang belum disimpan. Batal untuk tetap mengedit, bersihkan input di
-          layar, atau simpan draf terlebih dahulu. Draf yang sudah tersimpan tidak dihapus.
+          layar, atau simpan konsep terlebih dahulu. Konsep yang sudah tersimpan tidak dihapus.
         </p>
         {error && <p role="alert">{error}</p>}
         <div className={styles.actions}>
@@ -638,7 +640,7 @@ function DraftSession({
           ))}
           <div className={styles.table}>
             <table>
-              <caption>Isi draf</caption>
+              <caption>Isi konsep</caption>
               <thead>
                 <tr>
                   <th scope="col">Barang</th>
@@ -712,7 +714,7 @@ function DraftSession({
               disabled={busy || !cart.lines.length || (!receipt && !canCreate)}
               onClick={() => void save(false)}
             >
-              Simpan draf
+              Simpan konsep
             </button>
             <button
               disabled={busy || !cart.lines.length || (!receipt && !canCreate)}
@@ -727,13 +729,13 @@ function DraftSession({
         </>
       )}
       <button disabled={busy || !heldId} onClick={() => void resume()}>
-        Buka draf tersimpan
+        Buka konsep tersimpan
       </button>
       {receipt && (
         <section aria-label="Total server" aria-live="polite" aria-atomic="true">
           <h2>{receipt.document_no}</h2>
           <p>
-            UUID draf: <span data-testid="draft-id">{receipt.id}</span>
+            UUID konsep: <span data-testid="draft-id">{receipt.id}</span>
           </p>
           <p>
             Versi: <span data-testid="draft-version">{receipt.version_no}</span> · Pembayaran: Belum
@@ -753,7 +755,7 @@ function DraftSession({
                 ['Pajak latihan', receipt.tax_total],
                 ['Biaya', receipt.fee_total],
                 ['Selisih pembulatan', receipt.rounding_adjustment],
-                ['Total draf', receipt.grand_total],
+                ['Total konsep', receipt.grand_total],
               ] as const
             ).map(([label, value]) => (
               <div key={label}>

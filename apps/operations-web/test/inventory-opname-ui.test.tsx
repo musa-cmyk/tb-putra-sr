@@ -296,7 +296,7 @@ describe('F2-A.7c2 stock opname UI', () => {
       success: 'Stok opname berhasil dibatalkan.',
     },
     {
-      button: 'Posting selisih stok',
+      button: 'Bukukan selisih stok',
       command: 'post',
       initial: {
         status: 'APPROVED',
@@ -363,7 +363,7 @@ describe('F2-A.7c2 stock opname UI', () => {
     returned = false;
     render(<StockOpnameDetailContent opnameId={ids.opname} />, { wrapper: Wrapper });
     await screen.findByText(/Persetujuan selesai/);
-    await user.click(screen.getByRole('button', { name: 'Posting selisih stok' }));
+    await user.click(screen.getByRole('button', { name: 'Bukukan selisih stok' }));
     expect(await screen.findByText(/Saldo stok berubah setelah data dihitung/)).toBeVisible();
   });
 
@@ -402,7 +402,7 @@ describe('F2-A.7c2 stock opname UI', () => {
       wrapper: Wrapper,
     });
     expect(
-      await screen.findByText(/sudah diposting dan bersifat tidak dapat diubah/),
+      await screen.findByText(/sudah dibukukan dan bersifat tidak dapat diubah/),
     ).toBeVisible();
     expect(screen.getAllByText(ids.posting).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Perbarui hitungan' })).not.toBeInTheDocument();

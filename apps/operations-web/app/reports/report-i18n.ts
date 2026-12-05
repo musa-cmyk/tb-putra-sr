@@ -37,7 +37,7 @@ const messages = {
   unknownStatus: ['Status belum dikenali', 'Status is not recognized'],
   asOf: ['Data per:', 'Data as of:'],
   generatedAt: ['Dibuat:', 'Generated:'],
-  postingSnapshot: ['Basis posting — salinan tetap', 'Posting basis — frozen snapshot'],
+  postingSnapshot: ['Basis pembukuan — salinan tetap', 'Posting basis — frozen snapshot'],
   emptyRows: ['Tidak ada baris stok pada filter ini.', 'No stock rows match these filters.'],
   row: ['baris stok', 'stock row'],
   rows: ['baris stok', 'stock rows'],

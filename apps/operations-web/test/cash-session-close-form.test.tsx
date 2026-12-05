@@ -119,7 +119,7 @@ describe('CashSessionCloseForm (CMD-13)', () => {
         ? Promise.reject(
             new ApiError(
               'STATE_CONFLICT',
-              'Masih ada struk tunai yang belum diposting.',
+              'Masih ada struk tunai yang belum dibukukan.',
               undefined,
               409,
               [{ field: 'payment_receipts', code: 'UNPOSTED_RECEIPT', message: 'KW-0001' }],
@@ -174,10 +174,10 @@ describe('CancelDraftPanel (SIP-06c)', () => {
     });
     const done = vi.fn();
     mount(<CancelDraftPanel receipt={receipt} onCancelled={done} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Batalkan draf struk' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Batalkan konsep struk' }));
     await screen.findByRole('option', { name: 'Salah input' });
     fireEvent.change(screen.getByLabelText('Alasan pembatalan'), { target: { value: 'x-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Ya, batalkan draf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, batalkan konsep' }));
     await waitFor(() => expect(done).toHaveBeenCalled());
     const call = state.request.mock.calls.find(([p]) => String(p).endsWith('/cancel'))!;
     expect(call[0]).toBe('/api/v1/payment-receipts/p-1/cancel');

@@ -102,9 +102,9 @@ export function OperationsPosWorkspace() {
       ) : (
         <>
           <AppHeader />
-          <PageShell title="Kasir" eyebrow="Draf penjualan">
+          <PageShell title="Kasir" eyebrow="Konsep penjualan">
             <Notice>
-              Draf belum menjadi penjualan. Menyimpan atau menahan draf tidak menahan stok.
+              Konsep belum menjadi penjualan. Menyimpan atau menahan konsep tidak menahan stok.
             </Notice>
             {!contextAvailable ? (
               <section aria-label="Konteks kasir">
@@ -131,7 +131,9 @@ export function OperationsPosWorkspace() {
             )}
             {profile?.permissions.includes('sales.order.read') ? (
               <p>
-                <Link href={{ pathname: '/sales/orders' }}>Lihat draf dan penjualan tersimpan</Link>
+                <Link href={{ pathname: '/sales/orders' }}>
+                  Lihat konsep dan penjualan tersimpan
+                </Link>
               </p>
             ) : null}
           </PageShell>
@@ -347,7 +349,7 @@ function PosLookupSession({
       </form>
       {error ? <Notice kind="error">{error}</Notice> : null}
       {history ? (
-        <section aria-label="Histori draf tersimpan">
+        <section aria-label="Histori konsep tersimpan">
           <h2>
             Histori {history.document_no} — versi {history.version_no}
           </h2>
@@ -356,7 +358,7 @@ function PosLookupSession({
             tidak dialihkan ke pilihan baru.
           </p>
           <table>
-            <caption>Isi draf tersimpan</caption>
+            <caption>Isi konsep tersimpan</caption>
             <thead>
               <tr>
                 <th scope="col">Barang</th>
