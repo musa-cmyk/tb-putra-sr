@@ -569,19 +569,23 @@ export async function seedAccounts({
       { scope_type: 'COMPANY', scope_id: company, effect: 'ALLOW' },
       { key: stepKey('user-scope', 'admin') },
     );
-  const ownerRole = roles.get('DEMO_PEMILIK').id;
-  const ownerRoles = await api.get(admin, `/api/v1/users/${env.adminUserId}/roles`);
-  if (!(ownerRoles ?? []).some((row) => row.role_id === ownerRole && !row.effective_to)) {
+  // Owner decision 2026-12-05 (no. 4): the Owner may also approve whatever the Pemeriksa approves
+  // (price below minimum included), so the admin holds DEMO_PEMERIKSA next to DEMO_PEMILIK. F0-B
+  // still refuses self-approval.
+  for (const code of ['DEMO_PEMILIK', 'DEMO_PEMERIKSA']) {
+    const roleId = roles.get(code).id;
+    const held = await api.get(admin, `/api/v1/users/${env.adminUserId}/roles`);
+    if ((held ?? []).some((row) => row.role_id === roleId && !row.effective_to)) continue;
     await api.post(
       admin,
       `/api/v1/users/${env.adminUserId}/roles`,
-      { role_id: ownerRole, effective_from: since },
-      { key: stepKey('user-role', 'admin', 'DEMO_PEMILIK') },
+      { role_id: roleId, effective_from: since },
+      { key: stepKey('user-role', 'admin', code) },
     );
     // A role change revokes that user's sessions (F0-A); the seed's own admin session included.
     admin = await relogin();
   }
-  log('akun demo siap: kasir, pemeriksa, gudang (+ peran pemilik untuk admin)');
+  log('akun demo siap: kasir, pemeriksa, gudang (+ peran pemilik dan pemeriksa untuk admin)');
 
   const policies = await listAll(api, admin, '/api/v1/approval-policies');
   const checker = roles.get('DEMO_PEMERIKSA').id;

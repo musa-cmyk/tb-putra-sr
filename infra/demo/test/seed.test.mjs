@@ -295,3 +295,11 @@ test('CRD-01a sample credit is only for the sample contractor', async () => {
   assert.equal(SAMPLE_CREDIT.payment_term_days, 14);
   assert.match(SAMPLE_CREDIT.credit_limit, /^[1-9]\d*$/);
 });
+
+test('Owner decision 2026-12-05: the admin (Owner) also holds the Pemeriksa role', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../seed/accounts.mjs', import.meta.url), 'utf8');
+  assert.match(source, /for \(const code of \['DEMO_PEMILIK', 'DEMO_PEMERIKSA'\]\)/u);
+  // The Pemilik role itself still has no approval right; it comes only with the Pemeriksa role.
+  assert.equal(DEMO_ROLES.DEMO_PEMILIK.permissions.includes('approval.action.create'), false);
+});
