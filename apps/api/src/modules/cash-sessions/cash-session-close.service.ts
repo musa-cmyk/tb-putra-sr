@@ -241,9 +241,32 @@ export class CashSessionCloseService {
                 AND cash_session_id=${id}::uuid AND status='POSTED' FOR SHARE`.execute(trx)
             ).rows.map((v) => [v.id, cashCents(v.total_amount)]),
           );
+          // DEP-01: a cash deposit top-up came into the cashier's drawer (000099).
+          const depositTopups = new Map(
+            (
+              await sql<{
+                id: string;
+                amount: string;
+              }>`SELECT id,amount::text FROM customer_deposit_topups WHERE company_id=${actor.companyId}
+                AND cash_session_id=${id}::uuid FOR SHARE`.execute(trx)
+            ).rows.map((v) => [v.id, cashCents(v.amount)]),
+          );
           const net = new Map<string, bigint>();
           let ledger = 0n;
           for (const m of movements) {
+            if (
+              m.movement_type === 'DEPOSIT_TOPUP' &&
+              m.reference_type === 'customer_deposit_topup'
+            ) {
+              const received = depositTopups.get(m.reference_id);
+              if (received === undefined || cashCents(m.amount) !== received)
+                throw blocked(
+                  'Setoran deposit tidak cocok dengan catatan; kas tidak dapat ditutup.',
+                );
+              depositTopups.delete(m.reference_id);
+              ledger += cashCents(m.amount);
+              continue;
+            }
             if (m.movement_type === 'SUPPLIER_PAYMENT' && m.reference_type === 'supplier_payment') {
               const paid = supplierPayments.get(m.reference_id);
               if (paid === undefined || cashCents(m.amount) !== -paid)
@@ -300,6 +323,8 @@ export class CashSessionCloseService {
             throw blocked(
               'Pengembalian uang retur tidak cocok dengan catatan; kas tidak dapat ditutup.',
             );
+          if (depositTopups.size)
+            throw blocked('Setoran deposit tidak cocok dengan catatan; kas tidak dapat ditutup.');
           if (supplierPayments.size)
             throw blocked(
               'Pembayaran supplier tidak cocok dengan catatan; kas tidak dapat ditutup.',

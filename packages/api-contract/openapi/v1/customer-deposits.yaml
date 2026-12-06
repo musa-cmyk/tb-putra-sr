@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: Deposit pelanggan (DEP-01)
+  version: 0.1.0-dep-01
+  description: 'PAY-09 dan setoran deposit (Keputusan Owner 2026-12-06): saldo dan riwayat deposit
+    pelanggan terdaftar, serta setoran di loket dengan cara bayar yang aktif di loket itu. Tunai
+    masuk laci kas kasir sendiri; transfer/QRIS wajib nomor referensi (sekali per cara bayar).
+    Saldo tidak pernah minus (BR-05.08). Pakai bayar, tarik (Pemeriksa) dan retur ke deposit
+    menyusul.'
+paths:
+  /api/v1/customers/{customerId}/deposits:
+    get:
+      operationId: readCustomerDeposits
+      tags: [Payments]
+      x-required-permission: finance.deposit.read
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - &company {
+            name: X-Company-Id,
+            in: header,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - &customer {
+            name: customerId,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        '200':
+          description: Saldo dan 50 riwayat terakhir
+          headers: &nostore { Cache-Control: { schema: { type: string, const: no-store } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [customer_id, customer_name, balance, entries]
+                    properties:
+                      customer_id: { type: string, format: uuid }
+                      customer_name: { type: string }
+                      balance: { $ref: '#/components/schemas/Money' }
+                      entries:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            [
+                              id,
+                              occurred_at,
+                              entry_type,
+                              amount_delta,
+                              reference_type,
+                              reference_id,
+                              method_type,
+                              reference_no,
+                            ]
+                          properties:
+                            id: { type: string, format: uuid }
+                            occurred_at: { type: string, format: date-time }
+                            entry_type: { type: string }
+                            amount_delta: { $ref: '#/components/schemas/Money' }
+                            reference_type: { type: string }
+                            reference_id: { type: string, format: uuid }
+                            method_type: { type: [string, 'null'] }
+                            reference_no: { type: [string, 'null'] }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': &error { $ref: './openapi.yaml#/components/responses/Error' }
+        '403': *error
+        '404': *error
+  /api/v1/customers/{customerId}/deposits/topups:
+    post:
+      operationId: topupCustomerDeposit
+      tags: [Payments]
+      x-required-permission: finance.deposit.topup
+      description:
+        'DEP-01: setoran deposit di loket terpilih. Cara bayar harus aktif di loket itu (konteks
+        disetujui) dan bertipe CASH, BANK_TRANSFER atau QRIS. Tunai perlu laci kas kasir yang terbuka
+        di loket itu (gerakan kas DEPOSIT_TOPUP); non-tunai perlu nomor referensi. Sekali dan atomik:
+        catatan setoran, buku deposit TOPUP, kas, audit dan outbox.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - *customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [payment_method_id, amount]
+              properties:
+                payment_method_id: { type: string, format: uuid }
+                amount: { type: string, pattern: '^\d{1,15}(?:\.\d{1,2})?$' }
+                bank_id: { type: [string, 'null'], format: uuid }
+                reference_no: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+                notes: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '201':
+          description: Setoran tersimpan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      [
+                        id,
+                        customer_id,
+                        customer_name,
+                        amount,
+                        method_type,
+                        method_name,
+                        reference_no,
+                        drawer,
+                        received_at,
+                        balance,
+                      ]
+                    properties:
+                      id: { type: string, format: uuid }
+                      customer_id: { type: string, format: uuid }
+                      customer_name: { type: string }
+                      amount: { $ref: '#/components/schemas/Money' }
+                      method_type: { type: string, enum: [CASH, BANK_TRANSFER, QRIS] }
+                      method_name: { type: string }
+                      reference_no: { type: [string, 'null'] }
+                      drawer:
+                        type: [object, 'null']
+                        properties:
+                          id: { type: string, format: uuid }
+                          document_no: { type: string }
+                      received_at: { type: string, format: date-time }
+                      balance: { $ref: '#/components/schemas/Money' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
