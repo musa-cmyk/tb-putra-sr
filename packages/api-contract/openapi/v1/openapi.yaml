@@ -4865,6 +4865,14 @@ paths:
             schema:
               $ref: '#/components/schemas/GoodsReceiptReversalWrite'
       x-idempotency-required: true
+  /api/v1/payables:
+    $ref: './supplier-payments.yaml#/paths/~1api~1v1~1payables'
+  /api/v1/supplier-payments:
+    $ref: './supplier-payments.yaml#/paths/~1api~1v1~1supplier-payments'
+  /api/v1/supplier-payments/{id}:
+    $ref: './supplier-payments.yaml#/paths/~1api~1v1~1supplier-payments~1{id}'
+  /api/v1/supplier-payments/{id}/post:
+    $ref: './supplier-payments.yaml#/paths/~1api~1v1~1supplier-payments~1{id}~1post'
   /api/v1/supplier-invoices/{id}/post:
     post:
       operationId: F4-25

@@ -38,7 +38,13 @@ export const purchasingWorkspaces = [
     href: '/purchasing/invoices',
     title: 'Tagihan pemasok',
     permission: 'payable.invoice.read',
-    description: 'Draf dan pencocokan dengan PO. Pencatatan hutang belum tersedia.',
+    description: 'Tagihan pemasok, pencocokan dengan PO, dan pembukuan hutang.',
+  },
+  {
+    href: '/purchasing/payables',
+    title: 'Hutang & bayar pemasok',
+    permission: 'payable.payment.read',
+    description: 'Sisa hutang per tagihan dan pembayaran ke pemasok.',
   },
   {
     href: '/purchasing/receipt-policies',

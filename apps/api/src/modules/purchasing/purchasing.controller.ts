@@ -24,6 +24,7 @@ import { SkuReceiptPolicyService, receiptPolicySchema } from './sku-receipt-poli
 import { PurchaseOrderService } from './purchase-order.service.js';
 import { GoodsReceiptService } from './goods-receipt.service.js';
 import { SupplierInvoiceService } from './supplier-invoice.service.js';
+import { SupplierPaymentService } from './supplier-payment.service.js';
 import { PurchasingReadService, purchasingListSchema } from './purchasing-read.service.js';
 import {
   supplierSchema,
@@ -673,5 +674,62 @@ export class SupplierInvoiceController {
         parseExpectedVersion(req, versionSchema.parse(body).expected_version),
       ),
     );
+  }
+}
+
+// AP-02: supplier payments against posted supplier invoices, and the open payables list.
+@Controller('supplier-payments')
+@RequireCompanyContext({ allowBranchScope: true })
+export class SupplierPaymentController {
+  constructor(private readonly service: SupplierPaymentService) {}
+  @Get(':id') @RequirePermission('payable.payment.read') async detail(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(req, reply, await this.service.detail(req.actor, id));
+  }
+  @Post() @HttpCode(201) @RequirePermission('payable.payment.create') async create(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(req, reply, await this.service.create(req.actor, key, body));
+  }
+  @Post(':id/post') @HttpCode(200) @RequirePermission('payable.payment.post') async post(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(
+      req,
+      reply,
+      await this.service.post(
+        req.actor,
+        id,
+        key,
+        parseExpectedVersion(req, versionSchema.parse(body).expected_version),
+      ),
+    );
+  }
+}
+
+@Controller('payables')
+@RequireCompanyContext({ allowBranchScope: true })
+export class PayablesController {
+  constructor(private readonly service: SupplierPaymentService) {}
+  @Get() @RequirePermission('payable.payment.read') async list(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Query() query: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.payables(req.actor, query));
   }
 }

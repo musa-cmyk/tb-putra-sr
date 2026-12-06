@@ -124,6 +124,7 @@ describe('F0-A through F2-A.6 SQL-first migrations', () => {
       '000094_sales_return_complete.sql',
       '000095_return_refund_transfer.sql',
       '000096_supplier_payable.sql',
+      '000097_supplier_payment.sql',
     ]);
     // Preserve every locked F2-A inventory/catalog assertion at its original boundary.
     for (const file of files.filter((name) => name < '000022')) {

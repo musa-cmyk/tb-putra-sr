@@ -158,7 +158,9 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
           ]
       : kind === 'receipts'
         ? ['DRAFT', 'PENDING_APPROVAL', 'POSTED', 'CANCELLED']
-        : ['DRAFT'];
+        : kind === 'invoices'
+          ? ['DRAFT', 'PENDING_APPROVAL', 'POSTED']
+          : ['DRAFT'];
   return (
     <Protected permission={`${purchasingPermissions[kind]}.read`}>
       <AppHeader />

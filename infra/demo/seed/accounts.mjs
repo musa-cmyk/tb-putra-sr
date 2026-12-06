@@ -246,6 +246,10 @@ export const DEMO_ROLES = {
       // RFD-01 (Owner 2026-11-26): the Owner/Finance records approved transfer refunds.
       'return.sales.read',
       'return.sales.refund_transfer',
+      // AP-02 (Owner 2026-12-04): the Owner/Finance pays suppliers.
+      'payable.payment.read',
+      'payable.payment.create',
+      'payable.payment.post',
     ],
   },
 };
