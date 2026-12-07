@@ -3236,6 +3236,49 @@ paths:
         '200': { $ref: '#/components/responses/InventorySummaryListSuccess' }
         '403': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+  /api/v1/low-stock:
+    get:
+      operationId: lowStock
+      x-required-permission: inventory.balance.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags: [Inventory]
+      description:
+        'DASH-01: barang aktif dengan stok minimum (min_stock_default > 0) yang stoknya di gudang
+        yang boleh dilihat pengguna di bawah minimum. Paling banyak 20 barang, paling kritis dulu;
+        total = jumlah seluruhnya.'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+      responses:
+        '200':
+          description: Barang di bawah stok minimum
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [total, items]
+                    properties:
+                      total: { type: integer, minimum: 0 }
+                      items:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [sku_id, sku, product_name, base_unit_code, min_stock, on_hand]
+                          properties:
+                            sku_id: { type: string, format: uuid }
+                            sku: { type: string }
+                            product_name: { type: string }
+                            base_unit_code: { type: string }
+                            min_stock: { type: string }
+                            on_hand: { type: string }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Error' }
   /api/v1/inventory-reconciliation:
     get:
       operationId: inventoryReconciliation

@@ -152,6 +152,20 @@ export class InventoryReadController {
     return success(request, result.items, this.meta(result));
   }
 
+  // DASH-01: SKUs below their minimum stock in the warehouses the user may see.
+  @Get('low-stock')
+  @RequirePermission('inventory.balance.read')
+  async lowStock(@Req() request: AuthenticatedRequest) {
+    const result = await this.service.lowStock(request.actor);
+    return success(
+      request,
+      { total: result.total, items: result.items },
+      {
+        data_as_of: result.dataAsOf,
+      },
+    );
+  }
+
   @Get('inventory-summary')
   @RequirePermission('inventory.balance.read')
   async summary(@Req() request: AuthenticatedRequest, @Query() query: unknown) {

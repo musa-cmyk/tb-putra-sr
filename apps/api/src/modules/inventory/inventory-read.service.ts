@@ -313,6 +313,49 @@ export class InventoryReadService {
     };
   }
 
+  /**
+   * DASH-01 (Owner dashboard): active SKUs with a minimum stock (min_stock_default > 0) whose
+   * on-hand quantity across the warehouses the actor may see is below that minimum. Read only.
+   */
+  async lowStock(actor: ActorContext, limit = 20) {
+    await this.requirePermission(actor, 'inventory.balance.read');
+    const scope = await this.warehouseScope(actor);
+    const rows = (
+      await sql<{
+        sku_id: string;
+        sku: string;
+        product_name: string;
+        base_unit_code: string;
+        min_stock: string;
+        on_hand: string;
+        total: number;
+      }>`WITH visible AS (
+          SELECT balance.sku_id,sum(balance.qty_balance) qty FROM stock_balances balance
+          JOIN stock_locations location ON location.company_id=balance.company_id
+            AND location.id=balance.stock_location_id AND location.active=true AND location.deleted_at IS NULL
+          WHERE balance.company_id=${actor.companyId} AND ${this.locationScope('location', scope)}
+          GROUP BY balance.sku_id),
+        low AS (
+          SELECT sku.id sku_id,sku.sku,product.name product_name,unit.code base_unit_code,
+            sku.min_stock_default min_stock,coalesce(visible.qty,0) on_hand
+          FROM product_skus sku
+          JOIN products product ON product.company_id=sku.company_id AND product.id=sku.product_id
+            AND product.active=true AND product.deleted_at IS NULL
+          JOIN units unit ON unit.company_id=sku.company_id AND unit.id=sku.base_unit_id
+          LEFT JOIN visible ON visible.sku_id=sku.id
+          WHERE sku.company_id=${actor.companyId} AND sku.active=true AND sku.deleted_at IS NULL
+            AND sku.min_stock_default>0 AND coalesce(visible.qty,0)<sku.min_stock_default)
+        SELECT sku_id,sku,product_name,base_unit_code,min_stock::text,on_hand::text,
+          (count(*) OVER ())::int total
+        FROM low ORDER BY on_hand/min_stock,sku LIMIT ${limit}`.execute(this.db)
+    ).rows;
+    return {
+      total: rows[0]?.total ?? 0,
+      items: rows.map(({ total: _total, ...row }) => row),
+      dataAsOf: await this.databaseTime(),
+    };
+  }
+
   async ledger(actor: ActorContext, filters: LedgerFilters): Promise<Page<LedgerRow>> {
     await this.requirePermission(actor, 'inventory.ledger.read');
     const scope = await this.warehouseScope(actor);

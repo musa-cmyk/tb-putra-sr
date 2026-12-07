@@ -4,6 +4,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@tbpsr/ui';
 import { AppHeader } from './components/app-header';
+import { OwnerDashboard } from './owner-dashboard';
 import { Protected } from './components/protected';
 import { useLocale } from './lib/i18n';
 import { useSession } from './providers';
@@ -104,6 +105,7 @@ export default function HomePage() {
             <Link href="/select-context">{t('chooseOperationalContext')}</Link>
           </p>
         ) : null}
+        <OwnerDashboard />
         {available.length ? (
           <section aria-labelledby="shortcut-heading">
             <h2 id="shortcut-heading" className="section-title">

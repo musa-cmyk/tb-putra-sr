@@ -3928,6 +3928,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/low-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description DASH-01: barang aktif dengan stok minimum (min_stock_default > 0) yang stoknya di gudang yang boleh dilihat pengguna di bawah minimum. Paling banyak 20 barang, paling kritis dulu; total = jumlah seluruhnya. */
+        get: operations["lowStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-reconciliation": {
         parameters: {
             query?: never;
@@ -22072,6 +22089,43 @@ export interface operations {
             200: components["responses"]["InventorySummaryListSuccess"];
             403: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    lowStock: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Barang di bawah stok minimum */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            total: number;
+                            items: {
+                                /** Format: uuid */
+                                sku_id: string;
+                                sku: string;
+                                product_name: string;
+                                base_unit_code: string;
+                                min_stock: string;
+                                on_hand: string;
+                            }[];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
         };
     };
     inventoryReconciliation: {

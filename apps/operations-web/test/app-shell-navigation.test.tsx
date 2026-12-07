@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +43,11 @@ vi.mock('next/navigation', () => ({
 }));
 
 function Wrapper({ children }: { children: ReactNode }) {
-  return <LocaleProvider>{children}</LocaleProvider>;
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <LocaleProvider>{children}</LocaleProvider>
+    </QueryClientProvider>
+  );
 }
 const nav = () => within(screen.getByRole('navigation', { name: 'Primary navigation' }));
 
@@ -189,6 +194,13 @@ describe('UI-SHELL-01 app navigation', () => {
 });
 
 describe('UI-SHELL-02 home shortcuts', () => {
+  // DASH-01 cards load in the background; these tests cover the shortcuts only.
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it('lists only the daily tasks the user may open and asks for a branch first', () => {
     state.branch = null;
     state.permissions = ['sales.order.create', 'cash.session.read'];
