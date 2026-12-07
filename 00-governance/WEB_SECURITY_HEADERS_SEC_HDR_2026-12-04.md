@@ -20,6 +20,9 @@ Setiap halaman `apps/operations-web` dan `apps/public-web` kini mengirim:
 Tidak ada CSP skrip penuh (Next.js memerlukan skrip inline); itu langkah terpisah bila hosting
 produksi sudah dipilih.
 
+Header ditulis langsung di `apps/*/next.config.ts` (Next.js mengompilasi berkas konfigurasi itu
+sendirian dan tidak bisa memuat modul TypeScript tetangga saat berjalan).
+
 ## Bukti uji
 
 - Unit: `apps/operations-web/test/security-headers.test.ts`, `apps/public-web/test/security-headers.test.ts`.
