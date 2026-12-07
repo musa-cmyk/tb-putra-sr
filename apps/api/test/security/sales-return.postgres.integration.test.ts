@@ -35,6 +35,7 @@ import { PaymentConfigurationProposalService } from '../../src/modules/payments/
 import { SalesVoidService } from '../../src/modules/sales/sales-void.service.js';
 import { SalesSummaryService } from '../../src/modules/sales-report/sales-summary.service.js';
 import { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
+import { InventoryReadService } from '../../src/modules/inventory/inventory-read.service.js';
 import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
 import { SalesReturnRefundAdapter } from '../../src/modules/returns/sales-return-refund.adapter.js';
 import { CustomerDepositService } from '../../src/modules/payments/customer-deposit.service.js';
@@ -1739,5 +1740,40 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         }),
       ).rejects.toMatchObject({ code: '23514' });
     }, 90000);
+    it('19 DASH-01 stok menipis: barang di bawah stok minimum tampil, tanpa izin ditolak', async () => {
+      const reader = new InventoryReadService(f.db, new AccessPolicyService(f.db));
+      const cashierRole = (
+        await sql<{ role_id: string }>`SELECT role_id FROM user_roles WHERE company_id=${f.company}
+          AND user_id=${f.cashier.userId} LIMIT 1`.execute(f.db)
+      ).rows[0]!.role_id;
+      const before = (
+        await sql<{ min: string }>`SELECT min_stock_default::text min FROM product_skus
+          WHERE id=${f.draftSku.id}::uuid`.execute(f.db)
+      ).rows[0]!.min;
+      try {
+        await expect(reader.lowStock(f.cashier)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code='inventory.balance.read' ON CONFLICT DO NOTHING`.execute(f.db);
+        await sql`UPDATE product_skus SET min_stock_default=0,version_no=version_no+1 WHERE company_id=${f.company}`.execute(
+          f.db,
+        );
+        expect(await reader.lowStock(f.cashier)).toMatchObject({ total: 0, items: [] });
+        await sql`UPDATE product_skus SET min_stock_default=1000000,version_no=version_no+1 WHERE id=${f.draftSku.id}::uuid`.execute(
+          f.db,
+        );
+        const low = await reader.lowStock(f.cashier);
+        expect(low.total).toBe(1);
+        expect(low.items[0]).toMatchObject({ sku_id: f.draftSku.id, min_stock: '1000000.0000' });
+        expect(Number(low.items[0]!.on_hand)).toBeLessThan(1000000);
+      } finally {
+        await sql`UPDATE product_skus SET min_stock_default=${before}::numeric,version_no=version_no+1
+          WHERE id=${f.draftSku.id}::uuid`.execute(f.db);
+        await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${cashierRole}::uuid
+          AND permission_id IN (SELECT id FROM permissions WHERE code='inventory.balance.read')`.execute(
+          f.db,
+        );
+      }
+    }, 30000);
   },
 );
