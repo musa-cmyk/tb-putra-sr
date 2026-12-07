@@ -76,9 +76,20 @@ export async function restockingFee(
   ).rows[0]!.fee;
   return { fee, sellable_pct: r.sellable_pct, damaged_pct: r.damaged_pct };
 }
-/** The part of the return value credited to the invoice (value minus the restocking fee). */
-export const creditValue = (returnValue: string, fee: string) =>
-  formatted(scaled(returnValue, 2) - scaled(fee, 2), 2);
+/**
+ * The part of the return value credited to the invoice: value minus the restocking fee (FEE-01)
+ * and the pickup fee (PICKUP-01). Nothing is left to credit -> refused.
+ */
+export const creditValue = (returnValue: string, fee: string, pickup = '0.00') => {
+  const credit = scaled(returnValue, 2) - scaled(fee, 2) - scaled(pickup, 2);
+  if (credit <= 0n)
+    throw new AppError(
+      409,
+      'STATE_CONFLICT',
+      'Biaya restocking dan ongkir jemput menghabiskan nilai retur; hubungi Pemilik.',
+    );
+  return formatted(credit, 2);
+};
 
 export type Invoice = {
   id: string;
@@ -212,7 +223,10 @@ export class SalesReturnSettleService {
       const invoice = await this.invoice(trx, actor.companyId, row.sales_invoice_id);
       const owed = invoice.balance ?? '0.00';
       const restock = await restockingFee(trx, actor.companyId, id);
-      const split = splitSettlement(creditValue(row.return_value, restock.fee), owed);
+      const split = splitSettlement(
+        creditValue(row.return_value, restock.fee, row.pickup_fee),
+        owed,
+      );
       const drawer = await this.drawer(trx, actor, row.branch_id);
       // RFD-01: an invoice paid (in part) by transfer/QRIS refunds by approved transfer.
       const route =
@@ -241,6 +255,8 @@ export class SalesReturnSettleService {
         restocking_fee: restock.fee,
         restock_sellable_pct: restock.sellable_pct,
         restock_damaged_pct: restock.damaged_pct,
+        // PICKUP-01: pickup fee fixed on the request (0 when the customer brought the goods).
+        pickup_fee: row.pickup_fee,
         invoice_owed: formatted(scaled(owed, 2), 2),
         offset_amount: split.offset,
         refund_amount: split.refund,
@@ -300,7 +316,7 @@ export class SalesReturnSettleService {
           'Catatan piutang faktur ini tidak cocok; hubungi admin.',
         );
       const restock = await restockingFee(trx, actor.companyId, id);
-      const credit = creditValue(row.return_value, restock.fee);
+      const credit = creditValue(row.return_value, restock.fee, row.pickup_fee);
       const split = splitSettlement(credit, owed);
       const refunding = scaled(split.refund, 2) > 0n;
       const refundTo: RefundTo = input.refund_to ?? 'CASH';
@@ -366,13 +382,13 @@ export class SalesReturnSettleService {
       await sql`INSERT INTO sales_return_settlements(id,company_id,sales_return_id,sales_invoice_id,return_value,
           offset_amount,refund_amount,invoice_balance_before,receivable_posting_id,cash_session_id,cash_posting_id,
           refund_method,deposit_posting_id,return_version_before,return_version_after,actor_id,settled_at,
-          restocking_fee,restock_sellable_pct,restock_damaged_pct)
+          restocking_fee,restock_sellable_pct,restock_damaged_pct,pickup_fee)
         VALUES(${settlementId},${actor.companyId},${id}::uuid,${invoice.id}::uuid,${row.return_value}::numeric,
           ${split.offset}::numeric,${split.refund}::numeric,${owed}::numeric,${receivablePostingId}::uuid,
           ${drawer?.id ?? null}::uuid,${cashPostingId}::uuid,${depositPostingId ? 'DEPOSIT' : null},
           ${depositPostingId}::uuid,${row.version_no},${row.version_no + 1},
           ${actor.userId},${at}::timestamptz,${restock.fee}::numeric,${restock.sellable_pct}::numeric,
-          ${restock.damaged_pct}::numeric)`.execute(trx);
+          ${restock.damaged_pct}::numeric,${row.pickup_fee}::numeric)`.execute(trx);
       // 5. DEP-04: the refund stays with the store as the customer's deposit.
       if (depositPostingId)
         await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
@@ -397,6 +413,7 @@ export class SalesReturnSettleService {
         cash_session_id: drawer?.id ?? null,
         refund_to: refunding ? refundTo : null,
         restocking_fee: restock.fee,
+        pickup_fee: row.pickup_fee,
         settled_at: at,
       };
       await this.audit.append(trx, {

@@ -138,6 +138,44 @@ describe('RET-01/02 retur penjualan', () => {
     expect(new Headers((post[1] as RequestInit).headers).get('idempotency-key')).toBeTruthy();
   });
 
+  it('PICKUP-01 retur dijemput: pilih zona jemput, ikut diajukan untuk diputuskan Pemeriksa', async () => {
+    const zone = 'dd000000-0000-4000-8000-000000000077';
+    session.profile.permissions.push('master.delivery_zone.read');
+    try {
+      const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.includes('/eligibility')) return respond(eligibility);
+        if (url.includes('/delivery-zones'))
+          return respond([{ id: zone, name: 'Zona 2', fee: '50000.00' }]);
+        if (init?.method === 'POST') return respond({ document_no: 'RTJ/PST/202612/0009' }, 201);
+        return respond({ items: [] });
+      });
+      show();
+      fireEvent.change(screen.getByLabelText('Nomor faktur'), {
+        target: { value: 'INV/PST/202612/0007' },
+      });
+      fireEvent.submit(screen.getByRole('form', { name: 'Cari faktur' }));
+      fireEvent.change(await screen.findByLabelText('Jumlah retur Semen PC 50 kg'), {
+        target: { value: '2' },
+      });
+      fireEvent.change(screen.getByLabelText('Alasan retur Semen PC 50 kg'), {
+        target: { value: broken },
+      });
+      fireEvent.change(screen.getByLabelText('Catatan'), { target: { value: 'Sak sobek' } });
+      const handover = await screen.findByLabelText(/Penyerahan barang/u);
+      fireEvent.change(handover, { target: { value: zone } });
+      expect(screen.getByText(/Retur dijemput diputuskan Pemeriksa/u)).toBeInTheDocument();
+      fireEvent.submit(screen.getByRole('form', { name: 'Ajukan retur' }));
+      expect(await screen.findByText(/RTJ\/PST\/202612\/0009 diajukan/u)).toBeInTheDocument();
+      const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+      expect(JSON.parse(String((post[1] as RequestInit).body))).toMatchObject({
+        pickup_zone_id: zone,
+      });
+    } finally {
+      session.profile.permissions.pop();
+    }
+  });
+
   it('daftar retur menampilkan status dengan bahasa sehari-hari', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       respond({

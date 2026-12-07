@@ -25,6 +25,8 @@ export type SettlementPreview = {
   restocking_fee?: string;
   restock_sellable_pct?: string;
   restock_damaged_pct?: string;
+  // PICKUP-01: pickup fee fixed on the request.
+  pickup_fee?: string;
   invoice_owed: string;
   offset_amount: string;
   refund_amount: string;
@@ -49,6 +51,7 @@ const text = {
     value: 'Nilai retur',
     fee: (s: string, d: string) =>
       `Biaya restocking (layak jual ${s}%, rusak ${d}%) - ditahan toko`,
+    pickupFee: 'Ongkir jemput - ditahan toko',
     owed: (no: string) => `Sisa utang pelanggan di faktur ${no}`,
     offset: 'Memotong utang pelanggan',
     refund: 'Uang tunai dikembalikan',
@@ -85,6 +88,7 @@ const text = {
     value: 'Return value',
     fee: (s: string, d: string) =>
       `Restocking fee (sellable ${s}%, damaged ${d}%) - kept by the store`,
+    pickupFee: 'Pickup fee - kept by the store',
     owed: (no: string) => `Customer still owes on invoice ${no}`,
     offset: 'Reduces what the customer owes',
     refund: 'Cash paid back',
@@ -261,6 +265,12 @@ export function SettleReturn({
               )}
             </dt>
             <dd>- {rupiah(locale, p.restocking_fee)}</dd>
+          </div>
+        ) : null}
+        {p.pickup_fee && Number(p.pickup_fee) > 0 ? (
+          <div>
+            <dt>{t.pickupFee}</dt>
+            <dd>- {rupiah(locale, p.pickup_fee)}</dd>
           </div>
         ) : null}
         <div>
