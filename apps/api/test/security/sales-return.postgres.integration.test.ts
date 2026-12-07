@@ -1615,5 +1615,129 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         );
       }
     }, 90000);
+    it('18 DEP-04 uang retur disimpan sebagai deposit: tanpa laci/transfer, sekali, tercatat di deposit', async () => {
+      const access = new AccessPolicyService(f.db);
+      const bank = (
+        await sql<{ id: string }>`SELECT id FROM banks WHERE company_id=${f.company}
+          AND code='BCA-UJI'`.execute(f.db)
+      ).rows[0]!.id;
+      const customer = await f.customerService.saveCustomer(
+        f.actor,
+        randomUUID(),
+        f.input({ name: 'Bu Retur Deposit' }),
+      );
+      const o = (await f.writer.create(
+        f.cashier,
+        randomUUID(),
+        f.draftInput({
+          customer_id: customer.id,
+          items: [{ sku_id: f.draftSku.id, unit_id: f.draftUnit.id, qty: '7.0000' }],
+        }),
+        f.context,
+      )) as { id: string };
+      const c = (await f.confirm.confirm(
+        f.cashier,
+        randomUUID(),
+        o.id,
+        { expected_version: 1 },
+        f.context,
+      )) as { version_no: number };
+      const sale = (await poster.post(
+        f.cashier,
+        randomUUID(),
+        o.id,
+        { expected_version: c.version_no },
+        f.context,
+      )) as { invoice: { id: string; document_no: string } };
+      const noncash = new NonCashPaymentService(
+        f.db,
+        access,
+        new IdempotencyService(),
+        f.audit,
+        f.outbox,
+        new DocumentNumberService(new AuditService()),
+        new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+      );
+      const draft = await noncash.create(f.cashier, randomUUID(), {
+        invoice_document_no: sale.invoice.document_no,
+        payment_method_code: 'TRANSFER',
+        amount: '100.00',
+        reference_no: 'TRX RETUR DEP 01',
+        bank_id: bank,
+      });
+      await noncash.post(f.cashier, randomUUID(), draft.id, {
+        expected_version: draft.version_no,
+      });
+      const lineOf = (
+        await sql<{
+          id: string;
+        }>`SELECT id FROM sales_invoice_items WHERE sales_invoice_id=${sale.invoice.id}::uuid`.execute(
+          f.db,
+        )
+      ).rows[0]!.id;
+      const r = (await returns.create(f.cashier, randomUUID(), {
+        sales_invoice_id: sale.invoice.id,
+        items: [{ sales_invoice_item_id: lineOf, qty: '1', reason_code_id: reason }],
+      })) as Created;
+      await decide(r.approval.id, 'APPROVE');
+      await receive([{ condition: 'SELLABLE', qty: '1' }], { id: r.id });
+      expect(await settler.preview(f.cashier, r.id)).toMatchObject({
+        refund_amount: '10.01',
+        refund_route: 'TRANSFER',
+        deposit_problem: null,
+      });
+      const version = ((await returns.get(f.cashier, r.id)) as { version_no: number }).version_no;
+      // Cash is refused (paid by transfer); the customer chooses deposit instead.
+      await expect(
+        settler.settle(f.cashier, randomUUID(), r.id, { expected_version: version }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      await expect(
+        settler.settle(f.cashier, randomUUID(), r.id, {
+          expected_version: version,
+          refund_to: 'BANK',
+        }),
+      ).rejects.toMatchObject({ name: 'ZodError' });
+      const key = randomUUID();
+      const done = await settler.settle(f.cashier, key, r.id, {
+        expected_version: version,
+        refund_to: 'DEPOSIT',
+      });
+      expect(done).toMatchObject({
+        status: 'SETTLED',
+        offset_amount: '0.00',
+        refund_amount: '10.01',
+        refund_to: 'DEPOSIT',
+        cash_session_id: null,
+      });
+      expect(
+        await settler.settle(f.cashier, key, r.id, {
+          expected_version: version,
+          refund_to: 'DEPOSIT',
+        }),
+      ).toEqual(done);
+      const deposit = (
+        await sql<{ balance: string; n: number; method: string }>`SELECT
+            (SELECT sum(amount_delta) FROM customer_deposit_ledger WHERE customer_id=${customer.id}::uuid)::text balance,
+            (SELECT count(*) FROM customer_deposit_ledger WHERE customer_id=${customer.id}::uuid
+              AND entry_type='RETURN_REFUND')::int n,
+            (SELECT refund_method FROM sales_return_settlements WHERE sales_return_id=${r.id}::uuid) method`.execute(
+          f.db,
+        )
+      ).rows[0]!;
+      expect(deposit).toEqual({ balance: '10.01', n: 1, method: 'DEPOSIT' });
+      expect(await invoiceState(sale.invoice.id)).toMatchObject({
+        remaining: '0.00',
+        balance: '0.00',
+      });
+      // A RETURN_REFUND deposit entry without its settlement is refused at commit.
+      await expect(
+        f.db.transaction().execute(async (trx) => {
+          await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+              customer_id,entry_type,amount_delta,reference_type,reference_id)
+            VALUES(${randomUUID()},${f.company},${randomUUID()},1,now(),${f.actor.userId},${customer.id}::uuid,
+              'RETURN_REFUND',5,'sales_return_settlement',${randomUUID()})`.execute(trx);
+        }),
+      ).rejects.toMatchObject({ code: '23514' });
+    }, 90000);
   },
 );

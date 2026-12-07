@@ -19,6 +19,8 @@ import { SalesReturnService } from './sales-return.service.js';
 // Receivable: RETURN_CREDIT (-value) + RETURN_REFUND (+refund); the offset counts as settled on the
 // invoice cache so paid + remaining = original keeps holding. Cash: SALES_RETURN_REFUND (-refund).
 // The database commit check of 000092 reconciles every effect.
+// DEP-04 (Owner 2026-12-06): the customer may choose to keep the refund as deposit instead
+// (`refund_to: DEPOSIT`): no drawer, no transfer, one RETURN_REFUND deposit entry (000102).
 
 type Trx = Transaction<DatabaseSchema>;
 export const SALES_RETURN_SETTLE = 'return.sales.settle';
@@ -30,8 +32,12 @@ const uuid = z
     'ID tidak valid',
   );
 export const salesReturnSettleInput = z
-  .object({ expected_version: z.number().int().positive().max(2147483646) })
+  .object({
+    expected_version: z.number().int().positive().max(2147483646),
+    refund_to: z.enum(['CASH', 'DEPOSIT']).optional(),
+  })
   .strict();
+type RefundTo = 'CASH' | 'DEPOSIT';
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as JsonValue;
 const record = (value: object) => JSON.parse(JSON.stringify(value)) as Record<string, JsonValue>;
@@ -131,10 +137,33 @@ export class SalesReturnSettleService {
     return rows.length === 1 ? rows[0]! : null;
   }
 
-  private problem(status: string, invoice: Invoice, refund: string, drawer: Drawer | null) {
+  /** DEP-04: an open transfer-back request for this return blocks keeping the money as deposit. */
+  private async openTransfer(trx: Trx, companyId: string, id: string) {
+    return (
+      await sql<{ n: number }>`SELECT count(*)::int n FROM sales_return_refund_transfers
+        WHERE company_id=${companyId} AND sales_return_id=${id}::uuid
+          AND status IN ('REQUESTED','APPROVED')`.execute(trx)
+    ).rows[0]!.n;
+  }
+
+  private problem(
+    status: string,
+    invoice: Invoice,
+    refund: string,
+    drawer: Drawer | null,
+    refundTo: RefundTo = 'CASH',
+    openTransfer = 0,
+  ) {
     if (status === 'SETTLED') return 'Retur ini sudah selesai.';
     if (status !== 'RECEIVED') return 'Retur bisa diselesaikan setelah semua barangnya diterima.';
     if (!['POSTED', 'LOCKED'].includes(invoice.status)) return 'Faktur retur ini sudah dibatalkan.';
+    if (refundTo === 'DEPOSIT') {
+      if (scaled(refund, 2) <= 0n)
+        return 'Tidak ada uang yang dikembalikan untuk disimpan sebagai deposit.';
+      if (openTransfer > 0)
+        return 'Retur ini sudah punya pengajuan transfer balik; uangnya tidak bisa lagi disimpan sebagai deposit.';
+      return null;
+    }
     if (scaled(refund, 2) > 0n) {
       // RFD-01 (Owner 2026-11-26): transfer/QRIS money goes back by transfer from the Owner or
       // Finance, a later slice; this cash refund serves invoices paid in cash only.
@@ -159,6 +188,7 @@ export class SalesReturnSettleService {
       // RFD-01: an invoice paid (in part) by transfer/QRIS refunds by approved transfer.
       const route =
         scaled(split.refund, 2) === 0n ? 'NONE' : invoice.non_cash > 0 ? 'TRANSFER' : 'CASH';
+      const openTransfer = await this.openTransfer(trx, actor.companyId, id);
       const transfer = (
         await sql<{
           id: string;
@@ -190,6 +220,15 @@ export class SalesReturnSettleService {
           trx,
         ),
         problem: this.problem(row.status, invoice, split.refund, drawer),
+        // DEP-04: the customer may keep the refund as deposit (null = allowed).
+        deposit_problem: this.problem(
+          row.status,
+          invoice,
+          split.refund,
+          drawer,
+          'DEPOSIT',
+          openTransfer,
+        ),
       });
     });
   }
@@ -229,15 +268,30 @@ export class SalesReturnSettleService {
         );
       const split = splitSettlement(row.return_value, owed);
       const refunding = scaled(split.refund, 2) > 0n;
-      const drawer = refunding ? await this.drawer(trx, actor, row.branch_id, true) : null;
-      const problem = this.problem(row.status, invoice, split.refund, drawer);
+      const refundTo: RefundTo = input.refund_to ?? 'CASH';
+      const toDeposit = refundTo === 'DEPOSIT';
+      if (toDeposit)
+        // The deposit ledger guard locks the customer; take it now in the usual order.
+        await sql`SELECT 1 FROM customers WHERE company_id=${actor.companyId}
+          AND id=${invoice.customer_id}::uuid FOR UPDATE`.execute(trx);
+      const drawer =
+        refunding && !toDeposit ? await this.drawer(trx, actor, row.branch_id, true) : null;
+      const problem = this.problem(
+        row.status,
+        invoice,
+        split.refund,
+        drawer,
+        refundTo,
+        toDeposit ? await this.openTransfer(trx, actor.companyId, id) : 0,
+      );
       if (problem) throw conflict(problem);
       const at = (
         await sql<{ at: Date }>`SELECT clock_timestamp() AS "at"`.execute(trx)
       ).rows[0]!.at.toISOString();
       const settlementId = randomUUID(),
         receivablePostingId = randomUUID(),
-        cashPostingId = refunding ? randomUUID() : null;
+        cashPostingId = refunding && !toDeposit ? randomUUID() : null,
+        depositPostingId = refunding && toDeposit ? randomUUID() : null;
 
       // 1. Receivable: the return credits the invoice; cash going back is owed back first.
       await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
@@ -276,11 +330,19 @@ export class SalesReturnSettleService {
       // 4. Witness, then the return (its guard requires this transaction's witness).
       await sql`INSERT INTO sales_return_settlements(id,company_id,sales_return_id,sales_invoice_id,return_value,
           offset_amount,refund_amount,invoice_balance_before,receivable_posting_id,cash_session_id,cash_posting_id,
-          return_version_before,return_version_after,actor_id,settled_at)
+          refund_method,deposit_posting_id,return_version_before,return_version_after,actor_id,settled_at)
         VALUES(${settlementId},${actor.companyId},${id}::uuid,${invoice.id}::uuid,${row.return_value}::numeric,
           ${split.offset}::numeric,${split.refund}::numeric,${owed}::numeric,${receivablePostingId}::uuid,
-          ${drawer?.id ?? null}::uuid,${cashPostingId}::uuid,${row.version_no},${row.version_no + 1},
+          ${drawer?.id ?? null}::uuid,${cashPostingId}::uuid,${depositPostingId ? 'DEPOSIT' : null},
+          ${depositPostingId}::uuid,${row.version_no},${row.version_no + 1},
           ${actor.userId},${at}::timestamptz)`.execute(trx);
+      // 5. DEP-04: the refund stays with the store as the customer's deposit.
+      if (depositPostingId)
+        await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+            customer_id,entry_type,amount_delta,reference_type,reference_id)
+          VALUES(${randomUUID()},${actor.companyId},${depositPostingId}::uuid,1,${at}::timestamptz,${actor.userId},
+            ${invoice.customer_id}::uuid,'RETURN_REFUND',${split.refund}::numeric,'sales_return_settlement',
+            ${settlementId}::uuid)`.execute(trx);
       await sql`UPDATE sales_returns SET status='SETTLED',version_no=version_no+1,updated_at=now(),
           updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid`.execute(
         trx,
@@ -296,6 +358,7 @@ export class SalesReturnSettleService {
         offset_amount: split.offset,
         refund_amount: split.refund,
         cash_session_id: drawer?.id ?? null,
+        refund_to: refunding ? refundTo : null,
         settled_at: at,
       };
       await this.audit.append(trx, {

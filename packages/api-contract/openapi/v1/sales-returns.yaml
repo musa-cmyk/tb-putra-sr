@@ -260,7 +260,10 @@ paths:
         diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan
         tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua.
         Faktur yang dibayar transfer/QRIS tidak dikembalikan tunai di sini: lewat transfer balik
-        (RFD-01, /refund-transfer-request lalu /refund-transfer).'
+        (RFD-01, /refund-transfer-request lalu /refund-transfer). DEP-04 (Keputusan Owner
+        2026-12-06): bila pelanggan memilih, uang yang dikembalikan disimpan sebagai deposit
+        pelanggan (refund_to DEPOSIT) - tanpa laci, tanpa transfer, juga untuk faktur yang dibayar
+        transfer/QRIS, selama belum ada pengajuan transfer balik.'
       security: [{ bearerAuth: [] }]
       parameters:
         - *company
@@ -276,6 +279,10 @@ paths:
               required: [expected_version]
               properties:
                 expected_version: { type: integer, minimum: 1 }
+                refund_to:
+                  description: CASH (bawaan, laci kasir) atau DEPOSIT (disimpan sebagai deposit pelanggan).
+                  type: string
+                  enum: [CASH, DEPOSIT]
       responses:
         '200':
           description: Retur selesai
@@ -570,6 +577,7 @@ components:
           transfer,
           can_pay_transfer,
           problem,
+          deposit_problem,
         ]
       properties:
         id: { type: string, format: uuid }
@@ -585,7 +593,7 @@ components:
           description: Bagian nilai retur yang memotong piutang.
           allOf: [{ $ref: '#/components/schemas/Money' }]
         refund_amount:
-          description: Bagian nilai retur yang dikembalikan tunai.
+          description: Bagian nilai retur yang dikembalikan ke pelanggan (tunai, transfer, atau deposit).
           allOf: [{ $ref: '#/components/schemas/Money' }]
         drawer:
           type: [object, 'null']
@@ -616,6 +624,9 @@ components:
         problem:
           description: Alasan belum bisa diselesaikan; null bila bisa.
           type: [string, 'null']
+        deposit_problem:
+          description: DEP-04 - alasan uang kembali belum bisa disimpan sebagai deposit; null bila bisa.
+          type: [string, 'null']
     SalesReturnSettled:
       type: object
       additionalProperties: false
@@ -631,6 +642,7 @@ components:
           offset_amount,
           refund_amount,
           cash_session_id,
+          refund_to,
           settled_at,
         ]
       properties:
@@ -644,6 +656,7 @@ components:
         offset_amount: { $ref: '#/components/schemas/Money' }
         refund_amount: { $ref: '#/components/schemas/Money' }
         cash_session_id: { type: [string, 'null'], format: uuid }
+        refund_to: { type: [string, 'null'], enum: [CASH, DEPOSIT, null] }
         settled_at: { type: string, format: date-time }
     SalesReturnTransferSettled:
       type: object

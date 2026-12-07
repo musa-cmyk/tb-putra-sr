@@ -12,6 +12,8 @@ import type { Locale } from '../../lib/i18n';
 // RFD-01 (Owner 2026-11-26): an invoice paid by transfer/QRIS is paid back by transfer: the
 // cashier asks, the Pemeriksa approves, then the Owner/Finance records the transfer (bank +
 // reference) and the return is settled. No money leaves the drawer.
+// DEP-04 (Owner 2026-12-06): instead, the customer may keep the money as deposit: the cashier
+// settles it at once, nothing leaves the drawer or the bank.
 export type SettlementPreview = {
   id: string;
   document_no: string;
@@ -32,6 +34,7 @@ export type SettlementPreview = {
   } | null;
   can_pay_transfer: boolean;
   problem: string | null;
+  deposit_problem?: string | null;
 };
 type Bank = { id: string; name: string; active: boolean };
 
@@ -64,6 +67,10 @@ const text = {
     reference: 'Nomor referensi transfer',
     pay: 'Catat transfer balik',
     paid: (no: string) => `Transfer balik dicatat; retur ${no} selesai.`,
+    depositChoice: (amount: string) =>
+      `Atau, bila pelanggan mau, ${amount} disimpan sebagai deposit pelanggan (bisa dipakai belanja atau ditarik nanti).`,
+    toDeposit: 'Simpan sebagai deposit',
+    deposited: (no: string) => `Retur ${no} selesai; uangnya masuk deposit pelanggan.`,
     unknown: 'Belum bisa diproses. Coba lagi; data yang sama tidak tersimpan dua kali.',
   },
   'en-US': {
@@ -94,6 +101,10 @@ const text = {
     reference: 'Transfer reference number',
     pay: 'Record transfer back',
     paid: (no: string) => `Transfer back recorded; return ${no} settled.`,
+    depositChoice: (amount: string) =>
+      `Or, if the customer wants, keep ${amount} as the customer's deposit (to spend or withdraw later).`,
+    toDeposit: 'Keep as deposit',
+    deposited: (no: string) => `Return ${no} settled; the money went to the customer's deposit.`,
     unknown: 'Could not be processed. Try again; the same data is not saved twice.',
   },
 } as const;
@@ -123,6 +134,7 @@ export function SettleReturn({
   const [bank, setBank] = useState('');
   const [reference, setReference] = useState('');
   const key = useRef<string | null>(null);
+  const sent = useRef<string | null>(null);
   const preview = useQuery({
     queryKey: ['sales-return-settlement', companyId, returnId, canSettle],
     retry: false,
@@ -147,6 +159,10 @@ export function SettleReturn({
     if (busy || !p) return;
     setBusy(true);
     setProblem('');
+    // One retry key per request; a different choice (cash vs deposit) gets its own key.
+    const signature = `${path}:${JSON.stringify(body)}`;
+    if (sent.current !== signature) key.current = null;
+    sent.current = signature;
     key.current ??= crypto.randomUUID();
     try {
       const r = await apiRequest<{ document_no: string }>(
@@ -203,6 +219,7 @@ export function SettleReturn({
           : asking && p.transfer
             ? t.rejected
             : null;
+  const depositOk = canSettle && refunding && p.deposit_problem === null;
   const canSubmit = byTransfer
     ? paying
       ? Boolean(bank && reference.trim())
@@ -251,6 +268,7 @@ export function SettleReturn({
       {byTransfer ? null : (
         <p>{refunding ? t.giveCash(rupiah(locale, p.refund_amount)) : t.noRefund}</p>
       )}
+      {depositOk ? <p>{t.depositChoice(rupiah(locale, p.refund_amount))}</p> : null}
       {paying ? (
         <>
           <div className="field">
@@ -287,6 +305,16 @@ export function SettleReturn({
         {!byTransfer || paying || (asking && canSettle) ? (
           <Button type="submit" disabled={busy || !canSubmit}>
             {busy ? t.saving : byTransfer ? (paying ? t.pay : t.ask) : t.submit}
+          </Button>
+        ) : null}
+        {depositOk ? (
+          <Button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void send('settle', { refund_to: 'DEPOSIT' }, t.deposited)}
+          >
+            {t.toDeposit}
           </Button>
         ) : null}
         <Button type="button" className="secondary" onClick={onClose}>
