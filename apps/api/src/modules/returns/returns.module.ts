@@ -12,16 +12,19 @@ import { SalesReturnReceiveService } from './sales-return-receive.service.js';
 import { SalesReturnSettleService } from './sales-return-settle.service.js';
 import { SalesReturnRefundService } from './sales-return-refund.service.js';
 import { SalesReturnRefundAdapter } from './sales-return-refund.adapter.js';
+import { ReturnFeeController } from './return-fee.controller.js';
+import { ReturnFeeService } from './return-fee.service.js';
 
 // RET: sales returns (request + Pemeriksa approval, receipt with sorting, then settlement in cash or, RFD-01, by approved transfer).
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, ApprovalsModule, InventoryModule],
-  controllers: [SalesReturnController],
+  controllers: [SalesReturnController, ReturnFeeController],
   providers: [
     SalesReturnService,
     SalesReturnReceiveService,
     SalesReturnSettleService,
     SalesReturnRefundService,
+    ReturnFeeService,
     DocumentNumberService,
     {
       provide: SalesReturnAdapter,

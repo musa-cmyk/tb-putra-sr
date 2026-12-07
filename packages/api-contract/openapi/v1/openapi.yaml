@@ -140,6 +140,59 @@ paths:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1refund-transfer-request'
   /api/v1/sales-returns/{returnId}/refund-transfer:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1refund-transfer'
+  /api/v1/return-fee-settings:
+    get:
+      operationId: readReturnFeeSettings
+      tags: [Returns]
+      x-required-permission: return.sales.read
+      description: 'FEE-01: persen biaya restocking retur (layak jual / rusak); tanpa pengaturan = 0.'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+      responses:
+        '200': &returnFeeSuccess
+          description: Pengaturan biaya restocking
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [sellable_pct, damaged_pct, version_no]
+                    properties:
+                      sellable_pct: { type: string }
+                      damaged_pct: { type: string }
+                      version_no: { type: [integer, 'null'] }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveReturnFeeSettings
+      tags: [Returns]
+      x-required-permission: master.return_fee.manage
+      x-idempotency-required: true
+      description: 'FEE-01: simpan persen (0-50) dengan versi terakhir (null bila belum pernah diatur).'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sellable_pct, damaged_pct, expected_version]
+              properties:
+                sellable_pct: { type: string, pattern: '^\d{1,2}(?:\.\d{1,2})?$' }
+                damaged_pct: { type: string, pattern: '^\d{1,2}(?:\.\d{1,2})?$' }
+                expected_version: { type: [integer, 'null'], minimum: 1 }
+      responses:
+        '200': *returnFeeSuccess
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/delivery-zones:
     get:
       operationId: listDeliveryZones

@@ -36,6 +36,7 @@ import { SalesVoidService } from '../../src/modules/sales/sales-void.service.js'
 import { SalesSummaryService } from '../../src/modules/sales-report/sales-summary.service.js';
 import { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
 import { InventoryReadService } from '../../src/modules/inventory/inventory-read.service.js';
+import { ReturnFeeService } from '../../src/modules/returns/return-fee.service.js';
 import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
 import { SalesReturnRefundAdapter } from '../../src/modules/returns/sales-return-refund.adapter.js';
 import { CustomerDepositService } from '../../src/modules/payments/customer-deposit.service.js';
@@ -1775,5 +1776,153 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         );
       }
     }, 30000);
+    it('20 FEE-01 biaya restocking: 10% barang layak jual, 20% rusak; sisanya dikreditkan dan dikembalikan', async () => {
+      const access = new AccessPolicyService(f.db);
+      const fees = new ReturnFeeService(f.db, access, f.audit, f.outbox, f.idempotency);
+      const bank = (
+        await sql<{ id: string }>`SELECT id FROM banks WHERE company_id=${f.company}
+          AND code='BCA-UJI'`.execute(f.db)
+      ).rows[0]!.id;
+      expect(await fees.read(f.cashier)).toEqual({
+        sellable_pct: '0.00',
+        damaged_pct: '0.00',
+        version_no: null,
+      });
+      await expect(
+        fees.save(f.cashier, randomUUID(), {
+          sellable_pct: '10',
+          damaged_pct: '20',
+          expected_version: null,
+        }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+        SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions
+        WHERE code='master.return_fee.manage' ON CONFLICT DO NOTHING`.execute(f.db);
+      await expect(
+        fees.save(f.actor, randomUUID(), {
+          sellable_pct: '51',
+          damaged_pct: '0',
+          expected_version: null,
+        }),
+      ).rejects.toMatchObject({ name: 'ZodError' });
+      expect(
+        await fees.save(f.actor, randomUUID(), {
+          sellable_pct: '10',
+          damaged_pct: '20',
+          expected_version: null,
+        }),
+      ).toMatchObject({ sellable_pct: '10.00', damaged_pct: '20.00', version_no: 1 });
+      await expect(
+        fees.save(f.actor, randomUUID(), {
+          sellable_pct: '5',
+          damaged_pct: '5',
+          expected_version: null,
+        }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      try {
+        const customer = await f.customerService.saveCustomer(
+          f.actor,
+          randomUUID(),
+          f.input({ name: 'Bu Retur Biaya' }),
+        );
+        const o = (await f.writer.create(
+          f.cashier,
+          randomUUID(),
+          f.draftInput({
+            customer_id: customer.id,
+            items: [{ sku_id: f.draftSku.id, unit_id: f.draftUnit.id, qty: '7.0000' }],
+          }),
+          f.context,
+        )) as { id: string };
+        const c = (await f.confirm.confirm(
+          f.cashier,
+          randomUUID(),
+          o.id,
+          { expected_version: 1 },
+          f.context,
+        )) as { version_no: number };
+        const sale = (await poster.post(
+          f.cashier,
+          randomUUID(),
+          o.id,
+          { expected_version: c.version_no },
+          f.context,
+        )) as { invoice: { id: string; document_no: string } };
+        const noncash = new NonCashPaymentService(
+          f.db,
+          access,
+          new IdempotencyService(),
+          f.audit,
+          f.outbox,
+          new DocumentNumberService(new AuditService()),
+          new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+        );
+        const draft = await noncash.create(f.cashier, randomUUID(), {
+          invoice_document_no: sale.invoice.document_no,
+          payment_method_code: 'TRANSFER',
+          amount: '100.00',
+          reference_no: 'TRX RETUR FEE 01',
+          bank_id: bank,
+        });
+        await noncash.post(f.cashier, randomUUID(), draft.id, {
+          expected_version: draft.version_no,
+        });
+        const line = (
+          await sql<{ id: string }>`SELECT id FROM sales_invoice_items
+            WHERE sales_invoice_id=${sale.invoice.id}::uuid`.execute(f.db)
+        ).rows[0]!.id;
+        const r = (await returns.create(f.cashier, randomUUID(), {
+          sales_invoice_id: sale.invoice.id,
+          items: [{ sales_invoice_item_id: line, qty: '3', reason_code_id: reason }],
+        })) as Created;
+        await decide(r.approval.id, 'APPROVE');
+        await receive(
+          [
+            { condition: 'SELLABLE', qty: '2' },
+            { condition: 'DAMAGED', qty: '1' },
+          ],
+          { id: r.id },
+        );
+        // 30.03 returned: 2/3 x 10% + 1/3 x 20% = 4.004 -> fee 4.00; 26.03 goes back.
+        expect(await settler.preview(f.cashier, r.id)).toMatchObject({
+          return_value: '30.03',
+          restocking_fee: '4.00',
+          restock_sellable_pct: '10.00',
+          restock_damaged_pct: '20.00',
+          offset_amount: '0.00',
+          refund_amount: '26.03',
+        });
+        const version = ((await returns.get(f.cashier, r.id)) as { version_no: number }).version_no;
+        expect(
+          await settler.settle(f.cashier, randomUUID(), r.id, {
+            expected_version: version,
+            refund_to: 'DEPOSIT',
+          }),
+        ).toMatchObject({ status: 'SETTLED', refund_amount: '26.03', restocking_fee: '4.00' });
+        const stored = (
+          await sql<{
+            fee: string;
+            credit: string;
+            deposit: string;
+          }>`SELECT k.restocking_fee::text fee,
+              (SELECT amount_delta::text FROM receivable_ledger l WHERE l.posting_id=k.receivable_posting_id
+                AND l.entry_type='RETURN_CREDIT') credit,
+              (SELECT sum(amount_delta)::text FROM customer_deposit_ledger d
+                WHERE d.customer_id=${customer.id}::uuid) deposit
+            FROM sales_return_settlements k WHERE k.sales_return_id=${r.id}::uuid`.execute(f.db)
+        ).rows[0]!;
+        expect(stored).toEqual({ fee: '4.00', credit: '-26.03', deposit: '26.03' });
+        expect(await invoiceState(sale.invoice.id)).toMatchObject({ balance: '0.00' });
+        // A settlement (and its fee) cannot be changed afterwards.
+        await expect(
+          sql`UPDATE sales_return_settlements SET restocking_fee=0 WHERE sales_return_id=${r.id}::uuid`.execute(
+            f.db,
+          ),
+        ).rejects.toMatchObject({ code: '23514' });
+      } finally {
+        await sql`UPDATE return_fee_settings SET sellable_pct=0,damaged_pct=0,version_no=version_no+1
+          WHERE company_id=${f.company}`.execute(f.db);
+      }
+    }, 90000);
   },
 );

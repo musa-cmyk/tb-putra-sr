@@ -747,6 +747,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/return-fee-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description FEE-01: persen biaya restocking retur (layak jual / rusak); tanpa pengaturan = 0. */
+        get: operations["readReturnFeeSettings"];
+        /** @description FEE-01: simpan persen (0-50) dengan versi terakhir (null bila belum pernah diatur). */
+        put: operations["saveReturnFeeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-zones": {
         parameters: {
             query?: never;
@@ -8875,6 +8893,12 @@ export interface components {
             version_no: number;
             invoice_no: string;
             return_value: components["schemas"]["schemas-Money"];
+            /** @description FEE-01: biaya restocking yang ditahan toko (0 bila belum diatur); sisanya dikreditkan. */
+            restocking_fee: components["schemas"]["schemas-Money"];
+            /** @description Persen untuk barang layak jual. */
+            restock_sellable_pct: string;
+            /** @description Persen untuk barang rusak. */
+            restock_damaged_pct: string;
             /** @description Sisa piutang faktur saat ini. */
             invoice_owed: components["schemas"]["schemas-Money"];
             /** @description Bagian nilai retur yang memotong piutang. */
@@ -8924,6 +8948,7 @@ export interface components {
             cash_session_id: string | null;
             /** @enum {string|null} */
             refund_to: "CASH" | "DEPOSIT" | null;
+            restocking_fee: components["schemas"]["schemas-Money"];
             /** Format: date-time */
             settled_at: string;
         };
@@ -13700,6 +13725,77 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    readReturnFeeSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pengaturan biaya restocking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sellable_pct: string;
+                            damaged_pct: string;
+                            version_no: number | null;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    saveReturnFeeSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sellable_pct: string;
+                    damaged_pct: string;
+                    expected_version: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Pengaturan biaya restocking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sellable_pct: string;
+                            damaged_pct: string;
+                            version_no: number | null;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listDeliveryZones: {
