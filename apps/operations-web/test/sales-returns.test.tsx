@@ -443,6 +443,54 @@ describe('RET-01/02 retur penjualan', () => {
     expect(JSON.parse(String(post[1]!.body))).toEqual({ expected_version: 3 });
   });
 
+  it('DEP-04 uang retur boleh disimpan sebagai deposit pelanggan, tanpa laci dan tanpa transfer', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST')
+        return respond({ document_no: 'RTJ/PST/202612/0007', status: 'SETTLED' });
+      if (url.endsWith('/settlement'))
+        return respond({ ...transferPreview(null), deposit_problem: null });
+      return respond(transferList);
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0007' }));
+    expect(await screen.findByText(/disimpan sebagai deposit pelanggan/u)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan sebagai deposit' }));
+    expect(
+      await screen.findByText(
+        'Retur RTJ/PST/202612/0007 selesai; uangnya masuk deposit pelanggan.',
+      ),
+    ).toBeInTheDocument();
+    const post = fetch.mock.calls.find(([, i]) => i?.method === 'POST')!;
+    expect(String(post[0])).toContain(`/sales-returns/${transferReturn}/settle`);
+    expect(JSON.parse(String(post[1]!.body))).toEqual({
+      expected_version: 3,
+      refund_to: 'DEPOSIT',
+    });
+  });
+
+  it('DEP-04 sudah ada pengajuan transfer balik: pilihan deposit tidak muncul', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/settlement')
+        ? respond({
+            ...transferPreview({
+              id: 'aa000000-0000-4000-8000-000000000099',
+              status: 'REQUESTED',
+              approval_status: 'PENDING',
+              approval_no: 'APR-1',
+            }),
+            deposit_problem: 'Retur ini sudah punya pengajuan transfer balik.',
+          })
+        : respond(transferList),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0007' }));
+    expect(await screen.findByText(/Menunggu persetujuan Pemeriksa/u)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Simpan sebagai deposit' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('RFD-01 menunggu Pemeriksa: tidak ada tombol; disetujui: Pemilik/Keuangan mencatat rekening dan referensi', async () => {
     const before = [...session.profile.permissions];
     session.profile.permissions = ['return.sales.read', 'return.sales.refund_transfer'];

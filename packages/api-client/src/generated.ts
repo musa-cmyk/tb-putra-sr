@@ -687,7 +687,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua. Faktur yang dibayar transfer/QRIS tidak dikembalikan tunai di sini: lewat transfer balik (RFD-01, /refund-transfer-request lalu /refund-transfer). */
+        /** @description RET-06 (Keputusan Owner 2026-11-26 RET-04 dan 2026-12-03): retur yang semua barangnya sudah diterima diselesaikan sekali. Nilai retur memotong piutang faktur dulu; sisanya dikembalikan tunai dari laci kas kasir sendiri yang terbuka di cabang retur. Tanpa persetujuan kedua. Faktur yang dibayar transfer/QRIS tidak dikembalikan tunai di sini: lewat transfer balik (RFD-01, /refund-transfer-request lalu /refund-transfer). DEP-04 (Keputusan Owner 2026-12-06): bila pelanggan memilih, uang yang dikembalikan disimpan sebagai deposit pelanggan (refund_to DEPOSIT) - tanpa laci, tanpa transfer, juga untuk faktur yang dibayar transfer/QRIS, selama belum ada pengajuan transfer balik. */
         post: operations["settleSalesReturn"];
         delete?: never;
         options?: never;
@@ -8798,7 +8798,7 @@ export interface components {
             invoice_owed: components["schemas"]["schemas-Money"];
             /** @description Bagian nilai retur yang memotong piutang. */
             offset_amount: components["schemas"]["schemas-Money"];
-            /** @description Bagian nilai retur yang dikembalikan tunai. */
+            /** @description Bagian nilai retur yang dikembalikan ke pelanggan (tunai, transfer, atau deposit). */
             refund_amount: components["schemas"]["schemas-Money"];
             drawer: {
                 /** Format: uuid */
@@ -8823,6 +8823,8 @@ export interface components {
             can_pay_transfer: boolean;
             /** @description Alasan belum bisa diselesaikan; null bila bisa. */
             problem: string | null;
+            /** @description DEP-04 - alasan uang kembali belum bisa disimpan sebagai deposit; null bila bisa. */
+            deposit_problem: string | null;
         };
         SalesReturnSettled: {
             /** Format: uuid */
@@ -8839,6 +8841,8 @@ export interface components {
             refund_amount: components["schemas"]["schemas-Money"];
             /** Format: uuid */
             cash_session_id: string | null;
+            /** @enum {string|null} */
+            refund_to: "CASH" | "DEPOSIT" | null;
             /** Format: date-time */
             settled_at: string;
         };
@@ -13398,6 +13402,11 @@ export interface operations {
             content: {
                 "application/json": {
                     expected_version: number;
+                    /**
+                     * @description CASH (bawaan, laci kasir) atau DEPOSIT (disimpan sebagai deposit pelanggan).
+                     * @enum {string}
+                     */
+                    refund_to?: "CASH" | "DEPOSIT";
                 };
             };
         };
