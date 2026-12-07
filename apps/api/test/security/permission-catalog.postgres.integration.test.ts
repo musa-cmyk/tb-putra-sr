@@ -26,7 +26,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         .filter(([code]) => !catalog.has(code))
         .map(([code, file]) => `${code} (${file})`);
       expect(missing).toEqual([]);
-    });
+      // Scanning every source file grows with the codebase; 5 s is too tight on a busy runner.
+    }, 30000);
 
     it('000069 rows are catalog only and granted to nobody', async () => {
       const rows = (
