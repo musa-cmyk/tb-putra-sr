@@ -180,7 +180,7 @@ export function ApprovalRecoveryPanel({
       {order.status === 'RETURNED' && (
         <p>
           Pesanan dapat diperbaiki melalui pilihan di atas atau{' '}
-          <Link href={{ pathname: '/sales/manual-pricing' }}>harga dan diskon draf</Link>.
+          <Link href={{ pathname: '/sales/manual-pricing' }}>harga dan diskon konsep</Link>.
           Persetujuan lama tetap menjadi riwayat.
         </p>
       )}

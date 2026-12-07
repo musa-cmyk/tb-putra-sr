@@ -37,7 +37,7 @@ const text = {
     invoiceTotal: 'Nilai faktur',
     remaining: 'Sisa tagihan sekarang',
     posted: 'Dicatat lunas',
-    states: { DRAFT: 'Draf', POSTED: 'Tercatat lunas' } as Record<string, string>,
+    states: { DRAFT: 'Konsep', POSTED: 'Tercatat lunas' } as Record<string, string>,
     loading: 'Memuat bukti pembayaran…',
     unknown: 'Bukti pembayaran tidak dapat dimuat.',
     notNoncash: 'Ini bukan pembayaran transfer/QRIS.',

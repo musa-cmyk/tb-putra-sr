@@ -22,7 +22,7 @@ export function activationState(row: SalesRuntimeItem): string {
   if (row.live) return 'Berlaku sekarang';
   if (row.active) return 'Disetujui, belum mulai berlaku';
   if (row.deactivation_request_id) return 'Sudah dimatikan (riwayat)';
-  return 'Draf, belum diajukan';
+  return 'Konsep, belum diajukan';
 }
 
 /** Local "YYYY-MM-DDTHH:mm" from an <input type="datetime-local"> to an ISO instant. */
@@ -283,7 +283,7 @@ export function CreateActivation({ onDone }: { onDone: () => void }) {
       setError(
         errorText(
           e,
-          'Hasil penyimpanan belum diketahui. Muat ulang halaman sebelum mencoba lagi; draf yang sama tidak tercatat dua kali.',
+          'Hasil penyimpanan belum diketahui. Muat ulang halaman sebelum mencoba lagi; konsep yang sama tidak tercatat dua kali.',
         ),
       );
     } finally {
@@ -293,17 +293,17 @@ export function CreateActivation({ onDone }: { onDone: () => void }) {
   return (
     <form
       className="card stack"
-      aria-label="Buat draf aktivasi"
+      aria-label="Buat konsep aktivasi"
       aria-busy={busy}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <h2>Buat draf aktivasi</h2>
+      <h2>Buat konsep aktivasi</h2>
       <p>
         Aturan hitung tetap: tanpa pajak, total dibulatkan ke Rp100. Nomor dokumen berbentuk
-        AWALAN/KODE_CABANG/TAHUNBULAN/0001. Draf belum mengubah apa pun sampai diajukan dan
+        AWALAN/KODE_CABANG/TAHUNBULAN/0001. Konsep belum mengubah apa pun sampai diajukan dan
         disetujui.
       </p>
       <label>
@@ -363,9 +363,11 @@ export function CreateActivation({ onDone }: { onDone: () => void }) {
         </Notice>
       ) : null}
       {error ? <Notice kind="error">{error}</Notice> : null}
-      {saved ? <p role="status">Draf tersimpan. Ajukan &quot;nyalakan&quot; dari daftar.</p> : null}
+      {saved ? (
+        <p role="status">Konsep tersimpan. Ajukan &quot;nyalakan&quot; dari daftar.</p>
+      ) : null}
       <button type="submit" disabled={busy || !ready}>
-        Simpan draf
+        Simpan konsep
       </button>
     </form>
   );

@@ -31,7 +31,7 @@ export function posStockWarnings(lines: readonly CartLine[]): string[] {
           `Data stok ${group.name} berbeda antarbaris. Periksa ulang sumber ketersediaan sebelum transaksi final.`,
         ]
       : group.qty > group.available
-        ? [`Stok saat ini tidak cukup untuk ${group.name}. Draf ini tidak memesan barang.`]
+        ? [`Stok saat ini tidak cukup untuk ${group.name}. Konsep ini tidak memesan barang.`]
         : [],
   );
 }

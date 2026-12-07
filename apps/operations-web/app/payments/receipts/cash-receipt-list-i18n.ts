@@ -45,10 +45,10 @@ export const receiptListMessages = {
     method: 'Metode',
     invoice: 'Invoice',
     received: 'Waktu diterima (UTC)',
-    new: 'Buat draf tunai',
+    new: 'Buat konsep tunai',
     asOf: 'Dibaca pada',
     states: {
-      DRAFT: 'Draf',
+      DRAFT: 'Konsep',
       PENDING_VERIFICATION: 'Menunggu verifikasi',
       VERIFIED: 'Terverifikasi',
       POSTED: 'Dibukukan',

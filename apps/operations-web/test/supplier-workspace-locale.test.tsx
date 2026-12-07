@@ -172,7 +172,7 @@ describe('PRD-ADM-008 / AC-GEN-035: daftar dan profil pemasok bilingual', () => 
   it('create mempertahankan semua input saat locale berubah dan mengirim payload canonical', async () => {
     render(<PurchasingList kind="suppliers" />, { wrapper: Wrapper });
     await screen.findByRole('link', { name: row.name! });
-    fireEvent.click(screen.getByRole('button', { name: 'Buat draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat konsep' }));
     fireEvent.change(screen.getByLabelText('Kode pemasok'), { target: { value: 'SUP-NEW' } });
     fireEvent.change(screen.getByLabelText('Nama pemasok'), { target: { value: 'Input tetap' } });
     fireEvent.change(screen.getByLabelText('Telepon'), { target: { value: '000456' } });
@@ -247,7 +247,7 @@ describe('PRD-ADM-008 / AC-GEN-035: daftar dan profil pemasok bilingual', () => 
     expect(screen.getByLabelText('Tax number (leave blank to clear)')).toHaveValue('');
     indonesian();
     expect(screen.getByRole('checkbox', { name: 'Ganti atau hapus nomor pajak' })).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await waitFor(() => expect(state.command).toHaveBeenCalledOnce());
     expect(state.command.mock.calls[0]?.[2]).toEqual(
       expect.objectContaining({ tax_number: null, expected_version: 3 }),
@@ -269,7 +269,7 @@ describe('PRD-ADM-008 / AC-GEN-035: daftar dan profil pemasok bilingual', () => 
     expect(state.command).toHaveBeenCalledOnce();
     indonesian();
     expect(state.command).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
     await waitFor(() => expect(state.command).toHaveBeenCalledTimes(2));
     expect(state.command.mock.calls[1]).toEqual(state.command.mock.calls[0]);
   });

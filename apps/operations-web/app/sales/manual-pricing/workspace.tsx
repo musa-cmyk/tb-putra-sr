@@ -51,7 +51,7 @@ function money(raw: string) {
 function message(error: unknown) {
   if (error instanceof ApiError) {
     if (error.code === 'VERSION_CONFLICT')
-      return 'Draf atau sumber harga berubah. Muat ulang lalu buat proposal baru.';
+      return 'Konsep atau sumber harga berubah. Muat ulang lalu buat proposal baru.';
     if (error.status === 403)
       return 'Perubahan tidak diizinkan atau melampaui batas kewenangan Anda.';
     return error.fieldErrors.length
@@ -67,8 +67,8 @@ export function ManualPricingWorkspace() {
   return (
     <Protected permission="sales.price.override">
       <AppHeader />
-      <PageShell title="Harga dan diskon draf" eyebrow="Penjualan">
-        <Notice>Perubahan disimpan pada draf. Stok dan pembayaran belum diproses.</Notice>
+      <PageShell title="Harga dan diskon konsep" eyebrow="Penjualan">
+        <Notice>Perubahan disimpan pada konsep. Stok dan pembayaran belum diproses.</Notice>
         <ManualSession
           key={JSON.stringify([
             profile?.user.id,
@@ -144,15 +144,15 @@ function ManualSession() {
     );
   return (
     <section className="card">
-      <h2>Pilih draf tersimpan</h2>
-      <label htmlFor="manual-order">Nomor draf</label>
+      <h2>Pilih konsep tersimpan</h2>
+      <label htmlFor="manual-order">Nomor konsep</label>
       <select
         id="manual-order"
         disabled={listing.isFetching}
         value={orderId}
         onChange={(event) => setOrderId(event.target.value)}
       >
-        <option value="">Pilih draf</option>
+        <option value="">Pilih konsep</option>
         {listing.data?.items
           .filter((row) => row.counter_id === context.counter_id)
           .map((row) => (
@@ -163,10 +163,10 @@ function ManualSession() {
       </select>
       {listing.isError ? <Notice kind="error">{message(listing.error)}</Notice> : null}
       {listing.isSuccess && !listing.data.items.length ? (
-        <p>Belum ada draf pada cabang ini.</p>
+        <p>Belum ada konsep pada cabang ini.</p>
       ) : null}
       {detail.isFetching ? (
-        <p role="status">Memuat harga draf...</p>
+        <p role="status">Memuat harga konsep...</p>
       ) : detail.isError ? (
         <Notice kind="error">{message(detail.error)}</Notice>
       ) : detail.data ? (
@@ -183,7 +183,7 @@ function ManualSession() {
           disabled={detail.isFetching}
           onClick={() => setGeneration((value) => value + 1)}
         >
-          Muat ulang draf
+          Muat ulang konsep
         </Button>
       ) : null}
       <p>
@@ -254,7 +254,7 @@ function ManualEditor({
   return (
     <div className={styles.editor}>
       <h2>{data.document_no}</h2>
-      <p>Versi draf {data.version_no}. Jumlah barang dibaca dari draf tersimpan.</p>
+      <p>Versi konsep {data.version_no}. Jumlah barang dibaca dari konsep tersimpan.</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -336,7 +336,7 @@ function ManualEditor({
               </section>
             );
           })}
-          <label htmlFor="manual-invoice">Diskon nominal seluruh draf</label>
+          <label htmlFor="manual-invoice">Diskon nominal seluruh konsep</label>
           <input
             id="manual-invoice"
             inputMode="decimal"
@@ -349,8 +349,8 @@ function ManualEditor({
             }}
           />
           <p>
-            Gunakan koma atau titik untuk desimal, tanpa pemisah ribuan. Diskon seluruh draf dibagi
-            proporsional oleh server.
+            Gunakan koma atau titik untuk desimal, tanpa pemisah ribuan. Diskon seluruh konsep
+            dibagi proporsional oleh server.
           </p>
           {data.attachment_selection_available ? (
             <PriceAttachmentPanel
@@ -390,7 +390,7 @@ function ManualEditor({
           <Notice>
             {proposal.approval_required
               ? 'Perlu pemeriksaan independen sebelum harga dapat diterapkan.'
-              : 'Proposal dapat diterapkan pada draf ini.'}
+              : 'Proposal dapat diterapkan pada konsep ini.'}
           </Notice>
           {proposal.approval_required && profile?.permissions.includes('sales.order.confirm') && (
             <Button
@@ -431,13 +431,13 @@ function ManualEditor({
                 setNotice(
                   proposal.approval_required
                     ? 'Permintaan pemeriksaan tersimpan. Tunggu keputusan pemeriksa.'
-                    : 'Harga diterapkan pada draf. Muat ulang untuk melihat nominal terbaru.',
+                    : 'Harga diterapkan pada konsep. Muat ulang untuk melihat nominal terbaru.',
                 );
                 if (!proposal.approval_required) reload();
               })
             }
           >
-            {proposal.approval_required ? 'Ajukan pemeriksaan' : 'Terapkan ke draf'}
+            {proposal.approval_required ? 'Ajukan pemeriksaan' : 'Terapkan ke konsep'}
           </Button>
         </section>
       ) : null}

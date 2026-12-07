@@ -31,7 +31,7 @@ const messages = {
     title: 'Daftar Harga',
     create: 'Buat daftar harga',
     item: 'Tambah item harga',
-    edit: 'Ubah draf',
+    edit: 'Ubah konsep',
     replacement: 'Buat versi pengganti',
     save: 'Simpan',
     cancel: 'Batal',

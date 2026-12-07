@@ -344,7 +344,7 @@ export function SalesDetail({ id }: { id: string }) {
           data.allowed_commands.includes('sales.order.update') ? (
             <p>
               <Link href={{ pathname: '/pos', query: { order_id: data.id } }}>
-                Buka draf di kasir
+                Buka konsep di kasir
               </Link>
             </p>
           ) : null}

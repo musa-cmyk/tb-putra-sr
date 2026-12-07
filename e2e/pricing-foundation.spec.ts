@@ -292,7 +292,7 @@ test('Approved price successor retains history and pending state on every viewpo
   await page.getByLabel('Alasan perubahan').fill('Synthetic reason');
   await draft.getByRole('button', { name: 'Ajukan approval' }).click();
   await expect(draft).toContainText('PENDING');
-  await expect(draft.getByRole('button', { name: 'Ubah draf' })).toBeDisabled();
+  await expect(draft.getByRole('button', { name: 'Ubah konsep' })).toBeDisabled();
   await expect(draft.getByRole('button', { name: 'Ajukan approval' })).toBeDisabled();
   await expect(page.getByRole('article').filter({ hasText: 'v2 APPROVED' })).toHaveCount(1);
   await accessible(page);

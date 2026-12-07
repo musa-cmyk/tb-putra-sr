@@ -549,7 +549,7 @@ for (const width of [360, 390, 820, 1280]) {
         await mockTransferWorkspaces(page, () => current);
         await openTransferFixture(page, probe, width);
         await probe.measure('trf-01', 'readiness', async () => {
-          await page.getByRole('button', { name: 'Buat draft transfer' }).click();
+          await page.getByRole('button', { name: 'Buat konsep transfer' }).click();
           await expect(page.getByLabel('Gudang sumber')).toBeVisible();
         });
         await probe.check('trf-01', width);

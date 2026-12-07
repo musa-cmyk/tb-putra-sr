@@ -229,7 +229,7 @@ describe('PRD-ADM-008 / AC-GEN-035 migration demo localization', () => {
   });
 
   it.each([
-    ['DRAFT', 'Draf', 'Draft'],
+    ['DRAFT', 'Konsep', 'Draft'],
     ['FILE_UPLOADED', 'File diunggah', 'File uploaded'],
     ['MAPPED', 'Pemetaan siap', 'Mapping ready'],
     ['VALIDATING', 'Sedang diperiksa', 'Validating'],

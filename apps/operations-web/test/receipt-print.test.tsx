@@ -156,7 +156,7 @@ describe('PRINT-01 cetak struk 80 mm', () => {
     expect(bodies).toEqual([{ layout: 'THERMAL_80', reason: 'kertas macet' }]);
   });
 
-  it('menjelaskan penjualan yang belum diposting dan memakai kunci sama saat hasil belum pasti', async () => {
+  it('menjelaskan penjualan yang belum dibukukan dan memakai kunci sama saat hasil belum pasti', async () => {
     const keys: string[] = [];
     let call = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
@@ -173,7 +173,7 @@ describe('PRINT-01 cetak struk 80 mm', () => {
     await user.click(screen.getByRole('button', { name: 'Cetak struk' }));
     await waitFor(() => expect(screen.getByText(/Struk belum bisa disiapkan/)).toBeVisible());
     await user.click(screen.getByRole('button', { name: 'Cetak struk' }));
-    await waitFor(() => expect(screen.getByText(/setelah penjualan diposting/)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(/setelah penjualan dibukukan/)).toBeVisible());
     expect(keys[1]).toBe(keys[0]);
     expect(window.print).not.toHaveBeenCalled();
   });

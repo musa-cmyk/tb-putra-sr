@@ -52,7 +52,7 @@ async function show(prefix = false) {
       port={port}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
   await screen.findByTestId('draft-id');
   return { port, value };
 }
@@ -87,7 +87,7 @@ describe('L024-AC-004/005: target penggabungan barcode ambigu dipilih eksplisit'
         line.id === id(92) ? { ...line, qty: '5.0000' } : line,
       );
       port.update.mockResolvedValueOnce({ ...value, version_no: 2, items });
-      fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Simpan konsep' }));
       await waitFor(() => expect(screen.getByTestId('draft-version')).toHaveTextContent('2'));
       expect(port.update).toHaveBeenCalledWith(value.id, 1, { items }, expect.any(String));
       expect(port.create).not.toHaveBeenCalled();

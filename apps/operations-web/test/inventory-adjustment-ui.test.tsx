@@ -170,9 +170,9 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     const user = userEvent.setup();
     render(<StockAdjustmentListContent />, { wrapper: Wrapper });
     await screen.findByText('Belum ada penyesuaian stok di cabang/gudang Anda.');
-    await user.click(screen.getByRole('button', { name: 'Buat draft' }));
+    await user.click(screen.getByRole('button', { name: 'Buat konsep' }));
     const editor = screen
-      .getByRole('heading', { name: 'Buat draft', level: 2 })
+      .getByRole('heading', { name: 'Buat konsep', level: 2 })
       .closest('section')!;
     await user.type(within(editor).getByLabelText('Jenis penyesuaian'), 'manual');
     for (const [label, value] of [
@@ -186,7 +186,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
       await user.paste(value);
     }
     await user.type(within(editor).getByLabelText('Perubahan kuantitas'), '-2.1250');
-    await user.click(within(editor).getByRole('button', { name: 'Buat draft' }));
+    await user.click(within(editor).getByRole('button', { name: 'Buat konsep' }));
 
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(`/inventory/adjustments/${ids.adjustment}`),
@@ -224,7 +224,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     expect(screen.queryByRole('button', { name: /Setujui|Tolak/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Edit draft' }));
     expect(screen.getByDisplayValue('-2.1250')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Simpan draft' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Simpan konsep' })).toBeVisible();
   });
 
   it('edits a draft with optimistic concurrency without changing decimal representation', async () => {
@@ -251,9 +251,9 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     const quantity = screen.getByLabelText('Perubahan kuantitas');
     await user.clear(quantity);
     await user.type(quantity, '-3.5000');
-    await user.click(screen.getByRole('button', { name: 'Simpan draft' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan konsep' }));
 
-    expect(await screen.findByText('Draft berhasil disimpan.')).toBeVisible();
+    expect(await screen.findByText('Konsep berhasil disimpan.')).toBeVisible();
     expect(patchRequest?.headers.get('If-Match')).toBe('"v2"');
     expect(patchRequest?.headers.get('Idempotency-Key')).toBeTruthy();
     const body = (await patchRequest?.json()) as {
@@ -280,7 +280,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
       result: { status: 'CANCELLED', effective_workflow_label: 'CANCELLED' },
     },
     {
-      button: 'Posting stok',
+      button: 'Bukukan stok',
       command: 'post',
       success: 'Penyesuaian berhasil dicatat ke buku stok.',
       initial: { status: 'APPROVED', effective_workflow_label: 'APPROVED' },
@@ -335,7 +335,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     const user = userEvent.setup();
     render(<StockAdjustmentDetailContent adjustmentId={ids.adjustment} />, { wrapper: Wrapper });
     await screen.findByText(/Persetujuan selesai/);
-    await user.click(screen.getByRole('button', { name: 'Posting stok' }));
+    await user.click(screen.getByRole('button', { name: 'Bukukan stok' }));
     expect(await screen.findByText(/Versi berubah/)).toBeVisible();
     expect(detailCalls).toBeGreaterThan(1);
   });
@@ -356,7 +356,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
       wrapper: Wrapper,
     });
     expect(
-      await screen.findByText(/sudah diposting dan bersifat tidak dapat diubah/),
+      await screen.findByText(/sudah dibukukan dan bersifat tidak dapat diubah/),
     ).toBeVisible();
     expect(screen.getAllByText(ids.posting).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Edit draft' })).not.toBeInTheDocument();

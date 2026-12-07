@@ -73,7 +73,7 @@ afterEach(() => {
 
 describe('activationState / localToIso', () => {
   it('describes each state in plain words', () => {
-    expect(activationState(item())).toBe('Draf, belum diajukan');
+    expect(activationState(item())).toBe('Konsep, belum diajukan');
     expect(
       activationState(
         item({ pending_request: { id: 'r', action_code: 'sales.runtime.activate' } }),
@@ -144,7 +144,7 @@ describe('SalesRuntimeWorkspace (SIP-05)', () => {
     serve([]);
     mount();
     await screen.findByText('Belum ada aktivasi.');
-    const save = screen.getByRole('button', { name: 'Simpan draf' });
+    const save = screen.getByRole('button', { name: 'Simpan konsep' });
     fireEvent.change(screen.getByLabelText('Awalan nomor faktur'), { target: { value: 'so' } });
     expect(screen.getByText('Awalan pesanan dan faktur harus berbeda.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Awalan nomor faktur'), { target: { value: 'inv' } });
@@ -154,7 +154,7 @@ describe('SalesRuntimeWorkspace (SIP-05)', () => {
     fireEvent.change(screen.getByLabelText('Alasan'), { target: { value: 'Mulai toko' } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
-    await screen.findByText(/Draf tersimpan/);
+    await screen.findByText(/Konsep tersimpan/);
     const call = state.request.mock.calls.find(([, o]) => o?.method === 'POST')!;
     expect(call[0]).toBe('/api/v1/sales-runtime-activations');
     expect(call[1].body).toEqual({
@@ -176,6 +176,6 @@ describe('SalesRuntimeWorkspace (SIP-05)', () => {
     });
     fireEvent.change(screen.getByLabelText('Alasan'), { target: { value: 'x' } });
     expect(screen.getByText('Waktu mulai tidak boleh di masa lalu.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Simpan draf' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Simpan konsep' })).toBeDisabled();
   });
 });

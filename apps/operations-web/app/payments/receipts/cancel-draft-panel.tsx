@@ -83,12 +83,12 @@ export function CancelDraftPanel({
   if (!open)
     return (
       <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        Batalkan draf struk
+        Batalkan konsep struk
       </button>
     );
   return (
     <form
-      aria-label="Batalkan draf struk"
+      aria-label="Batalkan konsep struk"
       aria-busy={busy}
       className="stack"
       onSubmit={(e) => {
@@ -96,7 +96,7 @@ export function CancelDraftPanel({
         void submit();
       }}
     >
-      <p>Draf yang dibatalkan tidak dapat diposting lagi. Riwayatnya tetap tersimpan.</p>
+      <p>Konsep yang dibatalkan tidak dapat dibukukan lagi. Riwayatnya tetap tersimpan.</p>
       <label>
         Alasan pembatalan
         <select value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)}>
@@ -120,7 +120,7 @@ export function CancelDraftPanel({
       </label>
       {error ? <Notice kind="error">{error}</Notice> : null}
       <button type="submit" disabled={busy || !ready}>
-        Ya, batalkan draf
+        Ya, batalkan konsep
       </button>{' '}
       <button type="button" className="secondary" disabled={busy} onClick={() => setOpen(false)}>
         Kembali

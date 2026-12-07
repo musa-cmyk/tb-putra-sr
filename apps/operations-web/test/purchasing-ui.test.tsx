@@ -129,7 +129,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     (kind) => {
       state.profile.permissions = [];
       render(<PurchasingList kind={kind} />, { wrapper: Wrapper });
-      expect(screen.queryByRole('button', { name: 'Buat draft' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Buat konsep' })).not.toBeInTheDocument();
       expect(fetch).not.toHaveBeenCalled();
     },
   );
@@ -176,7 +176,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     await screen.findByText('Belum ada dokumen yang sesuai.');
     await user.click(screen.getByRole('button', { name: 'Halaman sebelumnya' }));
     await screen.findByRole('link', { name: 'QUEUE-PO' });
-    expect(screen.queryByRole('button', { name: 'Buat draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Buat konsep' })).not.toBeInTheDocument();
   });
   it.each(['VERSION_CONFLICT', 'STATE_CONFLICT'])(
     'P07 %s refreshes state and removes stale command capability',
@@ -231,7 +231,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
       };
       render(<PurchasingDetail kind="receipts" id={id} />, { wrapper: Wrapper });
       await screen.findByRole('heading', { name: 'WAIT-GR' });
-      expect(screen.queryByRole('button', { name: /Posting penerimaan/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Bukukan penerimaan/ })).not.toBeInTheDocument();
     },
   );
   it('P07 approved receipt exception exposes a separate posting command', async () => {
@@ -244,7 +244,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
       lines: [],
     };
     render(<PurchasingDetail kind="receipts" id={id} />, { wrapper: Wrapper });
-    expect(await screen.findByRole('button', { name: /Posting penerimaan/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /Bukukan penerimaan/ })).toBeVisible();
     expect(commands).toHaveLength(0);
   });
   it.each([
@@ -295,7 +295,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
       ).toBeVisible();
       expect(screen.queryByText('Menunggu approval')).not.toBeInTheDocument();
       expect(screen.queryByText('Menunggu keputusan pemeriksa lain.')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Posting penerimaan/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Bukukan penerimaan/ })).not.toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: 'Catat dikirim ke pemasok' }),
       ).not.toBeInTheDocument();
@@ -545,7 +545,9 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     await screen.findByRole('option', { name: 'SKU-F4' });
     await user.selectOptions(await screen.findByLabelText('SKU'), line);
     expect(
-      await screen.findByText('Aturan belum diatur. Posting penerimaan barang (GR) akan ditahan.'),
+      await screen.findByText(
+        'Aturan belum diatur. Pembukuan penerimaan barang (GR) akan ditahan.',
+      ),
     ).toBeVisible();
     expect(screen.getByLabelText('Batch wajib')).toHaveValue('');
     expect(screen.getByLabelText('Kedaluwarsa wajib')).toHaveValue('');

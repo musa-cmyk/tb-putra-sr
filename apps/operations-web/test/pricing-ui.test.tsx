@@ -261,7 +261,7 @@ it('minimum decimal and immutable active version render without floating-point c
   expect(await screen.findByText('12345678901234567.89')).toBeVisible();
   expect(screen.getByText('10.00')).toBeVisible();
   expect(screen.getByText('Disetujui; di luar periode efektif')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Ubah draf' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Ubah konsep' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Ajukan approval' })).not.toBeInTheDocument();
 });
 it('permission/context change drops selected scoped data', async () => {
@@ -330,7 +330,7 @@ it.each(['PENDING', 'IN_REVIEW'])(
     ];
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Lihat item' }));
-    expect(await screen.findByRole('button', { name: 'Ubah draf' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Ubah konsep' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Test' } });
     expect(screen.getByRole('button', { name: 'Ajukan approval' })).toBeDisabled();
     expect(commands).toHaveLength(0);

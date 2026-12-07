@@ -117,11 +117,13 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
     );
     const view = render(<Page />);
     state.orderId = id(21);
-    state.request.mockResolvedValueOnce(lookup('Barang draf terbaru'));
+    state.request.mockResolvedValueOnce(lookup('Barang konsep terbaru'));
     view.rerender(<Page />);
-    expect(await screen.findByRole('heading', { name: 'Barang draf terbaru' })).toBeInTheDocument();
-    await act(() => Promise.resolve(completeOld(lookup('Barang draf lama'))));
-    expect(screen.queryByRole('heading', { name: 'Barang draf lama' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Barang konsep terbaru' }),
+    ).toBeInTheDocument();
+    await act(() => Promise.resolve(completeOld(lookup('Barang konsep lama'))));
+    expect(screen.queryByRole('heading', { name: 'Barang konsep lama' })).not.toBeInTheDocument();
     state.request.mockResolvedValueOnce({
       data: {
         id: id(21),
@@ -136,7 +138,7 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
         grand_total: '0.00',
       },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
     expect(await screen.findByTestId('draft-id')).toHaveTextContent(id(21));
     expect(state.request.mock.calls.map(([path]) => String(path))).toEqual([
       '/api/v1/pos/items?page_size=100&order_id=' + id(20),
@@ -192,8 +194,8 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
         grand_total: '0.00',
       },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Buka draf tersimpan' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Isi draf tidak cocok');
+    fireEvent.click(screen.getByRole('button', { name: 'Buka konsep tersimpan' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Isi konsep tidak cocok');
     expect(screen.queryByText('DRAF-LAIN-SINTETIS', { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByTestId('draft-id')).not.toBeInTheDocument();
     expect(state.request).toHaveBeenCalledTimes(2);
@@ -276,7 +278,7 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
       );
       expect(screen.getByRole('alert')).toHaveTextContent('Akses tidak tersedia');
       expect(screen.queryByRole('heading', { name: 'Barang awal' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Simpan draf' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Simpan konsep' })).not.toBeInTheDocument();
       await act(() => Promise.resolve(completeNew(lookup('Respons sukses tertunda'))));
       expect(
         screen.queryByRole('heading', { name: 'Respons sukses tertunda' }),
@@ -327,7 +329,7 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
       'href',
       '/select-context',
     );
-    expect(screen.queryByRole('heading', { name: 'Draf penjualan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Konsep penjualan' })).not.toBeInTheDocument();
   });
   it('DENY warehouse menang atas ALLOW branch/company', () => {
     state.profile = profile();
@@ -348,9 +350,9 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
     render(<Page />);
     expect(screen.getByRole('link', { name: 'Kasir' })).toHaveAttribute('href', '/pos');
     expect(await screen.findByText('Provider DEMO belum tersedia.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Simpan draf' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Simpan konsep' })).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Lihat draf dan penjualan tersimpan' }),
+      screen.getByRole('link', { name: 'Lihat konsep dan penjualan tersimpan' }),
     ).toHaveAttribute('href', '/sales/orders');
     expect(fetch).not.toHaveBeenCalled();
     expect(storage).not.toHaveBeenCalled();
@@ -384,7 +386,9 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
       },
     });
     render(<Page />);
-    expect(await screen.findByRole('heading', { name: 'Draf penjualan DEMO' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Konsep penjualan DEMO' }),
+    ).toBeInTheDocument();
     expect(state.request).toHaveBeenCalledTimes(1);
     expect(state.request).toHaveBeenCalledWith(
       '/api/v1/pos/items?page_size=100',
@@ -393,7 +397,7 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
         posContext: { branch_id: id(3), warehouse_id: id(5), counter_id: id(6) },
       }),
     );
-    expect(screen.getByRole('button', { name: 'Simpan draf' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Simpan konsep' })).toBeDisabled();
   });
   it('anonymous diarahkan login tanpa isi workspace', () => {
     state.status = 'anonymous';
