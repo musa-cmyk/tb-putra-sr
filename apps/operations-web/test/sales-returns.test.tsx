@@ -469,6 +469,26 @@ describe('RET-01/02 retur penjualan', () => {
     });
   });
 
+  it('FEE-01 biaya restocking tampil sebelum retur diselesaikan', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/settlement')
+        ? respond({
+            ...transferPreview(null),
+            restocking_fee: '4.00',
+            restock_sellable_pct: '10.00',
+            restock_damaged_pct: '20.00',
+            deposit_problem: null,
+          })
+        : respond(transferList),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Selesaikan RTJ/PST/202612/0007' }));
+    expect(
+      await screen.findByText('Biaya restocking (layak jual 10%, rusak 20%) - ditahan toko'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^- Rp/u)).toBeInTheDocument();
+  });
+
   it('DEP-04 sudah ada pengajuan transfer balik: pilihan deposit tidak muncul', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
       String(input).endsWith('/settlement')

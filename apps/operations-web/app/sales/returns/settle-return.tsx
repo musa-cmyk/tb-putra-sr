@@ -21,6 +21,10 @@ export type SettlementPreview = {
   version_no: number;
   invoice_no: string;
   return_value: string;
+  // FEE-01: restocking fee kept by the store (0 when not set).
+  restocking_fee?: string;
+  restock_sellable_pct?: string;
+  restock_damaged_pct?: string;
   invoice_owed: string;
   offset_amount: string;
   refund_amount: string;
@@ -43,6 +47,8 @@ const text = {
     title: (no: string) => `Selesaikan retur ${no}`,
     loading: 'Memuat retur…',
     value: 'Nilai retur',
+    fee: (s: string, d: string) =>
+      `Biaya restocking (layak jual ${s}%, rusak ${d}%) - ditahan toko`,
     owed: (no: string) => `Sisa utang pelanggan di faktur ${no}`,
     offset: 'Memotong utang pelanggan',
     refund: 'Uang tunai dikembalikan',
@@ -77,6 +83,8 @@ const text = {
     title: (no: string) => `Settle return ${no}`,
     loading: 'Loading return…',
     value: 'Return value',
+    fee: (s: string, d: string) =>
+      `Restocking fee (sellable ${s}%, damaged ${d}%) - kept by the store`,
     owed: (no: string) => `Customer still owes on invoice ${no}`,
     offset: 'Reduces what the customer owes',
     refund: 'Cash paid back',
@@ -244,6 +252,17 @@ export function SettleReturn({
           <dt>{t.value}</dt>
           <dd>{rupiah(locale, p.return_value)}</dd>
         </div>
+        {p.restocking_fee && Number(p.restocking_fee) > 0 ? (
+          <div>
+            <dt>
+              {t.fee(
+                Number(p.restock_sellable_pct ?? 0).toString(),
+                Number(p.restock_damaged_pct ?? 0).toString(),
+              )}
+            </dt>
+            <dd>- {rupiah(locale, p.restocking_fee)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{t.owed(p.invoice_no)}</dt>
           <dd>{rupiah(locale, p.invoice_owed)}</dd>

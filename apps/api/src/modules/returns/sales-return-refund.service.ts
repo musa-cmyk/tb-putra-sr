@@ -16,6 +16,8 @@ import {
   SALES_RETURN_SETTLE,
   SalesReturnSettleService,
   splitSettlement,
+  restockingFee,
+  creditValue,
 } from './sales-return-settle.service.js';
 
 // RFD-01 (Owner decision 2026-11-26): money paid by transfer/QRIS goes back by **transfer** from
@@ -64,6 +66,9 @@ export type RefundTransferRow = {
   return_value: string;
   offset_amount: string;
   refund_amount: string;
+  restocking_fee: string;
+  restock_sellable_pct: string;
+  restock_damaged_pct: string;
   approval_request_id: string | null;
   approval_status: string | null;
   requested_by: string;
@@ -106,7 +111,8 @@ export class SalesReturnRefundService {
   async row(trx: Trx, companyId: string, id: string, lock = false): Promise<RefundTransferRow> {
     const row = (
       await sql<RefundTransferRow>`SELECT t.id,t.company_id,t.sales_return_id,t.status,t.return_value::text,
-          t.offset_amount::text,t.refund_amount::text,t.approval_request_id,a.status approval_status,
+          t.offset_amount::text,t.refund_amount::text,t.restocking_fee::text,t.restock_sellable_pct::text,
+          t.restock_damaged_pct::text,t.approval_request_id,a.status approval_status,
           t.requested_by,t.version_no,r.branch_id,r.document_no,r.sales_invoice_id
         FROM sales_return_refund_transfers t
         JOIN sales_returns r ON r.company_id=t.company_id AND r.id=t.sales_return_id
@@ -186,7 +192,12 @@ export class SalesReturnRefundService {
         throw conflict('Faktur retur ini sudah dibatalkan.');
       if (invoice.non_cash === 0)
         throw conflict('Faktur ini dibayar tunai; selesaikan retur lewat laci kas.');
-      const split = splitSettlement(ret.return_value, invoice.balance ?? '0.00');
+      // FEE-01: the restocking fee (current rates) is fixed on the request.
+      const restock = await restockingFee(trx, actor.companyId, id);
+      const split = splitSettlement(
+        creditValue(ret.return_value, restock.fee),
+        invoice.balance ?? '0.00',
+      );
       if (scaled(split.refund, 2) === 0n)
         throw conflict('Tidak ada uang yang dikembalikan; selesaikan retur langsung.');
       await this.closeEnded(trx, actor, id);
@@ -194,9 +205,11 @@ export class SalesReturnRefundService {
         throw conflict('Retur ini sudah punya pengajuan transfer balik.');
       const transferId = randomUUID();
       await sql`INSERT INTO sales_return_refund_transfers(id,company_id,sales_return_id,status,return_value,
-          offset_amount,refund_amount,requested_by,requested_at)
+          offset_amount,refund_amount,requested_by,requested_at,restocking_fee,restock_sellable_pct,
+          restock_damaged_pct)
         VALUES(${transferId},${actor.companyId},${id}::uuid,'REQUESTED',${ret.return_value}::numeric,
-          ${split.offset}::numeric,${split.refund}::numeric,${actor.userId},clock_timestamp())`.execute(
+          ${split.offset}::numeric,${split.refund}::numeric,${actor.userId},clock_timestamp(),
+          ${restock.fee}::numeric,${restock.sellable_pct}::numeric,${restock.damaged_pct}::numeric)`.execute(
         trx,
       );
       const row = await this.row(trx, actor.companyId, transferId);
@@ -346,8 +359,18 @@ export class SalesReturnRefundService {
         );
       if (!['POSTED', 'LOCKED'].includes(invoice.status))
         throw conflict('Faktur retur ini sudah dibatalkan.');
-      const split = splitSettlement(ret.return_value, owed);
-      if (split.offset !== transfer.offset_amount || split.refund !== transfer.refund_amount)
+      // FEE-01: recompute the fee with the rates fixed on the request.
+      const restock = await restockingFee(trx, actor.companyId, id, {
+        sellable_pct: transfer.restock_sellable_pct,
+        damaged_pct: transfer.restock_damaged_pct,
+      });
+      const credit = creditValue(ret.return_value, restock.fee);
+      const split = splitSettlement(credit, owed);
+      if (
+        restock.fee !== transfer.restocking_fee ||
+        split.offset !== transfer.offset_amount ||
+        split.refund !== transfer.refund_amount
+      )
         throw conflict(
           'Sisa utang faktur berubah sejak transfer balik disetujui; minta kasir mengajukan ulang.',
         );
@@ -359,7 +382,7 @@ export class SalesReturnRefundService {
       await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
           customer_id,sales_invoice_id,entry_type,amount_delta,reference_type,reference_id)
         VALUES(${randomUUID()},${actor.companyId},${receivablePostingId},1,${at}::timestamptz,${actor.userId},
-          ${invoice.customer_id}::uuid,${invoice.id}::uuid,'RETURN_CREDIT',-${ret.return_value}::numeric,
+          ${invoice.customer_id}::uuid,${invoice.id}::uuid,'RETURN_CREDIT',-${credit}::numeric,
           'sales_return_settlement',${settlementId}::uuid)`.execute(trx);
       await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
           customer_id,sales_invoice_id,entry_type,amount_delta,reference_type,reference_id)
@@ -377,11 +400,13 @@ export class SalesReturnRefundService {
       }
       await sql`INSERT INTO sales_return_settlements(id,company_id,sales_return_id,sales_invoice_id,return_value,
           offset_amount,refund_amount,invoice_balance_before,receivable_posting_id,cash_session_id,cash_posting_id,
-          refund_method,refund_transfer_id,return_version_before,return_version_after,actor_id,settled_at)
+          refund_method,refund_transfer_id,return_version_before,return_version_after,actor_id,settled_at,
+          restocking_fee,restock_sellable_pct,restock_damaged_pct)
         VALUES(${settlementId},${actor.companyId},${id}::uuid,${invoice.id}::uuid,${ret.return_value}::numeric,
           ${split.offset}::numeric,${split.refund}::numeric,${owed}::numeric,${receivablePostingId}::uuid,
           NULL,NULL,'TRANSFER',${transfer.id}::uuid,${ret.version_no},${ret.version_no + 1},
-          ${actor.userId},${at}::timestamptz)`.execute(trx);
+          ${actor.userId},${at}::timestamptz,${restock.fee}::numeric,${restock.sellable_pct}::numeric,
+          ${restock.damaged_pct}::numeric)`.execute(trx);
       await sql`UPDATE sales_return_refund_transfers SET status='PAID',version_no=version_no+1,
           bank_id=${bank.id}::uuid,reference_no=${input.reference_no},paid_by=${actor.userId},
           paid_at=${at}::timestamptz

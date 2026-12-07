@@ -198,7 +198,8 @@ export class SalesSummaryService {
             returns: number;
             value: string;
           }>`SELECT ${jday('k.settled_at')} AS day,count(*)::int returns,
-                sum(k.return_value)::numeric(19,2)::text value
+                -- FEE-01: the restocking fee stays with the store, so it is not taken off sales.
+                sum(k.return_value-k.restocking_fee)::numeric(19,2)::text value
               FROM sales_return_settlements k
               JOIN sales_returns r ON r.company_id=k.company_id AND r.id=k.sales_return_id
               WHERE k.company_id=${actor.companyId} AND r.branch_id IN (${branchList})
@@ -247,7 +248,7 @@ export class SalesSummaryService {
                 value: string;
                 cost: string | null;
                 known: boolean | null;
-              }>`SELECT k.return_value::text value,
+              }>`SELECT (k.return_value-k.restocking_fee)::text value,
                   (SELECT sum(l.value_delta) FROM sales_return_receipts rc
                     JOIN inventory_ledger l ON l.company_id=rc.company_id
                       AND l.inventory_posting_id=rc.inventory_posting_id

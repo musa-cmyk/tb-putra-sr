@@ -232,6 +232,11 @@ export function AppHeader() {
           visible: has('master.bank.read'),
         },
         {
+          href: '/master/return-fees',
+          label: en ? 'Return restocking fee' : 'Biaya restocking retur',
+          visible: has('master.return_fee.manage'),
+        },
+        {
           href: '/master/delivery-zones',
           label: en ? 'Delivery fee zones' : 'Zona ongkir',
           visible: has('master.delivery_zone.read'),

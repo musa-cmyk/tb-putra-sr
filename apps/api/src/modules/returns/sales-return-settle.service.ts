@@ -52,6 +52,34 @@ export function splitSettlement(returnValue: string, owed: string) {
   return { offset: formatted(offset, 2), refund: formatted(value - offset, 2) };
 }
 
+/** FEE-01: the restocking fee rates (0 when the Owner set none) and this return's fee. */
+export type Restocking = { fee: string; sellable_pct: string; damaged_pct: string };
+export async function restockingFee(
+  trx: Transaction<DatabaseSchema>,
+  companyId: string,
+  returnId: string,
+  rates?: { sellable_pct: string; damaged_pct: string },
+): Promise<Restocking> {
+  const r = rates ??
+    (
+      await sql<{
+        sellable_pct: string;
+        damaged_pct: string;
+      }>`SELECT sellable_pct::text,damaged_pct::text
+        FROM return_fee_settings WHERE company_id=${companyId} FOR SHARE`.execute(trx)
+    ).rows[0] ?? { sellable_pct: '0.00', damaged_pct: '0.00' };
+  const fee = (
+    await sql<{
+      fee: string;
+    }>`SELECT sales_return_restocking_fee(${companyId}::uuid,${returnId}::uuid,
+      ${r.sellable_pct}::numeric,${r.damaged_pct}::numeric)::numeric(19,2)::text fee`.execute(trx)
+  ).rows[0]!.fee;
+  return { fee, sellable_pct: r.sellable_pct, damaged_pct: r.damaged_pct };
+}
+/** The part of the return value credited to the invoice (value minus the restocking fee). */
+export const creditValue = (returnValue: string, fee: string) =>
+  formatted(scaled(returnValue, 2) - scaled(fee, 2), 2);
+
 export type Invoice = {
   id: string;
   document_no: string;
@@ -183,7 +211,8 @@ export class SalesReturnSettleService {
       const row = await this.start(trx, actor, id, true);
       const invoice = await this.invoice(trx, actor.companyId, row.sales_invoice_id);
       const owed = invoice.balance ?? '0.00';
-      const split = splitSettlement(row.return_value, owed);
+      const restock = await restockingFee(trx, actor.companyId, id);
+      const split = splitSettlement(creditValue(row.return_value, restock.fee), owed);
       const drawer = await this.drawer(trx, actor, row.branch_id);
       // RFD-01: an invoice paid (in part) by transfer/QRIS refunds by approved transfer.
       const route =
@@ -208,6 +237,10 @@ export class SalesReturnSettleService {
         version_no: row.version_no,
         invoice_no: invoice.document_no,
         return_value: row.return_value,
+        // FEE-01: restocking fee kept by the store; the rest is credited.
+        restocking_fee: restock.fee,
+        restock_sellable_pct: restock.sellable_pct,
+        restock_damaged_pct: restock.damaged_pct,
         invoice_owed: formatted(scaled(owed, 2), 2),
         offset_amount: split.offset,
         refund_amount: split.refund,
@@ -266,7 +299,9 @@ export class SalesReturnSettleService {
           'SERVICE_UNAVAILABLE',
           'Catatan piutang faktur ini tidak cocok; hubungi admin.',
         );
-      const split = splitSettlement(row.return_value, owed);
+      const restock = await restockingFee(trx, actor.companyId, id);
+      const credit = creditValue(row.return_value, restock.fee);
+      const split = splitSettlement(credit, owed);
       const refunding = scaled(split.refund, 2) > 0n;
       const refundTo: RefundTo = input.refund_to ?? 'CASH';
       const toDeposit = refundTo === 'DEPOSIT';
@@ -297,7 +332,7 @@ export class SalesReturnSettleService {
       await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
           customer_id,sales_invoice_id,entry_type,amount_delta,reference_type,reference_id)
         VALUES(${randomUUID()},${actor.companyId},${receivablePostingId},1,${at}::timestamptz,${actor.userId},
-          ${invoice.customer_id}::uuid,${invoice.id}::uuid,'RETURN_CREDIT',-${row.return_value}::numeric,
+          ${invoice.customer_id}::uuid,${invoice.id}::uuid,'RETURN_CREDIT',-${credit}::numeric,
           'sales_return_settlement',${settlementId}::uuid)`.execute(trx);
       if (refunding)
         await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
@@ -330,12 +365,14 @@ export class SalesReturnSettleService {
       // 4. Witness, then the return (its guard requires this transaction's witness).
       await sql`INSERT INTO sales_return_settlements(id,company_id,sales_return_id,sales_invoice_id,return_value,
           offset_amount,refund_amount,invoice_balance_before,receivable_posting_id,cash_session_id,cash_posting_id,
-          refund_method,deposit_posting_id,return_version_before,return_version_after,actor_id,settled_at)
+          refund_method,deposit_posting_id,return_version_before,return_version_after,actor_id,settled_at,
+          restocking_fee,restock_sellable_pct,restock_damaged_pct)
         VALUES(${settlementId},${actor.companyId},${id}::uuid,${invoice.id}::uuid,${row.return_value}::numeric,
           ${split.offset}::numeric,${split.refund}::numeric,${owed}::numeric,${receivablePostingId}::uuid,
           ${drawer?.id ?? null}::uuid,${cashPostingId}::uuid,${depositPostingId ? 'DEPOSIT' : null},
           ${depositPostingId}::uuid,${row.version_no},${row.version_no + 1},
-          ${actor.userId},${at}::timestamptz)`.execute(trx);
+          ${actor.userId},${at}::timestamptz,${restock.fee}::numeric,${restock.sellable_pct}::numeric,
+          ${restock.damaged_pct}::numeric)`.execute(trx);
       // 5. DEP-04: the refund stays with the store as the customer's deposit.
       if (depositPostingId)
         await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
@@ -359,6 +396,7 @@ export class SalesReturnSettleService {
         refund_amount: split.refund,
         cash_session_id: drawer?.id ?? null,
         refund_to: refunding ? refundTo : null,
+        restocking_fee: restock.fee,
         settled_at: at,
       };
       await this.audit.append(trx, {

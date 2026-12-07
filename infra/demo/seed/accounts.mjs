@@ -208,6 +208,8 @@ export const DEMO_ROLES = {
       // ZONE-01: the Owner sets delivery fee zones.
       'master.delivery_zone.read',
       'master.delivery_zone.manage',
+      // FEE-01: the Owner sets the return restocking fee.
+      'master.return_fee.manage',
       // IMG-01: Gudang & Admin may set product photos (Owner decision 2026-11-17).
       'master.product.update',
       // SETUP-02: the store creates its own payment methods.

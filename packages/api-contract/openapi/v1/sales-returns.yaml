@@ -569,6 +569,9 @@ components:
           version_no,
           invoice_no,
           return_value,
+          restocking_fee,
+          restock_sellable_pct,
+          restock_damaged_pct,
           invoice_owed,
           offset_amount,
           refund_amount,
@@ -586,6 +589,11 @@ components:
         version_no: { type: integer }
         invoice_no: { type: string }
         return_value: { $ref: '#/components/schemas/Money' }
+        restocking_fee:
+          description: 'FEE-01: biaya restocking yang ditahan toko (0 bila belum diatur); sisanya dikreditkan.'
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+        restock_sellable_pct: { type: string, description: 'Persen untuk barang layak jual.' }
+        restock_damaged_pct: { type: string, description: 'Persen untuk barang rusak.' }
         invoice_owed:
           description: Sisa piutang faktur saat ini.
           allOf: [{ $ref: '#/components/schemas/Money' }]
@@ -643,6 +651,7 @@ components:
           refund_amount,
           cash_session_id,
           refund_to,
+          restocking_fee,
           settled_at,
         ]
       properties:
@@ -657,6 +666,7 @@ components:
         refund_amount: { $ref: '#/components/schemas/Money' }
         cash_session_id: { type: [string, 'null'], format: uuid }
         refund_to: { type: [string, 'null'], enum: [CASH, DEPOSIT, null] }
+        restocking_fee: { $ref: '#/components/schemas/Money' }
         settled_at: { type: string, format: date-time }
     SalesReturnTransferSettled:
       type: object
