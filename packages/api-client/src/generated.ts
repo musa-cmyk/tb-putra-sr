@@ -13735,7 +13735,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Company-Id": components["parameters"]["CompanyId"];
-                "Idempotency-Key": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -13768,7 +13768,7 @@ export interface operations {
             query?: never;
             header: {
                 "X-Company-Id": components["parameters"]["CompanyId"];
-                "Idempotency-Key": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
             };
             path: {
                 zoneId: string;
