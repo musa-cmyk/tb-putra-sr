@@ -29,3 +29,13 @@ test('STG-4C arbitrary public routes remain fail-closed', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/product|sku|price|stock|company_id/i);
 });
+
+test('SEC-HDR operations and public pages carry browser security headers', async ({ request }) => {
+  for (const url of ['http://127.0.0.1:3000/login', 'http://127.0.0.1:3001/health/live']) {
+    const headers = (await request.get(url)).headers();
+    expect(headers['x-frame-options']).toBe('DENY');
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  }
+});
