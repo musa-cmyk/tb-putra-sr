@@ -38,6 +38,8 @@ import { NonCashPaymentService } from '../../src/modules/payments/noncash-paymen
 import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
 import { SalesReturnRefundAdapter } from '../../src/modules/returns/sales-return-refund.adapter.js';
 import { CustomerDepositService } from '../../src/modules/payments/customer-deposit.service.js';
+import { CustomerDepositWithdrawalService } from '../../src/modules/payments/customer-deposit-withdrawal.service.js';
+import { CustomerDepositWithdrawalAdapter } from '../../src/modules/payments/customer-deposit-withdrawal.adapter.js';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): a return is requested from a posted invoice line,
 // within 7 days, for returnable products only, at most what the customer received minus earlier
@@ -1397,6 +1399,215 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
                 'TOPUP',5,'x',${randomUUID()})`.execute(trx);
           }),
         ).rejects.toMatchObject({ code: '23514' });
+      } finally {
+        await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${cashierRole}::uuid
+          AND permission_id IN (SELECT id FROM permissions WHERE code LIKE 'finance.deposit.%')`.execute(
+          f.db,
+        );
+      }
+    }, 90000);
+    it('17 DEP-03 tarik deposit: harus disetujui Pemeriksa, dibayar sekali dari laci atau transfer', async () => {
+      const access = new AccessPolicyService(f.db);
+      const cashierRole = (
+        await sql<{ role_id: string }>`SELECT role_id FROM user_roles WHERE company_id=${f.company}
+          AND user_id=${f.cashier.userId} LIMIT 1`.execute(f.db)
+      ).rows[0]!.role_id;
+      const deposits = new CustomerDepositService(
+        f.db,
+        access,
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+      );
+      const withdrawals = new CustomerDepositWithdrawalService(
+        f.db,
+        access,
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        f.requests,
+        deposits,
+      );
+      new CustomerDepositWithdrawalAdapter(f.registry, withdrawals).onModuleInit();
+      const policy = randomUUID();
+      await sql`INSERT INTO approval_policies(id,company_id,module,action_code,scope_type,scope_id,condition_json,effective_from,created_by)
+        VALUES(${policy},${f.company},'finance','finance.deposit.withdraw','COMPANY',${f.company},'{}',now()-interval '1 day',${f.actor.userId})`.execute(
+        f.db,
+      );
+      await sql`INSERT INTO approval_policy_steps(id,company_id,approval_policy_id,step_no,approver_role_id,min_approvals,allow_self_approval,created_by)
+        VALUES(${randomUUID()},${f.company},${policy},1,${f.checkerRole},1,false,${f.actor.userId})`.execute(
+        f.db,
+      );
+      await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+        SELECT ${f.company},${f.checkerRole},id,'ALLOW',${f.actor.userId} FROM permissions
+        WHERE code='finance.deposit.read' ON CONFLICT DO NOTHING`.execute(f.db);
+      const transfer = (
+        await sql<{ id: string }>`SELECT id FROM payment_methods WHERE company_id=${f.company}
+          AND code='TRANSFER'`.execute(f.db)
+      ).rows[0]!.id;
+      const bank = (
+        await sql<{ id: string }>`SELECT id FROM banks WHERE company_id=${f.company}
+          AND code='BCA-UJI'`.execute(f.db)
+      ).rows[0]!.id;
+      type W = { id: string; status: string; version_no: number; approval_request_id: string };
+      const decide = (w: W, action: 'APPROVE' | 'REJECT') =>
+        f.actions.record(f.checker, w.approval_request_id, randomUUID(), {
+          action,
+          expectedVersion: 1,
+          ...(action === 'REJECT' ? { comment: 'Belum ada konfirmasi' } : {}),
+        });
+      const reload = async (id: string) =>
+        (
+          await sql<{ status: string; version_no: number }>`SELECT status,version_no
+            FROM customer_deposit_withdrawals WHERE id=${id}::uuid`.execute(f.db)
+        ).rows[0]!;
+      try {
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code IN ('finance.deposit.read','finance.deposit.topup') ON CONFLICT DO NOTHING`.execute(
+          f.db,
+        );
+        const customer = await f.customerService.saveCustomer(
+          f.actor,
+          randomUUID(),
+          f.input({ name: 'Bu Tarik' }),
+        );
+        await deposits.topup(f.cashier, randomUUID(), customer.id, {
+          payment_method_id: transfer,
+          amount: '100',
+          reference_no: 'TARIK 01',
+        });
+        const cashBody = { method_type: 'CASH', amount: '60', reason: 'Proyek batal' };
+        await expect(
+          withdrawals.request(f.cashier, randomUUID(), customer.id, cashBody),
+        ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code='finance.deposit.withdraw' ON CONFLICT DO NOTHING`.execute(f.db);
+        // More than the balance is refused; a request moves nothing and waits for the Pemeriksa.
+        await expect(
+          withdrawals.request(f.cashier, randomUUID(), customer.id, {
+            ...cashBody,
+            amount: '100.01',
+          }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        const key = randomUUID();
+        const cash = (await withdrawals.request(f.cashier, key, customer.id, cashBody)) as W & {
+          approval_status: string;
+        };
+        expect(cash).toMatchObject({
+          status: 'REQUESTED',
+          amount: '60.00',
+          approval_status: 'PENDING',
+        });
+        expect(await withdrawals.request(f.cashier, key, customer.id, cashBody)).toEqual(cash);
+        expect(await deposits.read(f.cashier, customer.id)).toMatchObject({ balance: '100.00' });
+        // A pending withdrawal holds its amount: only 40 is left to request.
+        await expect(
+          withdrawals.request(f.cashier, randomUUID(), customer.id, {
+            ...cashBody,
+            amount: '40.01',
+          }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        await expect(
+          withdrawals.pay(f.cashier, randomUUID(), cash.id, { expected_version: 1 }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        await decide(cash, 'APPROVE');
+        expect(await reload(cash.id)).toMatchObject({ status: 'APPROVED', version_no: 2 });
+        // Cash needs the payer's own open drawer with enough money.
+        await expect(
+          withdrawals.pay(f.cashier, randomUUID(), cash.id, { expected_version: 2 }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        const drawer = await new CashSessionOpenService(
+          f.db,
+          access,
+          f.idempotency,
+          f.audit,
+          f.outbox,
+          new DocumentNumberService(new AuditService()),
+        ).open(f.cashier, randomUUID(), { counter_id: f.counter, opening_amount: '100.00' });
+        await expect(
+          withdrawals.pay(f.cashier, randomUUID(), cash.id, { expected_version: 1 }),
+        ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+        const payKey = randomUUID();
+        const paid = await withdrawals.pay(f.cashier, payKey, cash.id, { expected_version: 2 });
+        expect(paid).toMatchObject({ status: 'PAID', balance: '40.00', drawer: { id: drawer.id } });
+        expect(await withdrawals.pay(f.cashier, payKey, cash.id, { expected_version: 2 })).toEqual(
+          paid,
+        );
+        await expect(
+          withdrawals.pay(f.cashier, randomUUID(), cash.id, { expected_version: 3 }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        const session = (
+          await sql<{
+            expected: string;
+            version_no: number;
+          }>`SELECT expected_amount_cache::text expected,
+            version_no FROM cash_sessions WHERE id=${drawer.id}::uuid`.execute(f.db)
+        ).rows[0]!;
+        expect(session.expected).toBe('40.00');
+        // A rejected transfer request can be cancelled; nothing moved.
+        const tBody = { method_type: 'BANK_TRANSFER', amount: '40', reason: 'Kembalikan sisa' };
+        const rejected = (await withdrawals.request(
+          f.cashier,
+          randomUUID(),
+          customer.id,
+          tBody,
+        )) as W;
+        await expect(
+          withdrawals.cancel(f.cashier, randomUUID(), rejected.id, { expected_version: 1 }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        await decide(rejected, 'REJECT');
+        expect(
+          await withdrawals.cancel(f.cashier, randomUUID(), rejected.id, { expected_version: 1 }),
+        ).toMatchObject({ status: 'CANCELLED' });
+        // An approved transfer needs the store account and its reference.
+        const t = (await withdrawals.request(f.cashier, randomUUID(), customer.id, tBody)) as W;
+        await decide(t, 'APPROVE');
+        await expect(
+          withdrawals.pay(f.cashier, randomUUID(), t.id, { expected_version: 2 }),
+        ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+        expect(
+          await withdrawals.pay(f.cashier, randomUUID(), t.id, {
+            expected_version: 2,
+            bank_id: bank,
+            reference_no: 'TF KEMBALI 01',
+          }),
+        ).toMatchObject({ status: 'PAID', balance: '0.00', drawer: null });
+        expect(
+          (await withdrawals.list(f.cashier, customer.id)) as { items: { status: string }[] },
+        ).toMatchObject({
+          items: [{ status: 'PAID' }, { status: 'CANCELLED' }, { status: 'PAID' }],
+        });
+        // A WITHDRAW entry without its paid withdrawal is refused at commit.
+        await deposits.topup(f.cashier, randomUUID(), customer.id, {
+          payment_method_id: transfer,
+          amount: '5',
+          reference_no: 'TARIK 02',
+        });
+        await expect(
+          f.db.transaction().execute(async (trx) => {
+            await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+                customer_id,entry_type,amount_delta,reference_type,reference_id)
+              VALUES(${randomUUID()},${f.company},${randomUUID()},1,now(),${f.actor.userId},${customer.id}::uuid,
+                'WITHDRAW',-5,'customer_deposit_withdrawal',${randomUUID()})`.execute(trx);
+          }),
+        ).rejects.toMatchObject({ code: '23514' });
+        // The drawer still closes: cash close recognises the withdrawal.
+        expect(
+          await new CashSessionCloseService(
+            f.db,
+            access,
+            f.idempotency,
+            f.audit,
+            f.outbox,
+            f.requests,
+          ).close(f.cashier, randomUUID(), drawer.id, {
+            expected_version: session.version_no,
+            counted_amount: '40.00',
+          }),
+        ).toMatchObject({ status: 'CLOSED' });
       } finally {
         await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${cashierRole}::uuid
           AND permission_id IN (SELECT id FROM permissions WHERE code LIKE 'finance.deposit.%')`.execute(

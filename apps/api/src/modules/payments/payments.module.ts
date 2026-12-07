@@ -16,15 +16,28 @@ import { PaymentReceiptCancelController } from './payment-receipt-cancel.control
 import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js';
 import { CustomerDepositController } from './customer-deposit.controller.js';
 import { CustomerDepositService } from './customer-deposit.service.js';
+import { CustomerDepositWithdrawalService } from './customer-deposit-withdrawal.service.js';
+import { CustomerDepositWithdrawalAdapter } from './customer-deposit-withdrawal.adapter.js';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
+import { ApprovalSubjectAdapterRegistry } from '../approvals/approval-subject-adapter.js';
 // SIP-06a: registered in AppModule; cash writers run only behind SalesRuntimeGuard (approved sales
 // activation or verified DEMO). Each counter still needs an approved cash context (CMD-04).
 @Module({
-  imports: [IdentityAccessModule, ControlPlaneModule, SalesModule],
+  imports: [IdentityAccessModule, ControlPlaneModule, SalesModule, ApprovalsModule],
   providers: [
     BankReferenceReadService,
     CashReceiptListService,
     CashPaymentPostService,
     CustomerDepositService,
+    CustomerDepositWithdrawalService,
+    {
+      provide: CustomerDepositWithdrawalAdapter,
+      inject: [ApprovalSubjectAdapterRegistry, CustomerDepositWithdrawalService],
+      useFactory: (
+        registry: ApprovalSubjectAdapterRegistry,
+        service: CustomerDepositWithdrawalService,
+      ) => new CustomerDepositWithdrawalAdapter(registry, service),
+    },
     CashPaymentDraftService,
     NonCashPaymentService,
     PaymentReceiptCancelService,

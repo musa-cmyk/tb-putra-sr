@@ -56,6 +56,8 @@ export const DEMO_ROLES = {
       'finance.deposit.topup',
       // DEP-02: pay invoices with deposit money.
       'finance.deposit.apply',
+      // DEP-03: request and pay deposit withdrawals (approved by the Pemeriksa).
+      'finance.deposit.withdraw',
       'payment.receipt.post',
       'payment.receipt.cancel',
       'cash.session.open',
@@ -291,6 +293,8 @@ export const DEMO_POLICIES = [
   ['purchasing', 'payable.invoice.post'],
   // AP-03 (Owner 2026-12-05): every purchase return is approved by the Pemeriksa.
   ['purchasing', 'purchase.return.create'],
+  // DEP-03 (Owner 2026-12-06): every deposit withdrawal is approved by the Pemeriksa.
+  ['finance', 'finance.deposit.withdraw'],
   ['pricing', 'pricing.manual_limit.activate'],
   ['pricing', 'pricing.manual_limit.deactivate'],
   ['master', 'master.price_list.activate_item'],
