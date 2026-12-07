@@ -41,6 +41,12 @@ export const purchasingWorkspaces = [
     description: 'Tagihan pemasok, pencocokan dengan PO, dan pembukuan hutang.',
   },
   {
+    href: '/purchasing/returns',
+    title: 'Retur pembelian',
+    permission: 'purchase.return.read',
+    description: 'Barang dikembalikan ke pemasok; stok keluar dan hutang berkurang.',
+  },
+  {
     href: '/purchasing/payables',
     title: 'Hutang & bayar pemasok',
     permission: 'payable.payment.read',

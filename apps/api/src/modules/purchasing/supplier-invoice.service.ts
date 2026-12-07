@@ -193,7 +193,7 @@ export class SupplierInvoiceService {
           const prior = (
             await sql<{
               qty: string;
-            }>`SELECT coalesce(sum(qty_base),0)::text AS qty FROM supplier_invoice_items WHERE company_id=${actor.companyId} AND goods_receipt_item_id=${line.id}`.execute(
+            }>`SELECT (coalesce(sum(qty_base),0)-coalesce((SELECT sum(p.offset_qty_base) FROM purchase_return_items p JOIN purchase_returns r ON r.company_id=p.company_id AND r.id=p.purchase_return_id WHERE p.company_id=${actor.companyId} AND p.goods_receipt_item_id=${line.id} AND r.status='DISPATCHED'),0))::text AS qty FROM supplier_invoice_items WHERE company_id=${actor.companyId} AND goods_receipt_item_id=${line.id}`.execute(
               trx,
             )
           ).rows[0]!.qty;

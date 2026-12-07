@@ -4372,6 +4372,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 100 retur pembelian terbaru yang boleh dilihat. */
+        get: operations["listPurchaseReturns"];
+        put?: never;
+        /** @description PUR-16: ajukan retur dari satu penerimaan barang yang sudah diposting; jumlah per baris tidak boleh melebihi yang masih ada (diterima dikurangi pembalikan, retur terkirim, dan permintaan retur yang masih hidup). Alasan PURCHASING wajib. Stok belum bergerak; permintaan langsung menunggu Pemeriksa (approval_request_id). */
+        post: operations["createPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readPurchaseReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Batalkan retur yang ditolak/dikembalikan Pemeriksa, atau yang sudah disetujui tetapi barangnya belum dikirim. Tidak ada stok atau hutang yang bergerak. */
+        post: operations["cancelPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description PUR-17: barang diserahkan ke pemasok, hanya setelah disetujui Pemeriksa. Sekali dan atomik: stok keluar dari lokasi penerimaan, bukti fisik retur, dan penyelesaian hutang (lihat deskripsi dokumen). */
+        post: operations["dispatchPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payables": {
         parameters: {
             query?: never;
@@ -10662,6 +10730,60 @@ export interface components {
         BranchesEnvelope: {
             data: components["schemas"]["Branch"][];
             meta: components["schemas"]["schemas-Meta"];
+        };
+        /** @enum {string} */
+        "schemas-ReturnStatus": "REQUESTED" | "APPROVED" | "DISPATCHED" | "CANCELLED";
+        /** @enum {string|null} */
+        Settlement: "CREDIT_NOTE" | "REFUND" | "PAYABLE_OFFSET" | "NOT_INVOICED" | null;
+        "purchase-returns_components-schemas-Money": string;
+        PurchaseReturnSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            warehouse_id: string;
+            supplier_name: string;
+            goods_receipt_no: string;
+            /** Format: date */
+            return_date: string;
+            status: components["schemas"]["schemas-ReturnStatus"];
+            settlement_type: components["schemas"]["Settlement"];
+            return_value: components["schemas"]["purchase-returns_components-schemas-Money"];
+            offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
+            version_no: number;
+            approval_status: string | null;
+        };
+        PurchaseReturn: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplier_id?: string;
+            supplier_name?: string;
+            /** Format: uuid */
+            goods_receipt_id?: string;
+            goods_receipt_no?: string;
+            status: components["schemas"]["schemas-ReturnStatus"];
+            settlement_type?: components["schemas"]["Settlement"];
+            return_value: components["schemas"]["purchase-returns_components-schemas-Money"];
+            offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
+            version_no: number;
+            lines: ({
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                goods_receipt_item_id: string;
+                /** Format: uuid */
+                sku_id: string;
+                sku?: string;
+                qty_base: string;
+                offset_qty_base?: string;
+                offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
+            } & {
+                [key: string]: unknown;
+            })[];
+        } & {
+            [key: string]: unknown;
         };
         "supplier-payments_components-schemas-Money": string;
         PayableInvoice: {
@@ -22865,6 +22987,190 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoodsReceiptReversalSuccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listPurchaseReturns: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar retur pembelian */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["PurchaseReturnSummary"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    goods_receipt_id: string;
+                    /** Format: uuid */
+                    reason_code_id: string;
+                    notes?: string | null;
+                    lines: {
+                        /** Format: uuid */
+                        goods_receipt_item_id: string;
+                        qty_base: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Retur diajukan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PurchaseReturn"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    readPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retur pembelian */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PurchaseReturn"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    cancelPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Retur dibatalkan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PurchaseReturn"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    dispatchPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchasingVersion"];
+            };
+        };
+        responses: {
+            /** @description Retur dikirim */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PurchaseReturn"];
+                        meta: components["schemas"]["Meta"];
+                    };
                 };
             };
             401: components["responses"]["Error"];

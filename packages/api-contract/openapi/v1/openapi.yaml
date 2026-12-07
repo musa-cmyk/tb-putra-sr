@@ -4865,6 +4865,14 @@ paths:
             schema:
               $ref: '#/components/schemas/GoodsReceiptReversalWrite'
       x-idempotency-required: true
+  /api/v1/purchase-returns:
+    $ref: './purchase-returns.yaml#/paths/~1api~1v1~1purchase-returns'
+  /api/v1/purchase-returns/{id}:
+    $ref: './purchase-returns.yaml#/paths/~1api~1v1~1purchase-returns~1{id}'
+  /api/v1/purchase-returns/{id}/cancel:
+    $ref: './purchase-returns.yaml#/paths/~1api~1v1~1purchase-returns~1{id}~1cancel'
+  /api/v1/purchase-returns/{id}/dispatch:
+    $ref: './purchase-returns.yaml#/paths/~1api~1v1~1purchase-returns~1{id}~1dispatch'
   /api/v1/payables:
     $ref: './supplier-payments.yaml#/paths/~1api~1v1~1payables'
   /api/v1/supplier-payments:

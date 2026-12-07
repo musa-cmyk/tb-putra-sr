@@ -25,6 +25,7 @@ import { PurchaseOrderService } from './purchase-order.service.js';
 import { GoodsReceiptService } from './goods-receipt.service.js';
 import { SupplierInvoiceService } from './supplier-invoice.service.js';
 import { SupplierPaymentService } from './supplier-payment.service.js';
+import { PurchaseReturnService } from './purchase-return.service.js';
 import { PurchasingReadService, purchasingListSchema } from './purchasing-read.service.js';
 import {
   supplierSchema,
@@ -731,5 +732,81 @@ export class PayablesController {
   ) {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.service.payables(req.actor, query));
+  }
+}
+
+// AP-03: returns to the supplier from a posted goods receipt.
+@Controller('purchase-returns')
+@RequireCompanyContext({ allowBranchScope: true })
+export class PurchaseReturnController {
+  constructor(private readonly service: PurchaseReturnService) {}
+  @Get() @RequirePermission('purchase.return.read') async list(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.list(req.actor));
+  }
+  @Get(':id') @RequirePermission('purchase.return.read') async detail(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(req, reply, await this.service.detail(req.actor, id));
+  }
+  @Post() @HttpCode(201) @RequirePermission('purchase.return.create') async create(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(req, reply, await this.service.create(req.actor, key, body));
+  }
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @RequirePermission('purchase.return.create')
+  async cancel(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(
+      req,
+      reply,
+      await this.service.cancel(
+        req.actor,
+        id,
+        key,
+        parseExpectedVersion(req, versionSchema.parse(body).expected_version),
+      ),
+    );
+  }
+
+  @Post(':id/dispatch')
+  @HttpCode(200)
+  @RequirePermission('purchase.return.dispatch')
+  async dispatch(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return purchasingSuccess(
+      req,
+      reply,
+      await this.service.dispatch(
+        req.actor,
+        id,
+        key,
+        parseExpectedVersion(req, versionSchema.parse(body).expected_version),
+      ),
+    );
   }
 }

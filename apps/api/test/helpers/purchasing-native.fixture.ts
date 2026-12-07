@@ -137,6 +137,8 @@ export async function purchasingFixture(pool: PurchasingFixturePool, db: Databas
     'purchase.receipt.over_receive',
     // AP-01: a mismatched supplier invoice is posted after the Pemeriksa approves it.
     'payable.invoice.post',
+    // AP-03 (Owner 2026-12-05): every purchase return is approved by the Pemeriksa.
+    'purchase.return.create',
   ]) {
     const id = randomUUID();
     await q(

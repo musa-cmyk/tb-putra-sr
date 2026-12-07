@@ -52,6 +52,10 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/delivery-orders/{deliveryId}/ready',
       // DLV-10: undelivered goods come back to the warehouse as free stock (Owner 2026-11-30).
       '/api/v1/delivery-orders/{deliveryId}/return-to-warehouse',
+      '/api/v1/purchase-returns',
+      '/api/v1/purchase-returns/{id}',
+      '/api/v1/purchase-returns/{id}/cancel',
+      '/api/v1/purchase-returns/{id}/dispatch',
       '/api/v1/sales-orders/{orderId}/delivery-plan',
       // RET-01/02 (Owner 2026-11-26 RET-01..04): request from the invoice; RET-03 via F0-B.
       '/api/v1/sales-returns',
@@ -150,6 +154,11 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/purchase-orders/{id}/close',
       '/api/v1/purchase-orders/{id}/mark-sent',
       '/api/v1/purchase-orders/{id}/submit',
+      // AP-03 (Owner 2026-12-04): returns to the supplier from a posted goods receipt.
+      '/api/v1/purchase-returns',
+      '/api/v1/purchase-returns/{id}',
+      '/api/v1/purchase-returns/{id}/cancel',
+      '/api/v1/purchase-returns/{id}/dispatch',
     ]);
     const operations = Object.values(document.paths).flatMap((path) =>
       Object.values(path)
