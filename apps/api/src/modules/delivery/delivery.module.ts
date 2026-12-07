@@ -13,6 +13,8 @@ import { DeliveryReadController } from './delivery-read.controller.js';
 import { DeliveryReadService } from './delivery-read.service.js';
 import { DeliveryOrderController } from './delivery-order.controller.js';
 import { DeliveryOrderService } from './delivery-order.service.js';
+import { DeliveryZoneController } from './delivery-zone.controller.js';
+import { DeliveryZoneService } from './delivery-zone.service.js';
 
 @Module({
   imports: [IdentityAccessModule, ControlPlaneModule, InventoryModule],
@@ -22,6 +24,7 @@ import { DeliveryOrderService } from './delivery-order.service.js';
     DeliveryDispatchController,
     DeliveryCompletionController,
     DeliveryReturnController,
+    DeliveryZoneController,
   ],
   providers: [
     DeliveryReadService,
@@ -29,6 +32,7 @@ import { DeliveryOrderService } from './delivery-order.service.js';
     DeliveryDispatchService,
     DeliveryCompletionService,
     DeliveryReturnService,
+    DeliveryZoneService,
     DocumentNumberService,
   ],
 })

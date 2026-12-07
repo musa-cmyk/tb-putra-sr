@@ -140,6 +140,82 @@ paths:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1refund-transfer-request'
   /api/v1/sales-returns/{returnId}/refund-transfer:
     $ref: './sales-returns.yaml#/paths/~1api~1v1~1sales-returns~1{returnId}~1refund-transfer'
+  /api/v1/delivery-zones:
+    get:
+      operationId: listDeliveryZones
+      tags: [Delivery]
+      x-required-permission: master.delivery_zone.read
+      description: 'ZONE-01: zona ongkir (aktif saja kecuali include_inactive=true).'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { name: include_inactive, in: query, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200':
+          description: Zona ongkir
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/DeliveryZone' } }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createDeliveryZone
+      x-idempotency-required: true
+      tags: [Delivery]
+      x-required-permission: master.delivery_zone.manage
+      description: 'ZONE-01: buat zona ongkir (nama unik, daftar desa/kecamatan, tarif).'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryZoneInput' }
+      responses:
+        '200': &zoneSuccess
+          description: Zona tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/DeliveryZone' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /api/v1/delivery-zones/{zoneId}:
+    patch:
+      operationId: updateDeliveryZone
+      x-idempotency-required: true
+      tags: [Delivery]
+      x-required-permission: master.delivery_zone.manage
+      description: 'ZONE-01: ubah zona (atau nonaktifkan); penjualan lama menyimpan tarifnya sendiri.'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { name: zoneId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/DeliveryZoneInput' }
+                - type: object
+                  required: [expected_version]
+                  properties: { expected_version: { type: integer, minimum: 1 } }
+      responses:
+        '200': *zoneSuccess
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/delivery-orders:
     $ref: './delivery-read.yaml#/paths/~1api~1v1~1delivery-orders'
   /api/v1/delivery-orders/{deliveryId}:
@@ -9011,6 +9087,25 @@ components:
       properties:
         data: { $ref: '#/components/schemas/ApprovalDetail' }
         meta: { $ref: '#/components/schemas/Meta' }
+    DeliveryZone:
+      type: object
+      additionalProperties: false
+      required: [id, name, areas, fee, active, version_no]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        areas: { type: string }
+        fee: { type: string }
+        active: { type: boolean }
+        version_no: { type: integer }
+    DeliveryZoneInput:
+      type: object
+      required: [name, fee]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        areas: { type: string, maxLength: 1000 }
+        fee: { type: string, pattern: '^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$' }
+        active: { type: boolean }
     Meta:
       type: object
       additionalProperties: false

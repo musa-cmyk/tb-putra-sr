@@ -22,6 +22,7 @@ import {
   SALES_RESERVATION_POLICY_DEACTIVATE,
 } from '../../src/modules/sales/sales-reservation-policy.service.js';
 import { SalesStockReservationService } from '../../src/modules/sales/sales-stock-reservation.service.js';
+import { DeliveryZoneService } from '../../src/modules/delivery/delivery-zone.service.js';
 
 // DLV-02 ongkir (Owner decision 2026-11-26): the fee is entered on the sale (DELIVERY only,
 // default Rp0) and is part of the payable total, rounded to Rp100 together with the goods (SIP-02).
@@ -817,5 +818,95 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         unknown_cost_returns: '0.00',
       });
     }, 30000);
+
+    it('10 ZONE-01 zona ongkir: tarif zona terisi otomatis; menaikkan boleh, menurunkan perlu Pemeriksa', async () => {
+      const zones = new DeliveryZoneService(
+        f.db,
+        new AccessPolicyService(f.db),
+        f.audit,
+        f.outbox,
+        f.idempotency,
+      );
+      const grant = (role: string, codes: string[]) =>
+        sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${role}::uuid,id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code IN (${sql.join(codes)}) ON CONFLICT DO NOTHING`.execute(f.db);
+      await grant(f.role, ['master.delivery_zone.read', 'master.delivery_zone.manage']);
+      await grant(f.cashierRole, ['master.delivery_zone.read']);
+      // Only the manager sets zones; names are unique.
+      await expect(
+        zones.create(f.cashier, randomUUID(), { name: 'Zona 2', fee: '50000' }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      const zone = (await zones.create(f.actor, randomUUID(), {
+        name: 'Zona 2',
+        areas: 'Desa Sambi, Desa Demangan',
+        fee: '50000',
+      })) as { id: string; version_no: number; fee: string };
+      expect(zone).toMatchObject({ fee: '50000.00', version_no: 1 });
+      await expect(
+        zones.create(f.actor, randomUUID(), { name: ' zona 2 ', fee: '1' }),
+      ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+      expect(await zones.list(f.cashier)).toEqual([
+        expect.objectContaining({ id: zone.id, name: 'Zona 2' }),
+      ]);
+      // The zone fills the fee; raising it is free.
+      const d = await create({ fulfillment_type: 'DELIVERY', delivery_zone_id: zone.id });
+      expect(d.fee_total).toBe('50000.00');
+      const raised = await patch(d, { delivery_fee: '75000' });
+      expect(raised.fee_total).toBe('75000.00');
+      // Lower than the zone fee needs sales.delivery_fee.below_zone.
+      await expect(patch(raised, { delivery_fee: '20000' })).rejects.toMatchObject({
+        code: 'FEE_BELOW_ZONE',
+      });
+      await grant(f.cashierRole, ['sales.delivery_fee.below_zone']);
+      const lowered = await patch(raised, { delivery_fee: '20000' });
+      expect(lowered.fee_total).toBe('20000.00');
+      await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${f.cashierRole}::uuid
+        AND permission_id IN (SELECT id FROM permissions WHERE code='sales.delivery_fee.below_zone')`.execute(
+        f.db,
+      );
+      // Later edits that do not touch the fee keep the allowed lower fee.
+      const kept = await patch(lowered, { settlement_intent: 'CASH' });
+      expect(kept.fee_total).toBe('20000.00');
+      // A changed zone fee does not move saved sales (snapshot); an inactive zone cannot be chosen.
+      const updated = (await zones.update(f.actor, randomUUID(), zone.id, {
+        name: 'Zona 2',
+        areas: 'Desa Sambi',
+        fee: '60000',
+        active: false,
+        expected_version: 1,
+      })) as { version_no: number };
+      expect(updated.version_no).toBe(2);
+      await expect(
+        zones.update(f.actor, randomUUID(), zone.id, {
+          name: 'Zona 2',
+          fee: '1',
+          expected_version: 1,
+        }),
+      ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+      const stored = (
+        await sql<{ zone: string; fee: string }>`SELECT delivery_zone_id::text zone,
+          delivery_zone_fee::text fee FROM sales_orders WHERE id=${d.id}::uuid`.execute(f.db)
+      ).rows[0];
+      expect(stored).toEqual({ zone: zone.id, fee: '50000.00' });
+      await expect(
+        create({ fulfillment_type: 'DELIVERY', delivery_zone_id: zone.id }),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      await expect(
+        create({ fulfillment_type: 'PICKUP', delivery_zone_id: zone.id }),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      // Switching to pickup clears the zone; zones are never deleted.
+      const pickup = await patch(kept, { fulfillment_type: 'PICKUP' });
+      expect(pickup.fee_total).toBe('0.00');
+      expect(
+        (
+          await sql<{ zone: string | null }>`SELECT delivery_zone_id::text zone FROM sales_orders
+            WHERE id=${d.id}::uuid`.execute(f.db)
+        ).rows[0]!.zone,
+      ).toBeNull();
+      await expect(
+        sql`DELETE FROM delivery_zones WHERE id=${zone.id}::uuid`.execute(f.db),
+      ).rejects.toMatchObject({ code: '23514' });
+    }, 60000);
   },
 );

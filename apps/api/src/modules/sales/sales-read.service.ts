@@ -85,7 +85,7 @@ export interface SalesFilterOption {
 type Trx = Transaction<DatabaseSchema>;
 type SQL<T = unknown> = RawBuilder<T>;
 const columns = sql`o.id,o.document_no,o.status,o.branch_id,b.name branch_name,o.counter_id,o.customer_id,c.name customer_name,
-  o.fulfillment_type,o.settlement_intent,o.order_at,o.currency_code,o.subtotal::text,o.discount_total::text,o.tax_total::text,o.fee_total::text,
+  o.fulfillment_type,o.settlement_intent,o.order_at,o.currency_code,o.subtotal::text,o.discount_total::text,o.tax_total::text,o.fee_total::text,o.delivery_zone_id,o.delivery_zone_fee::text,
   o.rounding_adjustment::text,o.grand_total::text,o.version_no,o.created_by`;
 @Injectable()
 export class SalesReadService {

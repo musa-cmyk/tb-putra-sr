@@ -24,6 +24,8 @@ export const DEMO_ROLES = {
     name: 'Kasir (demo)',
     permissions: [
       ...READ_MASTER,
+      // ZONE-01: pick the delivery zone at the counter.
+      'master.delivery_zone.read',
       'master.customer.create',
       'sales.order.create',
       'sales.order.read',
@@ -74,6 +76,9 @@ export const DEMO_ROLES = {
     name: 'Pemeriksa / persetujuan (demo)',
     permissions: [
       ...READ_MASTER,
+      // ZONE-01: the Pemeriksa may save a delivery fee below the zone fee.
+      'master.delivery_zone.read',
+      'sales.delivery_fee.below_zone',
       'master.supplier.read',
       'approval.request.read',
       'approval.action.create',
@@ -200,6 +205,9 @@ export const DEMO_ROLES = {
     name: 'Pemilik: pengaturan (demo)',
     permissions: [
       ...READ_MASTER,
+      // ZONE-01: the Owner sets delivery fee zones.
+      'master.delivery_zone.read',
+      'master.delivery_zone.manage',
       // IMG-01: Gudang & Admin may set product photos (Owner decision 2026-11-17).
       'master.product.update',
       // SETUP-02: the store creates its own payment methods.

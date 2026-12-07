@@ -232,6 +232,11 @@ export function AppHeader() {
           visible: has('master.bank.read'),
         },
         {
+          href: '/master/delivery-zones',
+          label: en ? 'Delivery fee zones' : 'Zona ongkir',
+          visible: has('master.delivery_zone.read'),
+        },
+        {
           href: '/payments/configuration/cash-context',
           label: en ? 'Methods per counter' : 'Metode bayar per loket',
           visible: has('master.payment_method.update'),

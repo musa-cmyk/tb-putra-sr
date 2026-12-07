@@ -52,6 +52,9 @@ describe('F0-A through F4 OpenAPI 3.1 contract', () => {
       '/api/v1/delivery-orders/{deliveryId}/ready',
       // DLV-10: undelivered goods come back to the warehouse as free stock (Owner 2026-11-30).
       '/api/v1/delivery-orders/{deliveryId}/return-to-warehouse',
+      // ZONE-01 (Owner 2026-12-07, provisional): delivery fee zones.
+      '/api/v1/delivery-zones',
+      '/api/v1/delivery-zones/{zoneId}',
       '/api/v1/purchase-returns',
       '/api/v1/purchase-returns/{id}',
       '/api/v1/purchase-returns/{id}/cancel',
