@@ -37,6 +37,7 @@ import { SalesSummaryService } from '../../src/modules/sales-report/sales-summar
 import { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
 import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
 import { SalesReturnRefundAdapter } from '../../src/modules/returns/sales-return-refund.adapter.js';
+import { CustomerDepositService } from '../../src/modules/payments/customer-deposit.service.js';
 
 // RET-01/02/03 (Owner decisions 2026-11-26): a return is requested from a posted invoice line,
 // within 7 days, for returnable products only, at most what the customer received minus earlier
@@ -1166,6 +1167,128 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         ).rejects.toMatchObject({ code: '23514' });
       } finally {
         await revoke();
+      }
+    }, 90000);
+    it('15 DEP-01 setor deposit pelanggan: tunai masuk laci, transfer dengan referensi, saldo tidak bisa minus', async () => {
+      const access = new AccessPolicyService(f.db);
+      const cashierRole = (
+        await sql<{ role_id: string }>`SELECT role_id FROM user_roles WHERE company_id=${f.company}
+          AND user_id=${f.cashier.userId} LIMIT 1`.execute(f.db)
+      ).rows[0]!.role_id;
+      const deposits = new CustomerDepositService(
+        f.db,
+        access,
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+      );
+      const methods = new Map(
+        (
+          await sql<{ code: string; id: string }>`SELECT code,id FROM payment_methods
+            WHERE company_id=${f.company} AND code IN ('TUNAI','TRANSFER')`.execute(f.db)
+        ).rows.map((m) => [m.code, m.id]),
+      );
+      const customer = await f.customerService.saveCustomer(
+        f.actor,
+        randomUUID(),
+        f.input({ name: 'Bu Deposit' }),
+      );
+      try {
+        await expect(deposits.read(f.cashier, customer.id)).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code LIKE 'finance.deposit.%' ON CONFLICT DO NOTHING`.execute(f.db);
+        expect(await deposits.read(f.cashier, customer.id)).toMatchObject({
+          balance: '0.00',
+          entries: [],
+        });
+        // Cash needs the cashier's own open drawer at the counter.
+        const cashBody = { payment_method_id: methods.get('TUNAI')!, amount: '250000' };
+        await expect(
+          deposits.topup(f.cashier, randomUUID(), customer.id, cashBody),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        const drawer = await new CashSessionOpenService(
+          f.db,
+          access,
+          f.idempotency,
+          f.audit,
+          f.outbox,
+          new DocumentNumberService(new AuditService()),
+        ).open(f.cashier, randomUUID(), { counter_id: f.counter, opening_amount: '100.00' });
+        const key = randomUUID();
+        const cashIn = await deposits.topup(f.cashier, key, customer.id, cashBody);
+        expect(cashIn).toMatchObject({
+          amount: '250000.00',
+          method_type: 'CASH',
+          balance: '250000.00',
+          drawer: { id: drawer.id },
+        });
+        expect(await deposits.topup(f.cashier, key, customer.id, cashBody)).toEqual(cashIn);
+        // Transfer needs its reference, used once.
+        const transferBody = { payment_method_id: methods.get('TRANSFER')!, amount: '50000.50' };
+        await expect(
+          deposits.topup(f.cashier, randomUUID(), customer.id, transferBody),
+        ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+        await deposits.topup(f.cashier, randomUUID(), customer.id, {
+          ...transferBody,
+          reference_no: 'SETOR 01',
+        });
+        await expect(
+          deposits.topup(f.cashier, randomUUID(), customer.id, {
+            ...transferBody,
+            reference_no: 'SETOR 01',
+          }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        const read = (await deposits.read(f.cashier, customer.id)) as {
+          balance: string;
+          entries: { entry_type: string; method_type: string }[];
+        };
+        expect(read.balance).toBe('300000.50');
+        expect(read.entries.map((e) => e.method_type)).toEqual(['BANK_TRANSFER', 'CASH']);
+        const money = (
+          await sql<{ expected: string }>`SELECT expected_amount_cache::text expected
+            FROM cash_sessions WHERE id=${drawer.id}::uuid`.execute(f.db)
+        ).rows[0]!;
+        expect(money.expected).toBe('250100.00');
+        // BR-05.08 and immutability are enforced by the database itself.
+        await expect(
+          sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+              customer_id,entry_type,amount_delta,reference_type,reference_id)
+            VALUES(${randomUUID()},${f.company},${randomUUID()},1,now(),${f.actor.userId},${customer.id}::uuid,
+              'WITHDRAW',-300000.51,'test',${randomUUID()})`.execute(f.db),
+        ).rejects.toMatchObject({ code: '23514' });
+        await expect(
+          sql`UPDATE customer_deposit_ledger SET amount_delta=1 WHERE customer_id=${customer.id}::uuid`.execute(
+            f.db,
+          ),
+        ).rejects.toMatchObject({ code: '23514' });
+        // The drawer still closes: cash close recognises the deposit top-up.
+        const session = (
+          await sql<{
+            version_no: number;
+          }>`SELECT version_no FROM cash_sessions WHERE id=${drawer.id}::uuid`.execute(f.db)
+        ).rows[0]!;
+        expect(
+          await new CashSessionCloseService(
+            f.db,
+            access,
+            f.idempotency,
+            f.audit,
+            f.outbox,
+            f.requests,
+          ).close(f.cashier, randomUUID(), drawer.id, {
+            expected_version: session.version_no,
+            counted_amount: '250100.00',
+          }),
+        ).toMatchObject({ status: 'CLOSED' });
+      } finally {
+        await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${cashierRole}::uuid
+          AND permission_id IN (SELECT id FROM permissions WHERE code LIKE 'finance.deposit.%')`.execute(
+          f.db,
+        );
       }
     }, 90000);
   },

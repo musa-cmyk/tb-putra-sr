@@ -14,6 +14,8 @@ import { CashPaymentPostController } from './cash-payment-post.controller.js';
 import { SalesModule } from '../sales/sales.module.js';
 import { PaymentReceiptCancelController } from './payment-receipt-cancel.controller.js';
 import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js';
+import { CustomerDepositController } from './customer-deposit.controller.js';
+import { CustomerDepositService } from './customer-deposit.service.js';
 // SIP-06a: registered in AppModule; cash writers run only behind SalesRuntimeGuard (approved sales
 // activation or verified DEMO). Each counter still needs an approved cash context (CMD-04).
 @Module({
@@ -22,6 +24,7 @@ import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js
     BankReferenceReadService,
     CashReceiptListService,
     CashPaymentPostService,
+    CustomerDepositService,
     CashPaymentDraftService,
     NonCashPaymentService,
     PaymentReceiptCancelService,
@@ -33,6 +36,7 @@ import { PaymentReceiptCancelService } from './payment-receipt-cancel.service.js
     CashPaymentPostController,
     CashPaymentDraftController,
     PaymentReceiptCancelController,
+    CustomerDepositController,
   ],
 })
 export class PaymentsModule {}

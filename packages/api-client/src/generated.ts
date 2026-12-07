@@ -158,6 +158,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{customerId}/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readCustomerDeposits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customerId}/deposits/topups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DEP-01: setoran deposit di loket terpilih. Cara bayar harus aktif di loket itu (konteks disetujui) dan bertipe CASH, BANK_TRANSFER atau QRIS. Tunai perlu laci kas kasir yang terbuka di loket itu (gerakan kas DEPOSIT_TOPUP); non-tunai perlu nomor referensi. Sekali dan atomik: catatan setoran, buku deposit TOPUP, kas, audit dan outbox. */
+        post: operations["topupCustomerDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-credit-profiles": {
         parameters: {
             query?: never;
@@ -5184,7 +5217,7 @@ export interface components {
             payment_method_code: string;
             amount: components["schemas"]["PositiveMoney"];
             tendered_amount: components["schemas"]["PositiveMoney"];
-            change_amount: components["schemas"]["schemas-Money"];
+            change_amount: components["schemas"]["components-schemas-Money"];
             reference_no: string | null;
         };
         CashDraftReceipt: {
@@ -5230,7 +5263,7 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 tendered_amount: components["schemas"]["PositiveMoney"];
-                change_amount: components["schemas"]["schemas-Money"];
+                change_amount: components["schemas"]["components-schemas-Money"];
             } | null;
             permitted_actions: "post"[];
             /** @constant */
@@ -5242,7 +5275,7 @@ export interface components {
                 /** Format: uuid */
                 payment_line_id: string;
                 tendered_amount: components["schemas"]["PositiveMoney"];
-                change_amount: components["schemas"]["schemas-Money"];
+                change_amount: components["schemas"]["components-schemas-Money"];
             }[];
             allocations: {
                 /** Format: uuid */
@@ -8263,6 +8296,7 @@ export interface components {
                 receipt_document_no: string | null;
             }[];
         };
+        "schemas-Money": string;
         CustomerCreditProfile: {
             /** Format: uuid */
             id: string;
@@ -8307,8 +8341,8 @@ export interface components {
             expected_version: number;
             reason: string;
         };
-        "schemas-Money": string;
-        PositiveMoney: components["schemas"]["schemas-Money"] & unknown;
+        "components-schemas-Money": string;
+        PositiveMoney: components["schemas"]["components-schemas-Money"] & unknown;
         NonCashCreateRequest: {
             invoice_document_no: string;
             payment_method_code: string;
@@ -8481,7 +8515,7 @@ export interface components {
             reason_code_id?: string;
             note?: string;
         };
-        "components-schemas-Money": string;
+        "cash-session-close_components-schemas-Money": string;
         CashSessionCloseReceipt: {
             /** Format: uuid */
             id: string;
@@ -8492,9 +8526,9 @@ export interface components {
             /** Format: uuid */
             closing_id: string;
             attempt_no: number;
-            expected_amount: components["schemas"]["components-schemas-Money"];
-            actual_amount: components["schemas"]["components-schemas-Money"];
-            variance_amount: components["schemas"]["components-schemas-Money"];
+            expected_amount: components["schemas"]["cash-session-close_components-schemas-Money"];
+            actual_amount: components["schemas"]["cash-session-close_components-schemas-Money"];
+            variance_amount: components["schemas"]["cash-session-close_components-schemas-Money"];
             /** Format: uuid */
             approval_request_id: string | null;
             receipt_count: number;
@@ -8528,7 +8562,6 @@ export interface components {
         };
         /** @enum {string} */
         ReturnStatus: "REQUESTED" | "APPROVED" | "RECEIVING" | "RECEIVED" | "POSTED" | "SETTLED" | "REJECTED" | "CANCELLED";
-        "sales-returns_components-schemas-Money": string;
         SalesReturnSummary: {
             /** Format: uuid */
             id: string;
@@ -8536,7 +8569,7 @@ export interface components {
             status: components["schemas"]["ReturnStatus"];
             invoice_no: string;
             customer_name: string | null;
-            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
             /** Format: date-time */
             requested_at: string;
         };
@@ -8550,7 +8583,7 @@ export interface components {
             /** Format: uuid */
             sales_invoice_id: string;
             invoice_no: string;
-            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
             approval: {
                 /** Format: uuid */
                 id: string;
@@ -8584,7 +8617,7 @@ export interface components {
                 received_qty: string;
                 returned_qty: string;
                 returnable_qty: string;
-                line_total: components["schemas"]["sales-returns_components-schemas-Money"];
+                line_total: components["schemas"]["schemas-Money"];
                 /**
                  * Format: date
                  * @description Hari terakhir boleh retur (7 hari kalender); null bila barang belum sampai.
@@ -8612,7 +8645,7 @@ export interface components {
             requested_at: string;
             /** Format: date-time */
             approved_at: string | null;
-            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
             notes: string | null;
             approval: {
                 /** Format: uuid */
@@ -8627,7 +8660,7 @@ export interface components {
                 description: string;
                 unit: string;
                 qty: components["schemas"]["Qty"];
-                return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+                return_value: components["schemas"]["schemas-Money"];
                 reason: string;
                 received_qty: components["schemas"]["Qty"];
                 /** @enum {string} */
@@ -8662,13 +8695,13 @@ export interface components {
             status: components["schemas"]["ReturnStatus"];
             version_no: number;
             invoice_no: string;
-            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
             /** @description Sisa piutang faktur saat ini. */
-            invoice_owed: components["schemas"]["sales-returns_components-schemas-Money"];
+            invoice_owed: components["schemas"]["schemas-Money"];
             /** @description Bagian nilai retur yang memotong piutang. */
-            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            offset_amount: components["schemas"]["schemas-Money"];
             /** @description Bagian nilai retur yang dikembalikan tunai. */
-            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            refund_amount: components["schemas"]["schemas-Money"];
             drawer: {
                 /** Format: uuid */
                 id: string;
@@ -8703,9 +8736,9 @@ export interface components {
             /** Format: uuid */
             settlement_id: string;
             invoice_no: string;
-            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
-            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
-            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
+            offset_amount: components["schemas"]["schemas-Money"];
+            refund_amount: components["schemas"]["schemas-Money"];
             /** Format: uuid */
             cash_session_id: string | null;
             /** Format: date-time */
@@ -8721,9 +8754,9 @@ export interface components {
             /** Format: uuid */
             settlement_id: string;
             invoice_no: string;
-            return_value: components["schemas"]["sales-returns_components-schemas-Money"];
-            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
-            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
+            offset_amount: components["schemas"]["schemas-Money"];
+            refund_amount: components["schemas"]["schemas-Money"];
             /** @constant */
             refund_method: "TRANSFER";
             bank: string;
@@ -9289,11 +9322,10 @@ export interface components {
             code: string;
             name: string;
         };
-        "sales-report_components-schemas-Money": string;
-        NullableMoney: components["schemas"]["sales-report_components-schemas-Money"] | null;
+        NullableMoney: components["schemas"]["schemas-Money"] | null;
         LineBucket: {
             lines: number;
-            sales: components["schemas"]["sales-report_components-schemas-Money"];
+            sales: components["schemas"]["schemas-Money"];
         };
         SalesSummary: {
             /** Format: date-time */
@@ -9325,28 +9357,28 @@ export interface components {
             };
             totals: {
                 invoices: number;
-                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
-                cash_sales: components["schemas"]["sales-report_components-schemas-Money"];
-                credit_sales: components["schemas"]["sales-report_components-schemas-Money"];
-                discount_total: components["schemas"]["sales-report_components-schemas-Money"];
-                average_sale: components["schemas"]["sales-report_components-schemas-Money"];
+                booked_sales: components["schemas"]["schemas-Money"];
+                cash_sales: components["schemas"]["schemas-Money"];
+                credit_sales: components["schemas"]["schemas-Money"];
+                discount_total: components["schemas"]["schemas-Money"];
+                average_sale: components["schemas"]["schemas-Money"];
                 voided_invoices: number;
-                voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
+                voided_amount: components["schemas"]["schemas-Money"];
                 voids_posted: number;
-                void_refunds: components["schemas"]["sales-report_components-schemas-Money"];
+                void_refunds: components["schemas"]["schemas-Money"];
                 returns_settled: number;
-                returns_value: components["schemas"]["sales-report_components-schemas-Money"];
+                returns_value: components["schemas"]["schemas-Money"];
                 /** @description Penjualan tercatat dikurangi retur yang selesai di periode ini. */
-                net_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                net_sales: components["schemas"]["schemas-Money"];
                 collected: components["schemas"]["NullableMoney"];
             };
             days: {
                 /** Format: date */
                 date: string;
                 invoices: number;
-                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
-                voided_amount: components["schemas"]["sales-report_components-schemas-Money"];
-                returns_value: components["schemas"]["sales-report_components-schemas-Money"];
+                booked_sales: components["schemas"]["schemas-Money"];
+                voided_amount: components["schemas"]["schemas-Money"];
+                returns_value: components["schemas"]["schemas-Money"];
                 collected: components["schemas"]["NullableMoney"];
             }[];
             payments_by_method: {
@@ -9354,7 +9386,7 @@ export interface components {
                 name: string;
                 method_type: string;
                 receipts: number;
-                amount: components["schemas"]["sales-report_components-schemas-Money"];
+                amount: components["schemas"]["schemas-Money"];
             }[] | null;
             branches: {
                 /** Format: uuid */
@@ -9362,7 +9394,7 @@ export interface components {
                 code: string;
                 name: string;
                 invoices: number;
-                booked_sales: components["schemas"]["sales-report_components-schemas-Money"];
+                booked_sales: components["schemas"]["schemas-Money"];
             }[];
             top_products: {
                 /** Format: uuid */
@@ -9371,25 +9403,25 @@ export interface components {
                 name: string;
                 unit: string;
                 qty_base: string;
-                amount: components["schemas"]["sales-report_components-schemas-Money"];
+                amount: components["schemas"]["schemas-Money"];
                 orders: number;
             }[];
             /** @description COST-01: laba kotor = penjualan barang bersih - HPP (nilai buku stok saat barang keluar, rata-rata tertimbang). Baris yang barangnya belum semua sampai ke pelanggan atau modalnya belum diketahui dipisahkan, tidak dianggap nol. Null tanpa izin report.margin.read. */
             profit: {
                 /** @constant */
                 method: "WEIGHTED_AVERAGE";
-                goods_sales: components["schemas"]["sales-report_components-schemas-Money"];
-                cogs: components["schemas"]["sales-report_components-schemas-Money"];
-                returns_value: components["schemas"]["sales-report_components-schemas-Money"];
-                returns_cost: components["schemas"]["sales-report_components-schemas-Money"];
-                net_goods_sales: components["schemas"]["sales-report_components-schemas-Money"];
-                net_cogs: components["schemas"]["sales-report_components-schemas-Money"];
-                gross_profit: components["schemas"]["sales-report_components-schemas-Money"];
+                goods_sales: components["schemas"]["schemas-Money"];
+                cogs: components["schemas"]["schemas-Money"];
+                returns_value: components["schemas"]["schemas-Money"];
+                returns_cost: components["schemas"]["schemas-Money"];
+                net_goods_sales: components["schemas"]["schemas-Money"];
+                net_cogs: components["schemas"]["schemas-Money"];
+                gross_profit: components["schemas"]["schemas-Money"];
                 /** @description Persen dari penjualan barang bersih, dua angka desimal; null bila nol. */
                 margin_percent: components["schemas"]["NullableMoney"];
                 not_delivered: components["schemas"]["LineBucket"];
                 unknown_cost: components["schemas"]["LineBucket"];
-                unknown_cost_returns: components["schemas"]["sales-report_components-schemas-Money"];
+                unknown_cost_returns: components["schemas"]["schemas-Money"];
             } | null;
         };
         StockReportInput: {
@@ -10735,7 +10767,6 @@ export interface components {
         "schemas-ReturnStatus": "REQUESTED" | "APPROVED" | "DISPATCHED" | "CANCELLED";
         /** @enum {string|null} */
         Settlement: "CREDIT_NOTE" | "REFUND" | "PAYABLE_OFFSET" | "NOT_INVOICED" | null;
-        "purchase-returns_components-schemas-Money": string;
         PurchaseReturnSummary: {
             /** Format: uuid */
             id: string;
@@ -10749,8 +10780,8 @@ export interface components {
             return_date: string;
             status: components["schemas"]["schemas-ReturnStatus"];
             settlement_type: components["schemas"]["Settlement"];
-            return_value: components["schemas"]["purchase-returns_components-schemas-Money"];
-            offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
+            offset_amount: components["schemas"]["schemas-Money"];
             version_no: number;
             approval_status: string | null;
         };
@@ -10765,8 +10796,8 @@ export interface components {
             goods_receipt_no?: string;
             status: components["schemas"]["schemas-ReturnStatus"];
             settlement_type?: components["schemas"]["Settlement"];
-            return_value: components["schemas"]["purchase-returns_components-schemas-Money"];
-            offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
+            return_value: components["schemas"]["schemas-Money"];
+            offset_amount: components["schemas"]["schemas-Money"];
             version_no: number;
             lines: ({
                 /** Format: uuid */
@@ -10778,14 +10809,13 @@ export interface components {
                 sku?: string;
                 qty_base: string;
                 offset_qty_base?: string;
-                offset_amount: components["schemas"]["purchase-returns_components-schemas-Money"];
+                offset_amount: components["schemas"]["schemas-Money"];
             } & {
                 [key: string]: unknown;
             })[];
         } & {
             [key: string]: unknown;
         };
-        "supplier-payments_components-schemas-Money": string;
         PayableInvoice: {
             /** Format: uuid */
             id: string;
@@ -10799,8 +10829,8 @@ export interface components {
             invoice_date: string;
             /** Format: date */
             due_date: string;
-            original_amount: components["schemas"]["supplier-payments_components-schemas-Money"];
-            remaining_amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+            original_amount: components["schemas"]["schemas-Money"];
+            remaining_amount: components["schemas"]["schemas-Money"];
             version_no: number;
             days_overdue: number;
         };
@@ -10821,7 +10851,7 @@ export interface components {
             bank_id?: string | null;
             bank_name?: string | null;
             reference_no?: string | null;
-            total_amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+            total_amount: components["schemas"]["schemas-Money"];
             /** Format: date-time */
             paid_at?: string | null;
             /** Format: uuid */
@@ -10838,7 +10868,7 @@ export interface components {
                 /** Format: uuid */
                 supplier_invoice_id: string;
                 supplier_invoice_no: string;
-                amount: components["schemas"]["supplier-payments_components-schemas-Money"];
+                amount: components["schemas"]["schemas-Money"];
             }[];
         } & {
             [key: string]: unknown;
@@ -11684,6 +11714,120 @@ export interface operations {
             404: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    readCustomerDeposits: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saldo dan 50 riwayat terakhir */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            customer_id: string;
+                            customer_name: string;
+                            balance: components["schemas"]["schemas-Money"];
+                            entries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: date-time */
+                                occurred_at: string;
+                                entry_type: string;
+                                amount_delta: components["schemas"]["schemas-Money"];
+                                reference_type: string;
+                                /** Format: uuid */
+                                reference_id: string;
+                                method_type: string | null;
+                                reference_no: string | null;
+                            }[];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    topupCustomerDeposit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    payment_method_id: string;
+                    amount: string;
+                    /** Format: uuid */
+                    bank_id?: string | null;
+                    reference_no?: string | null;
+                    notes?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Setoran tersimpan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            customer_id: string;
+                            customer_name: string;
+                            amount: components["schemas"]["schemas-Money"];
+                            /** @enum {string} */
+                            method_type: "CASH" | "BANK_TRANSFER" | "QRIS";
+                            method_name: string;
+                            reference_no: string | null;
+                            drawer: {
+                                /** Format: uuid */
+                                id?: string;
+                                document_no?: string;
+                            } | null;
+                            /** Format: date-time */
+                            received_at: string;
+                            balance: components["schemas"]["schemas-Money"];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listCustomerCreditProfiles: {
@@ -13045,8 +13189,8 @@ export interface operations {
                             document_no: string;
                             /** @constant */
                             status: "REQUESTED";
-                            offset_amount: components["schemas"]["sales-returns_components-schemas-Money"];
-                            refund_amount: components["schemas"]["sales-returns_components-schemas-Money"];
+                            offset_amount: components["schemas"]["schemas-Money"];
+                            refund_amount: components["schemas"]["schemas-Money"];
                             approval: {
                                 /** Format: uuid */
                                 id: string;
@@ -23204,7 +23348,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             items: components["schemas"]["PayableInvoice"][];
-                            total_remaining: components["schemas"]["supplier-payments_components-schemas-Money"];
+                            total_remaining: components["schemas"]["schemas-Money"];
                         };
                         meta: components["schemas"]["Meta"];
                     };

@@ -51,6 +51,9 @@ export const DEMO_ROLES = {
       'return.sales.settle',
       'payment.receipt.read',
       'payment.receipt.create',
+      // DEP-01 (Owner 2026-12-06): deposit top-ups at the counter.
+      'finance.deposit.read',
+      'finance.deposit.topup',
       'payment.receipt.post',
       'payment.receipt.cancel',
       'cash.session.open',
@@ -97,6 +100,7 @@ export const DEMO_ROLES = {
       // COST-01: modal (HPP), laba kotor dan margin di laporan penjualan.
       'report.margin.read',
       'reconciliation.read',
+      'finance.deposit.read',
     ],
   },
   DEMO_GUDANG: {
