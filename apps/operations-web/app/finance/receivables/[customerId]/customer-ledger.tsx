@@ -9,6 +9,7 @@ import { ApiError, apiRequest } from '../../../lib/api';
 import { useLocale, type Locale } from '../../../lib/i18n';
 import { useSession } from '../../../providers';
 import { receivableMessages, rupiah, type CustomerLedger } from '../receivables-model';
+import { DepositPay } from './deposit-pay';
 
 // CRD-01c (Lock API PAY-08): one customer's immutable receivable sub-ledger with open invoices.
 
@@ -191,6 +192,14 @@ export function CustomerReceivableLedger({ customerId }: { customerId: string })
             locale={locale}
             formatDateTime={(v) => formatDateTime(v, 'medium')}
             canPay={Boolean(profile?.permissions.includes('payment.receipt.create'))}
+          />
+        ) : null}
+        {data ? (
+          <DepositPay
+            locale={locale}
+            customerId={customerId}
+            invoices={data.open_invoices}
+            onDone={() => void load()}
           />
         ) : null}
       </PageShell>

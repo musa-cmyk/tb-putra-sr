@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
-  title: Deposit pelanggan (DEP-01)
-  version: 0.1.0-dep-01
+  title: Deposit pelanggan (DEP-01, DEP-02)
+  version: 0.2.0-dep-02
   description: 'PAY-09 dan setoran deposit (Keputusan Owner 2026-12-06): saldo dan riwayat deposit
     pelanggan terdaftar, serta setoran di loket dengan cara bayar yang aktif di loket itu. Tunai
     masuk laci kas kasir sendiri; transfer/QRIS wajib nomor referensi (sekali per cara bayar).
-    Saldo tidak pernah minus (BR-05.08). Pakai bayar, tarik (Pemeriksa) dan retur ke deposit
-    menyusul.'
+    Saldo tidak pernah minus (BR-05.08). DEP-02: bayar faktur pakai deposit. Tarik (Pemeriksa) dan
+    retur ke deposit menyusul.'
 paths:
   /api/v1/customers/{customerId}/deposits:
     get:
@@ -144,6 +144,71 @@ paths:
                           document_no: { type: string }
                       received_at: { type: string, format: date-time }
                       balance: { $ref: '#/components/schemas/Money' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/customers/{customerId}/deposits/applications:
+    post:
+      operationId: applyCustomerDeposit
+      tags: [Payments]
+      x-required-permission: finance.deposit.apply
+      description:
+        'DEP-02: bayar (sebagian) faktur pelanggan yang sudah dibukukan memakai deposit. Tidak boleh
+        melebihi sisa utang faktur maupun saldo deposit. Sekali dan atomik: buku deposit APPLY,
+        piutang DEPOSIT_APPLY, cache faktur, audit dan outbox. Sisanya tetap bisa dibayar tunai atau
+        transfer seperti biasa.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - *customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sales_invoice_id, amount]
+              properties:
+                sales_invoice_id: { type: string, format: uuid }
+                amount: { type: string, pattern: '^\d{1,15}(?:\.\d{1,2})?$' }
+      responses:
+        '201':
+          description: Deposit dipakai
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      [
+                        id,
+                        customer_id,
+                        customer_name,
+                        invoice_no,
+                        amount,
+                        invoice_remaining,
+                        balance,
+                        applied_at,
+                      ]
+                    properties:
+                      id: { type: string, format: uuid }
+                      customer_id: { type: string, format: uuid }
+                      customer_name: { type: string }
+                      invoice_no: { type: string }
+                      amount: { $ref: '#/components/schemas/Money' }
+                      invoice_remaining: { $ref: '#/components/schemas/Money' }
+                      balance: { $ref: '#/components/schemas/Money' }
+                      applied_at: { type: string, format: date-time }
                   meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
         '401': *error
         '403': *error

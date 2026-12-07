@@ -1291,5 +1291,118 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         );
       }
     }, 90000);
+    it('16 DEP-02 bayar faktur pakai deposit: hutang dan saldo turun bersama, tidak bisa melebihi', async () => {
+      const access = new AccessPolicyService(f.db);
+      const cashierRole = (
+        await sql<{ role_id: string }>`SELECT role_id FROM user_roles WHERE company_id=${f.company}
+          AND user_id=${f.cashier.userId} LIMIT 1`.execute(f.db)
+      ).rows[0]!.role_id;
+      const deposits = new CustomerDepositService(
+        f.db,
+        access,
+        f.audit,
+        f.outbox,
+        f.idempotency,
+        new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+      );
+      const transfer = (
+        await sql<{ id: string }>`SELECT id FROM payment_methods WHERE company_id=${f.company}
+          AND code='TRANSFER'`.execute(f.db)
+      ).rows[0]!.id;
+      try {
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code IN ('finance.deposit.read','finance.deposit.topup') ON CONFLICT DO NOTHING`.execute(
+          f.db,
+        );
+        // A pickup sale of 7 (invoice 100.00), not paid yet.
+        const customer = await f.customerService.saveCustomer(
+          f.actor,
+          randomUUID(),
+          f.input({ name: 'Pak Titip' }),
+        );
+        const o = (await f.writer.create(
+          f.cashier,
+          randomUUID(),
+          f.draftInput({
+            customer_id: customer.id,
+            items: [{ sku_id: f.draftSku.id, unit_id: f.draftUnit.id, qty: '7.0000' }],
+          }),
+          f.context,
+        )) as { id: string };
+        const c = (await f.confirm.confirm(
+          f.cashier,
+          randomUUID(),
+          o.id,
+          { expected_version: 1 },
+          f.context,
+        )) as { version_no: number };
+        const sale = (await poster.post(
+          f.cashier,
+          randomUUID(),
+          o.id,
+          { expected_version: c.version_no },
+          f.context,
+        )) as { invoice: { id: string } };
+        await deposits.topup(f.cashier, randomUUID(), customer.id, {
+          payment_method_id: transfer,
+          amount: '80',
+          reference_no: 'TITIP 01',
+        });
+        const body = { sales_invoice_id: sale.invoice.id, amount: '60' };
+        await expect(
+          deposits.apply(f.cashier, randomUUID(), customer.id, body),
+        ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+          SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
+          WHERE code='finance.deposit.apply' ON CONFLICT DO NOTHING`.execute(f.db);
+        // Another customer's invoice is not found; more than the deposit or the debt is refused.
+        const other = await f.customerService.saveCustomer(
+          f.actor,
+          randomUUID(),
+          f.input({ name: 'Orang Lain' }),
+        );
+        await expect(deposits.apply(f.cashier, randomUUID(), other.id, body)).rejects.toMatchObject(
+          { code: 'NOT_FOUND' },
+        );
+        await expect(
+          deposits.apply(f.cashier, randomUUID(), customer.id, { ...body, amount: '80.01' }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        const key = randomUUID();
+        const paid = await deposits.apply(f.cashier, key, customer.id, body);
+        expect(paid).toMatchObject({
+          amount: '60.00',
+          invoice_remaining: '40.00',
+          balance: '20.00',
+        });
+        expect(await deposits.apply(f.cashier, key, customer.id, body)).toEqual(paid);
+        expect(await invoiceState(sale.invoice.id)).toMatchObject({
+          paid: '60.00',
+          remaining: '40.00',
+          balance: '40.00',
+        });
+        await expect(
+          deposits.apply(f.cashier, randomUUID(), customer.id, { ...body, amount: '20.01' }),
+        ).rejects.toMatchObject({ code: 'STATE_CONFLICT' });
+        expect(
+          await deposits.apply(f.cashier, randomUUID(), customer.id, { ...body, amount: '20' }),
+        ).toMatchObject({ invoice_remaining: '20.00', balance: '0.00' });
+        expect(await deposits.read(f.cashier, customer.id)).toMatchObject({ balance: '0.00' });
+        // A deposit entry without its source record (top-up/application) is refused at commit.
+        await expect(
+          f.db.transaction().execute(async (trx) => {
+            await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+                customer_id,entry_type,amount_delta,reference_type,reference_id)
+              VALUES(${randomUUID()},${f.company},${randomUUID()},1,now(),${f.actor.userId},${other.id}::uuid,
+                'TOPUP',5,'x',${randomUUID()})`.execute(trx);
+          }),
+        ).rejects.toMatchObject({ code: '23514' });
+      } finally {
+        await sql`DELETE FROM role_permissions WHERE company_id=${f.company} AND role_id=${cashierRole}::uuid
+          AND permission_id IN (SELECT id FROM permissions WHERE code LIKE 'finance.deposit.%')`.execute(
+          f.db,
+        );
+      }
+    }, 90000);
   },
 );

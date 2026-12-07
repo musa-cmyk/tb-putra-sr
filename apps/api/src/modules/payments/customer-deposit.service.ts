@@ -19,6 +19,7 @@ import { CashPaymentPostService } from './cash-payment-post.service.js';
 type Trx = Transaction<DatabaseSchema>;
 export const DEPOSIT_READ = 'finance.deposit.read';
 export const DEPOSIT_TOPUP = 'finance.deposit.topup';
+export const DEPOSIT_APPLY = 'finance.deposit.apply';
 const TOPUP_TYPES = ['CASH', 'BANK_TRANSFER', 'QRIS'] as const;
 
 const uuid = z
@@ -42,6 +43,15 @@ export const depositTopupSchema = z
       .nullable()
       .optional(),
     notes: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict();
+export const depositApplySchema = z
+  .object({
+    sales_invoice_id: uuid,
+    amount: z
+      .string()
+      .regex(/^\d{1,15}(?:\.\d{1,2})?$/u, 'Jumlah tidak valid')
+      .refine((v) => Number(v) > 0, 'Jumlah harus lebih dari nol'),
   })
   .strict();
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as JsonValue;
@@ -275,6 +285,129 @@ export class CustomerDepositService {
       const e = error as { code?: string; constraint?: string };
       if (e.code === '23505' && e.constraint === 'customer_deposit_topups_reference_uq')
         throw conflict('Nomor referensi ini sudah dipakai untuk setoran lain.');
+      if (e.code === '55P03' || e.code === '40001' || e.code === '40P01')
+        throw conflict('Sedang diproses bersamaan; coba lagi.', true);
+      throw error;
+    }
+  }
+
+  /** DEP-02: pay (part of) a posted invoice of the same customer with deposit money. */
+  async apply(actor: ActorContext, key: string, rawId: string, raw: unknown) {
+    const customerId = uuid.parse(rawId),
+      input = depositApplySchema.parse(raw);
+    z.string().min(1).max(128).parse(key);
+    try {
+      return await this.db.transaction().execute(async (trx) => {
+        if (!(await this.access.hasPermission(actor, DEPOSIT_APPLY, trx)))
+          throw new AppError(403, 'FORBIDDEN', 'Izin membayar dengan deposit diperlukan.');
+        const scopes = await this.access.scopes(actor, trx);
+        const customer = await this.customer(trx, actor.companyId, customerId, true);
+        const invoice = (
+          await sql<{
+            id: string;
+            document_no: string;
+            branch_id: string;
+            customer_id: string | null;
+            status: string;
+            paid: string;
+            remaining: string;
+            original: string;
+          }>`SELECT id,document_no,branch_id,customer_id,status,paid_amount_cache::text paid,
+              remaining_amount_cache::text remaining,original_amount::text original
+            FROM sales_invoices WHERE company_id=${actor.companyId} AND id=${input.sales_invoice_id}::uuid
+            FOR UPDATE`.execute(trx)
+        ).rows[0];
+        if (
+          !invoice ||
+          invoice.customer_id !== customerId ||
+          !this.access.isContextAllowed(scopes, actor.companyId, invoice.branch_id)
+        )
+          throw new AppError(404, 'NOT_FOUND', 'Faktur pelanggan ini tidak ditemukan.');
+        const claim = await this.idempotency.claim(trx, {
+          companyId: actor.companyId,
+          actorId: actor.userId,
+          scope: 'finance.deposit.apply',
+          key,
+          requestHash: this.idempotency.requestHash({ customerId, input, actor: actor.userId }),
+        });
+        if (claim.replay) return claim.responseJson;
+        if (!['POSTED', 'LOCKED'].includes(invoice.status))
+          throw conflict('Faktur ini belum dibukukan atau sudah dibatalkan.');
+        const amount = cents(input.amount),
+          owed = cents(invoice.remaining),
+          balance = cents(await this.balance(trx, actor.companyId, customerId));
+        if (amount > owed) throw conflict('Jumlah melebihi sisa utang faktur.');
+        if (amount > balance) throw conflict('Saldo deposit tidak cukup.');
+        const at = (
+          await sql<{ at: Date }>`SELECT clock_timestamp() AS "at"`.execute(trx)
+        ).rows[0]!.at.toISOString();
+        const id = randomUUID(),
+          depositPosting = randomUUID(),
+          receivablePosting = randomUUID();
+        await sql`INSERT INTO customer_deposit_applications(id,company_id,branch_id,customer_id,sales_invoice_id,amount,
+            invoice_remaining_before,deposit_posting_id,receivable_posting_id,applied_at,applied_by)
+          VALUES(${id},${actor.companyId},${invoice.branch_id}::uuid,${customerId}::uuid,${invoice.id}::uuid,
+            ${money(amount)}::numeric,${invoice.remaining}::numeric,${depositPosting}::uuid,
+            ${receivablePosting}::uuid,${at}::timestamptz,${actor.userId})`.execute(trx);
+        await sql`INSERT INTO customer_deposit_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+            customer_id,entry_type,amount_delta,reference_type,reference_id)
+          VALUES(${randomUUID()},${actor.companyId},${depositPosting}::uuid,1,${at}::timestamptz,${actor.userId},
+            ${customerId}::uuid,'APPLY',-${money(amount)}::numeric,'customer_deposit_application',${id}::uuid)`.execute(
+          trx,
+        );
+        await sql`INSERT INTO receivable_ledger(id,company_id,posting_id,sequence_no,occurred_at,created_by,
+            customer_id,sales_invoice_id,entry_type,amount_delta,reference_type,reference_id)
+          VALUES(${randomUUID()},${actor.companyId},${receivablePosting}::uuid,1,${at}::timestamptz,${actor.userId},
+            ${customerId}::uuid,${invoice.id}::uuid,'DEPOSIT_APPLY',-${money(amount)}::numeric,
+            'customer_deposit_application',${id}::uuid)`.execute(trx);
+        const remaining = money(owed - amount);
+        await sql`UPDATE sales_invoices SET paid_amount_cache=${money(cents(invoice.paid) + amount)}::numeric,
+            remaining_amount_cache=${remaining}::numeric,
+            payment_status=${remaining === '0.00' ? 'PAID' : 'PARTIAL'},updated_at=${at}::timestamptz,
+            updated_by=${actor.userId},version_no=version_no+1
+          WHERE company_id=${actor.companyId} AND id=${invoice.id}::uuid`.execute(trx);
+        const result = {
+          id,
+          customer_id: customerId,
+          customer_name: customer.name,
+          invoice_no: invoice.document_no,
+          amount: money(amount),
+          invoice_remaining: remaining,
+          balance: money(balance - amount),
+          applied_at: at,
+        };
+        await this.audit.append(trx, {
+          companyId: actor.companyId,
+          actorUserId: actor.userId,
+          actorType: 'USER',
+          action: 'finance.deposit.applied',
+          entityType: 'sales_invoice',
+          entityId: invoice.id,
+          requestId: actor.requestId,
+          branchId: invoice.branch_id,
+          before: record({ remaining: invoice.remaining, deposit: money(balance) }),
+          after: record(result),
+        });
+        await this.outbox.append(trx, {
+          companyId: actor.companyId,
+          aggregateType: 'customer',
+          aggregateId: customerId,
+          eventType: 'finance.deposit.applied',
+          requestId: actor.requestId,
+          payload: record(result),
+        });
+        await this.idempotency.complete(trx, {
+          id: claim.id,
+          actorId: actor.userId,
+          responseCode: 201,
+          responseJson: json(result),
+          resourceType: 'customer_deposit_application',
+          resourceId: id,
+        });
+        return json(result);
+      });
+    } catch (error) {
+      const e = error as { code?: string };
       if (e.code === '55P03' || e.code === '40001' || e.code === '40P01')
         throw conflict('Sedang diproses bersamaan; coba lagi.', true);
       throw error;

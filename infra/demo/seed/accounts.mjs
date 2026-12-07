@@ -54,6 +54,8 @@ export const DEMO_ROLES = {
       // DEP-01 (Owner 2026-12-06): deposit top-ups at the counter.
       'finance.deposit.read',
       'finance.deposit.topup',
+      // DEP-02: pay invoices with deposit money.
+      'finance.deposit.apply',
       'payment.receipt.post',
       'payment.receipt.cancel',
       'cash.session.open',
