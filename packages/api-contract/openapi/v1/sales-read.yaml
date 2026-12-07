@@ -223,6 +223,10 @@ components:
         discount_total: *a6
         tax_total: *a6
         fee_total: *a6
+        delivery_zone_id:
+          &salesZone { type: [string, 'null'], format: uuid, description: 'ZONE-01 zona ongkir.' }
+        delivery_zone_fee:
+          &salesZoneFee { type: [string, 'null'], description: 'ZONE-01 tarif zona saat disimpan.' }
         rounding_adjustment: &salesSignedRounding
           type: string
           pattern: ^-?\d+\.\d{2}$
@@ -326,6 +330,8 @@ components:
         discount_total: *a6
         tax_total: *a6
         fee_total: *a6
+        delivery_zone_id: *salesZone
+        delivery_zone_fee: *salesZoneFee
         rounding_adjustment: *salesSignedRounding
         grand_total: *a6
         version_no: *a12

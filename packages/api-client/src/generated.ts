@@ -747,6 +747,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ZONE-01: zona ongkir (aktif saja kecuali include_inactive=true). */
+        get: operations["listDeliveryZones"];
+        put?: never;
+        /** @description ZONE-01: buat zona ongkir (nama unik, daftar desa/kecamatan, tarif). */
+        post: operations["createDeliveryZone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-zones/{zoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description ZONE-01: ubah zona (atau nonaktifkan); penjualan lama menyimpan tarifnya sendiri. */
+        patch: operations["updateDeliveryZone"];
+        trace?: never;
+    };
     "/api/v1/delivery-orders": {
         parameters: {
             query?: never;
@@ -5822,6 +5857,13 @@ export interface components {
             discount_total: string;
             tax_total: string;
             fee_total: string;
+            /**
+             * Format: uuid
+             * @description ZONE-01 zona ongkir.
+             */
+            delivery_zone_id?: string | null;
+            /** @description ZONE-01 tarif zona saat disimpan. */
+            delivery_zone_fee?: string | null;
             /** @description Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol. */
             rounding_adjustment: string;
             grand_total: string;
@@ -5881,6 +5923,13 @@ export interface components {
             discount_total: string;
             tax_total: string;
             fee_total: string;
+            /**
+             * Format: uuid
+             * @description ZONE-01 zona ongkir.
+             */
+            delivery_zone_id?: string | null;
+            /** @description ZONE-01 tarif zona saat disimpan. */
+            delivery_zone_fee?: string | null;
             /** @description Selisih pembulatan bertanda yang dihitung server; data lama bernilai nol. */
             rounding_adjustment: string;
             grand_total: string;
@@ -7389,6 +7438,21 @@ export interface components {
         ApprovalDetailEnvelope: {
             data: components["schemas"]["ApprovalDetail"];
             meta: components["schemas"]["Meta"];
+        };
+        DeliveryZone: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            areas: string;
+            fee: string;
+            active: boolean;
+            version_no: number;
+        };
+        DeliveryZoneInput: {
+            name: string;
+            areas?: string;
+            fee: string;
+            active?: boolean;
         };
         Meta: {
             /** Format: uuid */
@@ -9802,6 +9866,11 @@ export interface components {
             settlement_intent?: "CASH" | "CREDIT";
             /** @description Ongkir (DLV-02): hanya untuk DELIVERY, bawaan 0, ikut masuk faktur; total bayar (barang + ongkir) dibulatkan ke Rp100. Pada PICKUP selain 0 ditolak. */
             delivery_fee?: string;
+            /**
+             * Format: uuid
+             * @description ZONE-01: zona ongkir (hanya DELIVERY). Zona baru/berganti mengisi ongkir dengan tarif zona bila ongkir tidak diketik; ongkir di bawah tarif zona perlu izin sales.delivery_fee.below_zone (Pemeriksa), selain itu 403 FEE_BELOW_ZONE.
+             */
+            delivery_zone_id?: string | null;
             items: components["schemas"]["SalesDraftItemInput"][];
             adjustments?: unknown[];
             client_reference?: string | null;
@@ -9863,6 +9932,11 @@ export interface components {
             settlement_intent?: "CASH" | "CREDIT";
             /** @description Ongkir (DLV-02): hanya untuk DELIVERY, bawaan 0, ikut masuk faktur; total bayar (barang + ongkir) dibulatkan ke Rp100. Pada PICKUP selain 0 ditolak. */
             delivery_fee?: string;
+            /**
+             * Format: uuid
+             * @description ZONE-01: zona ongkir (hanya DELIVERY). Zona baru/berganti mengisi ongkir dengan tarif zona bila ongkir tidak diketik; ongkir di bawah tarif zona perlu izin sales.delivery_fee.below_zone (Pemeriksa), selain itu 403 FEE_BELOW_ZONE.
+             */
+            delivery_zone_id?: string | null;
             items?: {
                 /**
                  * Format: uuid
@@ -13626,6 +13700,105 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    listDeliveryZones: {
+        parameters: {
+            query?: {
+                include_inactive?: "true" | "false";
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Zona ongkir */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryZone"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    createDeliveryZone: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryZoneInput"];
+            };
+        };
+        responses: {
+            /** @description Zona tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryZone"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateDeliveryZone: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": string;
+            };
+            path: {
+                zoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryZoneInput"] & {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Zona tersimpan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeliveryZone"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listDeliveryOrders: {

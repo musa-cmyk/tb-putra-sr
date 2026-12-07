@@ -38,6 +38,7 @@ const patchInput = z
     fulfillment_type: z.enum(['PICKUP', 'DELIVERY']).optional(),
     settlement_intent: z.enum(['CASH', 'CREDIT']).optional(),
     delivery_fee: deliveryFee.optional(),
+    delivery_zone_id: uuid.nullable().optional(),
     items: z
       .array(salesDraftCreateSyntax.shape.items.element.extend({ id: uuid.optional() }).strict())
       .min(1)
@@ -56,6 +57,8 @@ type Existing = {
   fulfillment_type: 'PICKUP' | 'DELIVERY';
   settlement_intent: 'CASH' | 'CREDIT' | null;
   fee_total: string;
+  delivery_zone_id: string | null;
+  delivery_zone_fee: string | null;
   order_at: Date;
   status: string;
   version_no: number;
@@ -187,6 +190,63 @@ export class SalesDraftWriteService {
         'RESOURCE_NOT_FOUND',
         'Draf receipt tidak tersedia dalam scope lengkap.',
       );
+  }
+
+  /**
+   * ZONE-01 (Owner 2026-12-07, provisional): a DELIVERY sale may name a delivery zone. A new or
+   * changed zone fills the fee when none is typed, and its fee is kept as a snapshot. A fee below
+   * the zone fee needs sales.delivery_fee.below_zone (Pemeriksa); checked only when the fee or the
+   * zone changes, so later item edits do not undo an allowed lower fee.
+   */
+  private async deliveryZone(
+    trx: Trx,
+    actor: ActorContext,
+    fulfillment: 'PICKUP' | 'DELIVERY',
+    requested: string | null | undefined,
+    existing: { id: string; fee: string } | null,
+    typedFee: string | undefined,
+    fee: string,
+  ): Promise<{ zoneId: string | null; zoneFee: string | null; fee: string }> {
+    if (fulfillment === 'PICKUP') {
+      if (requested)
+        throw AppError.validation(
+          'delivery_zone_id',
+          'ZONE_REQUIRES_DELIVERY',
+          'Zona ongkir hanya untuk penjualan antar.',
+        );
+      return { zoneId: null, zoneFee: null, fee };
+    }
+    const zoneId = requested === undefined ? (existing?.id ?? null) : requested;
+    if (!zoneId) return { zoneId: null, zoneFee: null, fee };
+    const changed = zoneId !== existing?.id;
+    let zoneFee = existing?.fee ?? '0.00';
+    if (changed) {
+      const zone = (
+        await sql<{
+          fee: string;
+        }>`SELECT fee::text FROM delivery_zones WHERE company_id=${actor.companyId}
+          AND id=${zoneId}::uuid AND active`.execute(trx)
+      ).rows[0];
+      if (!zone)
+        throw AppError.validation(
+          'delivery_zone_id',
+          'ZONE_UNKNOWN',
+          'Zona ongkir tidak ditemukan.',
+        );
+      zoneFee = zone.fee;
+    }
+    const finalFee = typedFee === undefined && changed ? zoneFee : fee;
+    if (
+      (changed || typedFee !== undefined) &&
+      scaled(finalFee, 2) < scaled(zoneFee, 2) &&
+      !(await this.access.hasPermission(actor, 'sales.delivery_fee.below_zone', trx))
+    )
+      throw new AppError(
+        403,
+        'FEE_BELOW_ZONE',
+        'Ongkir di bawah tarif zona perlu Pemeriksa. Minta Pemeriksa menyimpan ongkir ini.',
+      );
+    return { zoneId, zoneFee, fee: finalFee };
   }
   private async lines(
     trx: Trx,
@@ -390,7 +450,16 @@ export class SalesDraftWriteService {
         grant,
       );
       const mode = await this.runtime.mode(trx, actor.companyId);
-      const fee = resolveDeliveryFee(input.fulfillment_type, input.delivery_fee, '0.00');
+      const zone = await this.deliveryZone(
+        trx,
+        actor,
+        input.fulfillment_type,
+        input.delivery_zone_id,
+        null,
+        input.delivery_fee,
+        resolveDeliveryFee(input.fulfillment_type, input.delivery_fee, '0.00'),
+      );
+      const fee = zone.fee;
       const totals = calculateSalesDraft(lines, mode, fee);
       const no = await allocateSalesNumber(
         trx,
@@ -402,8 +471,8 @@ export class SalesDraftWriteService {
         id,
         { sequenceScope: 'COMPANY', template: 'DEMO-SAL-{SEQ}', period: 'NONE', minimumDigits: 6 },
       );
-      await sql`INSERT INTO sales_orders(id,company_id,branch_id,counter_id,customer_id,cashier_id,document_no,status,order_at,fulfillment_type,subtotal,discount_total,tax_total,fee_total,rounding_adjustment,grand_total,payment_status,settlement_intent,idempotency_key,created_by)
-        VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,${totals.fee_total}::numeric,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${input.settlement_intent ?? null},${digest},${actor.userId})`.execute(
+      await sql`INSERT INTO sales_orders(id,company_id,branch_id,counter_id,customer_id,cashier_id,document_no,status,order_at,fulfillment_type,subtotal,discount_total,tax_total,fee_total,rounding_adjustment,grand_total,payment_status,settlement_intent,idempotency_key,created_by,delivery_zone_id,delivery_zone_fee)
+        VALUES(${id},${actor.companyId},${context.branch_id},${context.counter_id},${input.customer_id ?? null},${actor.userId},${no},'DRAFT',${at},${input.fulfillment_type},${totals.subtotal}::numeric,0,${totals.tax_total}::numeric,${totals.fee_total}::numeric,${totals.rounding_adjustment}::numeric,${totals.grand_total}::numeric,'NOT_STARTED',${input.settlement_intent ?? null},${digest},${actor.userId},${zone.zoneId}::uuid,${zone.zoneFee}::numeric)`.execute(
         trx,
       );
       await this.persistLines(trx, actor, id, lines, totals);
@@ -487,7 +556,7 @@ export class SalesDraftWriteService {
     return this.transaction(async (trx) => {
       const scopes = await this.authorize(trx, actor, 'sales.order.update', context);
       const row = (
-        await sql<Existing>`SELECT id,branch_id,counter_id,customer_id,fulfillment_type,settlement_intent,fee_total::text,order_at,status,version_no,document_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid FOR UPDATE`.execute(
+        await sql<Existing>`SELECT id,branch_id,counter_id,customer_id,fulfillment_type,settlement_intent,fee_total::text,delivery_zone_id,delivery_zone_fee::text,order_at,status,version_no,document_no FROM sales_orders WHERE company_id=${actor.companyId} AND id=${id}::uuid FOR UPDATE`.execute(
           trx,
         )
       ).rows[0];
@@ -562,11 +631,20 @@ export class SalesDraftWriteService {
         customer,
       );
       const fulfillment = input.fulfillment_type ?? row.fulfillment_type;
-      const fee = resolveDeliveryFee(fulfillment, input.delivery_fee, row.fee_total);
+      const zone = await this.deliveryZone(
+        trx,
+        actor,
+        fulfillment,
+        input.delivery_zone_id,
+        row.delivery_zone_id ? { id: row.delivery_zone_id, fee: row.delivery_zone_fee! } : null,
+        input.delivery_fee,
+        resolveDeliveryFee(fulfillment, input.delivery_fee, row.fee_total),
+      );
+      const fee = zone.fee;
       const lines = await this.lines(trx, actor, context, requested, customer, row.order_at, grant),
         totals = calculateSalesDraft(lines, mode, fee);
       const before = await this.receipt(trx, actor, id);
-      await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${fulfillment},settlement_intent=${input.settlement_intent ?? row.settlement_intent},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=${totals.fee_total}::numeric,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
+      await sql`UPDATE sales_orders SET customer_id=${customer},fulfillment_type=${fulfillment},settlement_intent=${input.settlement_intent ?? row.settlement_intent},subtotal=${totals.subtotal}::numeric,discount_total=0,tax_total=${totals.tax_total}::numeric,fee_total=${totals.fee_total}::numeric,delivery_zone_id=${zone.zoneId}::uuid,delivery_zone_fee=${zone.zoneFee}::numeric,rounding_adjustment=${totals.rounding_adjustment}::numeric,grand_total=${totals.grand_total}::numeric,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}::uuid AND version_no=${expected}`.execute(
         trx,
       );
       await this.persistLines(trx, actor, id, lines, totals);

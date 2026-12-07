@@ -27,6 +27,8 @@ export const salesDraftCreateSyntax = z
     settlement_intent: z.enum(['CASH', 'CREDIT']).optional(),
     // DLV-02: delivery fee entered at sale time (DELIVERY only; default Rp0).
     delivery_fee: deliveryFee.optional(),
+    // ZONE-01: delivery zone (DELIVERY only); its fee fills the fee when none is typed.
+    delivery_zone_id: uuid.nullable().optional(),
     items: z
       .array(
         z

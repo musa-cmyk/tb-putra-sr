@@ -17,6 +17,7 @@ export interface Order {
   version_no: number;
   grand_total: string;
   fee_total?: string;
+  delivery_zone_id?: string | null;
   customer_id: string | null;
   customer_name: string | null;
   fulfillment_type: string;
@@ -76,6 +77,9 @@ function ConfirmSession() {
     [selectedFulfillment, setSelectedFulfillment] = useState(''),
     // DLV-02: delivery fee in whole rupiah as typed (DELIVERY only; empty = Rp0).
     [selectedFee, setSelectedFee] = useState(''),
+    // ZONE-01: chosen delivery zone; choosing one fills the fee with its tariff.
+    [selectedZone, setSelectedZone] = useState(''),
+    [zones, setZones] = useState<{ id: string; name: string; fee: string }[]>([]),
     [selectedCustomer, setSelectedCustomer] = useState(''),
     [customerSearch, setCustomerSearch] = useState(''),
     [customerOptions, setCustomerOptions] = useState<
@@ -99,6 +103,22 @@ function ConfirmSession() {
     const query = new URL(window.location.href).searchParams.get('order');
     if (query && /^[0-9a-f-]{36}$/i.test(query)) setId(query);
   }, []);
+  const canZones = profile?.permissions.includes('master.delivery_zone.read') ?? false;
+  useEffect(() => {
+    if (!canZones || !accessToken) return;
+    let live = true;
+    apiRequest<{ id: string; name: string; fee: string }[]>('/api/v1/delivery-zones', {
+      accessToken,
+      companyId: context.company_id,
+    })
+      .then((r) => {
+        if (live) setZones(r.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [canZones, accessToken, context.company_id]);
   if (!context.branch_id || !context.warehouse_id || !context.counter_id)
     return (
       <Notice kind="error">
@@ -151,6 +171,7 @@ function ConfirmSession() {
       setSelectedIntent(saved.settlement_intent ?? '');
       setSelectedFulfillment(saved.fulfillment_type);
       setSelectedFee(feeInput(saved.fee_total));
+      setSelectedZone(saved.delivery_zone_id ?? '');
       setSelectedCustomer(saved.customer_id ?? '');
       setCustomerOptions([]);
       setCustomerSearch('');
@@ -175,13 +196,29 @@ function ConfirmSession() {
       intentChange.current.id !== order.id ||
       intentChange.current.version !== order.version_no ||
       intentChange.current.value !==
-        selectedIntent + ':' + selectedFulfillment + ':' + selectedCustomer + ':' + selectedFee
+        selectedIntent +
+          ':' +
+          selectedFulfillment +
+          ':' +
+          selectedCustomer +
+          ':' +
+          selectedFee +
+          ':' +
+          selectedZone
     )
       intentChange.current = {
         id: order.id,
         version: order.version_no,
         value:
-          selectedIntent + ':' + selectedFulfillment + ':' + selectedCustomer + ':' + selectedFee,
+          selectedIntent +
+          ':' +
+          selectedFulfillment +
+          ':' +
+          selectedCustomer +
+          ':' +
+          selectedFee +
+          ':' +
+          selectedZone,
         key: crypto.randomUUID(),
       };
     setBusy(true);
@@ -193,7 +230,14 @@ function ConfirmSession() {
           settlement_intent: selectedIntent,
           fulfillment_type: selectedFulfillment,
           customer_id: selectedCustomer || null,
-          ...(selectedFulfillment === 'DELIVERY' ? { delivery_fee: feeValue(selectedFee) } : {}),
+          ...(selectedFulfillment === 'DELIVERY'
+            ? {
+                delivery_fee: feeValue(selectedFee),
+                ...(canZones || order.delivery_zone_id
+                  ? { delivery_zone_id: selectedZone || null }
+                  : {}),
+              }
+            : {}),
         },
         expectedVersion: order.version_no,
         idempotencyKey: intentChange.current.key,
@@ -203,6 +247,7 @@ function ConfirmSession() {
       setSelectedIntent(saved.settlement_intent ?? '');
       setSelectedFulfillment(saved.fulfillment_type);
       setSelectedFee(feeInput(saved.fee_total));
+      setSelectedZone(saved.delivery_zone_id ?? '');
       setSelectedCustomer(saved.customer_id ?? '');
       intent.current = null;
       setMessage(
@@ -253,7 +298,8 @@ function ConfirmSession() {
   const feeChanged =
     order !== null &&
     selectedFulfillment === 'DELIVERY' &&
-    feeValue(selectedFee) !== feeValue(feeInput(order.fee_total));
+    (feeValue(selectedFee) !== feeValue(feeInput(order.fee_total)) ||
+      selectedZone !== (order.delivery_zone_id ?? ''));
   const eligible =
     order &&
     profile?.permissions.includes('sales.order.confirm') &&
@@ -469,6 +515,28 @@ function ConfirmSession() {
                     <option value="DELIVERY">Diantar</option>
                   </select>
                 </p>
+                {selectedFulfillment === 'DELIVERY' && zones.length > 0 && (
+                  <p>
+                    <label htmlFor="confirm-delivery-zone">Zona ongkir</label>{' '}
+                    <select
+                      id="confirm-delivery-zone"
+                      value={selectedZone}
+                      onChange={(e) => {
+                        setSelectedZone(e.target.value);
+                        const zone = zones.find((z) => z.id === e.target.value);
+                        if (zone) setSelectedFee(feeInput(zone.fee));
+                      }}
+                    >
+                      <option value="">Tanpa zona (ketik ongkir)</option>
+                      {zones.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.name} - Rp {feeInput(z.fee) || '0'}
+                        </option>
+                      ))}
+                    </select>{' '}
+                    Ongkir boleh dinaikkan; di bawah tarif zona perlu Pemeriksa.
+                  </p>
+                )}
                 {selectedFulfillment === 'DELIVERY' && (
                   <p>
                     <label htmlFor="confirm-delivery-fee">Ongkir (Rp, kosongkan bila gratis)</label>{' '}
@@ -561,6 +629,7 @@ function ConfirmSession() {
               setSelectedIntent(saved.settlement_intent ?? '');
               setSelectedFulfillment(saved.fulfillment_type);
               setSelectedFee(feeInput(saved.fee_total));
+              setSelectedZone(saved.delivery_zone_id ?? '');
               setSelectedCustomer(saved.customer_id ?? '');
               setMessage('Pemulihan tercatat. Status pesanan terkini: ' + saved.status + '.');
             }}
