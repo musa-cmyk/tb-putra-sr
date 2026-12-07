@@ -74,6 +74,8 @@ paths:
     $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1{customerId}~1deposits'
   /api/v1/customers/{customerId}/deposits/topups:
     $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1{customerId}~1deposits~1topups'
+  /api/v1/customers/{customerId}/deposits/applications:
+    $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1{customerId}~1deposits~1applications'
   /api/v1/customer-credit-profiles:
     $ref: './customer-credit.yaml#/paths/~1api~1v1~1customer-credit-profiles'
   /api/v1/customer-credit-profiles/{profileId}:

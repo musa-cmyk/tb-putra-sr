@@ -138,6 +138,9 @@ export const receivableText = {
       PAYMENT: 'Pembayaran',
       INVOICE_VOID: 'Pembatalan faktur',
       VOID_REFUND: 'Pengembalian karena batal',
+      DEPOSIT_APPLY: 'Dibayar pakai deposit',
+      RETURN_CREDIT: 'Potongan retur',
+      RETURN_REFUND: 'Uang retur dikembalikan',
     } as Record<string, string>,
   },
   'en-US': {
@@ -213,6 +216,9 @@ export const receivableText = {
       PAYMENT: 'Payment',
       INVOICE_VOID: 'Invoice voided',
       VOID_REFUND: 'Refund for void',
+      DEPOSIT_APPLY: 'Paid from deposit',
+      RETURN_CREDIT: 'Return credit',
+      RETURN_REFUND: 'Return refund',
     } as Record<string, string>,
   },
 } as const;

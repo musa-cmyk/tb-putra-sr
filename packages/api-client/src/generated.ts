@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{customerId}/deposits/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DEP-02: bayar (sebagian) faktur pelanggan yang sudah dibukukan memakai deposit. Tidak boleh melebihi sisa utang faktur maupun saldo deposit. Sekali dan atomik: buku deposit APPLY, piutang DEPOSIT_APPLY, cache faktur, audit dan outbox. Sisanya tetap bisa dibayar tunai atau transfer seperti biasa. */
+        post: operations["applyCustomerDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-credit-profiles": {
         parameters: {
             query?: never;
@@ -11818,6 +11835,60 @@ export interface operations {
                             /** Format: date-time */
                             received_at: string;
                             balance: components["schemas"]["schemas-Money"];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    applyCustomerDeposit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    sales_invoice_id: string;
+                    amount: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deposit dipakai */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            customer_id: string;
+                            customer_name: string;
+                            invoice_no: string;
+                            amount: components["schemas"]["schemas-Money"];
+                            invoice_remaining: components["schemas"]["schemas-Money"];
+                            balance: components["schemas"]["schemas-Money"];
+                            /** Format: date-time */
+                            applied_at: string;
                         };
                         meta: components["schemas"]["Meta"];
                     };

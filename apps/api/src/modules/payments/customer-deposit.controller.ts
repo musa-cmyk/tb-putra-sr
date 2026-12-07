@@ -48,4 +48,18 @@ export class CustomerDepositController {
     reply.header('Cache-Control', 'no-store');
     return success(req, await this.service.topup(req.actor, key, id, body));
   }
+
+  @Post(':customerId/deposits/applications')
+  @HttpCode(201)
+  @RequirePermission('finance.deposit.apply')
+  async apply(
+    @Req() req: AuthenticatedRequest,
+    @Headers('idempotency-key') key: string,
+    @Param('customerId') id: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.apply(req.actor, key, id, body));
+  }
 }
