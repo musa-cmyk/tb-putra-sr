@@ -48,6 +48,8 @@ export const salesReturnCreateInput = z
       .pipe(z.string().min(1).max(500))
       .nullish()
       .transform((v) => v ?? null),
+    // PICKUP-01: the store picks the goods up; the zone's fee is fixed on the request.
+    pickup_zone_id: uuid.nullish(),
     items: z
       .array(z.object({ sales_invoice_item_id: uuid, qty, reason_code_id: uuid }).strict())
       .min(1)
@@ -121,6 +123,8 @@ export type SalesReturnRow = {
   snapshot_json: JsonValue;
   snapshot_hash: string;
   approval_status: string | null;
+  pickup_zone_id: string | null;
+  pickup_fee: string;
 };
 
 /** Jakarta calendar day arithmetic on YYYY-MM-DD strings. */
@@ -326,8 +330,11 @@ export class SalesReturnService {
     windowStart: string,
     requestedBy: string,
     notes: string | null,
+    pickup: { zone_id: string; fee: string } | null = null,
   ) {
     return {
+      // PICKUP-01: only present for a pickup return, so other payloads are unchanged.
+      ...(pickup ? { pickup_zone_id: pickup.zone_id, pickup_fee: pickup.fee } : {}),
       sales_invoice_id: head.id,
       invoice_open: !this.openInvoiceProblem(head),
       customer_id: head.customer_id,
@@ -429,15 +436,45 @@ export class SalesReturnService {
         'SALES_RETURN',
         id,
       );
-      const payload = this.payload(head, items, total, windowStart, actor.userId, input.notes);
+      let pickup: { zone_id: string; fee: string } | null = null;
+      if (input.pickup_zone_id) {
+        const zone = (
+          await sql<{
+            fee: string;
+          }>`SELECT fee::text FROM delivery_zones WHERE company_id=${actor.companyId}
+            AND id=${input.pickup_zone_id}::uuid AND active`.execute(trx)
+        ).rows[0];
+        if (!zone)
+          throw AppError.validation(
+            'pickup_zone_id',
+            'ZONE_UNKNOWN',
+            'Zona jemput tidak ditemukan.',
+          );
+        if (scaled(zone.fee, 2) >= scaled(total, 2))
+          throw rule(
+            'pickup_zone_id',
+            'PICKUP_FEE_TOO_HIGH',
+            'Ongkir jemput tidak boleh sama atau lebih besar dari nilai retur.',
+          );
+        pickup = { zone_id: input.pickup_zone_id, fee: zone.fee };
+      }
+      const payload = this.payload(
+        head,
+        items,
+        total,
+        windowStart,
+        actor.userId,
+        input.notes,
+        pickup,
+      );
       const hash = this.idempotency.requestHash(payload);
       await sql`INSERT INTO sales_returns(id,company_id,branch_id,document_no,status,created_by,updated_by,
           sales_invoice_id,sales_order_id,customer_id,requested_at,return_type,notes,return_value,window_start,
-          snapshot_json,snapshot_hash)
+          snapshot_json,snapshot_hash,pickup_zone_id,pickup_fee)
         VALUES(${id},${actor.companyId},${head.branch_id}::uuid,${documentNo},'REQUESTED',${actor.userId},
           ${actor.userId},${head.id}::uuid,${head.sales_order_id}::uuid,${head.customer_id},clock_timestamp(),
           'SALES_RETURN',${input.notes},${total}::numeric,${windowStart}::date,${JSON.stringify(payload)}::jsonb,
-          ${hash})`.execute(trx);
+          ${hash},${pickup?.zone_id ?? null}::uuid,${pickup?.fee ?? '0'}::numeric)`.execute(trx);
       for (const [index, item] of items.entries())
         await sql`INSERT INTO sales_return_items(id,company_id,sales_return_id,line_no,sales_invoice_item_id,
             sales_order_item_id,sku_id,requested_qty_base,return_value,reason_code_id)
@@ -627,7 +664,7 @@ export class SalesReturnService {
       await sql<SalesReturnRow>`SELECT r.id,r.company_id,r.branch_id,r.document_no,r.status,r.version_no,
           r.created_by,r.sales_invoice_id,r.sales_order_id,r.customer_id,r.requested_at,r.approval_request_id,
           r.notes,r.return_value::text,r.window_start::text,r.approved_at,r.approved_by,r.ended_at,
-          r.snapshot_json,r.snapshot_hash,a.status AS approval_status
+          r.snapshot_json,r.snapshot_hash,a.status AS approval_status,r.pickup_zone_id,r.pickup_fee::text
         FROM sales_returns r
         LEFT JOIN approval_requests a ON a.company_id=r.company_id AND a.id=r.approval_request_id
         WHERE r.company_id=${companyId} AND r.id=${uuid.parse(id)}::uuid
@@ -665,6 +702,7 @@ export class SalesReturnService {
         row.window_start,
         row.created_by,
         row.notes,
+        row.pickup_zone_id ? { zone_id: row.pickup_zone_id, fee: row.pickup_fee } : null,
       ),
     );
   }
@@ -762,6 +800,10 @@ export class SalesReturnService {
         (l) => `${l.description}: ${trimQty(l.qty)} ${l.unit}, ${rupiah(l.value)} (${l.reason})`,
       ),
       nilai_retur: rupiah(row.return_value),
+      // PICKUP-01: the Pemeriksa decides whether the store picks the goods up.
+      penyerahan_barang: row.pickup_zone_id
+        ? `Dijemput toko; ongkir jemput ${rupiah(row.pickup_fee)} dipotong saat retur diselesaikan`
+        : 'Pelanggan membawa ke toko',
       catatan: row.notes ?? '—',
       status_pengajuan:
         status === 'APPROVED'
@@ -856,6 +898,9 @@ export class SalesReturnService {
         requested_at: row.requested_at.toISOString(),
         approved_at: row.approved_at?.toISOString() ?? null,
         return_value: row.return_value,
+        // PICKUP-01: picked up by the store; the fee is taken off at settlement.
+        pickup: row.pickup_zone_id,
+        pickup_fee: row.pickup_fee,
         notes: row.notes,
         approval: row.approval_request_id
           ? {

@@ -8843,6 +8843,12 @@ export interface components {
             /** Format: date-time */
             approved_at: string | null;
             return_value: components["schemas"]["schemas-Money"];
+            /**
+             * Format: uuid
+             * @description PICKUP-01: zona jemput bila barang dijemput toko; null bila dibawa pelanggan.
+             */
+            pickup?: string | null;
+            pickup_fee?: components["schemas"]["schemas-Money"];
             notes: string | null;
             approval: {
                 /** Format: uuid */
@@ -8899,6 +8905,8 @@ export interface components {
             restock_sellable_pct: string;
             /** @description Persen untuk barang rusak. */
             restock_damaged_pct: string;
+            /** @description PICKUP-01: ongkir jemput yang ditahan toko (0 bila dibawa pelanggan). */
+            pickup_fee: components["schemas"]["schemas-Money"];
             /** @description Sisa piutang faktur saat ini. */
             invoice_owed: components["schemas"]["schemas-Money"];
             /** @description Bagian nilai retur yang memotong piutang. */
@@ -8949,6 +8957,7 @@ export interface components {
             /** @enum {string|null} */
             refund_to: "CASH" | "DEPOSIT" | null;
             restocking_fee: components["schemas"]["schemas-Money"];
+            pickup_fee: components["schemas"]["schemas-Money"];
             /** Format: date-time */
             settled_at: string;
         };
@@ -13327,6 +13336,11 @@ export interface operations {
                     /** Format: uuid */
                     sales_invoice_id: string;
                     notes?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description PICKUP-01: barang dijemput toko di zona ini (aktif); ongkirnya dikunci pada pengajuan dan dipotong saat retur diselesaikan. Kosong = dibawa pelanggan.
+                     */
+                    pickup_zone_id?: string | null;
                     items: {
                         /** Format: uuid */
                         sales_invoice_item_id: string;

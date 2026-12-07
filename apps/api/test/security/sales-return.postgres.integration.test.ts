@@ -37,6 +37,7 @@ import { SalesSummaryService } from '../../src/modules/sales-report/sales-summar
 import { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
 import { InventoryReadService } from '../../src/modules/inventory/inventory-read.service.js';
 import { ReturnFeeService } from '../../src/modules/returns/return-fee.service.js';
+import { DeliveryZoneService } from '../../src/modules/delivery/delivery-zone.service.js';
 import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
 import { SalesReturnRefundAdapter } from '../../src/modules/returns/sales-return-refund.adapter.js';
 import { CustomerDepositService } from '../../src/modules/payments/customer-deposit.service.js';
@@ -1923,6 +1924,121 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         await sql`UPDATE return_fee_settings SET sellable_pct=0,damaged_pct=0,version_no=version_no+1
           WHERE company_id=${f.company}`.execute(f.db);
       }
+    }, 90000);
+    it('21 PICKUP-01 retur dijemput: zona dikunci saat pengajuan, ongkir jemput dipotong saat diselesaikan', async () => {
+      const access = new AccessPolicyService(f.db);
+      const zones = new DeliveryZoneService(f.db, access, f.audit, f.outbox, f.idempotency);
+      await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
+        SELECT ${f.company},${f.role},id,'ALLOW',${f.actor.userId} FROM permissions
+        WHERE code IN ('master.delivery_zone.read','master.delivery_zone.manage') ON CONFLICT DO NOTHING`.execute(
+        f.db,
+      );
+      const zone = (await zones.create(f.actor, randomUUID(), {
+        name: 'Zona Jemput',
+        fee: '5',
+      })) as { id: string };
+      const far = (await zones.create(f.actor, randomUUID(), {
+        name: 'Zona Jauh',
+        fee: '1000',
+      })) as { id: string };
+      const bank = (
+        await sql<{ id: string }>`SELECT id FROM banks WHERE company_id=${f.company}
+          AND code='BCA-UJI'`.execute(f.db)
+      ).rows[0]!.id;
+      const customer = await f.customerService.saveCustomer(
+        f.actor,
+        randomUUID(),
+        f.input({ name: 'Pak Retur Jemput' }),
+      );
+      const o = (await f.writer.create(
+        f.cashier,
+        randomUUID(),
+        f.draftInput({
+          customer_id: customer.id,
+          items: [{ sku_id: f.draftSku.id, unit_id: f.draftUnit.id, qty: '7.0000' }],
+        }),
+        f.context,
+      )) as { id: string };
+      const c = (await f.confirm.confirm(
+        f.cashier,
+        randomUUID(),
+        o.id,
+        { expected_version: 1 },
+        f.context,
+      )) as { version_no: number };
+      const sale = (await poster.post(
+        f.cashier,
+        randomUUID(),
+        o.id,
+        { expected_version: c.version_no },
+        f.context,
+      )) as { invoice: { id: string; document_no: string } };
+      const noncash = new NonCashPaymentService(
+        f.db,
+        access,
+        new IdempotencyService(),
+        f.audit,
+        f.outbox,
+        new DocumentNumberService(new AuditService()),
+        new CashPaymentPostService(f.db, access, new IdempotencyService(), f.audit, f.outbox),
+      );
+      const draft = await noncash.create(f.cashier, randomUUID(), {
+        invoice_document_no: sale.invoice.document_no,
+        payment_method_code: 'TRANSFER',
+        amount: '100.00',
+        reference_no: 'TRX RETUR JEMPUT',
+        bank_id: bank,
+      });
+      await noncash.post(f.cashier, randomUUID(), draft.id, {
+        expected_version: draft.version_no,
+      });
+      const line = (
+        await sql<{ id: string }>`SELECT id FROM sales_invoice_items
+          WHERE sales_invoice_id=${sale.invoice.id}::uuid`.execute(f.db)
+      ).rows[0]!.id;
+      const body = (pickup: string) => ({
+        sales_invoice_id: sale.invoice.id,
+        pickup_zone_id: pickup,
+        items: [{ sales_invoice_item_id: line, qty: '2', reason_code_id: reason }],
+      });
+      // A pickup fee that eats the whole return value is refused.
+      await expect(returns.create(f.cashier, randomUUID(), body(far.id))).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      const r = (await returns.create(f.cashier, randomUUID(), body(zone.id))) as Created;
+      expect(await returns.get(f.cashier, r.id)).toMatchObject({
+        return_value: '20.02',
+        pickup: zone.id,
+        pickup_fee: '5.00',
+      });
+      // The fee is fixed: a later zone change does not move it.
+      await zones.update(f.actor, randomUUID(), zone.id, {
+        name: 'Zona Jemput',
+        fee: '9',
+        expected_version: 1,
+      });
+      await decide(r.approval.id, 'APPROVE');
+      await receive([{ condition: 'SELLABLE', qty: '2' }], { id: r.id });
+      expect(await settler.preview(f.cashier, r.id)).toMatchObject({
+        pickup_fee: '5.00',
+        restocking_fee: '0.00',
+        refund_amount: '15.02',
+      });
+      const version = ((await returns.get(f.cashier, r.id)) as { version_no: number }).version_no;
+      expect(
+        await settler.settle(f.cashier, randomUUID(), r.id, {
+          expected_version: version,
+          refund_to: 'DEPOSIT',
+        }),
+      ).toMatchObject({ status: 'SETTLED', pickup_fee: '5.00', refund_amount: '15.02' });
+      const credit = (
+        await sql<{
+          credit: string;
+        }>`SELECT l.amount_delta::text credit FROM sales_return_settlements k
+          JOIN receivable_ledger l ON l.posting_id=k.receivable_posting_id AND l.entry_type='RETURN_CREDIT'
+          WHERE k.sales_return_id=${r.id}::uuid`.execute(f.db)
+      ).rows[0]!.credit;
+      expect(credit).toBe('-15.02');
     }, 90000);
   },
 );

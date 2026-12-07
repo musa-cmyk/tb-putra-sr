@@ -71,6 +71,11 @@ const text = {
     lastDay: (day: string) => `sampai ${day}`,
     notes: 'Catatan',
     notesOptional: 'Catatan (boleh kosong)',
+    handover: 'Penyerahan barang',
+    brought: 'Pelanggan membawa ke toko',
+    pickup: (zone: string, fee: string) => `Dijemput toko - ${zone} (ongkir jemput Rp ${fee})`,
+    pickupNote:
+      'Retur dijemput diputuskan Pemeriksa. Ongkir jemput dipotong dari uang yang dikembalikan saat retur diselesaikan.',
     noReasons:
       'Belum ada alasan retur. Minta Pemilik menambahkannya di daftar alasan (modul return.sales).',
     nothing: 'Isi jumlah retur pada minimal satu barang.',
@@ -119,6 +124,12 @@ const text = {
     lastDay: (day: string) => `until ${day}`,
     notes: 'Notes',
     notesOptional: 'Notes (optional)',
+    handover: 'How the goods come back',
+    brought: 'Customer brings them to the store',
+    pickup: (zone: string, fee: string) =>
+      `Picked up by the store - ${zone} (pickup fee Rp ${fee})`,
+    pickupNote:
+      'The Checker decides on a pickup return. The pickup fee is taken off the money returned at settlement.',
     noReasons: 'No return reasons yet. Ask the Owner to add them (module return.sales).',
     nothing: 'Enter a return quantity on at least one item.',
     submit: 'Request return',
@@ -175,6 +186,8 @@ export function SalesReturns({
   const [qty, setQty] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
+  // PICKUP-01: empty = the customer brings the goods; otherwise the pickup zone.
+  const [pickupZone, setPickupZone] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [done, setDone] = useState('');
@@ -195,6 +208,19 @@ export function SalesReturns({
       }),
   });
 
+  const zones = useQuery({
+    queryKey: ['delivery-zones', 'active', companyId],
+    enabled: Boolean(accessToken && companyId && can('master.delivery_zone.read')),
+    retry: false,
+    queryFn: async () =>
+      (
+        await apiRequest<{ id: string; name: string; fee: string }[]>('/api/v1/delivery-zones', {
+          accessToken: accessToken!,
+          companyId: companyId!,
+        })
+      ).data,
+  });
+
   async function find(event: React.FormEvent) {
     event.preventDefault();
     if (busy || !accessToken || !companyId || !invoiceNo.trim()) return;
@@ -210,6 +236,7 @@ export function SalesReturns({
       setQty({});
       setReason({});
       setNotes('');
+      setPickupZone('');
       key.current = null;
     } catch (e) {
       setFound(null);
@@ -245,6 +272,7 @@ export function SalesReturns({
         body: {
           sales_invoice_id: found.invoice.id,
           ...(notes.trim() ? { notes: notes.trim() } : {}),
+          ...(pickupZone ? { pickup_zone_id: pickupZone } : {}),
           items: picked.map((l) => ({
             sales_invoice_item_id: l.sales_invoice_item_id,
             qty: qty[l.sales_invoice_item_id],
@@ -377,6 +405,26 @@ export function SalesReturns({
                     onChange={(e) => setNotes(e.target.value)}
                   />
                 </label>
+                {zones.data?.length ? (
+                  <label className="field">
+                    <span>{t.handover}</span>
+                    <select
+                      value={pickupZone}
+                      onChange={(e) => {
+                        setPickupZone(e.target.value);
+                        key.current = null;
+                      }}
+                    >
+                      <option value="">{t.brought}</option>
+                      {zones.data.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {t.pickup(z.name, String(Number(z.fee)))}
+                        </option>
+                      ))}
+                    </select>
+                    {pickupZone ? <small>{t.pickupNote}</small> : null}
+                  </label>
+                ) : null}
                 <div>
                   <Button type="submit" disabled={Boolean(found.problem)}>
                     {busy ? t.saving : t.submit}

@@ -195,7 +195,7 @@ export class SalesReturnRefundService {
       // FEE-01: the restocking fee (current rates) is fixed on the request.
       const restock = await restockingFee(trx, actor.companyId, id);
       const split = splitSettlement(
-        creditValue(ret.return_value, restock.fee),
+        creditValue(ret.return_value, restock.fee, ret.pickup_fee),
         invoice.balance ?? '0.00',
       );
       if (scaled(split.refund, 2) === 0n)
@@ -206,12 +206,11 @@ export class SalesReturnRefundService {
       const transferId = randomUUID();
       await sql`INSERT INTO sales_return_refund_transfers(id,company_id,sales_return_id,status,return_value,
           offset_amount,refund_amount,requested_by,requested_at,restocking_fee,restock_sellable_pct,
-          restock_damaged_pct)
+          restock_damaged_pct,pickup_fee)
         VALUES(${transferId},${actor.companyId},${id}::uuid,'REQUESTED',${ret.return_value}::numeric,
           ${split.offset}::numeric,${split.refund}::numeric,${actor.userId},clock_timestamp(),
-          ${restock.fee}::numeric,${restock.sellable_pct}::numeric,${restock.damaged_pct}::numeric)`.execute(
-        trx,
-      );
+          ${restock.fee}::numeric,${restock.sellable_pct}::numeric,${restock.damaged_pct}::numeric,
+          ${ret.pickup_fee}::numeric)`.execute(trx);
       const row = await this.row(trx, actor.companyId, transferId);
       const approval = await this.requests.createWithinTransaction(
         trx,
@@ -364,7 +363,7 @@ export class SalesReturnRefundService {
         sellable_pct: transfer.restock_sellable_pct,
         damaged_pct: transfer.restock_damaged_pct,
       });
-      const credit = creditValue(ret.return_value, restock.fee);
+      const credit = creditValue(ret.return_value, restock.fee, ret.pickup_fee);
       const split = splitSettlement(credit, owed);
       if (
         restock.fee !== transfer.restocking_fee ||
@@ -401,12 +400,12 @@ export class SalesReturnRefundService {
       await sql`INSERT INTO sales_return_settlements(id,company_id,sales_return_id,sales_invoice_id,return_value,
           offset_amount,refund_amount,invoice_balance_before,receivable_posting_id,cash_session_id,cash_posting_id,
           refund_method,refund_transfer_id,return_version_before,return_version_after,actor_id,settled_at,
-          restocking_fee,restock_sellable_pct,restock_damaged_pct)
+          restocking_fee,restock_sellable_pct,restock_damaged_pct,pickup_fee)
         VALUES(${settlementId},${actor.companyId},${id}::uuid,${invoice.id}::uuid,${ret.return_value}::numeric,
           ${split.offset}::numeric,${split.refund}::numeric,${owed}::numeric,${receivablePostingId}::uuid,
           NULL,NULL,'TRANSFER',${transfer.id}::uuid,${ret.version_no},${ret.version_no + 1},
           ${actor.userId},${at}::timestamptz,${restock.fee}::numeric,${restock.sellable_pct}::numeric,
-          ${restock.damaged_pct}::numeric)`.execute(trx);
+          ${restock.damaged_pct}::numeric,${ret.pickup_fee}::numeric)`.execute(trx);
       await sql`UPDATE sales_return_refund_transfers SET status='PAID',version_no=version_no+1,
           bank_id=${bank.id}::uuid,reference_no=${input.reference_no},paid_by=${actor.userId},
           paid_at=${at}::timestamptz
