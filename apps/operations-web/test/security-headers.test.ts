@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import config from '../next.config';
-import { securityHeaders } from '../security-headers';
+import config, { securityHeaders } from '../next.config';
 
 // SEC-HDR: every page carries the browser security headers.
 describe('SEC-HDR header keamanan', () => {

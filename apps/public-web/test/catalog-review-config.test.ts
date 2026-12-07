@@ -12,7 +12,10 @@ const load = async () => {
 describe('Public catalog review configuration is opt-in and project-local', () => {
   it('leaves the normal configuration unchanged without a review marker', async () => {
     vi.stubEnv('TBPSR_PUBLIC_CATALOG_REVIEW_RUN', undefined);
-    expect(await load()).toEqual({ poweredByHeader: false, experimental: { cpus: 1 } });
+    const { headers, ...rest } = await load();
+    expect(rest).toEqual({ poweredByHeader: false, experimental: { cpus: 1 } });
+    // SEC-HDR: the security headers are always present.
+    expect(typeof headers).toBe('function');
   });
   it('selects only the run-local cache for the exact synthetic loopback API', async () => {
     vi.stubEnv('TBPSR_PUBLIC_CATALOG_REVIEW_RUN', 'catalog-20261029120000');
