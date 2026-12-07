@@ -208,6 +208,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{customerId}/deposits/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description DEP-03: 20 penarikan deposit terakhir pelanggan di cabang yang boleh dilihat. */
+        get: operations["listCustomerDepositWithdrawals"];
+        put?: never;
+        /** @description DEP-03 (Keputusan Owner 2026-12-06): ajukan penarikan deposit. Belum ada uang atau saldo yang berubah; permintaan menunggu Pemeriksa (F0-B, subjek customer.deposit.withdrawal, tindakan finance.deposit.withdraw, tanpa menyetujui sendiri). Jumlah tidak boleh melebihi saldo dikurangi penarikan lain yang belum selesai. */
+        post: operations["requestCustomerDepositWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/deposits/withdrawals/{withdrawalId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DEP-03: bayarkan penarikan yang sudah disetujui, sekali. Tunai keluar dari laci kas pembayar sendiri di cabang itu (gerakan DEPOSIT_WITHDRAW); transfer wajib rekening toko dan nomor referensi. Saldo diperiksa lagi dan tidak pernah minus. Atomik dengan buku deposit WITHDRAW, audit dan outbox. */
+        post: operations["payCustomerDepositWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/deposits/withdrawals/{withdrawalId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DEP-03: batalkan penarikan yang ditolak Pemeriksa, atau disetujui tetapi belum dibayar. */
+        post: operations["cancelCustomerDepositWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-credit-profiles": {
         parameters: {
             query?: never;
@@ -8314,6 +8366,35 @@ export interface components {
             }[];
         };
         "schemas-Money": string;
+        Withdrawal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id?: string;
+            /** Format: uuid */
+            branch_id?: string;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "APPROVED" | "PAID" | "CANCELLED";
+            /** @enum {string} */
+            method_type: "CASH" | "BANK_TRANSFER";
+            amount: components["schemas"]["schemas-Money"];
+            reason: string;
+            /** Format: uuid */
+            approval_request_id?: string | null;
+            approval_status?: string | null;
+            approval_no?: string | null;
+            /** Format: uuid */
+            requested_by?: string;
+            /** Format: date-time */
+            requested_at: string;
+            reference_no?: string | null;
+            /** Format: date-time */
+            paid_at?: string | null;
+            version_no: number;
+        };
         CustomerCreditProfile: {
             /** Format: uuid */
             id: string;
@@ -11890,6 +11971,172 @@ export interface operations {
                             /** Format: date-time */
                             applied_at: string;
                         };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listCustomerDepositWithdrawals: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar penarikan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["Withdrawal"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    requestCustomerDepositWithdrawal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    method_type: "CASH" | "BANK_TRANSFER";
+                    amount: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Penarikan diajukan */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Withdrawal"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    payCustomerDepositWithdrawal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                withdrawalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    bank_id?: string | null;
+                    reference_no?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Penarikan dibayarkan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Withdrawal"] & {
+                            balance: components["schemas"]["schemas-Money"];
+                            drawer: {
+                                /** Format: uuid */
+                                id?: string;
+                                document_no?: string;
+                            } | null;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    cancelCustomerDepositWithdrawal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                withdrawalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Penarikan dibatalkan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Withdrawal"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

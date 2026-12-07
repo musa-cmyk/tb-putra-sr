@@ -251,6 +251,15 @@ export class CashSessionCloseService {
                 AND cash_session_id=${id}::uuid FOR SHARE`.execute(trx)
             ).rows.map((v) => [v.id, cashCents(v.amount)]),
           );
+          const depositWithdrawals = new Map(
+            (
+              await sql<{
+                id: string;
+                amount: string;
+              }>`SELECT id,amount::text FROM customer_deposit_withdrawals WHERE company_id=${actor.companyId}
+                AND cash_session_id=${id}::uuid AND status='PAID' FOR SHARE`.execute(trx)
+            ).rows.map((v) => [v.id, cashCents(v.amount)]),
+          );
           const net = new Map<string, bigint>();
           let ledger = 0n;
           for (const m of movements) {
@@ -264,6 +273,19 @@ export class CashSessionCloseService {
                   'Setoran deposit tidak cocok dengan catatan; kas tidak dapat ditutup.',
                 );
               depositTopups.delete(m.reference_id);
+              ledger += cashCents(m.amount);
+              continue;
+            }
+            if (
+              m.movement_type === 'DEPOSIT_WITHDRAW' &&
+              m.reference_type === 'customer_deposit_withdrawal'
+            ) {
+              const paid = depositWithdrawals.get(m.reference_id);
+              if (paid === undefined || cashCents(m.amount) !== -paid)
+                throw blocked(
+                  'Penarikan deposit tidak cocok dengan catatan; kas tidak dapat ditutup.',
+                );
+              depositWithdrawals.delete(m.reference_id);
               ledger += cashCents(m.amount);
               continue;
             }
@@ -325,6 +347,8 @@ export class CashSessionCloseService {
             );
           if (depositTopups.size)
             throw blocked('Setoran deposit tidak cocok dengan catatan; kas tidak dapat ditutup.');
+          if (depositWithdrawals.size)
+            throw blocked('Penarikan deposit tidak cocok dengan catatan; kas tidak dapat ditutup.');
           if (supplierPayments.size)
             throw blocked(
               'Pembayaran supplier tidak cocok dengan catatan; kas tidak dapat ditutup.',

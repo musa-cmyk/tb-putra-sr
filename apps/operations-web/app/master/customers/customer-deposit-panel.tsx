@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useCustomerContext } from './customer-context';
+import { CustomerDepositWithdrawals } from './customer-deposit-withdrawals';
 
 // DEP-01 (Owner 2026-12-06): the customer's deposit (uang titipan) balance and a top-up at the
 // counter. Cash goes into the cashier's open drawer; transfer/QRIS needs its reference.
@@ -210,6 +211,7 @@ export function CustomerDepositPanel({ customerId }: { customerId: string }) {
           </div>
         </form>
       ) : null}
+      <CustomerDepositWithdrawals customerId={customerId} />
     </section>
   );
 }

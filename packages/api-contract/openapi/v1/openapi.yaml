@@ -76,6 +76,12 @@ paths:
     $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1{customerId}~1deposits~1topups'
   /api/v1/customers/{customerId}/deposits/applications:
     $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1{customerId}~1deposits~1applications'
+  /api/v1/customers/{customerId}/deposits/withdrawals:
+    $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1{customerId}~1deposits~1withdrawals'
+  /api/v1/customers/deposits/withdrawals/{withdrawalId}/pay:
+    $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1deposits~1withdrawals~1{withdrawalId}~1pay'
+  /api/v1/customers/deposits/withdrawals/{withdrawalId}/cancel:
+    $ref: './customer-deposits.yaml#/paths/~1api~1v1~1customers~1deposits~1withdrawals~1{withdrawalId}~1cancel'
   /api/v1/customer-credit-profiles:
     $ref: './customer-credit.yaml#/paths/~1api~1v1~1customer-credit-profiles'
   /api/v1/customer-credit-profiles/{profileId}:

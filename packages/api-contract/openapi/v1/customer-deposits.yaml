@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
-  title: Deposit pelanggan (DEP-01, DEP-02)
-  version: 0.2.0-dep-02
+  title: Deposit pelanggan (DEP-01, DEP-02, DEP-03)
+  version: 0.3.0-dep-03
   description: 'PAY-09 dan setoran deposit (Keputusan Owner 2026-12-06): saldo dan riwayat deposit
     pelanggan terdaftar, serta setoran di loket dengan cara bayar yang aktif di loket itu. Tunai
     masuk laci kas kasir sendiri; transfer/QRIS wajib nomor referensi (sekali per cara bayar).
-    Saldo tidak pernah minus (BR-05.08). DEP-02: bayar faktur pakai deposit. Tarik (Pemeriksa) dan
-    retur ke deposit menyusul.'
+    Saldo tidak pernah minus (BR-05.08). DEP-02: bayar faktur pakai deposit. DEP-03: tarik deposit
+    dengan persetujuan Pemeriksa, lalu dibayar sekali (tunai dari laci atau transfer). Retur ke
+    deposit menyusul.'
 paths:
   /api/v1/customers/{customerId}/deposits:
     get:
@@ -215,8 +216,213 @@ paths:
         '404': *error
         '409': *error
         '422': *error
+  /api/v1/customers/{customerId}/deposits/withdrawals:
+    get:
+      operationId: listCustomerDepositWithdrawals
+      tags: [Payments]
+      x-required-permission: finance.deposit.read
+      description: 'DEP-03: 20 penarikan deposit terakhir pelanggan di cabang yang boleh dilihat.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - *customer
+      responses:
+        '200':
+          description: Daftar penarikan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Withdrawal' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+    post:
+      operationId: requestCustomerDepositWithdrawal
+      tags: [Payments]
+      x-required-permission: finance.deposit.withdraw
+      description:
+        'DEP-03 (Keputusan Owner 2026-12-06): ajukan penarikan deposit. Belum ada uang atau saldo
+        yang berubah; permintaan menunggu Pemeriksa (F0-B, subjek customer.deposit.withdrawal,
+        tindakan finance.deposit.withdraw, tanpa menyetujui sendiri). Jumlah tidak boleh melebihi
+        saldo dikurangi penarikan lain yang belum selesai.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - *customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [method_type, amount, reason]
+              properties:
+                method_type: { type: string, enum: [CASH, BANK_TRANSFER] }
+                amount: { type: string, pattern: '^\d{1,15}(?:\.\d{1,2})?$' }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '201':
+          description: Penarikan diajukan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/Withdrawal' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/customers/deposits/withdrawals/{withdrawalId}/pay:
+    post:
+      operationId: payCustomerDepositWithdrawal
+      tags: [Payments]
+      x-required-permission: finance.deposit.withdraw
+      description:
+        'DEP-03: bayarkan penarikan yang sudah disetujui, sekali. Tunai keluar dari laci kas pembayar
+        sendiri di cabang itu (gerakan DEPOSIT_WITHDRAW); transfer wajib rekening toko dan nomor
+        referensi. Saldo diperiksa lagi dan tidak pernah minus. Atomik dengan buku deposit WITHDRAW,
+        audit dan outbox.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - &withdrawal {
+            name: withdrawalId,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                bank_id: { type: [string, 'null'], format: uuid }
+                reference_no: { type: [string, 'null'], minLength: 1, maxLength: 160 }
+      responses:
+        '200':
+          description: Penarikan dibayarkan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    allOf:
+                      - { $ref: '#/components/schemas/Withdrawal' }
+                      - type: object
+                        required: [drawer, balance]
+                        properties:
+                          balance: { $ref: '#/components/schemas/Money' }
+                          drawer:
+                            type: [object, 'null']
+                            properties:
+                              id: { type: string, format: uuid }
+                              document_no: { type: string }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
+  /api/v1/customers/deposits/withdrawals/{withdrawalId}/cancel:
+    post:
+      operationId: cancelCustomerDepositWithdrawal
+      tags: [Payments]
+      x-required-permission: finance.deposit.withdraw
+      description: 'DEP-03: batalkan penarikan yang ditolak Pemeriksa, atau disetujui tetapi belum dibayar.'
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - *company
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - *withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Penarikan dibatalkan
+          headers: *nostore
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/Withdrawal' }
+                  meta: { $ref: './openapi.yaml#/components/schemas/Meta' }
+        '401': *error
+        '403': *error
+        '404': *error
+        '409': *error
+        '422': *error
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
   schemas:
     Money: { type: string, pattern: '^-?\d+\.\d{2}$' }
+    Withdrawal:
+      type: object
+      required:
+        [
+          id,
+          customer_id,
+          customer_name,
+          status,
+          method_type,
+          amount,
+          reason,
+          requested_at,
+          version_no,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        customer_name: { type: string }
+        status: { type: string, enum: [REQUESTED, APPROVED, PAID, CANCELLED] }
+        method_type: { type: string, enum: [CASH, BANK_TRANSFER] }
+        amount: { $ref: '#/components/schemas/Money' }
+        reason: { type: string }
+        approval_request_id: { type: [string, 'null'], format: uuid }
+        approval_status: { type: [string, 'null'] }
+        approval_no: { type: [string, 'null'] }
+        requested_by: { type: string, format: uuid }
+        requested_at: { type: string, format: date-time }
+        reference_no: { type: [string, 'null'] }
+        paid_at: { type: [string, 'null'], format: date-time }
+        version_no: { type: integer }
