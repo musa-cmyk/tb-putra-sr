@@ -74,7 +74,7 @@ test('PRD-ADM-008 tema editor PO: loading/error/input/disabled tanpa menyimpan',
     await expect(page.getByText('Belum ada dokumen yang sesuai.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Buat konsep', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: 'Draft Pesanan pembelian (PO)', exact: true }),
+      page.getByRole('heading', { name: 'Konsep Pesanan pembelian (PO)', exact: true }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cari barcode', exact: true })).toBeDisabled();
     for (const theme of ['light', 'dark']) {
