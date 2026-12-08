@@ -25,6 +25,8 @@ const LABEL: Record<string, string> = {
   OPENING_STOCK: 'stok awal',
   OPENING_DEPOSIT: 'deposit awal',
   OPENING_RECEIVABLE: 'piutang awal',
+  SUPPLIER: 'pemasok',
+  OPENING_PAYABLE: 'utang awal',
 };
 const hash = z.string().regex(/^[a-f0-9]{64}$/u);
 const proposal = z

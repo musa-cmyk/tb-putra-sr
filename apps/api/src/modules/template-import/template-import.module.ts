@@ -6,6 +6,7 @@ import { CustomerMasterModule } from '../customer-master/customer.module.js';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { PricingModule } from '../pricing/pricing.module.js';
+import { PurchasingModule } from '../purchasing/purchasing.module.js';
 import { ReferenceMasterModule } from '../reference-master/reference-master.module.js';
 import { TemplateImportApprovalAdapter } from './template-import.adapter.js';
 import { TemplateImportController } from './template-import.controller.js';
@@ -21,6 +22,7 @@ import { TemplateImportService } from './template-import.service.js';
     ReferenceMasterModule,
     PricingModule,
     InventoryModule,
+    PurchasingModule,
   ],
   controllers: [TemplateImportController],
   providers: [

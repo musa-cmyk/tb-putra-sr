@@ -20,6 +20,10 @@ import { ProductImportHandler } from './product.handler.js';
 import { OpeningStockImportHandler } from './opening-stock.handler.js';
 import { OpeningDepositImportHandler } from './opening-deposit.handler.js';
 import { OpeningReceivableImportHandler } from './opening-receivable.handler.js';
+import { SupplierImportHandler } from './supplier.handler.js';
+import { OpeningPayableImportHandler } from './opening-payable.handler.js';
+import { SupplierService } from '../purchasing/supplier.service.js';
+import { SupplierInvoiceService } from '../purchasing/supplier-invoice.service.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import {
   digest,
@@ -72,6 +76,8 @@ const createInput = z
       'OPENING_STOCK',
       'OPENING_DEPOSIT',
       'OPENING_RECEIVABLE',
+      'SUPPLIER',
+      'OPENING_PAYABLE',
     ]),
   })
   .strict();
@@ -113,6 +119,8 @@ export class TemplateImportService {
     @Inject(ProductSkuService) products: ProductSkuService,
     @Inject(PricingService) pricing: PricingService,
     @Inject(InventoryPostingService) inventory: InventoryPostingService,
+    @Inject(SupplierService) suppliers: SupplierService,
+    @Inject(SupplierInvoiceService) supplierInvoices: SupplierInvoiceService,
   ) {
     this.handlers = {
       CUSTOMER: new CustomerImportHandler(customers),
@@ -120,6 +128,8 @@ export class TemplateImportService {
       OPENING_STOCK: new OpeningStockImportHandler(inventory),
       OPENING_DEPOSIT: new OpeningDepositImportHandler(),
       OPENING_RECEIVABLE: new OpeningReceivableImportHandler(),
+      SUPPLIER: new SupplierImportHandler(suppliers),
+      OPENING_PAYABLE: new OpeningPayableImportHandler(supplierInvoices),
     };
   }
   private readonly handlers: Record<string, ImportHandler>;

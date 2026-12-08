@@ -24,7 +24,7 @@ import type { invoiceSchema } from './purchasing.schemas.js';
 
 export const INVOICE_SUBJECT = 'payable.supplier_invoice';
 export const INVOICE_POST = 'payable.invoice.post';
-type InvoiceRow = {
+export type InvoiceRow = {
   id: string;
   company_id: string;
   branch_id: string;

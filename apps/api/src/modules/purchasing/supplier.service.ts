@@ -114,6 +114,7 @@ export class SupplierService {
     },
     id?: string,
     expected?: number,
+    outer?: PurchasingTransaction,
   ): Promise<PurchasingRecord> {
     const permission = id ? 'master.supplier.update' : 'master.supplier.create';
     return this.kernel.command(
@@ -156,6 +157,7 @@ export class SupplierService {
         );
         return row;
       },
+      outer,
     );
   }
   async deactivate(

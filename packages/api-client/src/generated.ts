@@ -9578,13 +9578,13 @@ export interface components {
             /** @constant */
             source_version: "1";
             /** @enum {string} */
-            import_type: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE";
+            import_type: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE" | "SUPPLIER" | "OPENING_PAYABLE";
             /** Format: uuid */
             created_by: string;
             /** Format: uuid */
             file_id: string | null;
             /** @enum {string|null} */
-            mapping_profile: "TEMPLATE_CUSTOMER_v1" | "TEMPLATE_PRODUCT_v1" | "TEMPLATE_OPENING_STOCK_v1" | "TEMPLATE_OPENING_DEPOSIT_v1" | "TEMPLATE_OPENING_RECEIVABLE_v1" | null;
+            mapping_profile: "TEMPLATE_CUSTOMER_v1" | "TEMPLATE_PRODUCT_v1" | "TEMPLATE_OPENING_STOCK_v1" | "TEMPLATE_OPENING_DEPOSIT_v1" | "TEMPLATE_OPENING_RECEIVABLE_v1" | "TEMPLATE_SUPPLIER_v1" | "TEMPLATE_OPENING_PAYABLE_v1" | null;
             /** Format: uuid */
             approval_request_id: string | null;
             summary: {
@@ -9598,7 +9598,7 @@ export interface components {
             /** @constant */
             source_version?: "1";
             /** @enum {string} */
-            import_type: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE";
+            import_type: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE" | "SUPPLIER" | "OPENING_PAYABLE";
         };
         /** @description IMP-01: CSV UTF-8 (maks. 700 KB, 2000 baris) dikirim sebagai base64; disimpan privat dan diperiksa sebelum staging. */
         TemplateFileUpload: {
@@ -9609,7 +9609,7 @@ export interface components {
         TemplateRow: {
             row_ref: string;
             /** @enum {string} */
-            entity_type: "customer" | "sku" | "opening_stock" | "opening_deposit" | "opening_receivable";
+            entity_type: "customer" | "sku" | "opening_stock" | "opening_deposit" | "opening_receivable" | "supplier" | "opening_payable";
             source_record_id: string;
             normalized: {
                 [key: string]: unknown;
@@ -9631,13 +9631,13 @@ export interface components {
             /** @constant */
             source_version: "1";
             /** @enum {string} */
-            import_type: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE";
+            import_type: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE" | "SUPPLIER" | "OPENING_PAYABLE";
             /** Format: uuid */
             created_by: string;
             /** Format: uuid */
             file_id: string | null;
             /** @enum {string|null} */
-            mapping_profile: "TEMPLATE_CUSTOMER_v1" | "TEMPLATE_PRODUCT_v1" | "TEMPLATE_OPENING_STOCK_v1" | "TEMPLATE_OPENING_DEPOSIT_v1" | "TEMPLATE_OPENING_RECEIVABLE_v1" | null;
+            mapping_profile: "TEMPLATE_CUSTOMER_v1" | "TEMPLATE_PRODUCT_v1" | "TEMPLATE_OPENING_STOCK_v1" | "TEMPLATE_OPENING_DEPOSIT_v1" | "TEMPLATE_OPENING_RECEIVABLE_v1" | "TEMPLATE_SUPPLIER_v1" | "TEMPLATE_OPENING_PAYABLE_v1" | null;
             /** Format: uuid */
             approval_request_id: string | null;
             summary: {
@@ -15835,7 +15835,7 @@ export interface operations {
                 "X-Company-Id": components["parameters"]["CompanyId"];
             };
             path: {
-                importType: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE";
+                importType: "CUSTOMER" | "PRODUCT" | "OPENING_STOCK" | "OPENING_DEPOSIT" | "OPENING_RECEIVABLE" | "SUPPLIER" | "OPENING_PAYABLE";
             };
             cookie?: never;
         };

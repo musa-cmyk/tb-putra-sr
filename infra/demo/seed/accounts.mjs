@@ -231,6 +231,8 @@ export const DEMO_ROLES = {
       'master.customer_type.create',
       'master.customer_type.update',
       'master.supplier.read',
+      // IMP-06: saving imported suppliers (pemasok.csv) goes through the supplier master service.
+      'master.supplier.create',
       'master.payment_method.update',
       'pricing.manual_limit.manage',
       'sales.runtime.configure',
