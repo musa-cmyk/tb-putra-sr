@@ -17,7 +17,9 @@ export interface SalesInvoicesTable {
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
   cancel_reason_code_id: string | null;
-  sales_order_id: string;
+  /** Null only for an opening (legacy) invoice imported by IMP-05. */
+  sales_order_id: string | null;
+  opening_import_row_id: string | null;
   customer_id: string | null;
   invoice_date: string;
   due_date: string;
