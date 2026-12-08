@@ -105,7 +105,7 @@ export class TemplateImportApprovalAdapter implements ApprovalSubjectAdapter, On
     if (b.status !== 'NEEDS_REVIEW' || p.maker_user_id !== b.created_by)
       throw new AppError(409, 'STATE_CONFLICT', 'Batch tidak menunggu Pemeriksa');
     const rows = await this.service.rows(ctx.transaction, b);
-    await this.service.checkCustomers(ctx.transaction, b.company_id, rows);
+    await this.service.check(ctx.transaction, b, rows);
     if (!rows.length || rows.some((r) => r.validation_status !== 'VALID'))
       throw new AppError(
         409,
@@ -125,7 +125,7 @@ export class TemplateImportApprovalAdapter implements ApprovalSubjectAdapter, On
     const b = ctx.subject.data as TemplateBatch;
     const count = (k: string) => Number(b.summary_json[k] ?? 0);
     return Promise.resolve({
-      ringkasan: `Impor data lama: ${b.import_type === 'CUSTOMER' ? 'pelanggan' : b.import_type}, ${count('total')} baris (${count('create')} baru, ${count('replay')} sudah pernah masuk).`,
+      ringkasan: `Impor data lama: ${b.import_type === 'CUSTOMER' ? 'pelanggan' : 'barang'}, ${count('total')} baris (${count('create')} baru, ${count('replay')} sudah pernah masuk).`,
       batch_id: b.id,
       status: b.status,
       version_no: b.version_no,
@@ -137,7 +137,7 @@ export class TemplateImportApprovalAdapter implements ApprovalSubjectAdapter, On
     const p = proposal.parse(raw),
       b = ctx.subject.data as TemplateBatch;
     return Promise.resolve({
-      jenis: b.import_type === 'CUSTOMER' ? 'Pelanggan' : b.import_type,
+      jenis: b.import_type === 'CUSTOMER' ? 'Pelanggan' : 'Barang',
       baris: b.summary_json.total ?? 0,
       baru: b.summary_json.create ?? 0,
       sidik_file: p.snapshot.file_sha256.slice(0, 12),

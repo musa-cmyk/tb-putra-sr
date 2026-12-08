@@ -26,14 +26,28 @@ type Row = {
   validation_status: string;
   issues: string[];
 };
-type Preview = Batch & { rows: Row[] };
+type Prices = { total: number; pending: number; approved: number };
+type Preview = Batch & { rows: Row[]; prices?: Prices };
+type Kind = 'CUSTOMER' | 'PRODUCT';
+// IMP-02: barang.csv rows are SKUs; their code/name/group columns differ from pelanggan.csv.
+const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: string }> = {
+  CUSTOMER: {
+    code: 'customer_no',
+    name: 'name',
+    group: 'customer_type_code',
+    file: 'pelanggan.csv',
+  },
+  PRODUCT: { code: 'sku', name: 'name', group: 'category', file: 'barang.csv' },
+};
 
 const text = {
   'id-ID': {
     intro:
       'Pindahkan data dari catatan atau aplikasi lama. Isi template di Excel, simpan sebagai "CSV UTF-8", lalu unggah. Aplikasi memeriksa setiap baris; data baru tersimpan sesudah Pemeriksa menyetujui.',
-    template: 'Unduh template pelanggan',
-    file: 'File CSV pelanggan',
+    kind: 'Jenis data',
+    kinds: { CUSTOMER: 'Pelanggan', PRODUCT: 'Barang, satuan, harga jual' } as Record<Kind, string>,
+    template: 'Unduh template',
+    file: 'File CSV',
     upload: 'Unggah dan periksa',
     batch: 'Riwayat impor',
     choose: 'Pilih impor',
@@ -41,7 +55,7 @@ const text = {
     row: 'Baris',
     code: 'Kode',
     name: 'Nama',
-    type: 'Jenis',
+    type: 'Jenis / kategori',
     result: 'Hasil',
     note: 'Catatan',
     ok: 'Siap',
@@ -56,7 +70,13 @@ const text = {
     waiting:
       'Semua baris siap. Minta Pemeriksa membuka menu Persetujuan dan menyetujui impor ini. Pengunggah tidak bisa menyetujui sendiri.',
     hasErrors:
-      'Ada baris yang perlu diperbaiki. Perbaiki di Excel lalu unggah lagi file yang sudah dibetulkan. Jika jenis pelanggan belum ada, buat dulu di Master pelanggan, lalu tekan Periksa ulang.',
+      'Ada baris yang perlu diperbaiki. Perbaiki di Excel lalu unggah lagi file yang sudah dibetulkan. Jika jenis pelanggan, kategori, merek, satuan, atau daftar harga belum ada, buat dulu di menu Master, lalu tekan Periksa ulang.',
+    prices: (p: Prices) =>
+      `Harga jual: ${p.approved} dari ${p.total} sudah disetujui. Harga baru berlaku mulai pukul 00.00 berikutnya (paling cepat 12 jam lagi) dan harus disetujui Pemeriksa sebelum jam itu.`,
+    approvePrices: 'Setujui semua harga',
+    pricesDone: (p: Prices) => `${p.approved} dari ${p.total} harga sudah disetujui.`,
+    pricesFailed: (count: number) =>
+      `${count} harga belum bisa disetujui (mungkin sudah lewat jam berlakunya). Muat ulang halaman; harga yang belum disetujui bisa diisi lewat menu Daftar harga.`,
     approved: 'Pemeriksa sudah menyetujui. Tekan Simpan ke aplikasi.',
     done: 'Selesai. Semua baris sudah masuk dan sudah dicocokkan.',
     summary: (s: Record<string, unknown>) =>
@@ -83,8 +103,13 @@ const text = {
   'en-US': {
     intro:
       'Move data from old records or another app. Fill in the template in Excel, save it as "CSV UTF-8" and upload it. Every row is checked; new data is saved only after the Pemeriksa approves.',
-    template: 'Download customer template',
-    file: 'Customer CSV file',
+    kind: 'Data type',
+    kinds: { CUSTOMER: 'Customers', PRODUCT: 'Products, units, selling prices' } as Record<
+      Kind,
+      string
+    >,
+    template: 'Download template',
+    file: 'CSV file',
     upload: 'Upload and check',
     batch: 'Import history',
     choose: 'Choose an import',
@@ -92,7 +117,7 @@ const text = {
     row: 'Row',
     code: 'Code',
     name: 'Name',
-    type: 'Type',
+    type: 'Type / category',
     result: 'Result',
     note: 'Note',
     ok: 'Ready',
@@ -107,7 +132,13 @@ const text = {
     waiting:
       'Every row is ready. Ask the Pemeriksa to open Approvals and approve this import. The uploader cannot approve it.',
     hasErrors:
-      'Some rows need a fix. Fix them in Excel and upload the corrected file. If a customer type is missing, create it in Customer master, then press Check again.',
+      'Some rows need a fix. Fix them in Excel and upload the corrected file. If a customer type, category, brand, unit or price list is missing, create it in Master, then press Check again.',
+    prices: (p: Prices) =>
+      `Selling prices: ${p.approved} of ${p.total} approved. New prices start at the next midnight (at least 12 hours away) and must be approved by the Pemeriksa before then.`,
+    approvePrices: 'Approve all prices',
+    pricesDone: (p: Prices) => `${p.approved} of ${p.total} prices approved.`,
+    pricesFailed: (count: number) =>
+      `${count} prices could not be approved (their start time may have passed). Reload the page; prices still missing can be entered in Price lists.`,
     approved: 'The Pemeriksa approved it. Press Save to the app.',
     done: 'Done. Every row is saved and matched.',
     summary: (s: Record<string, unknown>) =>
@@ -134,6 +165,8 @@ const text = {
 } as const;
 const n = (v: unknown) => (typeof v === 'number' ? v : 0);
 const MAX_BYTES = 700_000;
+/** A message written for the user (shown as is). */
+class UserMessage extends Error {}
 
 async function toBase64(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -154,6 +187,7 @@ export function ImportWorkspace() {
     ...(companyId ? { companyId } : {}),
   };
   const can = (code: string) => Boolean(profile?.permissions.includes(code));
+  const [kind, setKind] = useState<Kind>('CUSTOMER');
   const [selected, setSelected] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -194,8 +228,8 @@ export function ImportWorkspace() {
       const detail =
         e instanceof ApiError
           ? (e.fieldErrors[0]?.message ?? e.message)
-          : e instanceof Error && e.message === t.tooBig
-            ? t.tooBig
+          : e instanceof UserMessage
+            ? e.message
             : null;
       setMessage({ kind: 'error', text: detail ?? t.failed });
     } finally {
@@ -207,15 +241,16 @@ export function ImportWorkspace() {
   async function uploadAndCheck() {
     if (!file) return null;
     if (!/\.csv$/iu.test(file.name) || file.size < 1 || file.size > MAX_BYTES)
-      throw new Error(t.tooBig);
+      throw new UserMessage(t.tooBig);
     let b: Batch =
       batch &&
+      batch.import_type === kind &&
       !['COMMITTING', 'COMMITTED', 'RECONCILING', 'RECONCILED', 'CANCELLED'].includes(batch.status)
         ? batch
         : await post('/api/v1/migration-batches', {
             source_system: 'TEMPLATE',
             source_version: '1',
-            import_type: 'CUSTOMER',
+            import_type: kind,
           });
     setSelected(b.id);
     b = await post(`/api/v1/migration-batches/${b.id}/files`, {
@@ -236,20 +271,32 @@ export function ImportWorkspace() {
   }
 
   async function downloadTemplate() {
-    const result = await apiRequest<Blob>('/api/v1/migration-templates/CUSTOMER', {
+    const result = await apiRequest<Blob>(`/api/v1/migration-templates/${kind}`, {
       ...context,
       responseType: 'blob',
     });
     const url = URL.createObjectURL(result.data),
       link = document.createElement('a');
     link.href = url;
-    link.download = 'pelanggan.csv';
+    link.download = COLUMNS[kind].file;
     link.click();
     URL.revokeObjectURL(url);
     return null;
   }
 
+  async function approvePrices(b: Batch) {
+    const result = (
+      await apiRequest<Prices & { failed: number; reason?: string }>(
+        `/api/v1/migration-batches/${b.id}/price-approvals`,
+        { ...context, method: 'POST', body: {}, idempotencyKey: crypto.randomUUID() },
+      )
+    ).data;
+    if (result.failed) throw new UserMessage(t.pricesFailed(result.failed));
+    return t.pricesDone(result);
+  }
+
   const statusText = (s: string) => t.status[s] ?? s;
+  const columns = COLUMNS[(batch?.import_type as Kind | undefined) ?? kind] ?? COLUMNS.CUSTOMER;
   const result = (r: Row) =>
     r.validation_status === 'VALID'
       ? t.ok
@@ -267,9 +314,28 @@ export function ImportWorkspace() {
       <p>{t.intro}</p>
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       <div className="card stack">
+        <div className="field">
+          <label htmlFor="import-kind">{t.kind}</label>
+          <select
+            id="import-kind"
+            value={kind}
+            disabled={busy}
+            onChange={(e) => {
+              setKind(e.target.value as Kind);
+              setSelected(null);
+              setMessage(null);
+            }}
+          >
+            {(Object.keys(t.kinds) as Kind[]).map((k) => (
+              <option key={k} value={k}>
+                {t.kinds[k]}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="page-actions">
           <Button disabled={busy} onClick={() => void run(downloadTemplate)}>
-            {t.template}
+            {t.template} {COLUMNS[kind].file}
           </Button>
         </div>
         {can('migration.manage') && can('migration.validate') && editable ? (
@@ -301,11 +367,13 @@ export function ImportWorkspace() {
           }}
         >
           <option value="">{t.choose}</option>
-          {list.data?.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.id.slice(0, 8)} - {statusText(b.status)} ({n(b.summary.total)})
-            </option>
-          ))}
+          {list.data
+            ?.filter((b) => b.import_type === kind)
+            .map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.id.slice(0, 8)} - {statusText(b.status)} ({n(b.summary.total)})
+              </option>
+            ))}
         </select>
       </div>
 
@@ -317,6 +385,9 @@ export function ImportWorkspace() {
           {batch.status === 'NEEDS_REVIEW' ? <Notice>{t.waiting}</Notice> : null}
           {batch.status === 'APPROVED' ? <Notice>{t.approved}</Notice> : null}
           {batch.status === 'RECONCILED' ? <Notice kind="success">{t.done}</Notice> : null}
+          {batch.prices && batch.prices.total > 0 ? (
+            <Notice>{t.prices(batch.prices)}</Notice>
+          ) : null}
           <div className="page-actions">
             {batch.approval_request_id && batch.status === 'NEEDS_REVIEW' ? (
               <Link href={`/approvals/${batch.approval_request_id}` as Route}>{t.review}</Link>
@@ -329,6 +400,11 @@ export function ImportWorkspace() {
                 }
               >
                 {t.recheck}
+              </Button>
+            ) : null}
+            {can('migration.approve') && batch.prices && batch.prices.pending > 0 ? (
+              <Button disabled={busy} onClick={() => void run(() => approvePrices(batch))}>
+                {t.approvePrices} ({batch.prices.pending})
               </Button>
             ) : null}
             {can('migration.commit') && batch.status === 'APPROVED' ? (
@@ -382,9 +458,9 @@ export function ImportWorkspace() {
                 {batch.rows.map((r) => (
                   <tr key={r.row_ref}>
                     <td>{r.row_ref}</td>
-                    <td>{r.normalized.customer_no ?? '—'}</td>
-                    <td>{r.normalized.name ?? '—'}</td>
-                    <td>{r.normalized.customer_type_code ?? '—'}</td>
+                    <td>{r.normalized[columns.code] ?? '—'}</td>
+                    <td>{r.normalized[columns.name] ?? '—'}</td>
+                    <td>{r.normalized[columns.group] ?? '—'}</td>
                     <td>{result(r)}</td>
                     <td>{r.issues.join('; ') || '—'}</td>
                   </tr>

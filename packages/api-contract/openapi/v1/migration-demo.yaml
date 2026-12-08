@@ -924,6 +924,111 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DemoVersion'
+  /api/v1/migration-batches/{batchId}/price-approvals:
+    post:
+      operationId: MIG-API-014
+      tags:
+        - Migration Demo
+      summary: 'IMP-02: Pemeriksa menyetujui semua harga dari impor barang'
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.approve
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+        - $ref: ./openapi.yaml#/components/parameters/CsrfToken
+      responses:
+        '200':
+          description: Hasil privat dengan otorisasi perusahaan
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      total:
+                        type: integer
+                        minimum: 0
+                      pending:
+                        type: integer
+                        minimum: 0
+                      approved:
+                        type: integer
+                        minimum: 0
+                      failed:
+                        type: integer
+                        minimum: 0
+                      reason:
+                        type: string
+                    required:
+                      - total
+                      - pending
+                      - approved
+                      - failed
+                  meta:
+                    $ref: ./openapi.yaml#/components/schemas/Meta
+                required:
+                  - data
+                  - meta
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
   /api/v1/migration-batches/{batchId}/rows:
     get:
       operationId: MIG-API-012
@@ -1033,6 +1138,7 @@ paths:
             type: string
             enum:
               - CUSTOMER
+              - PRODUCT
       responses:
         '200':
           description: Template CSV UTF-8 (pemisah titik koma) dengan satu baris contoh
@@ -1729,6 +1835,7 @@ components:
           type: string
           enum:
             - CUSTOMER
+            - PRODUCT
       required:
         - source_system
         - import_type
@@ -1788,6 +1895,7 @@ components:
           type: string
           enum:
             - CUSTOMER
+            - PRODUCT
         created_by:
           type: string
           format: uuid
@@ -1802,6 +1910,7 @@ components:
             - 'null'
           enum:
             - TEMPLATE_CUSTOMER_v1
+            - TEMPLATE_PRODUCT_v1
             - null
         approval_request_id:
           type:
@@ -1833,6 +1942,7 @@ components:
           type: string
           enum:
             - customer
+            - sku
         source_record_id:
           type: string
         normalized:
@@ -1899,6 +2009,7 @@ components:
           type: string
           enum:
             - CUSTOMER
+            - PRODUCT
         created_by:
           type: string
           format: uuid
@@ -1913,6 +2024,7 @@ components:
             - 'null'
           enum:
             - TEMPLATE_CUSTOMER_v1
+            - TEMPLATE_PRODUCT_v1
             - null
         approval_request_id:
           type:
@@ -1922,6 +2034,24 @@ components:
         summary:
           type: object
           additionalProperties: true
+        prices:
+          type: object
+          additionalProperties: false
+          description: 'IMP-02: harga konsep dari impor barang dan status persetujuannya.'
+          properties:
+            total:
+              type: integer
+              minimum: 0
+            pending:
+              type: integer
+              minimum: 0
+            approved:
+              type: integer
+              minimum: 0
+          required:
+            - total
+            - pending
+            - approved
         rows:
           type: array
           maxItems: 2000

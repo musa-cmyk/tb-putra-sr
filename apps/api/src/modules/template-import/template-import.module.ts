@@ -4,13 +4,22 @@ import { ApprovalSubjectAdapterRegistry } from '../approvals/approval-subject-ad
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { CustomerMasterModule } from '../customer-master/customer.module.js';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
+import { PricingModule } from '../pricing/pricing.module.js';
+import { ReferenceMasterModule } from '../reference-master/reference-master.module.js';
 import { TemplateImportApprovalAdapter } from './template-import.adapter.js';
 import { TemplateImportController } from './template-import.controller.js';
 import { TemplateImportService } from './template-import.service.js';
 
 // IMP-01: legacy import from the store's CSV templates (routes live on /migration-batches).
 @Module({
-  imports: [ControlPlaneModule, IdentityAccessModule, ApprovalsModule, CustomerMasterModule],
+  imports: [
+    ControlPlaneModule,
+    IdentityAccessModule,
+    ApprovalsModule,
+    CustomerMasterModule,
+    ReferenceMasterModule,
+    PricingModule,
+  ],
   controllers: [TemplateImportController],
   providers: [
     TemplateImportService,

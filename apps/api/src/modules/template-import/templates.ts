@@ -2,9 +2,10 @@
 // must be present in the header and filled on every row.
 export type TemplateColumn = { name: string; required: boolean; example: string; help: string };
 export type ImportTemplate = {
-  importType: 'CUSTOMER';
-  entityType: 'customer';
-  targetTable: 'customers';
+  importType: 'CUSTOMER' | 'PRODUCT';
+  /** migration_mappings entity of the template's mapping profile. */
+  entityType: 'customer' | 'product_sku';
+  targetTable: 'customers' | 'product_skus';
   fileName: string;
   title: string;
   columns: TemplateColumn[];
@@ -45,7 +46,77 @@ export const CUSTOMER_TEMPLATE: ImportTemplate = {
   ],
 };
 
-export const TEMPLATES: Record<string, ImportTemplate> = { CUSTOMER: CUSTOMER_TEMPLATE };
+// IMP-02: one row per SKU (a product with several SKUs repeats its product columns).
+export const PRODUCT_TEMPLATE: ImportTemplate = {
+  importType: 'PRODUCT',
+  entityType: 'product_sku',
+  targetTable: 'product_skus',
+  fileName: 'barang.csv',
+  title: 'Barang',
+  columns: [
+    {
+      name: 'kode_barang',
+      required: true,
+      example: 'SMN-TR',
+      help: 'Kode barang dari sistem lama; unik. Barang dengan beberapa SKU memakai kode yang sama.',
+    },
+    { name: 'nama_barang', required: true, example: 'Semen Tiga Roda', help: 'Nama barang.' },
+    {
+      name: 'kategori',
+      required: true,
+      example: 'SEMEN',
+      help: 'Kode atau nama kategori yang sudah ada di Master → Kategori.',
+    },
+    {
+      name: 'merek',
+      required: false,
+      example: 'TIGA RODA',
+      help: 'Kode atau nama merek yang sudah ada (boleh kosong).',
+    },
+    { name: 'alias', required: false, example: 'Semen TR', help: 'Nama lain (boleh kosong).' },
+    {
+      name: 'bisa_diretur',
+      required: false,
+      example: 'ya',
+      help: 'ya/tidak; kosong = ya.',
+    },
+    {
+      name: 'sku',
+      required: true,
+      example: 'SMN-TR-50',
+      help: 'Kode SKU (varian/ukuran); unik.',
+    },
+    {
+      name: 'satuan',
+      required: true,
+      example: 'SAK',
+      help: 'Kode atau nama satuan dasar yang sudah ada di Master → Satuan.',
+    },
+    {
+      name: 'harga_jual',
+      required: false,
+      example: '65000',
+      help: 'Harga jual per satuan dasar, tanpa "Rp" (boleh 65.000 atau 65000). Kosong = tanpa harga.',
+    },
+    {
+      name: 'harga_minimum',
+      required: false,
+      example: '',
+      help: 'Batas bawah harga tanpa izin. Kosong = sama dengan harga jual.',
+    },
+    {
+      name: 'daftar_harga',
+      required: false,
+      example: 'UMUM',
+      help: 'Kode daftar harga tujuan; wajib bila harga_jual diisi.',
+    },
+  ],
+};
+
+export const TEMPLATES: Record<string, ImportTemplate> = {
+  CUSTOMER: CUSTOMER_TEMPLATE,
+  PRODUCT: PRODUCT_TEMPLATE,
+};
 
 /** The template as a CSV file (semicolon, Excel Indonesia) with a header and one example row. */
 export function templateCsv(t: ImportTemplate): string {

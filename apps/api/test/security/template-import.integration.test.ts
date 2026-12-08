@@ -10,6 +10,8 @@ import { ApprovalRequestService } from '../../src/modules/approvals/approval-req
 import { ApprovalActionService } from '../../src/modules/approvals/approval-action.service.js';
 import { TemplateImportService } from '../../src/modules/template-import/template-import.service.js';
 import { TemplateImportApprovalAdapter } from '../../src/modules/template-import/template-import.adapter.js';
+import { ProductSkuService } from '../../src/modules/reference-master/product-sku.service.js';
+import { PricingService } from '../../src/modules/pricing/pricing.service.js';
 import { parseCsv } from '../../src/modules/template-import/csv.js';
 import { TEMPLATES, templateCsv } from '../../src/modules/template-import/templates.js';
 
@@ -42,6 +44,8 @@ describe('IMP-01 template import of legacy customers', () => {
       requests,
       actions,
       f.service,
+      new ProductSkuService(db, f.audit, idem, f.outbox),
+      new PricingService(db, access, f.audit, idem, f.outbox),
     );
     new TemplateImportApprovalAdapter(registry, service).onModuleInit();
     const maker = [

@@ -60,6 +60,20 @@ export class MigrationDemoController {
       return success(request, await this.template.read(request.actor, batch));
     return success(request, await this.service.read(request.actor, batch));
   }
+  /** IMP-02 (MIG-API-014): the Pemeriksa approves all prices of a template product import. */
+  @Post(':id/price-approvals')
+  @HttpCode(200)
+  @RequirePermission('migration.approve')
+  async approvePrices(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: string,
+  ) {
+    const batch = uuid.parse(id);
+    if (!(await this.isTemplate(request, batch)))
+      throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Batch impor tidak tersedia');
+    return success(request, await this.template.approvePrices(request.actor, key, batch));
+  }
   @Get(':id/preview')
   @RequirePermission('migration.read')
   async preview(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
