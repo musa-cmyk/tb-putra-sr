@@ -2,16 +2,31 @@
 // must be present in the header and filled on every row.
 export type TemplateColumn = { name: string; required: boolean; example: string; help: string };
 export type ImportTemplate = {
-  importType: 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK' | 'OPENING_DEPOSIT' | 'OPENING_RECEIVABLE';
+  importType:
+    | 'CUSTOMER'
+    | 'PRODUCT'
+    | 'OPENING_STOCK'
+    | 'OPENING_DEPOSIT'
+    | 'OPENING_RECEIVABLE'
+    | 'SUPPLIER'
+    | 'OPENING_PAYABLE';
   /** migration_mappings entity of the template's mapping profile. */
   entityType:
-    'customer' | 'product_sku' | 'opening_stock' | 'opening_deposit' | 'opening_receivable';
+    | 'customer'
+    | 'product_sku'
+    | 'opening_stock'
+    | 'opening_deposit'
+    | 'opening_receivable'
+    | 'supplier'
+    | 'opening_payable';
   targetTable:
     | 'customers'
     | 'product_skus'
     | 'inventory_postings'
     | 'customer_deposit_ledger'
-    | 'sales_invoices';
+    | 'sales_invoices'
+    | 'suppliers'
+    | 'supplier_invoices';
   fileName: string;
   title: string;
   columns: TemplateColumn[];
@@ -224,12 +239,84 @@ export const OPENING_RECEIVABLE_TEMPLATE: ImportTemplate = {
   ],
 };
 
+// IMP-06: one row per supplier.
+export const SUPPLIER_TEMPLATE: ImportTemplate = {
+  importType: 'SUPPLIER',
+  entityType: 'supplier',
+  targetTable: 'suppliers',
+  fileName: 'pemasok.csv',
+  title: 'Pemasok',
+  columns: [
+    { name: 'kode_pemasok', required: true, example: 'SUP-001', help: 'Kode pemasok; unik.' },
+    { name: 'nama', required: true, example: 'CV Semen Jaya', help: 'Nama pemasok.' },
+    { name: 'telepon', required: false, example: '0271 123456', help: 'Boleh kosong.' },
+    { name: 'email', required: false, example: '', help: 'Boleh kosong.' },
+    { name: 'alamat', required: false, example: 'Jl. Raya Solo 10', help: 'Boleh kosong.' },
+    { name: 'kota', required: false, example: 'Surakarta', help: 'Boleh kosong.' },
+    {
+      name: 'tempo_bayar_hari',
+      required: false,
+      example: '30',
+      help: 'Lama tempo bayar (hari); kosong = 0.',
+    },
+  ],
+};
+
+// IMP-06: one row per old unpaid supplier invoice (only its remaining amount).
+export const OPENING_PAYABLE_TEMPLATE: ImportTemplate = {
+  importType: 'OPENING_PAYABLE',
+  entityType: 'opening_payable',
+  targetTable: 'supplier_invoices',
+  fileName: 'utang-awal.csv',
+  title: 'Utang awal',
+  columns: [
+    {
+      name: 'kode_pemasok',
+      required: true,
+      example: 'SUP-001',
+      help: 'Kode pemasok yang sudah ada (impor pemasok dulu).',
+    },
+    {
+      name: 'no_faktur',
+      required: true,
+      example: 'INV-778',
+      help: 'Nomor faktur/tagihan dari pemasok.',
+    },
+    {
+      name: 'tanggal_faktur',
+      required: true,
+      example: '20/11/2026',
+      help: 'Tanggal faktur (31/12/2026 atau 2026-12-31).',
+    },
+    {
+      name: 'jatuh_tempo',
+      required: false,
+      example: '20/12/2026',
+      help: 'Batas bayar; kosong = sama dengan tanggal faktur.',
+    },
+    {
+      name: 'sisa_utang',
+      required: true,
+      example: '4500000',
+      help: 'Sisa yang belum dibayar ke pemasok, tanpa "Rp" (boleh 4.500.000).',
+    },
+    {
+      name: 'cabang',
+      required: false,
+      example: '',
+      help: 'Kode atau nama cabang; boleh kosong bila toko hanya punya satu cabang.',
+    },
+  ],
+};
+
 export const TEMPLATES: Record<string, ImportTemplate> = {
   CUSTOMER: CUSTOMER_TEMPLATE,
   PRODUCT: PRODUCT_TEMPLATE,
   OPENING_STOCK: OPENING_STOCK_TEMPLATE,
   OPENING_DEPOSIT: OPENING_DEPOSIT_TEMPLATE,
   OPENING_RECEIVABLE: OPENING_RECEIVABLE_TEMPLATE,
+  SUPPLIER: SUPPLIER_TEMPLATE,
+  OPENING_PAYABLE: OPENING_PAYABLE_TEMPLATE,
 };
 
 /** The template as a CSV file (semicolon, Excel Indonesia) with a header and one example row. */

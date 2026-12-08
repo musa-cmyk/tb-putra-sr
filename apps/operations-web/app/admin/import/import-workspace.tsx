@@ -28,7 +28,14 @@ type Row = {
 };
 type Prices = { total: number; pending: number; approved: number };
 type Preview = Batch & { rows: Row[]; prices?: Prices };
-type Kind = 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK' | 'OPENING_DEPOSIT' | 'OPENING_RECEIVABLE';
+type Kind =
+  | 'CUSTOMER'
+  | 'PRODUCT'
+  | 'OPENING_STOCK'
+  | 'OPENING_DEPOSIT'
+  | 'OPENING_RECEIVABLE'
+  | 'SUPPLIER'
+  | 'OPENING_PAYABLE';
 // IMP-02: barang.csv rows are SKUs; their code/name/group columns differ from pelanggan.csv.
 const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: string }> = {
   CUSTOMER: {
@@ -54,6 +61,14 @@ const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: s
     group: 'amount',
     file: 'piutang-awal.csv',
   },
+  // IMP-06: pemasok.csv rows are suppliers; utang-awal.csv rows are old unpaid supplier invoices.
+  SUPPLIER: { code: 'supplier_no', name: 'name', group: 'term_days', file: 'pemasok.csv' },
+  OPENING_PAYABLE: {
+    code: 'invoice_no',
+    name: 'supplier_no',
+    group: 'amount',
+    file: 'utang-awal.csv',
+  },
 };
 
 const text = {
@@ -67,6 +82,8 @@ const text = {
       OPENING_STOCK: 'Stok awal',
       OPENING_DEPOSIT: 'Deposit pelanggan awal',
       OPENING_RECEIVABLE: 'Piutang awal (nota lama belum lunas)',
+      SUPPLIER: 'Pemasok',
+      OPENING_PAYABLE: 'Utang awal ke pemasok (faktur lama belum lunas)',
     } as Record<Kind, string>,
     template: 'Unduh template',
     file: 'File CSV',
@@ -101,6 +118,8 @@ const text = {
       `${count} harga belum bisa disetujui (mungkin sudah lewat jam berlakunya). Muat ulang halaman; harga yang belum disetujui bisa diisi lewat menu Daftar harga.`,
     approved: 'Pemeriksa sudah menyetujui. Tekan Simpan ke aplikasi.',
     done: 'Selesai. Semua baris sudah masuk dan sudah dicocokkan.',
+    payableDone:
+      'Faktur lama sudah tercatat sebagai utang ke pemasok. Pembayarannya lewat menu Pembelian → Hutang & bayar pemasok.',
     receivableDone:
       'Nota lama sudah tercatat sebagai piutang. Kasir menerima pelunasannya di menu Kas & pembayaran (Pembayaran atau Bayar transfer / QRIS) dengan nomor nota lama; sisanya tampil di Umur piutang.',
     summary: (s: Record<string, unknown>) =>
@@ -134,6 +153,8 @@ const text = {
       OPENING_STOCK: 'Opening stock',
       OPENING_DEPOSIT: 'Opening customer deposits',
       OPENING_RECEIVABLE: 'Opening receivables (unpaid old invoices)',
+      SUPPLIER: 'Suppliers',
+      OPENING_PAYABLE: 'Opening payables (unpaid old supplier invoices)',
     } as Record<Kind, string>,
     template: 'Download template',
     file: 'CSV file',
@@ -168,6 +189,8 @@ const text = {
       `${count} prices could not be approved (their start time may have passed). Reload the page; prices still missing can be entered in Price lists.`,
     approved: 'The Pemeriksa approved it. Press Save to the app.',
     done: 'Done. Every row is saved and matched.',
+    payableDone:
+      'The old supplier invoices are now payables. Pay them in Purchasing → Payables & supplier payments.',
     receivableDone:
       'The old invoices are now receivables. The cashier collects them in Cash & payments (Payments or Transfer / QRIS) with the old invoice number; balances show in Receivable aging.',
     summary: (s: Record<string, unknown>) =>
@@ -417,6 +440,10 @@ export function ImportWorkspace() {
           {batch.import_type === 'OPENING_RECEIVABLE' &&
           ['COMMITTED', 'RECONCILED'].includes(batch.status) ? (
             <Notice>{t.receivableDone}</Notice>
+          ) : null}
+          {batch.import_type === 'OPENING_PAYABLE' &&
+          ['COMMITTED', 'RECONCILED'].includes(batch.status) ? (
+            <Notice>{t.payableDone}</Notice>
           ) : null}
           {batch.prices && batch.prices.total > 0 ? (
             <Notice>{t.prices(batch.prices)}</Notice>

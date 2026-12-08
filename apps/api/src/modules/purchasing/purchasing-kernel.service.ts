@@ -139,8 +139,10 @@ export class PurchasingKernel {
     input: unknown,
     authorize: (trx: PurchasingTransaction) => Promise<void>,
     execute: (trx: PurchasingTransaction) => Promise<PurchasingRecord>,
+    // IMP-06: the legacy supplier import runs the same command inside its own commit transaction.
+    outer?: PurchasingTransaction,
   ): Promise<PurchasingRecord> {
-    const outcome = await this.db.transaction().execute(async (trx) => {
+    const run = async (trx: PurchasingTransaction) => {
       await this.authorize(trx, actor, permission);
       await authorize(trx);
       const claim = await this.idempotency.claim(trx, {
@@ -165,7 +167,8 @@ export class PurchasingKernel {
         ...(typeof result.id === 'string' ? { resourceId: result.id } : {}),
       });
       return result;
-    });
+    };
+    const outcome = outer ? await run(outer) : await this.db.transaction().execute(run);
     if (outcome.__approval_expired === true)
       throw new AppError(409, 'STATE_CONFLICT', 'Approval request has expired');
     return outcome;

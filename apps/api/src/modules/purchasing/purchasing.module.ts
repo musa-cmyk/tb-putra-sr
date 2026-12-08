@@ -58,6 +58,13 @@ import { SupplierInvoiceApprovalAdapter } from './supplier-invoice-approval.adap
     SupplierInvoiceApprovalAdapter,
     PurchaseReturnApprovalAdapter,
   ],
-  exports: [PurchaseOrderService, GoodsReceiptService, PurchaseReturnPhysicalPort],
+  // IMP-06: the legacy import writes suppliers and opening supplier invoices through these.
+  exports: [
+    PurchaseOrderService,
+    GoodsReceiptService,
+    PurchaseReturnPhysicalPort,
+    SupplierService,
+    SupplierInvoiceService,
+  ],
 })
 export class PurchasingModule {}

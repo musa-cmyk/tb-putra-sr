@@ -238,4 +238,16 @@ describe('IMP-01 impor data lama pelanggan', () => {
     expect(await screen.findByText('LAMA-001')).toBeInTheDocument();
     expect(screen.getByText(/dengan nomor nota lama/u)).toBeInTheDocument();
   });
+
+  it('IMP-06 pemasok dan utang awal: template pemasok.csv dan utang-awal.csv', async () => {
+    session.profile.permissions = ['migration.read', 'migration.manage', 'migration.validate'];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respond([]));
+    render(<ImportWorkspace />, { wrapper });
+    fireEvent.change(screen.getByLabelText('Jenis data'), { target: { value: 'SUPPLIER' } });
+    expect(await screen.findByRole('button', { name: 'Unduh template pemasok.csv' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Jenis data'), { target: { value: 'OPENING_PAYABLE' } });
+    expect(
+      await screen.findByRole('button', { name: 'Unduh template utang-awal.csv' }),
+    ).toBeEnabled();
+  });
 });

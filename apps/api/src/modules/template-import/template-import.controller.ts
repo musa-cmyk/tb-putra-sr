@@ -20,7 +20,15 @@ export class TemplateImportController {
     await this.service.canRead(request.actor);
     const file = this.service.templateFile(
       z
-        .enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK', 'OPENING_DEPOSIT', 'OPENING_RECEIVABLE'])
+        .enum([
+          'CUSTOMER',
+          'PRODUCT',
+          'OPENING_STOCK',
+          'OPENING_DEPOSIT',
+          'OPENING_RECEIVABLE',
+          'SUPPLIER',
+          'OPENING_PAYABLE',
+        ])
         .parse(importType),
     );
     return reply
