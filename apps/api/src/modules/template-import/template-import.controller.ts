@@ -18,7 +18,9 @@ export class TemplateImportController {
     @Res() reply: FastifyReply,
   ) {
     await this.service.canRead(request.actor);
-    const file = this.service.templateFile(z.enum(['CUSTOMER', 'PRODUCT']).parse(importType));
+    const file = this.service.templateFile(
+      z.enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK']).parse(importType),
+    );
     return reply
       .header('Cache-Control', 'private, no-store')
       .header('X-Content-Type-Options', 'nosniff')

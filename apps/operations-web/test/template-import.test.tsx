@@ -166,4 +166,35 @@ describe('IMP-01 impor data lama pelanggan', () => {
     expect(call[1]!.method).toBe('POST');
     expect(screen.queryByLabelText('File CSV')).not.toBeInTheDocument();
   });
+
+  it('IMP-03 stok awal: template stok-awal.csv dan kolom SKU/lokasi/jumlah', async () => {
+    session.profile.permissions = ['migration.read', 'migration.manage', 'migration.validate'];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/preview'))
+        return respond({
+          ...batch('VALIDATED', 4, { total: 1, valid: 0, error: 1 }),
+          import_type: 'OPENING_STOCK',
+          rows: [
+            {
+              row_ref: 'baris 2',
+              normalized: { sku: 'SMN-50', location: 'GDG-UTAMA', quantity: '1.500' },
+              validation_status: 'ERROR',
+              issues: ['lokasi "GDG-UTAMA" belum ada atau bukan lokasi gudang'],
+            },
+          ],
+        });
+      return respond([{ ...batch('VALIDATED', 4, { total: 1 }), import_type: 'OPENING_STOCK' }]);
+    });
+    render(<ImportWorkspace />, { wrapper });
+    fireEvent.change(screen.getByLabelText('Jenis data'), { target: { value: 'OPENING_STOCK' } });
+    expect(screen.getByRole('button', { name: 'Unduh template stok-awal.csv' })).toBeEnabled();
+    const history = await screen.findByLabelText('Riwayat impor');
+    await screen.findByRole('option', { name: /Perlu diperbaiki/u });
+    fireEvent.change(history, { target: { value: ID } });
+    expect(await screen.findByText('GDG-UTAMA')).toBeInTheDocument();
+    expect(screen.getByText('1.500')).toBeInTheDocument();
+    expect(screen.getByText(/bukan lokasi gudang/u)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Periksa ulang' })).toBeEnabled();
+  });
 });

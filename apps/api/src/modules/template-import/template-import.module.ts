@@ -4,6 +4,7 @@ import { ApprovalSubjectAdapterRegistry } from '../approvals/approval-subject-ad
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { CustomerMasterModule } from '../customer-master/customer.module.js';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 import { PricingModule } from '../pricing/pricing.module.js';
 import { ReferenceMasterModule } from '../reference-master/reference-master.module.js';
 import { TemplateImportApprovalAdapter } from './template-import.adapter.js';
@@ -19,6 +20,7 @@ import { TemplateImportService } from './template-import.service.js';
     CustomerMasterModule,
     ReferenceMasterModule,
     PricingModule,
+    InventoryModule,
   ],
   controllers: [TemplateImportController],
   providers: [

@@ -2,10 +2,10 @@
 // must be present in the header and filled on every row.
 export type TemplateColumn = { name: string; required: boolean; example: string; help: string };
 export type ImportTemplate = {
-  importType: 'CUSTOMER' | 'PRODUCT';
+  importType: 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK';
   /** migration_mappings entity of the template's mapping profile. */
-  entityType: 'customer' | 'product_sku';
-  targetTable: 'customers' | 'product_skus';
+  entityType: 'customer' | 'product_sku' | 'opening_stock';
+  targetTable: 'customers' | 'product_skus' | 'inventory_postings';
   fileName: string;
   title: string;
   columns: TemplateColumn[];
@@ -113,9 +113,45 @@ export const PRODUCT_TEMPLATE: ImportTemplate = {
   ],
 };
 
+// IMP-03: one row per SKU per warehouse location, quantity in the SKU's base unit.
+export const OPENING_STOCK_TEMPLATE: ImportTemplate = {
+  importType: 'OPENING_STOCK',
+  entityType: 'opening_stock',
+  targetTable: 'inventory_postings',
+  fileName: 'stok-awal.csv',
+  title: 'Stok awal',
+  columns: [
+    {
+      name: 'sku',
+      required: true,
+      example: 'SMN-TR-50',
+      help: 'Kode SKU yang sudah ada (impor barang dulu).',
+    },
+    {
+      name: 'lokasi',
+      required: true,
+      example: 'GDG-UTAMA',
+      help: 'Kode atau nama lokasi gudang yang sudah ada.',
+    },
+    {
+      name: 'jumlah',
+      required: true,
+      example: '120',
+      help: 'Jumlah dalam satuan dasar SKU (mis. 120 atau 1,5). Titik ribuan boleh: 1.500.',
+    },
+    {
+      name: 'harga_pokok',
+      required: false,
+      example: '58000',
+      help: 'Modal per satuan dasar, tanpa "Rp". Kosong = modal belum diketahui (laba barang ini belum dihitung).',
+    },
+  ],
+};
+
 export const TEMPLATES: Record<string, ImportTemplate> = {
   CUSTOMER: CUSTOMER_TEMPLATE,
   PRODUCT: PRODUCT_TEMPLATE,
+  OPENING_STOCK: OPENING_STOCK_TEMPLATE,
 };
 
 /** The template as a CSV file (semicolon, Excel Indonesia) with a header and one example row. */

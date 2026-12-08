@@ -28,7 +28,7 @@ type Row = {
 };
 type Prices = { total: number; pending: number; approved: number };
 type Preview = Batch & { rows: Row[]; prices?: Prices };
-type Kind = 'CUSTOMER' | 'PRODUCT';
+type Kind = 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK';
 // IMP-02: barang.csv rows are SKUs; their code/name/group columns differ from pelanggan.csv.
 const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: string }> = {
   CUSTOMER: {
@@ -38,6 +38,8 @@ const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: s
     file: 'pelanggan.csv',
   },
   PRODUCT: { code: 'sku', name: 'name', group: 'category', file: 'barang.csv' },
+  // IMP-03: stok-awal.csv rows are a SKU at a warehouse location with a quantity.
+  OPENING_STOCK: { code: 'sku', name: 'location', group: 'quantity', file: 'stok-awal.csv' },
 };
 
 const text = {
@@ -45,7 +47,11 @@ const text = {
     intro:
       'Pindahkan data dari catatan atau aplikasi lama. Isi template di Excel, simpan sebagai "CSV UTF-8", lalu unggah. Aplikasi memeriksa setiap baris; data baru tersimpan sesudah Pemeriksa menyetujui.',
     kind: 'Jenis data',
-    kinds: { CUSTOMER: 'Pelanggan', PRODUCT: 'Barang, satuan, harga jual' } as Record<Kind, string>,
+    kinds: {
+      CUSTOMER: 'Pelanggan',
+      PRODUCT: 'Barang, satuan, harga jual',
+      OPENING_STOCK: 'Stok awal',
+    } as Record<Kind, string>,
     template: 'Unduh template',
     file: 'File CSV',
     upload: 'Unggah dan periksa',
@@ -53,9 +59,9 @@ const text = {
     choose: 'Pilih impor',
     rows: 'Isi file',
     row: 'Baris',
-    code: 'Kode',
-    name: 'Nama',
-    type: 'Jenis / kategori',
+    code: 'Kode / SKU',
+    name: 'Nama / lokasi',
+    type: 'Jenis / kategori / jumlah',
     result: 'Hasil',
     note: 'Catatan',
     ok: 'Siap',
@@ -70,7 +76,7 @@ const text = {
     waiting:
       'Semua baris siap. Minta Pemeriksa membuka menu Persetujuan dan menyetujui impor ini. Pengunggah tidak bisa menyetujui sendiri.',
     hasErrors:
-      'Ada baris yang perlu diperbaiki. Perbaiki di Excel lalu unggah lagi file yang sudah dibetulkan. Jika jenis pelanggan, kategori, merek, satuan, atau daftar harga belum ada, buat dulu di menu Master, lalu tekan Periksa ulang.',
+      'Ada baris yang perlu diperbaiki. Perbaiki di Excel lalu unggah lagi file yang sudah dibetulkan. Jika jenis pelanggan, kategori, merek, satuan, daftar harga, atau lokasi gudang belum ada, buat dulu di menu Master, lalu tekan Periksa ulang.',
     prices: (p: Prices) =>
       `Harga jual: ${p.approved} dari ${p.total} sudah disetujui. Harga baru berlaku mulai pukul 00.00 berikutnya (paling cepat 12 jam lagi) dan harus disetujui Pemeriksa sebelum jam itu.`,
     approvePrices: 'Setujui semua harga',
@@ -104,10 +110,11 @@ const text = {
     intro:
       'Move data from old records or another app. Fill in the template in Excel, save it as "CSV UTF-8" and upload it. Every row is checked; new data is saved only after the Pemeriksa approves.',
     kind: 'Data type',
-    kinds: { CUSTOMER: 'Customers', PRODUCT: 'Products, units, selling prices' } as Record<
-      Kind,
-      string
-    >,
+    kinds: {
+      CUSTOMER: 'Customers',
+      PRODUCT: 'Products, units, selling prices',
+      OPENING_STOCK: 'Opening stock',
+    } as Record<Kind, string>,
     template: 'Download template',
     file: 'CSV file',
     upload: 'Upload and check',
@@ -115,9 +122,9 @@ const text = {
     choose: 'Choose an import',
     rows: 'File content',
     row: 'Row',
-    code: 'Code',
-    name: 'Name',
-    type: 'Type / category',
+    code: 'Code / SKU',
+    name: 'Name / location',
+    type: 'Type / category / quantity',
     result: 'Result',
     note: 'Note',
     ok: 'Ready',
@@ -132,7 +139,7 @@ const text = {
     waiting:
       'Every row is ready. Ask the Pemeriksa to open Approvals and approve this import. The uploader cannot approve it.',
     hasErrors:
-      'Some rows need a fix. Fix them in Excel and upload the corrected file. If a customer type, category, brand, unit or price list is missing, create it in Master, then press Check again.',
+      'Some rows need a fix. Fix them in Excel and upload the corrected file. If a customer type, category, brand, unit, price list or warehouse location is missing, create it in Master, then press Check again.',
     prices: (p: Prices) =>
       `Selling prices: ${p.approved} of ${p.total} approved. New prices start at the next midnight (at least 12 hours away) and must be approved by the Pemeriksa before then.`,
     approvePrices: 'Approve all prices',
