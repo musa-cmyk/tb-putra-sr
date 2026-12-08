@@ -2,10 +2,10 @@
 // must be present in the header and filled on every row.
 export type TemplateColumn = { name: string; required: boolean; example: string; help: string };
 export type ImportTemplate = {
-  importType: 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK';
+  importType: 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK' | 'OPENING_DEPOSIT';
   /** migration_mappings entity of the template's mapping profile. */
-  entityType: 'customer' | 'product_sku' | 'opening_stock';
-  targetTable: 'customers' | 'product_skus' | 'inventory_postings';
+  entityType: 'customer' | 'product_sku' | 'opening_stock' | 'opening_deposit';
+  targetTable: 'customers' | 'product_skus' | 'inventory_postings' | 'customer_deposit_ledger';
   fileName: string;
   title: string;
   columns: TemplateColumn[];
@@ -148,10 +148,34 @@ export const OPENING_STOCK_TEMPLATE: ImportTemplate = {
   ],
 };
 
+// IMP-04: one row per customer, the deposit balance the store holds for them.
+export const OPENING_DEPOSIT_TEMPLATE: ImportTemplate = {
+  importType: 'OPENING_DEPOSIT',
+  entityType: 'opening_deposit',
+  targetTable: 'customer_deposit_ledger',
+  fileName: 'deposit-awal.csv',
+  title: 'Deposit awal',
+  columns: [
+    {
+      name: 'kode_pelanggan',
+      required: true,
+      example: 'PLG-0001',
+      help: 'Kode pelanggan yang sudah ada (impor pelanggan dulu).',
+    },
+    {
+      name: 'saldo_deposit',
+      required: true,
+      example: '250000',
+      help: 'Sisa deposit (uang titipan) pelanggan, tanpa "Rp" (boleh 250.000).',
+    },
+  ],
+};
+
 export const TEMPLATES: Record<string, ImportTemplate> = {
   CUSTOMER: CUSTOMER_TEMPLATE,
   PRODUCT: PRODUCT_TEMPLATE,
   OPENING_STOCK: OPENING_STOCK_TEMPLATE,
+  OPENING_DEPOSIT: OPENING_DEPOSIT_TEMPLATE,
 };
 
 /** The template as a CSV file (semicolon, Excel Indonesia) with a header and one example row. */

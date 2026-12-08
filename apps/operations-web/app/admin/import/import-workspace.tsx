@@ -28,7 +28,7 @@ type Row = {
 };
 type Prices = { total: number; pending: number; approved: number };
 type Preview = Batch & { rows: Row[]; prices?: Prices };
-type Kind = 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK';
+type Kind = 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK' | 'OPENING_DEPOSIT';
 // IMP-02: barang.csv rows are SKUs; their code/name/group columns differ from pelanggan.csv.
 const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: string }> = {
   CUSTOMER: {
@@ -40,6 +40,13 @@ const COLUMNS: Record<Kind, { code: string; name: string; group: string; file: s
   PRODUCT: { code: 'sku', name: 'name', group: 'category', file: 'barang.csv' },
   // IMP-03: stok-awal.csv rows are a SKU at a warehouse location with a quantity.
   OPENING_STOCK: { code: 'sku', name: 'location', group: 'quantity', file: 'stok-awal.csv' },
+  // IMP-04: deposit-awal.csv rows are a customer code with its deposit balance.
+  OPENING_DEPOSIT: {
+    code: 'customer_no',
+    name: 'customer_no',
+    group: 'amount',
+    file: 'deposit-awal.csv',
+  },
 };
 
 const text = {
@@ -51,6 +58,7 @@ const text = {
       CUSTOMER: 'Pelanggan',
       PRODUCT: 'Barang, satuan, harga jual',
       OPENING_STOCK: 'Stok awal',
+      OPENING_DEPOSIT: 'Deposit pelanggan awal',
     } as Record<Kind, string>,
     template: 'Unduh template',
     file: 'File CSV',
@@ -114,6 +122,7 @@ const text = {
       CUSTOMER: 'Customers',
       PRODUCT: 'Products, units, selling prices',
       OPENING_STOCK: 'Opening stock',
+      OPENING_DEPOSIT: 'Opening customer deposits',
     } as Record<Kind, string>,
     template: 'Download template',
     file: 'CSV file',

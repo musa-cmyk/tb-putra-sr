@@ -18,6 +18,7 @@ import { CustomerImportHandler } from './customer.handler.js';
 import { PRICE_ACTION, PRICE_SUBJECT } from '../pricing/pricing-approval.adapter.js';
 import { ProductImportHandler } from './product.handler.js';
 import { OpeningStockImportHandler } from './opening-stock.handler.js';
+import { OpeningDepositImportHandler } from './opening-deposit.handler.js';
 import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import {
   digest,
@@ -64,7 +65,7 @@ const createInput = z
   .object({
     source_system: z.literal('TEMPLATE'),
     source_version: z.literal('1').default('1'),
-    import_type: z.enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK']),
+    import_type: z.enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK', 'OPENING_DEPOSIT']),
   })
   .strict();
 export const uploadInput = z
@@ -110,6 +111,7 @@ export class TemplateImportService {
       CUSTOMER: new CustomerImportHandler(customers),
       PRODUCT: new ProductImportHandler(products, pricing, requests),
       OPENING_STOCK: new OpeningStockImportHandler(inventory),
+      OPENING_DEPOSIT: new OpeningDepositImportHandler(),
     };
   }
   private readonly handlers: Record<string, ImportHandler>;
