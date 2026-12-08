@@ -1627,6 +1627,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/migration-batches/{batchId}/price-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** IMP-02: Pemeriksa menyetujui semua harga dari impor barang */
+        post: operations["MIG-API-014"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/migration-batches/{batchId}/rows": {
         parameters: {
             query?: never;
@@ -9561,13 +9578,13 @@ export interface components {
             /** @constant */
             source_version: "1";
             /** @enum {string} */
-            import_type: "CUSTOMER";
+            import_type: "CUSTOMER" | "PRODUCT";
             /** Format: uuid */
             created_by: string;
             /** Format: uuid */
             file_id: string | null;
             /** @enum {string|null} */
-            mapping_profile: "TEMPLATE_CUSTOMER_v1" | null;
+            mapping_profile: "TEMPLATE_CUSTOMER_v1" | "TEMPLATE_PRODUCT_v1" | null;
             /** Format: uuid */
             approval_request_id: string | null;
             summary: {
@@ -9581,7 +9598,7 @@ export interface components {
             /** @constant */
             source_version?: "1";
             /** @enum {string} */
-            import_type: "CUSTOMER";
+            import_type: "CUSTOMER" | "PRODUCT";
         };
         /** @description IMP-01: CSV UTF-8 (maks. 700 KB, 2000 baris) dikirim sebagai base64; disimpan privat dan diperiksa sebelum staging. */
         TemplateFileUpload: {
@@ -9592,7 +9609,7 @@ export interface components {
         TemplateRow: {
             row_ref: string;
             /** @enum {string} */
-            entity_type: "customer";
+            entity_type: "customer" | "sku";
             source_record_id: string;
             normalized: {
                 [key: string]: unknown;
@@ -9614,17 +9631,23 @@ export interface components {
             /** @constant */
             source_version: "1";
             /** @enum {string} */
-            import_type: "CUSTOMER";
+            import_type: "CUSTOMER" | "PRODUCT";
             /** Format: uuid */
             created_by: string;
             /** Format: uuid */
             file_id: string | null;
             /** @enum {string|null} */
-            mapping_profile: "TEMPLATE_CUSTOMER_v1" | null;
+            mapping_profile: "TEMPLATE_CUSTOMER_v1" | "TEMPLATE_PRODUCT_v1" | null;
             /** Format: uuid */
             approval_request_id: string | null;
             summary: {
                 [key: string]: unknown;
+            };
+            /** @description IMP-02: harga konsep dari impor barang dan status persetujuannya. */
+            prices?: {
+                total: number;
+                pending: number;
+                approved: number;
             };
             rows: components["schemas"]["TemplateRow"][];
         };
@@ -15812,7 +15835,7 @@ export interface operations {
                 "X-Company-Id": components["parameters"]["CompanyId"];
             };
             path: {
-                importType: "CUSTOMER";
+                importType: "CUSTOMER" | "PRODUCT";
             };
             cookie?: never;
         };
@@ -16579,6 +16602,100 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "MIG-API-014": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Hasil privat dengan otorisasi perusahaan */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            total: number;
+                            pending: number;
+                            approved: number;
+                            failed: number;
+                            reason?: string;
+                        };
                         meta: components["schemas"]["Meta"];
                     };
                 };

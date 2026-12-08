@@ -357,6 +357,8 @@ paths:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1reconcile'
   /api/v1/migration-batches/{batchId}/cancel:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1cancel'
+  /api/v1/migration-batches/{batchId}/price-approvals:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1price-approvals'
   /api/v1/migration-batches/{batchId}/rows:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}~1rows'
   /api/v1/attachments/presign:

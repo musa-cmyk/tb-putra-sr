@@ -84,7 +84,7 @@ describe('IMP-01 impor data lama pelanggan', () => {
       return respond(batch('NEEDS_REVIEW', 5, summary), 202);
     });
     render(<ImportWorkspace />, { wrapper });
-    const input = screen.getByLabelText('File CSV pelanggan');
+    const input = screen.getByLabelText('File CSV');
     const file = new File(
       ['kode_pelanggan;nama;jenis_pelanggan\nLAMA-1;Toko A;UMUM\n'],
       'pelanggan.csv',
@@ -118,7 +118,52 @@ describe('IMP-01 impor data lama pelanggan', () => {
     session.profile.permissions = ['migration.read', 'migration.approve'];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respond([]));
     render(<ImportWorkspace />, { wrapper });
-    expect(await screen.findByRole('button', { name: 'Unduh template pelanggan' })).toBeEnabled();
-    expect(screen.queryByLabelText('File CSV pelanggan')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Unduh template pelanggan.csv' }),
+    ).toBeEnabled();
+    expect(screen.queryByLabelText('File CSV')).not.toBeInTheDocument();
+  });
+
+  it('IMP-02 Pemeriksa menyetujui semua harga dari impor barang dengan satu tombol', async () => {
+    session.profile.permissions = ['migration.read', 'migration.approve'];
+    let pending = 2;
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/price-approvals')) {
+        pending = 0;
+        return respond({ total: 2, pending: 0, approved: 2, failed: 0 });
+      }
+      if (url.includes('/preview'))
+        return respond({
+          ...batch('COMMITTED', 9, { total: 1, valid: 1, error: 0 }),
+          import_type: 'PRODUCT',
+          prices: { total: 2, pending, approved: 2 - pending },
+          rows: [
+            {
+              row_ref: 'baris 2',
+              normalized: { sku: 'SMN-50', name: 'Semen', category: 'SEMEN' },
+              validation_status: 'COMMITTED',
+              issues: [],
+            },
+          ],
+        });
+      if (init?.method !== 'POST')
+        return respond([{ ...batch('COMMITTED', 9, { total: 1 }), import_type: 'PRODUCT' }]);
+      return respond({});
+    });
+    render(<ImportWorkspace />, { wrapper });
+    fireEvent.change(screen.getByLabelText('Jenis data'), { target: { value: 'PRODUCT' } });
+    expect(screen.getByRole('button', { name: 'Unduh template barang.csv' })).toBeEnabled();
+    const history = await screen.findByLabelText('Riwayat impor');
+    await screen.findByRole('option', { name: /Tersimpan/u });
+    fireEvent.change(history, { target: { value: ID } });
+    expect(await screen.findByText('SMN-50')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Setujui semua harga (2)' }));
+    expect(
+      await screen.findByText('2 dari 2 harga sudah disetujui.', { selector: 'div' }),
+    ).toBeInTheDocument();
+    const call = fetch.mock.calls.find(([u]) => String(u).includes('/price-approvals'))!;
+    expect(call[1]!.method).toBe('POST');
+    expect(screen.queryByLabelText('File CSV')).not.toBeInTheDocument();
   });
 });

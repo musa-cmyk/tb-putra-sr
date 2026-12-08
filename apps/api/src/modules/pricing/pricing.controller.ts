@@ -161,26 +161,7 @@ export class PricingController {
           'FORBIDDEN',
           'Customer read authority is required for contract authoring',
         );
-      const proposal = {
-        sku_id: item.sku_id,
-        unit_id: item.unit_id,
-        selling_price: item.selling_price,
-        minimum_price: item.minimum_price,
-        supersedes_price_item_id: item.supersedes_price_item_id,
-        supersedes_price_item_version_no: item.supersedes_price_item_version_no,
-        effective_from: item.effective_from,
-        effective_to: item.effective_to,
-        price_list_id: parent.id,
-        price_list_version_no: parent.version_no,
-        ...(parent.customer_id
-          ? {
-              contract_customer_id: parent.customer_id,
-              contract_reference: parent.contract_reference,
-              contract_branch_id: parent.branch_id,
-            }
-          : {}),
-        reason: input.reason,
-      };
+      const proposal = this.service.activationProposal(item, parent, input.reason);
       return success(
         req,
         await this.approvals.createWithinTransaction(trx, req.actor, key, {

@@ -1,8 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type Transaction } from 'kysely';
+import { sql } from 'kysely';
 import { z } from 'zod';
-import type { Database, DatabaseSchema, JsonValue } from '@tbpsr/database';
+import type { Database, JsonValue } from '@tbpsr/database';
 import { AppError, type ActorContext } from '../../common/contracts.js';
 import { DATABASE } from '../../infrastructure/tokens.js';
 import { AccessPolicyService } from '../identity-access/access-policy.service.js';
@@ -12,12 +12,19 @@ import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { ApprovalRequestService } from '../approvals/approval-request.service.js';
 import { ApprovalActionService } from '../approvals/approval-action.service.js';
 import { CustomerMasterService } from '../customer-master/customer.service.js';
+import { ProductSkuService } from '../reference-master/product-sku.service.js';
+import { PricingService } from '../pricing/pricing.service.js';
+import { CustomerImportHandler } from './customer.handler.js';
+import { PRICE_ACTION, PRICE_SUBJECT } from '../pricing/pricing-approval.adapter.js';
+import { ProductImportHandler } from './product.handler.js';
 import {
-  customerCreate,
-  matchPhone,
-  matchText,
-  normalizedText,
-} from '../customer-master/customer.schemas.js';
+  digest,
+  json,
+  stableJson,
+  type ImportHandler,
+  type TemplateRow,
+  type Trx,
+} from './handler.js';
 import { decodeCsv, parseCsv, MAX_CSV_BYTES } from './csv.js';
 import { TEMPLATES, templateCsv, type ImportTemplate } from './templates.js';
 
@@ -26,7 +33,6 @@ import { TEMPLATES, templateCsv, type ImportTemplate } from './templates.js';
 // (F0-B, approver <> maker) -> commit through the customer domain service in one transaction
 // (replay-safe external identities) -> reconcile. Nothing reaches a business table before APPROVED.
 
-type Trx = Transaction<DatabaseSchema>;
 export const TEMPLATE_SUBJECT = 'migration_batch_template';
 export const TEMPLATE_ACTION = 'migration.template.approve';
 const PROFILE_VERSION = 1;
@@ -48,41 +54,15 @@ export type TemplateBatch = {
   reconciliation_json: JsonValue | null;
   created_at: Date;
 };
-export type TemplateRow = {
-  id: string;
-  row_ref: string;
-  entity_type: string;
-  source_record_id: string;
-  source_hash: string;
-  raw_json: Record<string, string>;
-  normalized_json: Record<string, string | null>;
-  validation_status: string;
-  issues_json: string[];
-  target_table: string | null;
-  target_id: string | null;
-};
+export type { TemplateRow } from './handler.js';
 
-const json = (v: unknown) => JSON.stringify(v);
-const digest = (v: string | Uint8Array) => createHash('sha256').update(v).digest('hex');
-export const stableJson = (v: unknown): string => {
-  const norm = (x: unknown): unknown =>
-    Array.isArray(x)
-      ? x.map(norm)
-      : x && typeof x === 'object'
-        ? Object.fromEntries(
-            Object.entries(x)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([k, y]) => [k, norm(y)]),
-          )
-        : x;
-  return JSON.stringify(norm(v));
-};
+export { stableJson } from './handler.js';
 const version = z.number().int().positive().max(2147483646);
 const createInput = z
   .object({
     source_system: z.literal('TEMPLATE'),
     source_version: z.literal('1').default('1'),
-    import_type: z.enum(['CUSTOMER']),
+    import_type: z.enum(['CUSTOMER', 'PRODUCT']),
   })
   .strict();
 export const uploadInput = z
@@ -119,8 +99,26 @@ export class TemplateImportService {
     @Inject(IdempotencyService) private readonly idempotency: IdempotencyService,
     @Inject(ApprovalRequestService) private readonly requests: ApprovalRequestService,
     @Inject(ApprovalActionService) private readonly actions: ApprovalActionService,
-    @Inject(CustomerMasterService) private readonly customers: CustomerMasterService,
-  ) {}
+    @Inject(CustomerMasterService) customers: CustomerMasterService,
+    @Inject(ProductSkuService) products: ProductSkuService,
+    @Inject(PricingService) pricing: PricingService,
+  ) {
+    this.handlers = {
+      CUSTOMER: new CustomerImportHandler(customers),
+      PRODUCT: new ProductImportHandler(products, pricing, requests),
+    };
+  }
+  private readonly handlers: Record<string, ImportHandler>;
+  handler(importType: string): ImportHandler {
+    const h = this.handlers[importType];
+    if (!h)
+      throw AppError.validation('import_type', 'UNKNOWN_TEMPLATE', 'Jenis impor tidak dikenal.');
+    return h;
+  }
+  /** Re-checks rows of a batch (validation, approval, commit). */
+  async check(trx: Trx, b: TemplateBatch, rows: TemplateRow[]) {
+    await this.handler(b.import_type).check(trx, b.company_id, rows);
+  }
 
   template(importType: string): ImportTemplate {
     const t = TEMPLATES[importType];
@@ -238,6 +236,66 @@ export class TemplateImportService {
         ORDER BY length(row_ref),row_ref`.execute(trx)
     ).rows;
   }
+  /** IMP-02: the draft price versions this batch created, with their F0-B requests. */
+  private async priceRequests(trx: Trx, b: TemplateBatch) {
+    return (
+      await sql<{
+        id: string;
+        version_no: number;
+        status: string;
+      }>`SELECT r.id,r.version_no,r.status
+        FROM approval_requests r
+        JOIN price_list_items i ON i.company_id=r.company_id AND i.id=r.subject_id
+        JOIN external_identifiers e ON e.company_id=i.company_id AND e.target_id=i.sku_id AND e.active
+          AND e.source_system='TEMPLATE' AND e.entity_type='sku' AND e.migration_batch_id=${b.id}::uuid
+        WHERE r.company_id=${b.company_id} AND r.subject_type=${PRICE_SUBJECT} AND r.action_code=${PRICE_ACTION}
+        ORDER BY r.requested_at,r.id`.execute(trx)
+    ).rows;
+  }
+  private priceSummary(requests: { status: string }[]) {
+    return {
+      total: requests.length,
+      pending: requests.filter((r) => ['PENDING', 'IN_REVIEW'].includes(r.status)).length,
+      approved: requests.filter((r) => r.status === 'APPROVED').length,
+    };
+  }
+
+  /** IMP-02 (MIG-API-014): the Pemeriksa approves every price of this import with one action.
+   * Each price keeps its own F0-B approval (the pricing engine and sales evidence depend on it). */
+  async approvePrices(actor: ActorContext, key: string, id: string) {
+    z.string().min(1).max(64).parse(key);
+    const pending = await this.db.transaction().execute(async (trx) => {
+      await this.authorize(trx, actor, 'migration.approve');
+      const b = await this.batch(trx, actor.companyId, id);
+      if (
+        b.import_type !== 'PRODUCT' ||
+        !['COMMITTED', 'RECONCILING', 'RECONCILED'].includes(b.status)
+      )
+        throw conflict('Harga bisa disetujui sesudah barang disimpan.');
+      return (await this.priceRequests(trx, b)).filter((r) =>
+        ['PENDING', 'IN_REVIEW'].includes(r.status),
+      );
+    });
+    const failed: string[] = [];
+    for (const r of pending)
+      try {
+        await this.actions.record(actor, r.id, `${key}:${r.id}`, {
+          action: 'APPROVE',
+          expectedVersion: r.version_no,
+        });
+      } catch (e) {
+        failed.push(e instanceof AppError ? e.message : 'gagal');
+      }
+    return this.db.transaction().execute(async (trx) => {
+      const b = await this.batch(trx, actor.companyId, id);
+      return {
+        ...this.priceSummary(await this.priceRequests(trx, b)),
+        failed: failed.length,
+        ...(failed.length ? { reason: failed[0] } : {}),
+      };
+    });
+  }
+
   async preview(actor: ActorContext, id: string) {
     return this.db.transaction().execute(async (trx) => {
       await this.authorize(trx, actor, 'migration.read');
@@ -245,6 +303,9 @@ export class TemplateImportService {
       const rows = await this.rows(trx, b);
       return {
         ...this.view(b),
+        ...(b.import_type === 'PRODUCT'
+          ? { prices: this.priceSummary(await this.priceRequests(trx, b)) }
+          : {}),
         rows: rows.map((r) => ({
           row_ref: r.row_ref,
           entity_type: r.entity_type,
@@ -462,151 +523,7 @@ export class TemplateImportService {
     return parseCsv(decodeCsv(row.content));
   }
 
-  /** Customer rows from the CSV (raw kept as typed; normalized for checking and writing). */
-  private customerRows(parsed: { header: string[]; rows: string[][] }): TemplateRow[] {
-    const seen = new Set<string>();
-    return parsed.rows.map((cells, i) => {
-      const raw: Record<string, string> = {};
-      parsed.header.forEach((h, j) => (raw[h] = cells[j] ?? ''));
-      const get = (k: string) => {
-        const v = normalizedText(raw[k] ?? '');
-        return v === '' ? null : v;
-      };
-      const normalized: Record<string, string | null> = {
-        customer_no: get('kode_pelanggan'),
-        name: get('nama'),
-        customer_type_code: get('jenis_pelanggan')?.toUpperCase() ?? null,
-        alias: get('alias'),
-        phone: get('telepon'),
-        email: get('email')?.toLowerCase() ?? null,
-        address_line: get('alamat'),
-        city: get('kota'),
-        province: get('provinsi'),
-        postal_code: get('kode_pos'),
-      };
-      return {
-        id: randomUUID(),
-        row_ref: `baris ${i + 2}`,
-        entity_type: 'customer',
-        // A repeated code keeps its own staging key (the row is an error and is never saved).
-        source_record_id: (() => {
-          const code = normalized.customer_no ? String(normalized.customer_no) : null;
-          const ref = code && !seen.has(code) ? code : `${code ?? 'TANPA-KODE'}#baris-${i + 2}`;
-          if (code) seen.add(code);
-          return ref.slice(0, 72);
-        })(),
-        source_hash: digest(stableJson(raw)),
-        raw_json: raw,
-        normalized_json: normalized,
-        validation_status: 'VALID',
-        issues_json: [],
-        target_table: null,
-        target_id: null,
-      };
-    });
-  }
-
-  /** Every check needed before (and again at) approval and commit. Mutates status/issues/target. */
-  async checkCustomers(trx: Trx, companyId: string, rows: TemplateRow[]) {
-    const codes = new Map<string, number>(),
-      names = new Map<string, number>(),
-      phones = new Map<string, number>();
-    for (const r of rows) {
-      const n = r.normalized_json;
-      const bump = (m: Map<string, number>, k: unknown) =>
-        typeof k === 'string' && m.set(k, (m.get(k) ?? 0) + 1);
-      bump(codes, n.customer_no);
-      bump(names, matchText(n.name as string | null));
-      bump(phones, matchPhone(n.phone as string | null));
-    }
-    for (const r of rows) {
-      const n = r.normalized_json;
-      const issues: string[] = [];
-      r.target_id = null;
-      r.target_table = null;
-      const parsed = customerCreate
-        .omit({ customer_type_id: true, tax_number: true, identity_number: true })
-        .safeParse({
-          customer_no: n.customer_no ?? '',
-          name: n.name ?? '',
-          alias: n.alias,
-          phone: n.phone,
-          email: n.email,
-        });
-      if (!n.customer_no) issues.push('kode_pelanggan wajib diisi');
-      if (!n.name) issues.push('nama wajib diisi');
-      if (!parsed.success && n.customer_no && n.name)
-        for (const e of parsed.error.issues)
-          issues.push(
-            e.path[0] === 'phone'
-              ? 'telepon tidak valid'
-              : e.path[0] === 'email'
-                ? 'email tidak valid'
-                : `${String(e.path[0])} tidak valid`,
-          );
-      if (n.postal_code && String(n.postal_code).length > 16)
-        issues.push('kode_pos terlalu panjang');
-      for (const [field, max] of [
-        ['city', 96],
-        ['province', 96],
-      ] as const)
-        if (n[field] && String(n[field]).length > max) issues.push(`${field} terlalu panjang`);
-      const type = n.customer_type_code
-        ? (
-            await sql<{ id: string }>`SELECT id FROM customer_types WHERE company_id=${companyId}
-              AND upper(code)=${n.customer_type_code} AND active AND deleted_at IS NULL`.execute(
-              trx,
-            )
-          ).rows[0]
-        : undefined;
-      if (!n.customer_type_code) issues.push('jenis_pelanggan wajib diisi');
-      else if (!type) issues.push(`jenis_pelanggan "${String(n.customer_type_code)}" belum ada`);
-      if ((codes.get(String(n.customer_no)) ?? 0) > 1)
-        issues.push('kode_pelanggan berulang di file');
-      const nm = matchText(n.name as string | null),
-        ph = matchPhone(n.phone as string | null);
-      if (nm && (names.get(nm) ?? 0) > 1) issues.push('nama sama dengan baris lain di file');
-      if (ph && (phones.get(ph) ?? 0) > 1) issues.push('telepon sama dengan baris lain di file');
-      // Same legacy key imported before -> replay to that customer, never a second one.
-      const known = n.customer_no
-        ? (
-            await sql<{ target_id: string }>`SELECT target_id FROM external_identifiers
-              WHERE company_id=${companyId} AND source_system='TEMPLATE' AND entity_type='customer'
-                AND source_record_id=${r.source_record_id} AND active`.execute(trx)
-          ).rows[0]
-        : undefined;
-      if (known) {
-        r.target_id = known.target_id;
-        r.target_table = 'customers';
-      } else if (n.customer_no) {
-        const used = (
-          await sql`SELECT 1 FROM customers WHERE company_id=${companyId}
-            AND customer_no=${String(n.customer_no)}`.execute(trx)
-        ).rows;
-        if (used.length) issues.push('kode_pelanggan sudah dipakai pelanggan lain di aplikasi');
-        const email = matchText(n.email as string | null),
-          alias = matchText(n.alias as string | null);
-        const similar = (
-          await sql<{
-            customer_no: string;
-          }>`SELECT customer_no FROM customers WHERE company_id=${companyId}
-            AND deleted_at IS NULL AND (name_match=${nm} OR alias_match=${nm}
-              OR (${alias}::text IS NOT NULL AND (name_match=${alias} OR alias_match=${alias}))
-              OR (${ph}::text IS NOT NULL AND phone_match=${ph})
-              OR (${email}::text IS NOT NULL AND email_match=${email})) LIMIT 1`.execute(trx)
-        ).rows[0];
-        if (similar)
-          issues.push(
-            `mirip pelanggan ${similar.customer_no} yang sudah ada (nama/telepon/email); periksa dulu, tidak digabung otomatis`,
-          );
-      }
-      r.normalized_json = { ...n, customer_type_id: type?.id ?? null };
-      r.issues_json = issues;
-      r.validation_status = issues.length ? 'ERROR' : 'VALID';
-    }
-  }
-
-  /** What the Pemeriksa approves: the exact file, mapping, rows and referenced customer types. */
+  /** What the Pemeriksa approves: the exact file, mapping, rows and referenced master data. */
   async snapshot(trx: Trx, b: TemplateBatch, rows: TemplateRow[]) {
     const file = (
       await sql<{
@@ -614,16 +531,7 @@ export class TemplateImportService {
       }>`SELECT sha256 FROM migration_files WHERE company_id=${b.company_id}
         AND id=${b.file_id}::uuid`.execute(trx)
     ).rows[0]!;
-    const typeIds = [
-      ...new Set(rows.map((r) => r.normalized_json.customer_type_id).filter(Boolean)),
-    ] as string[];
-    const types = typeIds.length
-      ? (
-          await sql<{ id: string; version_no: number }>`SELECT id,version_no FROM customer_types
-            WHERE company_id=${b.company_id} AND id IN (${sql.join(typeIds.map((t) => sql`${t}::uuid`))})
-            ORDER BY id FOR SHARE`.execute(trx)
-        ).rows
-      : [];
+    const dependencies = await this.handler(b.import_type).dependencies(trx, b.company_id, rows);
     return {
       file_id: b.file_id!,
       file_sha256: file.sha256,
@@ -640,7 +548,7 @@ export class TemplateImportService {
           })),
         ),
       ),
-      dependencies_sha256: digest(stableJson(types)),
+      dependencies_sha256: digest(stableJson(dependencies)),
     };
   }
 
@@ -664,14 +572,14 @@ export class TemplateImportService {
         const parsed = await this.content(trx, b!);
         let rows = await this.rows(trx, b!);
         const fresh = !rows.length;
-        if (fresh) rows = this.customerRows(parsed);
-        await this.checkCustomers(trx, actor.companyId, rows);
+        if (fresh) rows = this.handler(b!.import_type).rows(parsed);
+        await this.check(trx, b!, rows);
         for (const r of rows)
           if (fresh)
             await sql`INSERT INTO migration_rows(id,company_id,batch_id,file_id,row_ref,entity_type,source_system,
               source_version,source_record_id,source_hash,mapping_version,transform_version,raw_json,normalized_json,
               validation_status,issues_json,target_table,target_id,created_by)
-            VALUES(${r.id},${actor.companyId},${id}::uuid,${b!.file_id}::uuid,${r.row_ref},'customer','TEMPLATE','1',
+            VALUES(${r.id},${actor.companyId},${id}::uuid,${b!.file_id}::uuid,${r.row_ref},${r.entity_type},'TEMPLATE','1',
               ${r.source_record_id},${r.source_hash},${PROFILE_VERSION},1,${json(r.raw_json)}::jsonb,
               ${json(r.normalized_json)}::jsonb,${r.validation_status},${json(r.issues_json)}::jsonb,
               ${r.target_table},${r.target_id}::uuid,${actor.userId})`.execute(trx);
@@ -773,7 +681,7 @@ export class TemplateImportService {
     );
   }
 
-  /** MIG-API-009: write the approved rows through the customer service, all or nothing. */
+  /** MIG-API-009: write the approved rows through the domain services, all or nothing. */
   async commit(actor: ActorContext, key: string, id: string, expected: number) {
     return this.command(
       actor,
@@ -798,70 +706,27 @@ export class TemplateImportService {
         ).rows[0];
         if (!decision) throw conflict('Bukti persetujuan belum sah.');
         const rows = await this.rows(trx, b!);
-        await this.checkCustomers(trx, actor.companyId, rows);
+        await this.check(trx, b!, rows);
         if (!rows.length || rows.some((r) => r.validation_status !== 'VALID'))
           throw conflict('Data berubah sejak disetujui; periksa ulang batch ini.');
         const current = await this.snapshot(trx, b!, rows);
         const approved = (b!.approved_snapshot_json as { snapshot?: unknown }).snapshot;
         if (stableJson(current) !== stableJson(approved))
-          throw conflict(
-            'File, data, atau jenis pelanggan berubah sejak disetujui; periksa ulang.',
-          );
+          throw conflict('File, data, atau data master berubah sejak disetujui; periksa ulang.');
         await this.move(trx, actor, id, 'COMMITTING');
+        const handler = this.handler(b!.import_type),
+          context = new Map<string, string>();
         let created = 0,
           replayed = 0;
         for (const r of rows) {
-          if (r.target_id) {
-            replayed++;
-            await sql`UPDATE migration_rows SET validation_status='REPLAYED',target_table='customers',
-              target_id=${r.target_id}::uuid,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
+          const replay = Boolean(r.target_id);
+          const target = r.target_id ?? (await handler.write(trx, actor, id, r, context));
+          await sql`UPDATE migration_rows SET validation_status=${replay ? 'REPLAYED' : 'COMMITTED'},
+              target_table=${handler.targetTable},target_id=${target}::uuid,version_no=version_no+1,
+              updated_at=now(),updated_by=${actor.userId}
             WHERE company_id=${actor.companyId} AND id=${r.id}::uuid`.execute(trx);
-            continue;
-          }
-          const n = r.normalized_json;
-          const customer = (await this.customers.saveCustomer(
-            actor,
-            'imp-' + digest(id + '|' + r.source_record_id),
-            {
-              customer_no: String(n.customer_no),
-              customer_type_id: String(n.customer_type_id),
-              name: String(n.name),
-              ...(n.alias ? { alias: String(n.alias) } : {}),
-              ...(n.phone ? { phone: String(n.phone) } : {}),
-              ...(n.email ? { email: String(n.email) } : {}),
-            },
-            undefined,
-            undefined,
-            trx,
-          )) as { id: string };
-          if (n.address_line)
-            await this.customers.saveChild(
-              actor,
-              'customer_address',
-              'imp-addr-' + digest(id + '|' + r.source_record_id),
-              {
-                customer_id: customer.id,
-                address_type: 'DELIVERY',
-                label: 'Alamat utama',
-                address_line: String(n.address_line),
-                ...(n.city ? { city: String(n.city) } : {}),
-                ...(n.province ? { province: String(n.province) } : {}),
-                ...(n.postal_code ? { postal_code: String(n.postal_code) } : {}),
-                is_default: true,
-              },
-              undefined,
-              undefined,
-              customer.id,
-              trx,
-            );
-          await sql`INSERT INTO external_identifiers(id,company_id,source_system,source_version,entity_type,source_record_id,
-            source_hash,target_table,target_id,migration_batch_id,created_by)
-          VALUES(${randomUUID()},${actor.companyId},'TEMPLATE','1','customer',${r.source_record_id},${r.source_hash},
-            'customers',${customer.id}::uuid,${id}::uuid,${actor.userId})`.execute(trx);
-          await sql`UPDATE migration_rows SET validation_status='COMMITTED',target_table='customers',
-            target_id=${customer.id}::uuid,version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
-          WHERE company_id=${actor.companyId} AND id=${r.id}::uuid`.execute(trx);
-          created++;
+          if (replay) replayed++;
+          else created++;
         }
         await this.move(
           trx,
@@ -880,7 +745,7 @@ export class TemplateImportService {
     );
   }
 
-  /** MIG-API-010: prove every row reached exactly its customer with the same identity. */
+  /** MIG-API-010: prove every row reached exactly its record with the same identity. */
   async reconcile(actor: ActorContext, key: string, id: string, expected: number) {
     return this.command(
       actor,
@@ -895,24 +760,10 @@ export class TemplateImportService {
         await this.move(trx, actor, id, 'RECONCILING');
         const rows = await this.rows(trx, b!);
         const differences: string[] = [];
+        const handler = this.handler(b!.import_type);
         for (const r of rows) {
-          const n = r.normalized_json;
-          const c = (
-            await sql<{
-              customer_no: string;
-              name: string;
-            }>`SELECT c.customer_no,c.name FROM customers c
-            JOIN external_identifiers e ON e.company_id=c.company_id AND e.target_id=c.id AND e.active
-              AND e.source_system='TEMPLATE' AND e.entity_type='customer' AND e.source_record_id=${r.source_record_id}
-            WHERE c.company_id=${actor.companyId} AND c.id=${r.target_id}::uuid`.execute(trx)
-          ).rows[0];
-          if (!['COMMITTED', 'REPLAYED'].includes(r.validation_status) || !c)
-            differences.push(`${r.row_ref}: pelanggan tidak ditemukan`);
-          else if (
-            r.validation_status === 'COMMITTED' &&
-            (c.customer_no !== n.customer_no || c.name !== n.name)
-          )
-            differences.push(`${r.row_ref}: data pelanggan berbeda dari file`);
+          const difference = await handler.reconcile(trx, actor.companyId, r);
+          if (difference) differences.push(`${r.row_ref}: ${difference}`);
         }
         const result = {
           source_rows: rows.length,

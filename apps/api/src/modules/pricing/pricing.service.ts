@@ -311,12 +311,14 @@ export class PricingService {
     id?: string,
     expected?: number,
     parentId?: string,
+    // IMP-02: the legacy product import drafts prices inside its own commit transaction.
+    outer?: PricingTransaction,
   ) {
     const item = Boolean(parentId),
       action = id ? 'update' : 'create';
     const patch = item ? priceItemPatch : priceListPatch;
     const input = id ? patch.parse(raw) : (item ? priceItemCreate : priceListCreate).parse(raw);
-    return this.db.transaction().execute(async (trx) => {
+    const run = async (trx: PricingTransaction) => {
       await this.authorize(trx, actor, `master.price_list.${action}`);
       // Resource lock matches the final-approval lock and precedes draft row locks.
       if (item)
@@ -453,6 +455,31 @@ export class PricingService {
         resourceId,
       });
       return result;
-    });
+    };
+    return outer ? run(outer) : this.db.transaction().execute(run);
+  }
+
+  /** The exact F0-B proposal that activates a draft price item (shared with the legacy import). */
+  activationProposal(item: PricingRow, parent: PricingRow, reason: string) {
+    return {
+      sku_id: item.sku_id,
+      unit_id: item.unit_id,
+      selling_price: item.selling_price,
+      minimum_price: item.minimum_price,
+      supersedes_price_item_id: item.supersedes_price_item_id,
+      supersedes_price_item_version_no: item.supersedes_price_item_version_no,
+      effective_from: item.effective_from,
+      effective_to: item.effective_to,
+      price_list_id: parent.id,
+      price_list_version_no: parent.version_no,
+      ...(parent.customer_id
+        ? {
+            contract_customer_id: parent.customer_id,
+            contract_reference: parent.contract_reference,
+            contract_branch_id: parent.branch_id,
+          }
+        : {}),
+      reason,
+    };
   }
 }

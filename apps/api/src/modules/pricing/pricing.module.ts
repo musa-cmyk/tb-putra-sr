@@ -22,6 +22,7 @@ import {
     ManualPriceAuthorityProvider,
     ManualPriceDiscountProvider,
   ],
-  exports: [PricingResolverService, ManualPriceService],
+  // IMP-02: the legacy product import drafts prices through PricingService.
+  exports: [PricingResolverService, ManualPriceService, PricingService],
 })
 export class PricingModule {}
