@@ -12,6 +12,7 @@ import { approver, seedCatalog } from './catalog.mjs';
 import { seedConfiguration } from './config.mjs';
 import { seedBranches } from './branches.mjs';
 import { seedProductPhotos } from './photos.mjs';
+import { seedPublicHostname } from './public-host.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const env = { ...process.env };
@@ -104,6 +105,12 @@ try {
         onCredential,
       });
       const maker = accounts.token;
+      await seedPublicHostname({
+        api,
+        admin: () => maker,
+        hostname: env.DEMO_PUBLIC_HOSTNAME,
+        log,
+      });
       const place = (
         await sql`SELECT w.id AS warehouse, l.id AS location FROM warehouses w
           JOIN stock_locations l ON l.company_id=w.company_id AND l.warehouse_id=w.id
