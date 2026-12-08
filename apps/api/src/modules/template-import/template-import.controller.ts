@@ -19,7 +19,7 @@ export class TemplateImportController {
   ) {
     await this.service.canRead(request.actor);
     const file = this.service.templateFile(
-      z.enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK']).parse(importType),
+      z.enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK', 'OPENING_DEPOSIT']).parse(importType),
     );
     return reply
       .header('Cache-Control', 'private, no-store')

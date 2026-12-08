@@ -197,4 +197,15 @@ describe('IMP-01 impor data lama pelanggan', () => {
     expect(screen.getByText(/bukan lokasi gudang/u)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Periksa ulang' })).toBeEnabled();
   });
+
+  it('IMP-04 deposit awal: template deposit-awal.csv', async () => {
+    session.profile.permissions = ['migration.read', 'migration.manage', 'migration.validate'];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respond([]));
+    render(<ImportWorkspace />, { wrapper });
+    fireEvent.change(screen.getByLabelText('Jenis data'), { target: { value: 'OPENING_DEPOSIT' } });
+    expect(
+      await screen.findByRole('button', { name: 'Unduh template deposit-awal.csv' }),
+    ).toBeEnabled();
+    expect(screen.getByLabelText('File CSV')).toBeEnabled();
+  });
 });

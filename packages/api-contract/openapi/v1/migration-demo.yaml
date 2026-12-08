@@ -1140,6 +1140,7 @@ paths:
               - CUSTOMER
               - PRODUCT
               - OPENING_STOCK
+              - OPENING_DEPOSIT
       responses:
         '200':
           description: Template CSV UTF-8 (pemisah titik koma) dengan satu baris contoh
@@ -1838,6 +1839,7 @@ components:
             - CUSTOMER
             - PRODUCT
             - OPENING_STOCK
+            - OPENING_DEPOSIT
       required:
         - source_system
         - import_type
@@ -1899,6 +1901,7 @@ components:
             - CUSTOMER
             - PRODUCT
             - OPENING_STOCK
+            - OPENING_DEPOSIT
         created_by:
           type: string
           format: uuid
@@ -1915,6 +1918,7 @@ components:
             - TEMPLATE_CUSTOMER_v1
             - TEMPLATE_PRODUCT_v1
             - TEMPLATE_OPENING_STOCK_v1
+            - TEMPLATE_OPENING_DEPOSIT_v1
             - null
         approval_request_id:
           type:
@@ -1948,6 +1952,7 @@ components:
             - customer
             - sku
             - opening_stock
+            - opening_deposit
         source_record_id:
           type: string
         normalized:
@@ -2016,6 +2021,7 @@ components:
             - CUSTOMER
             - PRODUCT
             - OPENING_STOCK
+            - OPENING_DEPOSIT
         created_by:
           type: string
           format: uuid
@@ -2032,6 +2038,7 @@ components:
             - TEMPLATE_CUSTOMER_v1
             - TEMPLATE_PRODUCT_v1
             - TEMPLATE_OPENING_STOCK_v1
+            - TEMPLATE_OPENING_DEPOSIT_v1
             - null
         approval_request_id:
           type:
