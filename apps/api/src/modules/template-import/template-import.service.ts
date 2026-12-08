@@ -17,6 +17,8 @@ import { PricingService } from '../pricing/pricing.service.js';
 import { CustomerImportHandler } from './customer.handler.js';
 import { PRICE_ACTION, PRICE_SUBJECT } from '../pricing/pricing-approval.adapter.js';
 import { ProductImportHandler } from './product.handler.js';
+import { OpeningStockImportHandler } from './opening-stock.handler.js';
+import { InventoryPostingService } from '../inventory/inventory-posting.service.js';
 import {
   digest,
   json,
@@ -62,7 +64,7 @@ const createInput = z
   .object({
     source_system: z.literal('TEMPLATE'),
     source_version: z.literal('1').default('1'),
-    import_type: z.enum(['CUSTOMER', 'PRODUCT']),
+    import_type: z.enum(['CUSTOMER', 'PRODUCT', 'OPENING_STOCK']),
   })
   .strict();
 export const uploadInput = z
@@ -102,10 +104,12 @@ export class TemplateImportService {
     @Inject(CustomerMasterService) customers: CustomerMasterService,
     @Inject(ProductSkuService) products: ProductSkuService,
     @Inject(PricingService) pricing: PricingService,
+    @Inject(InventoryPostingService) inventory: InventoryPostingService,
   ) {
     this.handlers = {
       CUSTOMER: new CustomerImportHandler(customers),
       PRODUCT: new ProductImportHandler(products, pricing, requests),
+      OPENING_STOCK: new OpeningStockImportHandler(inventory),
     };
   }
   private readonly handlers: Record<string, ImportHandler>;

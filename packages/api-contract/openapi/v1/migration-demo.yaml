@@ -1139,6 +1139,7 @@ paths:
             enum:
               - CUSTOMER
               - PRODUCT
+              - OPENING_STOCK
       responses:
         '200':
           description: Template CSV UTF-8 (pemisah titik koma) dengan satu baris contoh
@@ -1836,6 +1837,7 @@ components:
           enum:
             - CUSTOMER
             - PRODUCT
+            - OPENING_STOCK
       required:
         - source_system
         - import_type
@@ -1896,6 +1898,7 @@ components:
           enum:
             - CUSTOMER
             - PRODUCT
+            - OPENING_STOCK
         created_by:
           type: string
           format: uuid
@@ -1911,6 +1914,7 @@ components:
           enum:
             - TEMPLATE_CUSTOMER_v1
             - TEMPLATE_PRODUCT_v1
+            - TEMPLATE_OPENING_STOCK_v1
             - null
         approval_request_id:
           type:
@@ -1943,6 +1947,7 @@ components:
           enum:
             - customer
             - sku
+            - opening_stock
         source_record_id:
           type: string
         normalized:
@@ -2010,6 +2015,7 @@ components:
           enum:
             - CUSTOMER
             - PRODUCT
+            - OPENING_STOCK
         created_by:
           type: string
           format: uuid
@@ -2025,6 +2031,7 @@ components:
           enum:
             - TEMPLATE_CUSTOMER_v1
             - TEMPLATE_PRODUCT_v1
+            - TEMPLATE_OPENING_STOCK_v1
             - null
         approval_request_id:
           type:
