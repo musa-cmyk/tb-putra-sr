@@ -303,3 +303,63 @@ test('Owner decision 2026-12-05: the admin (Owner) also holds the Pemeriksa role
   // The Pemilik role itself still has no approval right; it comes only with the Pemeriksa role.
   assert.equal(DEMO_ROLES.DEMO_PEMILIK.permissions.includes('approval.action.create'), false);
 });
+
+// DEMO-PUB-1: the public catalog hostname goes through the hostname API, once.
+test('public hostname: skipped without DEMO_PUBLIC_HOSTNAME, registered once, never misused', async () => {
+  const { seedPublicHostname } = await import('../seed/public-host.mjs');
+  const calls = [];
+  const rows = [];
+  const api = {
+    get: async (_t, path) => (calls.push(['GET', path]), rows),
+    post: async (_t, path, body, options) => {
+      calls.push(['POST', path, body, options.key]);
+      if (path.endsWith('/verify')) return { id: 'h1', verification_status: 'VERIFIED' };
+      return { id: 'h1', verification_token: 'x'.repeat(40) };
+    },
+  };
+  const base = { api, admin: () => 'token', log: () => undefined };
+  assert.equal(await seedPublicHostname({ ...base, hostname: undefined }), null);
+  assert.equal(calls.length, 0);
+
+  await seedPublicHostname({ ...base, hostname: ' TBPSR-Katalog.vercel.app ' });
+  const posts = calls.filter(([method]) => method === 'POST');
+  assert.equal(posts.length, 2);
+  assert.deepEqual(posts[0][2], {
+    hostname: 'tbpsr-katalog.vercel.app',
+    site_type: 'PUBLIC',
+    hostname_type: 'PRIMARY',
+    verification_method: 'STAGING_SYSTEM',
+  });
+  assert.equal(posts[1][1], '/api/v1/publication/hostnames/h1/verify');
+  assert.equal(posts[1][2].expected_version, 1);
+
+  calls.length = 0;
+  rows.push({
+    hostname: 'tbpsr-katalog.vercel.app',
+    site_type: 'PUBLIC',
+    verification_status: 'VERIFIED',
+    active: true,
+  });
+  await seedPublicHostname({ ...base, hostname: 'tbpsr-katalog.vercel.app' });
+  assert.equal(calls.filter(([method]) => method === 'POST').length, 0);
+
+  rows[0] = {
+    hostname: 'tbpsr-demo.vercel.app',
+    site_type: 'OPERATIONS',
+    verification_status: 'VERIFIED',
+    active: true,
+  };
+  await assert.rejects(
+    seedPublicHostname({ ...base, hostname: 'tbpsr-demo.vercel.app' }),
+    /OPERATIONS/,
+  );
+  await assert.rejects(seedPublicHostname({ ...base, hostname: 'bad host/x' }), /bukan nama host/);
+});
+
+test('public catalog: Owner publishes, Pemeriksa approves the website', () => {
+  assert.ok(DEMO_ROLES.DEMO_PEMILIK.permissions.includes('public.site.publish'));
+  assert.ok(DEMO_ROLES.DEMO_PEMERIKSA.permissions.includes('public.site.read'));
+  assert.equal(DEMO_ROLES.DEMO_PEMERIKSA.permissions.includes('public.site.publish'), false);
+  for (const action of ['public.site.publish', 'public.site.unpublish'])
+    assert.ok(DEMO_POLICIES.some(([module, code]) => module === 'public' && code === action));
+});

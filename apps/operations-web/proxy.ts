@@ -10,10 +10,27 @@ import { EMBEDDED_KEY_HEADER, embeddedProxyKey } from './app/lib/embedded-key';
 interface OperationsProxyDependencies {
   loadConfig?: () => OperationsWebConfig;
   identityTokenProvider?: CloudRunIdentityTokenProvider;
+  /** DEMO-PUB-1: public catalog hostnames that may name themselves on public catalog reads. */
+  publicHostnames?: () => ReadonlySet<string>;
 }
 
 const hostnamePattern =
   /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+// DEMO-PUB-1 (Owner 2026-12-09): the online demo's public catalog (apps/public-web, its own
+// Vercel project) reads the catalog through this deployment's embedded API, sending its own
+// hostname as the routed host. Only the hostnames listed in DEMO_PUBLIC_HOSTNAMES are honoured,
+// only on GET/HEAD /api/v1/public/*, and only in EMBEDDED mode; every other request keeps the
+// hostname it arrived on. That API is anonymous and read-only and serves only published content,
+// so a listed name lets a caller read nothing the public catalog does not already show.
+function demoPublicHostnames(): ReadonlySet<string> {
+  return new Set(
+    (process.env.DEMO_PUBLIC_HOSTNAMES ?? '')
+      .split(',')
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => hostnamePattern.test(name)),
+  );
+}
 
 function unavailable(): NextResponse {
   return new NextResponse('API dependency is unavailable', { status: 503 });
@@ -22,6 +39,7 @@ function unavailable(): NextResponse {
 export function createOperationsProxy(dependencies: OperationsProxyDependencies = {}) {
   const loadConfig = dependencies.loadConfig ?? loadOperationsWebConfig;
   let identityTokenProvider = dependencies.identityTokenProvider;
+  const publicHostnames = dependencies.publicHostnames ?? demoPublicHostnames;
 
   return async function operationsProxy(request: NextRequest): Promise<NextResponse> {
     let runtimeConfig: OperationsWebConfig;
@@ -37,6 +55,7 @@ export function createOperationsProxy(dependencies: OperationsProxyDependencies 
       return new NextResponse('Site not found', { status: 404 });
     }
 
+    const claimedHost = (request.headers.get('x-tbpsr-routed-host') ?? '').trim().toLowerCase();
     const headers = new Headers(request.headers);
     headers.delete('x-tbpsr-routed-host');
     headers.delete(EMBEDDED_KEY_HEADER);
@@ -58,6 +77,14 @@ export function createOperationsProxy(dependencies: OperationsProxyDependencies 
         headers.set(EMBEDDED_KEY_HEADER, embeddedProxyKey());
       } catch {
         return unavailable();
+      }
+      if (
+        (request.method === 'GET' || request.method === 'HEAD') &&
+        request.nextUrl.pathname.startsWith('/api/v1/public/') &&
+        claimedHost !== '' &&
+        publicHostnames().has(claimedHost)
+      ) {
+        headers.set('x-tbpsr-routed-host', claimedHost);
       }
       return NextResponse.next({ request: { headers } });
     }

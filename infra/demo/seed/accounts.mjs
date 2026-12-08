@@ -82,6 +82,8 @@ export const DEMO_ROLES = {
       'master.supplier.read',
       'approval.request.read',
       'approval.action.create',
+      // DEMO-PUB-1: reads the website settings it is asked to approve.
+      'public.site.read',
       'audit.read',
       'sales.order.read',
       'sales.order.approve',
@@ -284,6 +286,18 @@ export const DEMO_ROLES = {
       'payable.payment.read',
       'payable.payment.create',
       'payable.payment.post',
+      // DEMO-PUB-1 (Owner 2026-12-09): the Owner chooses what the public catalog shows. Publishing
+      // the site still needs the independent Pemeriksa through F0-B.
+      'public.site.read',
+      'public.site.preview',
+      'public.site.publish',
+      'public.product.read',
+      'public.product.preview',
+      'public.product.publish',
+      'public.sku.publish',
+      'public.branch.read',
+      'public.branch.preview',
+      'public.branch.publish',
     ],
   },
 };
@@ -340,6 +354,9 @@ export const DEMO_POLICIES = [
   ['migration', 'migration.batch.approve'],
   // IMP-01: every legacy-data import from a template is approved by the Pemeriksa.
   ['migration', 'migration.template.approve'],
+  // DEMO-PUB-1: publishing or taking down the public website is approved by the Pemeriksa.
+  ['public', 'public.site.publish'],
+  ['public', 'public.site.unpublish'],
 ];
 
 export async function listAll(api, token, path) {
