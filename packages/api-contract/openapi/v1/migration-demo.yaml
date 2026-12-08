@@ -1141,6 +1141,7 @@ paths:
               - PRODUCT
               - OPENING_STOCK
               - OPENING_DEPOSIT
+              - OPENING_RECEIVABLE
       responses:
         '200':
           description: Template CSV UTF-8 (pemisah titik koma) dengan satu baris contoh
@@ -1840,6 +1841,7 @@ components:
             - PRODUCT
             - OPENING_STOCK
             - OPENING_DEPOSIT
+            - OPENING_RECEIVABLE
       required:
         - source_system
         - import_type
@@ -1902,6 +1904,7 @@ components:
             - PRODUCT
             - OPENING_STOCK
             - OPENING_DEPOSIT
+            - OPENING_RECEIVABLE
         created_by:
           type: string
           format: uuid
@@ -1919,6 +1922,7 @@ components:
             - TEMPLATE_PRODUCT_v1
             - TEMPLATE_OPENING_STOCK_v1
             - TEMPLATE_OPENING_DEPOSIT_v1
+            - TEMPLATE_OPENING_RECEIVABLE_v1
             - null
         approval_request_id:
           type:
@@ -1953,6 +1957,7 @@ components:
             - sku
             - opening_stock
             - opening_deposit
+            - opening_receivable
         source_record_id:
           type: string
         normalized:
@@ -2022,6 +2027,7 @@ components:
             - PRODUCT
             - OPENING_STOCK
             - OPENING_DEPOSIT
+            - OPENING_RECEIVABLE
         created_by:
           type: string
           format: uuid
@@ -2039,6 +2045,7 @@ components:
             - TEMPLATE_PRODUCT_v1
             - TEMPLATE_OPENING_STOCK_v1
             - TEMPLATE_OPENING_DEPOSIT_v1
+            - TEMPLATE_OPENING_RECEIVABLE_v1
             - null
         approval_request_id:
           type:

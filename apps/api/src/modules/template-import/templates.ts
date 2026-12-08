@@ -2,10 +2,16 @@
 // must be present in the header and filled on every row.
 export type TemplateColumn = { name: string; required: boolean; example: string; help: string };
 export type ImportTemplate = {
-  importType: 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK' | 'OPENING_DEPOSIT';
+  importType: 'CUSTOMER' | 'PRODUCT' | 'OPENING_STOCK' | 'OPENING_DEPOSIT' | 'OPENING_RECEIVABLE';
   /** migration_mappings entity of the template's mapping profile. */
-  entityType: 'customer' | 'product_sku' | 'opening_stock' | 'opening_deposit';
-  targetTable: 'customers' | 'product_skus' | 'inventory_postings' | 'customer_deposit_ledger';
+  entityType:
+    'customer' | 'product_sku' | 'opening_stock' | 'opening_deposit' | 'opening_receivable';
+  targetTable:
+    | 'customers'
+    | 'product_skus'
+    | 'inventory_postings'
+    | 'customer_deposit_ledger'
+    | 'sales_invoices';
   fileName: string;
   title: string;
   columns: TemplateColumn[];
@@ -171,11 +177,59 @@ export const OPENING_DEPOSIT_TEMPLATE: ImportTemplate = {
   ],
 };
 
+// IMP-05: one row per old unpaid invoice (only its remaining amount).
+export const OPENING_RECEIVABLE_TEMPLATE: ImportTemplate = {
+  importType: 'OPENING_RECEIVABLE',
+  entityType: 'opening_receivable',
+  targetTable: 'sales_invoices',
+  fileName: 'piutang-awal.csv',
+  title: 'Piutang awal',
+  columns: [
+    {
+      name: 'kode_pelanggan',
+      required: true,
+      example: 'PLG-0001',
+      help: 'Kode pelanggan yang sudah ada (impor pelanggan dulu).',
+    },
+    {
+      name: 'no_nota',
+      required: true,
+      example: 'NOTA-LAMA-0123',
+      help: 'Nomor nota lama; kasir memakai nomor ini saat menerima pelunasan.',
+    },
+    {
+      name: 'tanggal_nota',
+      required: true,
+      example: '15/11/2026',
+      help: 'Tanggal nota (31/12/2026 atau 2026-12-31).',
+    },
+    {
+      name: 'jatuh_tempo',
+      required: false,
+      example: '15/12/2026',
+      help: 'Batas bayar; kosong = sama dengan tanggal nota.',
+    },
+    {
+      name: 'sisa_piutang',
+      required: true,
+      example: '1500000',
+      help: 'Sisa yang belum dibayar, tanpa "Rp" (boleh 1.500.000).',
+    },
+    {
+      name: 'cabang',
+      required: false,
+      example: '',
+      help: 'Kode atau nama cabang nota; boleh kosong bila toko hanya punya satu cabang.',
+    },
+  ],
+};
+
 export const TEMPLATES: Record<string, ImportTemplate> = {
   CUSTOMER: CUSTOMER_TEMPLATE,
   PRODUCT: PRODUCT_TEMPLATE,
   OPENING_STOCK: OPENING_STOCK_TEMPLATE,
   OPENING_DEPOSIT: OPENING_DEPOSIT_TEMPLATE,
+  OPENING_RECEIVABLE: OPENING_RECEIVABLE_TEMPLATE,
 };
 
 /** The template as a CSV file (semicolon, Excel Indonesia) with a header and one example row. */

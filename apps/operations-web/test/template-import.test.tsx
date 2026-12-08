@@ -208,4 +208,34 @@ describe('IMP-01 impor data lama pelanggan', () => {
     ).toBeEnabled();
     expect(screen.getByLabelText('File CSV')).toBeEnabled();
   });
+
+  it('IMP-05 piutang awal: template piutang-awal.csv dan cara melunasi', async () => {
+    session.profile.permissions = ['migration.read'];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input).includes('/preview')
+        ? respond({
+            ...batch('RECONCILED', 9, { total: 1, valid: 1, error: 0 }),
+            import_type: 'OPENING_RECEIVABLE',
+            rows: [
+              {
+                row_ref: 'baris 2',
+                normalized: { document_no: 'LAMA-001', customer_no: 'PLG-1', amount: '150.000' },
+                validation_status: 'COMMITTED',
+                issues: [],
+              },
+            ],
+          })
+        : respond([{ ...batch('RECONCILED', 9, { total: 1 }), import_type: 'OPENING_RECEIVABLE' }]),
+    );
+    render(<ImportWorkspace />, { wrapper });
+    fireEvent.change(screen.getByLabelText('Jenis data'), {
+      target: { value: 'OPENING_RECEIVABLE' },
+    });
+    expect(screen.getByRole('button', { name: 'Unduh template piutang-awal.csv' })).toBeEnabled();
+    const history = await screen.findByLabelText('Riwayat impor');
+    await screen.findByRole('option', { name: /Selesai/u });
+    fireEvent.change(history, { target: { value: ID } });
+    expect(await screen.findByText('LAMA-001')).toBeInTheDocument();
+    expect(screen.getByText(/dengan nomor nota lama/u)).toBeInTheDocument();
+  });
 });
