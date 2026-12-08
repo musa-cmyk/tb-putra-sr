@@ -363,3 +363,39 @@ test('public catalog: Owner publishes, Pemeriksa approves the website', () => {
   for (const action of ['public.site.publish', 'public.site.unpublish'])
     assert.ok(DEMO_POLICIES.some(([module, code]) => module === 'public' && code === action));
 });
+
+// A rerun must never add a second step 1 to a policy that already has one (409 DUPLICATE_BUSINESS_KEY).
+test('policy step: kept when active, renumbered when all deactivated, read from the steps list', async () => {
+  const { ensurePolicyStep } = await import('../seed/accounts.mjs');
+  const run = async (steps) => {
+    const posts = [];
+    const api = {
+      get: async (_t, path) => {
+        assert.equal(path, '/api/v1/approval-policies/p1/steps');
+        return steps;
+      },
+      post: async (_t, path, body) => (posts.push({ path, body }), {}),
+    };
+    const added = await ensurePolicyStep({
+      api,
+      admin: 'token',
+      policy: { id: 'p1' },
+      checker: 'role-pemeriksa',
+      module: 'public',
+      action: 'public.site.publish',
+    });
+    return { added, posts };
+  };
+  const kept = await run([{ step_no: 1, active: true }]);
+  assert.equal(kept.added, false);
+  assert.equal(kept.posts.length, 0);
+  const fresh = await run([]);
+  assert.equal(fresh.posts[0].body.step_no, 1);
+  assert.equal(fresh.posts[0].body.approver_role_id, 'role-pemeriksa');
+  assert.equal(fresh.posts[0].body.allow_self_approval, false);
+  const renumbered = await run([
+    { step_no: 1, active: false },
+    { step_no: 2, active: false },
+  ]);
+  assert.equal(renumbered.posts[0].body.step_no, 3);
+});
