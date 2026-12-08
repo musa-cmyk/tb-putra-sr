@@ -3,6 +3,7 @@ import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { ControlPlaneModule } from '../control-plane/control-plane.module.js';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { ReferenceMasterModule } from '../reference-master/reference-master.module.js';
+import { TemplateImportModule } from '../template-import/template-import.module.js';
 import { DemoFilesRuntime } from './demo-files.runtime.js';
 import { MigrationApprovalAdapter } from './migration-approval.adapter.js';
 import {
@@ -16,7 +17,13 @@ import { StockReportService } from '../stock-demo-report/stock-report.service.js
 import { ReportDispatcherService } from '../stock-demo-report/report-dispatcher.service.js';
 
 @Module({
-  imports: [ControlPlaneModule, IdentityAccessModule, ApprovalsModule, ReferenceMasterModule],
+  imports: [
+    ControlPlaneModule,
+    IdentityAccessModule,
+    ApprovalsModule,
+    ReferenceMasterModule,
+    TemplateImportModule,
+  ],
   controllers: [MigrationDemoController, DemoAttachmentsController, DemoReportsController],
   providers: [
     DemoFilesRuntime,

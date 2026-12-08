@@ -169,7 +169,7 @@ export class MigrationDemoService implements OnModuleInit {
       await this.authorize(trx, actor, 'migration.read');
       if (id) return this.view(await this.batch(trx, actor, id));
       return (
-        await sql<Batch>`SELECT * FROM migration_batches WHERE company_id=${actor.companyId} ORDER BY created_at DESC,id DESC LIMIT 100`.execute(
+        await sql<Batch>`SELECT * FROM migration_batches WHERE company_id=${actor.companyId} AND source_system='DEMO' ORDER BY created_at DESC,id DESC LIMIT 100`.execute(
           trx,
         )
       ).rows.map((b) => this.view(b));

@@ -1457,6 +1457,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/migration-templates/{importType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** IMP-01: unduh template CSV impor data lama */
+        get: operations["MIG-API-013"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/migration-batches/{batchId}": {
         parameters: {
             query?: never;
@@ -9533,6 +9550,84 @@ export interface components {
                 draft_only: true;
             };
         };
+        TemplateBatch: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "FILE_UPLOADED" | "MAPPED" | "VALIDATING" | "VALIDATED" | "NEEDS_REVIEW" | "APPROVED" | "COMMITTING" | "COMMITTED" | "RECONCILING" | "RECONCILED" | "FAILED" | "CANCELLED" | "SUPERSEDED";
+            version_no: number;
+            /** @constant */
+            source_system: "TEMPLATE";
+            /** @constant */
+            source_version: "1";
+            /** @enum {string} */
+            import_type: "CUSTOMER";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            file_id: string | null;
+            /** @enum {string|null} */
+            mapping_profile: "TEMPLATE_CUSTOMER_v1" | null;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            summary: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description IMP-01: impor data lama dari template CSV toko. */
+        TemplateBatchCreate: {
+            /** @constant */
+            source_system: "TEMPLATE";
+            /** @constant */
+            source_version?: "1";
+            /** @enum {string} */
+            import_type: "CUSTOMER";
+        };
+        /** @description IMP-01: CSV UTF-8 (maks. 700 KB, 2000 baris) dikirim sebagai base64; disimpan privat dan diperiksa sebelum staging. */
+        TemplateFileUpload: {
+            expected_version: number;
+            file_name: string;
+            content_base64: string;
+        };
+        TemplateRow: {
+            row_ref: string;
+            /** @enum {string} */
+            entity_type: "customer";
+            source_record_id: string;
+            normalized: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            validation_status: "VALID" | "ERROR" | "COMMITTED" | "REPLAYED";
+            issues: string[];
+            /** Format: uuid */
+            target_id: string | null;
+        };
+        TemplatePreview: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "FILE_UPLOADED" | "MAPPED" | "VALIDATING" | "VALIDATED" | "NEEDS_REVIEW" | "APPROVED" | "COMMITTING" | "COMMITTED" | "RECONCILING" | "RECONCILED" | "FAILED" | "CANCELLED" | "SUPERSEDED";
+            version_no: number;
+            /** @constant */
+            source_system: "TEMPLATE";
+            /** @constant */
+            source_version: "1";
+            /** @enum {string} */
+            import_type: "CUSTOMER";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            file_id: string | null;
+            /** @enum {string|null} */
+            mapping_profile: "TEMPLATE_CUSTOMER_v1" | null;
+            /** Format: uuid */
+            approval_request_id: string | null;
+            summary: {
+                [key: string]: unknown;
+            };
+            rows: components["schemas"]["TemplateRow"][];
+        };
         BranchRef: {
             /** Format: uuid */
             id: string;
@@ -15543,7 +15638,10 @@ export interface operations {
     };
     "MIG-API-002": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description IMP-01: TEMPLATE lists imports from the store CSV templates. */
+                source_system?: "TEMPLATE";
+            };
             header: {
                 "X-Company-Id": components["parameters"]["CompanyId"];
             };
@@ -15560,7 +15658,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"][];
+                        data: (components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"])[];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -15634,7 +15732,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DemoBatchCreate"];
+                "application/json": components["schemas"]["DemoBatchCreate"] | components["schemas"]["TemplateBatchCreate"];
             };
         };
         responses: {
@@ -15646,7 +15744,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -15707,6 +15805,58 @@ export interface operations {
             };
         };
     };
+    "MIG-API-013": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path: {
+                importType: "CUSTOMER";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template CSV UTF-8 (pemisah titik koma) dengan satu baris contoh */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Galat aman */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Galat aman */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     "MIG-API-003": {
         parameters: {
             query?: never;
@@ -15728,7 +15878,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -15804,7 +15954,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DemoFileInput"];
+                "application/json": components["schemas"]["DemoFileInput"] | components["schemas"]["TemplateFileUpload"];
             };
         };
         responses: {
@@ -15816,7 +15966,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoIntakeReceipt"];
+                        data: components["schemas"]["DemoIntakeReceipt"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -15892,7 +16042,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DemoMap"];
+                "application/json": components["schemas"]["DemoMap"] | components["schemas"]["DemoVersion"];
             };
         };
         responses: {
@@ -15904,7 +16054,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -15992,7 +16142,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -16074,7 +16224,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoPreview"];
+                        data: components["schemas"]["DemoPreview"] | components["schemas"]["TemplatePreview"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -16252,7 +16402,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -16340,7 +16490,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
@@ -16428,7 +16578,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["DemoBatch"];
+                        data: components["schemas"]["DemoBatch"] | components["schemas"]["TemplateBatch"];
                         meta: components["schemas"]["Meta"];
                     };
                 };

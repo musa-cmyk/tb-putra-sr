@@ -337,6 +337,8 @@ paths:
     $ref: './pos-lookup.yaml#/paths/~1api~1v1~1pos~1items'
   /api/v1/migration-batches:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches'
+  /api/v1/migration-templates/{importType}:
+    $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-templates~1{importType}'
   /api/v1/migration-batches/{batchId}:
     $ref: './migration-demo.yaml#/paths/~1api~1v1~1migration-batches~1{batchId}'
   /api/v1/migration-batches/{batchId}/files:
