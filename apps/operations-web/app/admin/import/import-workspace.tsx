@@ -1,0 +1,399 @@
+'use client';
+
+import Link from 'next/link';
+import type { Route } from 'next';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, Notice } from '@tbpsr/ui';
+import { ApiError, apiRequest } from '../../lib/api';
+import { useLocale } from '../../lib/i18n';
+import { useSession } from '../../providers';
+
+// IMP-01 (Owner 2026-12-08): the store's old data comes in from a CSV template. Upload and check,
+// the Pemeriksa approves, then save and match. Nothing is saved before the Pemeriksa approves.
+type Batch = {
+  id: string;
+  status: string;
+  version_no: number;
+  import_type: string;
+  created_by: string;
+  approval_request_id: string | null;
+  summary: Record<string, unknown>;
+};
+type Row = {
+  row_ref: string;
+  normalized: Record<string, string | null>;
+  validation_status: string;
+  issues: string[];
+};
+type Preview = Batch & { rows: Row[] };
+
+const text = {
+  'id-ID': {
+    intro:
+      'Pindahkan data dari catatan atau aplikasi lama. Isi template di Excel, simpan sebagai "CSV UTF-8", lalu unggah. Aplikasi memeriksa setiap baris; data baru tersimpan sesudah Pemeriksa menyetujui.',
+    template: 'Unduh template pelanggan',
+    file: 'File CSV pelanggan',
+    upload: 'Unggah dan periksa',
+    batch: 'Riwayat impor',
+    choose: 'Pilih impor',
+    rows: 'Isi file',
+    row: 'Baris',
+    code: 'Kode',
+    name: 'Nama',
+    type: 'Jenis',
+    result: 'Hasil',
+    note: 'Catatan',
+    ok: 'Siap',
+    fix: 'Perlu diperbaiki',
+    saved: 'Tersimpan',
+    replayed: 'Sudah ada',
+    recheck: 'Periksa ulang',
+    commit: 'Simpan ke aplikasi',
+    match: 'Cocokkan hasil',
+    cancel: 'Batalkan impor',
+    review: 'Buka persetujuan',
+    waiting:
+      'Semua baris siap. Minta Pemeriksa membuka menu Persetujuan dan menyetujui impor ini. Pengunggah tidak bisa menyetujui sendiri.',
+    hasErrors:
+      'Ada baris yang perlu diperbaiki. Perbaiki di Excel lalu unggah lagi file yang sudah dibetulkan. Jika jenis pelanggan belum ada, buat dulu di Master pelanggan, lalu tekan Periksa ulang.',
+    approved: 'Pemeriksa sudah menyetujui. Tekan Simpan ke aplikasi.',
+    done: 'Selesai. Semua baris sudah masuk dan sudah dicocokkan.',
+    summary: (s: Record<string, unknown>) =>
+      `${n(s.total)} baris: ${n(s.valid)} siap, ${n(s.error)} perlu diperbaiki${n(s.replay) ? `, ${n(s.replay)} sudah pernah masuk` : ''}.`,
+    status: {
+      DRAFT: 'Belum ada file',
+      FILE_UPLOADED: 'File diunggah',
+      MAPPED: 'File diunggah',
+      VALIDATING: 'Sedang diperiksa',
+      VALIDATED: 'Perlu diperbaiki',
+      NEEDS_REVIEW: 'Menunggu Pemeriksa',
+      APPROVED: 'Disetujui, belum disimpan',
+      COMMITTING: 'Sedang disimpan',
+      COMMITTED: 'Tersimpan, belum dicocokkan',
+      RECONCILING: 'Sedang dicocokkan',
+      RECONCILED: 'Selesai',
+      FAILED: 'Gagal diperiksa',
+      CANCELLED: 'Dibatalkan',
+      SUPERSEDED: 'Diganti',
+    } as Record<string, string>,
+    tooBig: 'Pilih file .csv paling besar 700 KB. File besar bisa dibagi menjadi beberapa file.',
+    failed: 'Belum berhasil. Coba lagi; langkah yang sama tidak dijalankan dua kali.',
+  },
+  'en-US': {
+    intro:
+      'Move data from old records or another app. Fill in the template in Excel, save it as "CSV UTF-8" and upload it. Every row is checked; new data is saved only after the Pemeriksa approves.',
+    template: 'Download customer template',
+    file: 'Customer CSV file',
+    upload: 'Upload and check',
+    batch: 'Import history',
+    choose: 'Choose an import',
+    rows: 'File content',
+    row: 'Row',
+    code: 'Code',
+    name: 'Name',
+    type: 'Type',
+    result: 'Result',
+    note: 'Note',
+    ok: 'Ready',
+    fix: 'Needs a fix',
+    saved: 'Saved',
+    replayed: 'Already there',
+    recheck: 'Check again',
+    commit: 'Save to the app',
+    match: 'Match the result',
+    cancel: 'Cancel import',
+    review: 'Open approval',
+    waiting:
+      'Every row is ready. Ask the Pemeriksa to open Approvals and approve this import. The uploader cannot approve it.',
+    hasErrors:
+      'Some rows need a fix. Fix them in Excel and upload the corrected file. If a customer type is missing, create it in Customer master, then press Check again.',
+    approved: 'The Pemeriksa approved it. Press Save to the app.',
+    done: 'Done. Every row is saved and matched.',
+    summary: (s: Record<string, unknown>) =>
+      `${n(s.total)} rows: ${n(s.valid)} ready, ${n(s.error)} need a fix${n(s.replay) ? `, ${n(s.replay)} imported before` : ''}.`,
+    status: {
+      DRAFT: 'No file yet',
+      FILE_UPLOADED: 'File uploaded',
+      MAPPED: 'File uploaded',
+      VALIDATING: 'Checking',
+      VALIDATED: 'Needs a fix',
+      NEEDS_REVIEW: 'Waiting for the Pemeriksa',
+      APPROVED: 'Approved, not saved',
+      COMMITTING: 'Saving',
+      COMMITTED: 'Saved, not matched',
+      RECONCILING: 'Matching',
+      RECONCILED: 'Done',
+      FAILED: 'Check failed',
+      CANCELLED: 'Cancelled',
+      SUPERSEDED: 'Replaced',
+    } as Record<string, string>,
+    tooBig: 'Choose a .csv file of at most 700 KB. Split a large file into several files.',
+    failed: 'Not done yet. Try again; the same step never runs twice.',
+  },
+} as const;
+const n = (v: unknown) => (typeof v === 'number' ? v : 0);
+const MAX_BYTES = 700_000;
+
+async function toBase64(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+export function ImportWorkspace() {
+  const { profile, accessToken } = useSession();
+  const { locale } = useLocale();
+  const t = locale === 'en-US' ? text['en-US'] : text['id-ID'];
+  const client = useQueryClient();
+  const companyId = profile?.session.context.company_id;
+  const context = {
+    ...(accessToken ? { accessToken } : {}),
+    ...(companyId ? { companyId } : {}),
+  };
+  const can = (code: string) => Boolean(profile?.permissions.includes(code));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const list = useQuery({
+    queryKey: ['template-import', companyId],
+    queryFn: async () =>
+      (await apiRequest<Batch[]>('/api/v1/migration-batches?source_system=TEMPLATE', context)).data,
+  });
+  const preview = useQuery({
+    queryKey: ['template-import', companyId, selected],
+    enabled: Boolean(selected),
+    queryFn: async () =>
+      (await apiRequest<Preview>(`/api/v1/migration-batches/${selected}/preview`, context)).data,
+  });
+  const batch = preview.data;
+  const post = async (path: string, body: unknown) =>
+    (
+      await apiRequest<Batch>(path, {
+        ...context,
+        method: 'POST',
+        body,
+        // Each step carries the batch version, so a retried step is refused, never run twice.
+        idempotencyKey: crypto.randomUUID(),
+      })
+    ).data;
+  const step = (b: Batch, name: string) =>
+    post(`/api/v1/migration-batches/${b.id}/${name}`, { expected_version: b.version_no });
+
+  async function run(work: () => Promise<string | null>) {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const done = await work();
+      if (done) setMessage({ kind: 'success', text: done });
+    } catch (e) {
+      const detail =
+        e instanceof ApiError
+          ? (e.fieldErrors[0]?.message ?? e.message)
+          : e instanceof Error && e.message === t.tooBig
+            ? t.tooBig
+            : null;
+      setMessage({ kind: 'error', text: detail ?? t.failed });
+    } finally {
+      setBusy(false);
+      await client.invalidateQueries({ queryKey: ['template-import'] });
+    }
+  }
+
+  async function uploadAndCheck() {
+    if (!file) return null;
+    if (!/\.csv$/iu.test(file.name) || file.size < 1 || file.size > MAX_BYTES)
+      throw new Error(t.tooBig);
+    let b: Batch =
+      batch &&
+      !['COMMITTING', 'COMMITTED', 'RECONCILING', 'RECONCILED', 'CANCELLED'].includes(batch.status)
+        ? batch
+        : await post('/api/v1/migration-batches', {
+            source_system: 'TEMPLATE',
+            source_version: '1',
+            import_type: 'CUSTOMER',
+          });
+    setSelected(b.id);
+    b = await post(`/api/v1/migration-batches/${b.id}/files`, {
+      expected_version: b.version_no,
+      file_name: file.name,
+      content_base64: await toBase64(file),
+    });
+    b = await step(b, 'map');
+    b = await step(b, 'validate');
+    setFile(null);
+    return t.summary(b.summary);
+  }
+
+  async function saveAndMatch(b: Batch) {
+    let current = await step(b, 'commit');
+    if (can('reconciliation.run')) current = await step(current, 'reconcile');
+    return current.status === 'RECONCILED' ? t.done : null;
+  }
+
+  async function downloadTemplate() {
+    const result = await apiRequest<Blob>('/api/v1/migration-templates/CUSTOMER', {
+      ...context,
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(result.data),
+      link = document.createElement('a');
+    link.href = url;
+    link.download = 'pelanggan.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    return null;
+  }
+
+  const statusText = (s: string) => t.status[s] ?? s;
+  const result = (r: Row) =>
+    r.validation_status === 'VALID'
+      ? t.ok
+      : r.validation_status === 'COMMITTED'
+        ? t.saved
+        : r.validation_status === 'REPLAYED'
+          ? t.replayed
+          : t.fix;
+  const editable =
+    !batch ||
+    ['DRAFT', 'FILE_UPLOADED', 'MAPPED', 'VALIDATED', 'FAILED', 'APPROVED'].includes(batch.status);
+
+  return (
+    <div className="stack">
+      <p>{t.intro}</p>
+      {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
+      <div className="card stack">
+        <div className="page-actions">
+          <Button disabled={busy} onClick={() => void run(downloadTemplate)}>
+            {t.template}
+          </Button>
+        </div>
+        {can('migration.manage') && can('migration.validate') && editable ? (
+          <div className="field">
+            <label htmlFor="import-file">{t.file}</label>
+            <input
+              id="import-file"
+              type="file"
+              accept=".csv,text/csv"
+              disabled={busy}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+            <Button disabled={busy || !file} onClick={() => void run(uploadAndCheck)}>
+              {t.upload}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="field">
+        <label htmlFor="import-batch">{t.batch}</label>
+        <select
+          id="import-batch"
+          value={selected ?? ''}
+          disabled={busy}
+          onChange={(e) => {
+            setSelected(e.target.value || null);
+            setMessage(null);
+          }}
+        >
+          <option value="">{t.choose}</option>
+          {list.data?.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.id.slice(0, 8)} - {statusText(b.status)} ({n(b.summary.total)})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {batch ? (
+        <section className="card stack" aria-label={t.rows}>
+          <h2>{statusText(batch.status)}</h2>
+          {batch.summary.total !== undefined ? <p>{t.summary(batch.summary)}</p> : null}
+          {batch.status === 'VALIDATED' ? <Notice kind="error">{t.hasErrors}</Notice> : null}
+          {batch.status === 'NEEDS_REVIEW' ? <Notice>{t.waiting}</Notice> : null}
+          {batch.status === 'APPROVED' ? <Notice>{t.approved}</Notice> : null}
+          {batch.status === 'RECONCILED' ? <Notice kind="success">{t.done}</Notice> : null}
+          <div className="page-actions">
+            {batch.approval_request_id && batch.status === 'NEEDS_REVIEW' ? (
+              <Link href={`/approvals/${batch.approval_request_id}` as Route}>{t.review}</Link>
+            ) : null}
+            {can('migration.validate') && batch.status === 'VALIDATED' ? (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => t.summary((await step(batch, 'validate')).summary))
+                }
+              >
+                {t.recheck}
+              </Button>
+            ) : null}
+            {can('migration.commit') && batch.status === 'APPROVED' ? (
+              <Button disabled={busy} onClick={() => void run(() => saveAndMatch(batch))}>
+                {t.commit}
+              </Button>
+            ) : null}
+            {can('reconciliation.run') && batch.status === 'COMMITTED' ? (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await step(batch, 'reconcile');
+                    return t.done;
+                  })
+                }
+              >
+                {t.match}
+              </Button>
+            ) : null}
+            {can('migration.manage') &&
+            ['DRAFT', 'FILE_UPLOADED', 'MAPPED', 'VALIDATED', 'FAILED', 'APPROVED'].includes(
+              batch.status,
+            ) ? (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await step(batch, 'cancel');
+                    return null;
+                  })
+                }
+              >
+                {t.cancel}
+              </Button>
+            ) : null}
+          </div>
+          <div className="table-scroll" role="region" aria-label={t.rows} tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  <th>{t.row}</th>
+                  <th>{t.code}</th>
+                  <th>{t.name}</th>
+                  <th>{t.type}</th>
+                  <th>{t.result}</th>
+                  <th>{t.note}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {batch.rows.map((r) => (
+                  <tr key={r.row_ref}>
+                    <td>{r.row_ref}</td>
+                    <td>{r.normalized.customer_no ?? '—'}</td>
+                    <td>{r.normalized.name ?? '—'}</td>
+                    <td>{r.normalized.customer_type_code ?? '—'}</td>
+                    <td>{result(r)}</td>
+                    <td>{r.issues.join('; ') || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

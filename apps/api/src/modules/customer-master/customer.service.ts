@@ -240,8 +240,10 @@ export class CustomerMasterService {
     parentId?: string,
     action = id ? 'update' : 'create',
     reasonCodeId?: string,
+    outer?: Trx,
   ) {
-    return this.db.transaction().execute(async (trx) => {
+    // IMP-01: a migration commit runs every row inside its own transaction (outer).
+    const run = async (trx: Trx) => {
       await this.authorize(trx, actor, `master.${kind}.${action}`);
       if (isChild(kind)) {
         await this.authorize(trx, actor, 'master.customer.read');
@@ -314,7 +316,8 @@ export class CustomerMasterService {
         resourceId,
       });
       return result;
-    });
+    };
+    return outer ? run(outer) : this.db.transaction().execute(run);
   }
 
   saveType(
@@ -358,6 +361,7 @@ export class CustomerMasterService {
     id?: string,
     expected?: number,
     parentId?: string,
+    outer?: Trx,
   ) {
     const schema =
       kind === 'customer_contact'
@@ -420,6 +424,9 @@ export class CustomerMasterService {
           );
       },
       parent,
+      undefined,
+      undefined,
+      outer,
     );
   }
 
@@ -520,6 +527,7 @@ export class CustomerMasterService {
     input: CustomerInput | Omit<CustomerPatch, 'expected_version'>,
     id?: string,
     expected?: number,
+    outer?: Trx,
   ) {
     input = id ? customerUpdate.parse(input) : customerCreate.parse(input);
     return this.command(
@@ -679,6 +687,10 @@ export class CustomerMasterService {
           );
         }
       },
+      undefined,
+      undefined,
+      undefined,
+      outer,
     );
   }
 }

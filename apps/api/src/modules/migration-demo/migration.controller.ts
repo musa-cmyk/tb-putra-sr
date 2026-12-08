@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { AppError, success, type AuthenticatedRequest } from '../../common/contracts.js';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import { MigrationDemoService } from './migration.service.js';
+import { TemplateImportService } from '../template-import/template-import.service.js';
 import { ReportDispatcherService } from '../stock-demo-report/report-dispatcher.service.js';
 import {
   approveCommand,
@@ -37,21 +38,35 @@ const capability = z
 @Controller('migration-batches')
 @RequireCompanyContext()
 export class MigrationDemoController {
-  constructor(private readonly service: MigrationDemoService) {}
+  constructor(
+    private readonly service: MigrationDemoService,
+    private readonly template: TemplateImportService,
+  ) {}
+  /** IMP-01: TEMPLATE batches (store CSV templates) share these MCA routes with the DEMO pipeline. */
+  private async isTemplate(request: AuthenticatedRequest, id: string) {
+    return (await this.template.sourceOf(request.actor.companyId, id)) === 'TEMPLATE';
+  }
   @Get()
   @RequirePermission('migration.read')
-  async list(@Req() request: AuthenticatedRequest) {
+  async list(@Req() request: AuthenticatedRequest, @Query('source_system') source?: string) {
+    if (source === 'TEMPLATE') return success(request, await this.template.list(request.actor));
     return success(request, await this.service.read(request.actor));
   }
   @Get(':id')
   @RequirePermission('migration.read')
   async read(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
-    return success(request, await this.service.read(request.actor, uuid.parse(id)));
+    const batch = uuid.parse(id);
+    if (await this.isTemplate(request, batch))
+      return success(request, await this.template.read(request.actor, batch));
+    return success(request, await this.service.read(request.actor, batch));
   }
   @Get(':id/preview')
   @RequirePermission('migration.read')
   async preview(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
-    return success(request, await this.service.preview(request.actor, uuid.parse(id)));
+    const batch = uuid.parse(id);
+    if (await this.isTemplate(request, batch))
+      return success(request, await this.template.preview(request.actor, batch));
+    return success(request, await this.service.preview(request.actor, batch));
   }
   @Get(':id/rows')
   @RequirePermission('migration.read')
@@ -86,6 +101,8 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    if ((body as { source_system?: unknown } | null)?.source_system === 'TEMPLATE')
+      return success(request, await this.template.create(request.actor, key, body));
     return success(request, await this.service.create(request.actor, key, batchCreate.parse(body)));
   }
   @Post(':id/files')
@@ -97,6 +114,8 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    if (await this.isTemplate(request, uuid.parse(id)))
+      return success(request, await this.template.upload(request.actor, key, id, body));
     const input = intakeCommand.omit({ parent_id: true, parent_type: true }).parse(body);
     return success(
       request,
@@ -112,6 +131,16 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    if (await this.isTemplate(request, uuid.parse(id)))
+      return success(
+        request,
+        await this.template.map(
+          request.actor,
+          key,
+          id,
+          versionCommand.parse(body).expected_version,
+        ),
+      );
     const input = mappingCommand.parse(body);
     return success(
       request,
@@ -127,9 +156,10 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    const target = (await this.isTemplate(request, uuid.parse(id))) ? this.template : this.service;
     return success(
       request,
-      await this.service.validate(
+      await target.validate(
         request.actor,
         key,
         uuid.parse(id),
@@ -147,9 +177,10 @@ export class MigrationDemoController {
     @Body() body: unknown,
   ) {
     const input = approveCommand.parse(body);
+    const target = (await this.isTemplate(request, uuid.parse(id))) ? this.template : this.service;
     return success(
       request,
-      await this.service.approve(
+      await target.approve(
         request.actor,
         key,
         uuid.parse(id),
@@ -168,9 +199,10 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    const target = (await this.isTemplate(request, uuid.parse(id))) ? this.template : this.service;
     return success(
       request,
-      await this.service.commit(
+      await target.commit(
         request.actor,
         key,
         uuid.parse(id),
@@ -187,9 +219,10 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    const target = (await this.isTemplate(request, uuid.parse(id))) ? this.template : this.service;
     return success(
       request,
-      await this.service.reconcile(
+      await target.reconcile(
         request.actor,
         key,
         uuid.parse(id),
@@ -206,9 +239,10 @@ export class MigrationDemoController {
     @Headers('idempotency-key') key: string,
     @Body() body: unknown,
   ) {
+    const target = (await this.isTemplate(request, uuid.parse(id))) ? this.template : this.service;
     return success(
       request,
-      await this.service.cancel(
+      await target.cancel(
         request.actor,
         key,
         uuid.parse(id),

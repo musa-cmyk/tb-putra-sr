@@ -110,6 +110,9 @@ export const DEMO_ROLES = {
       'report.margin.read',
       'reconciliation.read',
       'finance.deposit.read',
+      // IMP-01: the Pemeriksa checks and approves a legacy-data import (never the uploader).
+      'migration.read',
+      'migration.approve',
     ],
   },
   DEMO_GUDANG: {
@@ -218,6 +221,13 @@ export const DEMO_ROLES = {
       'master.price_list.update',
       'master.customer.create',
       'master.customer.update',
+      // IMP-01: the Owner uploads, checks and saves legacy data from the store's CSV templates.
+      'master.customer_address.create',
+      'migration.read',
+      'migration.manage',
+      'migration.validate',
+      'migration.commit',
+      'reconciliation.run',
       'master.customer_type.create',
       'master.customer_type.update',
       'master.supplier.read',
@@ -326,6 +336,8 @@ export const DEMO_POLICIES = [
   ['purchasing', 'purchase.receipt.over_receive'],
   ['purchasing', 'purchase.receipt.reverse'],
   ['migration', 'migration.batch.approve'],
+  // IMP-01: every legacy-data import from a template is approved by the Pemeriksa.
+  ['migration', 'migration.template.approve'],
 ];
 
 export async function listAll(api, token, path) {

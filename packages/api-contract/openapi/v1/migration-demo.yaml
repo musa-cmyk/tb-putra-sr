@@ -39,7 +39,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -86,7 +88,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DemoBatchCreate'
+              oneOf:
+                - $ref: '#/components/schemas/DemoBatchCreate'
+                - $ref: '#/components/schemas/TemplateBatchCreate'
     get:
       operationId: MIG-API-002
       tags:
@@ -98,6 +102,14 @@ paths:
       x-idempotency-required: false
       parameters:
         - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: source_system
+          in: query
+          required: false
+          description: 'IMP-01: TEMPLATE lists imports from the store CSV templates.'
+          schema:
+            type: string
+            enum:
+              - TEMPLATE
       responses:
         '200':
           description: Hasil privat dengan otorisasi perusahaan
@@ -116,7 +128,9 @@ paths:
                     type: array
                     maxItems: 100
                     items:
-                      $ref: '#/components/schemas/DemoBatch'
+                      oneOf:
+                        - $ref: '#/components/schemas/DemoBatch'
+                        - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -191,7 +205,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -268,7 +284,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoIntakeReceipt'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoIntakeReceipt'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -315,7 +333,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DemoFileInput'
+              oneOf:
+                - $ref: '#/components/schemas/DemoFileInput'
+                - $ref: '#/components/schemas/TemplateFileUpload'
   /api/v1/migration-batches/{batchId}/map:
     post:
       operationId: MIG-API-005
@@ -351,7 +371,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -398,7 +420,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DemoMap'
+              oneOf:
+                - $ref: '#/components/schemas/DemoMap'
+                - $ref: '#/components/schemas/DemoVersion'
   /api/v1/migration-batches/{batchId}/validate:
     post:
       operationId: MIG-API-006
@@ -434,7 +458,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -515,7 +541,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoPreview'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoPreview'
+                      - $ref: '#/components/schemas/TemplatePreview'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -676,7 +704,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -759,7 +789,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -842,7 +874,9 @@ paths:
                 additionalProperties: false
                 properties:
                   data:
-                    $ref: '#/components/schemas/DemoBatch'
+                    oneOf:
+                      - $ref: '#/components/schemas/DemoBatch'
+                      - $ref: '#/components/schemas/TemplateBatch'
                   meta:
                     $ref: ./openapi.yaml#/components/schemas/Meta
                 required:
@@ -975,6 +1009,55 @@ paths:
               schema:
                 $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
         '503':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/migration-templates/{importType}:
+    get:
+      operationId: MIG-API-013
+      tags:
+        - Migration Demo
+      summary: 'IMP-01: unduh template CSV impor data lama'
+      security:
+        - bearerAuth: []
+      x-required-permission: migration.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: importType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - CUSTOMER
+      responses:
+        '200':
+          description: Template CSV UTF-8 (pemisah titik koma) dengan satu baris contoh
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Galat aman
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
           description: Galat aman
           content:
             application/json:
@@ -1631,6 +1714,232 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    TemplateBatchCreate:
+      type: object
+      additionalProperties: false
+      description: 'IMP-01: impor data lama dari template CSV toko.'
+      properties:
+        source_system:
+          type: string
+          const: TEMPLATE
+        source_version:
+          type: string
+          const: '1'
+        import_type:
+          type: string
+          enum:
+            - CUSTOMER
+      required:
+        - source_system
+        - import_type
+    TemplateFileUpload:
+      type: object
+      additionalProperties: false
+      description: 'IMP-01: CSV UTF-8 (maks. 700 KB, 2000 baris) dikirim sebagai base64; disimpan privat dan diperiksa sebelum staging.'
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        file_name:
+          type: string
+          maxLength: 255
+          pattern: '^[^\\/]+\.[cC][sS][vV]$'
+        content_base64:
+          type: string
+          maxLength: 933340
+      required:
+        - expected_version
+        - file_name
+        - content_base64
+    TemplateBatch:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - FILE_UPLOADED
+            - MAPPED
+            - VALIDATING
+            - VALIDATED
+            - NEEDS_REVIEW
+            - APPROVED
+            - COMMITTING
+            - COMMITTED
+            - RECONCILING
+            - RECONCILED
+            - FAILED
+            - CANCELLED
+            - SUPERSEDED
+        version_no:
+          type: integer
+          minimum: 1
+        source_system:
+          type: string
+          const: TEMPLATE
+        source_version:
+          type: string
+          const: '1'
+        import_type:
+          type: string
+          enum:
+            - CUSTOMER
+        created_by:
+          type: string
+          format: uuid
+        file_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        mapping_profile:
+          type:
+            - string
+            - 'null'
+          enum:
+            - TEMPLATE_CUSTOMER_v1
+            - null
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        summary:
+          type: object
+          additionalProperties: true
+      required:
+        - id
+        - status
+        - version_no
+        - source_system
+        - source_version
+        - import_type
+        - created_by
+        - file_id
+        - mapping_profile
+        - approval_request_id
+        - summary
+    TemplateRow:
+      type: object
+      additionalProperties: false
+      properties:
+        row_ref:
+          type: string
+        entity_type:
+          type: string
+          enum:
+            - customer
+        source_record_id:
+          type: string
+        normalized:
+          type: object
+          additionalProperties: true
+        validation_status:
+          type: string
+          enum:
+            - VALID
+            - ERROR
+            - COMMITTED
+            - REPLAYED
+        issues:
+          type: array
+          items:
+            type: string
+        target_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+      required:
+        - row_ref
+        - entity_type
+        - source_record_id
+        - normalized
+        - validation_status
+        - issues
+        - target_id
+    TemplatePreview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - FILE_UPLOADED
+            - MAPPED
+            - VALIDATING
+            - VALIDATED
+            - NEEDS_REVIEW
+            - APPROVED
+            - COMMITTING
+            - COMMITTED
+            - RECONCILING
+            - RECONCILED
+            - FAILED
+            - CANCELLED
+            - SUPERSEDED
+        version_no:
+          type: integer
+          minimum: 1
+        source_system:
+          type: string
+          const: TEMPLATE
+        source_version:
+          type: string
+          const: '1'
+        import_type:
+          type: string
+          enum:
+            - CUSTOMER
+        created_by:
+          type: string
+          format: uuid
+        file_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        mapping_profile:
+          type:
+            - string
+            - 'null'
+          enum:
+            - TEMPLATE_CUSTOMER_v1
+            - null
+        approval_request_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        summary:
+          type: object
+          additionalProperties: true
+        rows:
+          type: array
+          maxItems: 2000
+          items:
+            $ref: '#/components/schemas/TemplateRow'
+      required:
+        - id
+        - status
+        - version_no
+        - source_system
+        - source_version
+        - import_type
+        - created_by
+        - file_id
+        - mapping_profile
+        - approval_request_id
+        - summary
+        - rows
     DemoBatchCreate:
       type: object
       additionalProperties: false

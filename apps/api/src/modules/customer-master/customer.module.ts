@@ -18,5 +18,7 @@ import { CustomerMasterService } from './customer.service.js';
     CustomerChildrenController,
   ],
   providers: [CustomerMasterService],
+  // IMP-01: the template import commits customers through this service.
+  exports: [CustomerMasterService],
 })
 export class CustomerMasterModule {}

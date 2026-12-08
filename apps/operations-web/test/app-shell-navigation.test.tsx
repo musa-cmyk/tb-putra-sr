@@ -145,6 +145,7 @@ describe('UI-SHELL-01 app navigation', () => {
         '/admin/employees',
         '/admin/reason-codes',
         '/admin/sales-runtime',
+        '/admin/import',
         '/admin/migration',
         '/admin/publication/site',
         '/admin/publication/products',

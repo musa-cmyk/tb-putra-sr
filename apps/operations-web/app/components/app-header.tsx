@@ -257,6 +257,12 @@ export function AppHeader() {
           visible: has('sales.runtime.configure'),
         },
         {
+          // IMP-01: the store's old data from CSV templates.
+          href: '/admin/import',
+          label: en ? 'Import old data' : 'Impor data lama',
+          visible: has('migration.read'),
+        },
+        {
           href: '/admin/migration',
           label: en ? 'Demo import' : 'Impor demo',
           visible: has('migration.read'),
