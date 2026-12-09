@@ -304,36 +304,69 @@ test('Owner decision 2026-12-05: the admin (Owner) also holds the Pemeriksa role
   assert.equal(DEMO_ROLES.DEMO_PEMILIK.permissions.includes('approval.action.create'), false);
 });
 
-// DEMO-PUB-1: the public catalog hostname goes through the hostname API, once.
+// DEMO-PUB-1: the public catalog hostname is created through the hostname API, then verified once.
 test('public hostname: skipped without DEMO_PUBLIC_HOSTNAME, registered once, never misused', async () => {
   const { seedPublicHostname } = await import('../seed/public-host.mjs');
   const calls = [];
   const rows = [];
+  const audits = [];
+  let affected = 1;
   const api = {
     get: async (_t, path) => (calls.push(['GET', path]), rows),
     post: async (_t, path, body, options) => {
       calls.push(['POST', path, body, options.key]);
-      if (path.endsWith('/verify')) return { id: 'h1', verification_status: 'VERIFIED' };
-      return { id: 'h1', verification_token: 'x'.repeat(40) };
+      return { id: '00000000-0000-4000-8000-000000000001', verification_token: 'x'.repeat(40) };
     },
   };
-  const base = { api, admin: () => 'token', log: () => undefined };
+  const statements = [];
+  const trx = {};
+  const db = { transaction: () => ({ execute: async (work) => work(trx) }) };
+  const sql = (strings, ...values) => ({
+    execute: async (target) => {
+      assert.equal(target, trx);
+      statements.push({ text: strings.join('?'), values });
+      return { numAffectedRows: BigInt(affected) };
+    },
+  });
+  const security = { appendAuditLog: async (target, entry) => audits.push({ target, entry }) };
+  const base = {
+    api,
+    admin: () => 'token',
+    log: () => undefined,
+    db,
+    sql,
+    company: 'company-1',
+    adminUserId: 'admin-1',
+    security,
+  };
   assert.equal(await seedPublicHostname({ ...base, hostname: undefined }), null);
   assert.equal(calls.length, 0);
 
   await seedPublicHostname({ ...base, hostname: ' TBPSR-Katalog.vercel.app ' });
   const posts = calls.filter(([method]) => method === 'POST');
-  assert.equal(posts.length, 2);
+  assert.equal(posts.length, 1);
   assert.deepEqual(posts[0][2], {
     hostname: 'tbpsr-katalog.vercel.app',
     site_type: 'PUBLIC',
     hostname_type: 'PRIMARY',
     verification_method: 'STAGING_SYSTEM',
   });
-  assert.equal(posts[1][1], '/api/v1/publication/hostnames/h1/verify');
-  assert.equal(posts[1][2].expected_version, 1);
+  assert.equal(statements.length, 1);
+  assert.match(statements[0].text, /site_type='PUBLIC' AND verification_method='STAGING_SYSTEM'/);
+  assert.match(statements[0].text, /verification_status='PENDING'/);
+  assert.ok(statements[0].values.includes('tbpsr-katalog.vercel.app'));
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0].target, trx);
+  assert.equal(audits[0].entry.action, 'demo.public_hostname.verified');
+
+  affected = 0;
+  await assert.rejects(
+    seedPublicHostname({ ...base, hostname: 'tbpsr-katalog.vercel.app' }),
+    /tidak dapat diverifikasi/,
+  );
 
   calls.length = 0;
+  statements.length = 0;
   rows.push({
     hostname: 'tbpsr-katalog.vercel.app',
     site_type: 'PUBLIC',
@@ -342,6 +375,7 @@ test('public hostname: skipped without DEMO_PUBLIC_HOSTNAME, registered once, ne
   });
   await seedPublicHostname({ ...base, hostname: 'tbpsr-katalog.vercel.app' });
   assert.equal(calls.filter(([method]) => method === 'POST').length, 0);
+  assert.equal(statements.length, 0);
 
   rows[0] = {
     hostname: 'tbpsr-demo.vercel.app',
