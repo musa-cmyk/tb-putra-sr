@@ -390,12 +390,38 @@ test('public hostname: skipped without DEMO_PUBLIC_HOSTNAME, registered once, ne
   await assert.rejects(seedPublicHostname({ ...base, hostname: 'bad host/x' }), /bukan nama host/);
 });
 
-test('public catalog: Owner publishes, Pemeriksa approves the website', () => {
+test('public catalog: the Owner publishes the website directly; no policy blocks the first publication', async () => {
   assert.ok(DEMO_ROLES.DEMO_PEMILIK.permissions.includes('public.site.publish'));
-  assert.ok(DEMO_ROLES.DEMO_PEMERIKSA.permissions.includes('public.site.read'));
   assert.equal(DEMO_ROLES.DEMO_PEMERIKSA.permissions.includes('public.site.publish'), false);
   for (const action of ['public.site.publish', 'public.site.unpublish'])
-    assert.ok(DEMO_POLICIES.some(([module, code]) => module === 'public' && code === action));
+    assert.equal(
+      DEMO_POLICIES.some(([, code]) => code === action),
+      false,
+    );
+  const { retirePolicies } = await import('../seed/accounts.mjs');
+  const posts = [];
+  const api = { post: async (_t, path, body) => (posts.push({ path, body }), {}) };
+  const policies = [
+    { id: 'p1', module: 'public', action_code: 'public.site.publish', active: true, version_no: 2 },
+    {
+      id: 'p2',
+      module: 'public',
+      action_code: 'public.site.unpublish',
+      active: false,
+      version_no: 1,
+    },
+    {
+      id: 'p3',
+      module: 'cash',
+      action_code: 'cash.session.close_variance',
+      active: true,
+      version_no: 1,
+    },
+  ];
+  assert.equal(await retirePolicies({ api, admin: 't', policies, log: () => undefined }), 1);
+  assert.deepEqual(posts, [
+    { path: '/api/v1/approval-policies/p1/deactivate', body: { expected_version: 2 } },
+  ]);
 });
 
 // A rerun must never add a second step 1 to a policy that already has one (409 DUPLICATE_BUSINESS_KEY).

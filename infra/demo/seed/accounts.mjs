@@ -354,7 +354,13 @@ export const DEMO_POLICIES = [
   ['migration', 'migration.batch.approve'],
   // IMP-01: every legacy-data import from a template is approved by the Pemeriksa.
   ['migration', 'migration.template.approve'],
-  // DEMO-PUB-1: publishing or taking down the public website is approved by the Pemeriksa.
+];
+
+// DEMO-PUB-1: the first publication of the public website cannot go through F0-B (the request
+// needs an existing publication, version >= 1) while an active policy blocks the direct command, so
+// with these policies the Owner could never publish. The demo leaves publishing to the Owner's
+// direct, audited command and retires the policies an earlier seed run created.
+export const RETIRED_DEMO_POLICIES = [
   ['public', 'public.site.publish'],
   ['public', 'public.site.unpublish'],
 ];
@@ -663,10 +669,31 @@ export async function seedAccounts({
     }
     await ensurePolicyStep({ api, admin, policy, checker, module, action });
   }
+  await retirePolicies({ api, admin, policies, log });
   log(
     `aturan persetujuan: ${DEMO_POLICIES.length} tindakan (${created} baru), pemeriksa = Pemeriksa`,
   );
   return { roles, credentials, token: admin };
+}
+
+/** Deactivates the active policies listed in RETIRED_DEMO_POLICIES; a rerun finds none. */
+export async function retirePolicies({ api, admin, policies, log }) {
+  let retired = 0;
+  for (const [module, action] of RETIRED_DEMO_POLICIES)
+    for (const policy of policies.filter(
+      (p) => p.module === module && p.action_code === action && p.active !== false,
+    )) {
+      await api.post(
+        admin,
+        `/api/v1/approval-policies/${policy.id}/deactivate`,
+        { expected_version: policy.version_no },
+        { key: stepKey('policy-retire', policy.id, String(policy.version_no)) },
+      );
+      retired += 1;
+    }
+  if (retired)
+    log(`aturan persetujuan dinonaktifkan: ${retired} (publikasi situs langsung Pemilik)`);
+  return retired;
 }
 
 /**
