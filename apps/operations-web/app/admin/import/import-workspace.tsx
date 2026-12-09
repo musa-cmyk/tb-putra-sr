@@ -450,7 +450,12 @@ export function ImportWorkspace() {
           ) : null}
           <div className="page-actions">
             {batch.approval_request_id && batch.status === 'NEEDS_REVIEW' ? (
-              <Link href={`/approvals/${batch.approval_request_id}` as Route}>{t.review}</Link>
+              <Link
+                className="button-link secondary-link"
+                href={`/approvals/${batch.approval_request_id}` as Route}
+              >
+                {t.review}
+              </Link>
             ) : null}
             {can('migration.validate') && batch.status === 'VALIDATED' ? (
               <Button

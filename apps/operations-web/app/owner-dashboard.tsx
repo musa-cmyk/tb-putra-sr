@@ -6,11 +6,26 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from './lib/api';
 import { useLocale } from './lib/i18n';
 import { useSession } from './providers';
+import { LineChart, fillDays } from './components/line-chart';
 
 // DASH-01: a short "today" overview on the home page. Every card is read only, shown only when
 // the account holds the permission behind it (the server enforces it again) and links to the full
 // page. A card whose data cannot be read is left out quietly; the full page explains why.
 type SalesSummary = { totals: { invoices: number; net_sales: string; returns_settled: number } };
+type SalesTrend = { days: { date: string; booked_sales: string; returns_value: string }[] };
+
+const TREND_DAYS = 14;
+/** Today's calendar day in the store's time zone, YYYY-MM-DD. */
+export function storeToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now);
+}
+export function trendRange(now = new Date()) {
+  const to = storeToday(now);
+  const from = new Date(Date.parse(to + 'T00:00:00Z') - (TREND_DAYS - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return { from, to };
+}
 type CashSession = { status: string; expected_amount_cache: string };
 type Receivables = {
   totals: Record<'outstanding' | 'd1_30' | 'd31_60' | 'd61_90' | 'd90_plus', string>;
@@ -43,6 +58,7 @@ const text = {
     approvalCount: (n: number, more: boolean) =>
       n ? `${n}${more ? '+' : ''} permintaan` : 'Tidak ada yang menunggu',
     open: 'Lihat',
+    trend: 'Penjualan bersih 14 hari terakhir',
   },
   'en-US': {
     heading: "Today's overview",
@@ -59,6 +75,7 @@ const text = {
     approvalCount: (n: number, more: boolean) =>
       n ? `${n}${more ? '+' : ''} requests` : 'Nothing waiting',
     open: 'Open',
+    trend: 'Net sales, last 14 days',
   },
 } as const;
 
@@ -124,6 +141,23 @@ export function OwnerDashboard() {
     ...options,
   });
 
+  const range = trendRange();
+  const trend = useQuery({
+    queryKey: ['dashboard-sales-trend', range.from, range.to, ...scope],
+    enabled: can('report.read', 'sales.order.read'),
+    queryFn: read<SalesTrend>(`/api/v1/reports/sales-summary?from=${range.from}&to=${range.to}`),
+    ...options,
+  });
+  const trendPoints = Array.isArray(trend.data?.days)
+    ? fillDays(
+        range.from,
+        range.to,
+        new Map(
+          trend.data.days.map((d) => [d.date, Number(d.booked_sales) - Number(d.returns_value)]),
+        ),
+      )
+    : [];
+
   const cards: { key: string; title: string; value: string; note: string; href: Route }[] = [];
   if (sales.data)
     cards.push({
@@ -170,17 +204,21 @@ export function OwnerDashboard() {
       note: t.approvalCount(approvals.data.length, approvals.data.length >= 100),
       href: '/approvals',
     });
-  if (!cards.length) return null;
+  if (!cards.length && !trendPoints.length) return null;
 
   return (
     <section aria-labelledby="dashboard-heading" className="stack">
       <h2 id="dashboard-heading" className="section-title">
         {t.heading}
       </h2>
-      <ul className="shortcut-grid">
+      <ul className="stat-grid">
         {cards.map((card) => (
           <li key={card.key}>
-            <Link className="shortcut" href={card.href} aria-label={`${card.title}: ${card.value}`}>
+            <Link
+              className="stat-card"
+              href={card.href}
+              aria-label={`${card.title}: ${card.value}`}
+            >
               <span>{card.title}</span>
               <strong>{card.value}</strong>
               <span>{card.note}</span>
@@ -188,6 +226,12 @@ export function OwnerDashboard() {
           </li>
         ))}
       </ul>
+      {trendPoints.length ? (
+        <section aria-labelledby="dashboard-trend-heading" className="chart-panel">
+          <h3 id="dashboard-trend-heading">{t.trend}</h3>
+          <LineChart points={trendPoints} label={t.trend} locale={locale} />
+        </section>
+      ) : null}
       {lowStock.data?.items.length ? (
         <details>
           <summary>{t.lowStock}</summary>

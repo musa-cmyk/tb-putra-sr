@@ -1510,3 +1510,172 @@ p + .card {
   border: 1px solid var(--border, #d4d4d4);
   border-radius: 6px;
 }
+
+/* UI-TOP-01 menu cepat dan jam toko */
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem clamp(1rem, 3vw, 2.5rem);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.topbar-links {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topbar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.topbar-link .ui-icon {
+  color: var(--brand);
+}
+.topbar-link:hover,
+.topbar-link[aria-current='page'] {
+  border-color: var(--brand);
+  background: var(--error-paper);
+}
+.topbar-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  line-height: 1.2;
+}
+.topbar-day {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.topbar-time {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.button-link.compact {
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+}
+.notice .button-link {
+  margin-top: 0.6rem;
+}
+@media (max-width: 960px) {
+  .app-topbar {
+    top: 64px;
+    padding: 0.45rem 1rem;
+  }
+  .topbar-link span {
+    display: none;
+  }
+  .topbar-link {
+    padding: 0.45rem 0.6rem;
+  }
+  .topbar-day {
+    display: none;
+  }
+}
+@media print {
+  .app-topbar {
+    display: none;
+  }
+}
+
+/* DASH-01 kartu ringkasan dan UI-CHART-01 grafik */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  height: 100%;
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+.stat-card > span:first-child {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.stat-card strong {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-card > span:last-child {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.stat-card:hover {
+  border-color: var(--brand);
+}
+.chart-panel {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.05rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.chart-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.line-chart {
+  margin: 0 0 1rem;
+}
+.line-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+.line-chart figcaption {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart-axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.chart-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart-area {
+  fill: var(--brand);
+  opacity: 0.08;
+}
+.chart-dot {
+  fill: var(--paper);
+  stroke: var(--brand);
+  stroke-width: 2;
+}

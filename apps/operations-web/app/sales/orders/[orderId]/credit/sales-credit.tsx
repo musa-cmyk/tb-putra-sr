@@ -252,7 +252,10 @@ export function SalesCreditView({
         <Notice>
           {t.pending}{' '}
           {data.current?.approval_request_id ? (
-            <Link href={{ pathname: `/approvals/${data.current.approval_request_id}` }}>
+            <Link
+              className="button-link secondary-link"
+              href={{ pathname: `/approvals/${data.current.approval_request_id}` }}
+            >
               {t.open}
             </Link>
           ) : null}
@@ -389,12 +392,20 @@ export function SalesCredit({ orderId }: { orderId: string }) {
       <AppHeader />
       <PageShell eyebrow="CRD-01b" title={t.title}>
         <p>
-          <Link href={{ pathname: `/sales/orders/${orderId}` }}>{t.back}</Link>
+          <Link
+            className="button-link secondary-link"
+            href={{ pathname: `/sales/orders/${orderId}` }}
+          >
+            {t.back}
+          </Link>
         </p>
         <p>{t.intro}</p>
         {!ready ? (
           <Notice kind="error">
-            {t.context} <Link href="/select-context">{t.selectContext}</Link>
+            {t.context}{' '}
+            <Link className="button-link secondary-link" href="/select-context">
+              {t.selectContext}
+            </Link>
           </Notice>
         ) : null}
         {loading && !data ? <p role="status">{t.loading}</p> : null}

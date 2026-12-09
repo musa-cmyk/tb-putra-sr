@@ -387,7 +387,12 @@ export function DeliveryCreateView({ orderId }: { orderId: string }) {
       <AppHeader />
       <PageShell eyebrow="DLV-02" title={t.title}>
         <p>
-          <Link href={{ pathname: `/sales/orders/${orderId}` }}>{t.back}</Link>
+          <Link
+            className="button-link secondary-link"
+            href={{ pathname: `/sales/orders/${orderId}` }}
+          >
+            {t.back}
+          </Link>
         </p>
         <p>{t.intro}</p>
         {!plan && !problem ? <p role="status">{t.loading}</p> : null}
@@ -636,7 +641,12 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
       />
       {doc.status !== 'CANCELLED' && canPrint ? (
         <p>
-          <Link href={{ pathname: `/delivery/${doc.id}/print` }}>{t.printLink}</Link>
+          <Link
+            className="button-link secondary-link compact"
+            href={{ pathname: `/delivery/${doc.id}/print` }}
+          >
+            {t.printLink}
+          </Link>
         </p>
       ) : null}
       {doc.status === 'WAITING' && canCancel ? (

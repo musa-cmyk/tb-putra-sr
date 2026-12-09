@@ -250,6 +250,7 @@ function CashList({ enabled }: { enabled: boolean }) {
                   <td>{row.opening_amount}</td>
                   <td>
                     <Link
+                      className="button-link secondary-link compact"
                       prefetch={false}
                       href={{ pathname: `/cash/sessions/${encodeURIComponent(row.id)}` }}
                       aria-label={`${t.detail}: ${row.document_no}`}
@@ -312,7 +313,11 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
   return (
     <div className="stack">
       <ReadNotice enabled={enabled} canRead={canRead} />
-      <Link prefetch={false} href={{ pathname: '/cash/sessions' }}>
+      <Link
+        className="button-link secondary-link"
+        prefetch={false}
+        href={{ pathname: '/cash/sessions' }}
+      >
         {t.back}
       </Link>
       {!valid ? <Notice kind="error">{t.invalidId}</Notice> : null}

@@ -54,7 +54,12 @@ export function AgingView({
   const t = receivableMessages(locale);
   const money = (v: string) => rupiah(v, locale);
   const detail = (row: AgingCustomer) => (
-    <Link href={{ pathname: `/finance/receivables/${row.customer_id}` }}>{t.detail}</Link>
+    <Link
+      className="button-link secondary-link compact"
+      href={{ pathname: `/finance/receivables/${row.customer_id}` }}
+    >
+      {t.detail}
+    </Link>
   );
   return (
     <section className="stack" aria-label={t.title}>

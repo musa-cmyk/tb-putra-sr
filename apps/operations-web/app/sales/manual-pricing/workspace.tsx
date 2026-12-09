@@ -139,7 +139,10 @@ function ManualSession() {
   if (!available)
     return (
       <Notice kind="error">
-        Pilih konteks kasir dahulu. <Link href="/select-context">Pilih konteks kerja</Link>
+        Pilih konteks kasir dahulu.{' '}
+        <Link className="button-link secondary-link" href="/select-context">
+          Pilih konteks kerja
+        </Link>
       </Notice>
     );
   return (
@@ -187,7 +190,9 @@ function ManualSession() {
         </Button>
       ) : null}
       <p>
-        <Link href={{ pathname: '/sales/orders' }}>Kembali ke daftar penjualan</Link>
+        <Link className="button-link secondary-link" href={{ pathname: '/sales/orders' }}>
+          Kembali ke daftar penjualan
+        </Link>
       </p>
     </section>
   );

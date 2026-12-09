@@ -297,7 +297,9 @@ export function DeliveryPrintView({ id }: { id: string }) {
       <AppHeader />
       <PageShell eyebrow="DLV-02" title={t.title}>
         <p>
-          <Link href={{ pathname: `/delivery/${id}` }}>{t.back}</Link>
+          <Link className="button-link secondary-link" href={{ pathname: `/delivery/${id}` }}>
+            {t.back}
+          </Link>
         </p>
         <section className="card stack">
           <p>{t.intro}</p>

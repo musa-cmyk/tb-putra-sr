@@ -330,7 +330,12 @@ export function ReceiptPrint({ orderId }: { orderId: string }) {
       <AppHeader />
       <PageShell eyebrow="PRINT-01" title={t.title}>
         <p>
-          <Link href={{ pathname: `/sales/orders/${orderId}` }}>{t.back}</Link>
+          <Link
+            className="button-link secondary-link"
+            href={{ pathname: `/sales/orders/${orderId}` }}
+          >
+            {t.back}
+          </Link>
         </p>
         <section className="card stack">
           <p>{t.intro}</p>

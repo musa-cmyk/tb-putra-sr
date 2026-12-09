@@ -177,7 +177,9 @@ export function CustomerReceivableLedger({ customerId }: { customerId: string })
       <AppHeader />
       <PageShell eyebrow="PAY-08" title={data ? data.customer.name : t.title}>
         <p>
-          <Link href="/finance/receivables">{t.back}</Link>
+          <Link className="button-link secondary-link" href="/finance/receivables">
+            {t.back}
+          </Link>
         </p>
         <div className="page-actions">
           <Button type="button" disabled={loading} onClick={() => void load()}>

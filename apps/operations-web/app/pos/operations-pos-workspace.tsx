@@ -111,7 +111,9 @@ export function OperationsPosWorkspace() {
                 <Notice kind="error">
                   Pilih cabang, gudang, dan loket Anda sebelum membuka keranjang.
                 </Notice>
-                <Link href="/select-context">Pilih konteks kerja</Link>
+                <Link className="button-link secondary-link" href="/select-context">
+                  Pilih konteks kerja
+                </Link>
               </section>
             ) : (
               <PosLookupSession
@@ -131,7 +133,7 @@ export function OperationsPosWorkspace() {
             )}
             {profile?.permissions.includes('sales.order.read') ? (
               <p>
-                <Link href={{ pathname: '/sales/orders' }}>
+                <Link className="button-link secondary-link" href={{ pathname: '/sales/orders' }}>
                   Lihat konsep dan penjualan tersimpan
                 </Link>
               </p>

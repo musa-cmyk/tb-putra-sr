@@ -205,6 +205,7 @@ function List({ enabled }: { enabled: boolean }) {
                       <td>{row.version_no}</td>
                       <td>
                         <Link
+                          className="button-link secondary-link compact"
                           href={{ pathname: `/master/payment-methods/${row.id}` }}
                           aria-label={`${t.detail}: ${row.code}`}
                         >
@@ -273,7 +274,9 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
       : t.unavailable;
   return (
     <section className="card stack" aria-busy={enabled && b.allowed && query.isFetching}>
-      <Link href={{ pathname: '/master/payment-methods' }}>{t.back}</Link>
+      <Link className="button-link secondary-link" href={{ pathname: '/master/payment-methods' }}>
+        {t.back}
+      </Link>
       <p>{t.boundary}</p>
       {!enabled ? <Notice>{t.inactiveFeature}</Notice> : null}
       {!b.allowed ? <Notice kind="error">{t.forbidden}</Notice> : null}

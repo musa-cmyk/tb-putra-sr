@@ -68,7 +68,12 @@ function StockTrace({ item }: { item: StockBalance }) {
       </span>
       {item.last_ledger_id ? <span className="mono">{item.last_ledger_id}</span> : null}
       {profile?.permissions.includes('inventory.ledger.read') ? (
-        <Link href={{ pathname: '/inventory/ledger', query }}>{t('viewLedger')}</Link>
+        <Link
+          className="button-link secondary-link compact"
+          href={{ pathname: '/inventory/ledger', query }}
+        >
+          {t('viewLedger')}
+        </Link>
       ) : null}
     </span>
   );

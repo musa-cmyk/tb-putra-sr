@@ -261,6 +261,7 @@ function CreateForm({ enabled }: { enabled: boolean }) {
           <p role="status">{t.saved}</p>
           {f.profile?.permissions.includes('payment.receipt.read') ? (
             <Link
+              className="button-link secondary-link"
               href={{
                 pathname: '/payments/receipts/[receiptId]',
                 query: { receiptId: receipt.id },

@@ -472,7 +472,12 @@ function Content() {
       <AppHeader />
       <PageShell eyebrow={t('catalog')} title={t('branches')}>
         <p>
-          <Link href={{ pathname: '/admin/publication/products' }}>{t('products')}</Link>
+          <Link
+            className="button-link secondary-link"
+            href={{ pathname: '/admin/publication/products' }}
+          >
+            {t('products')}
+          </Link>
         </p>
         <Notice>{t('branchPreviewHint')}</Notice>
         <div className="field">

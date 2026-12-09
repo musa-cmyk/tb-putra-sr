@@ -323,7 +323,9 @@ export function SalesDetail({ id }: { id: string }) {
   return (
     <Boundary>
       <p>
-        <Link href={{ pathname: '/sales/orders' }}>{m.back}</Link>
+        <Link className="button-link secondary-link" href={{ pathname: '/sales/orders' }}>
+          {m.back}
+        </Link>
       </p>
       <Button
         className="secondary"
@@ -343,7 +345,10 @@ export function SalesDetail({ id }: { id: string }) {
           data.fulfillment_type === 'PICKUP' &&
           data.allowed_commands.includes('sales.order.update') ? (
             <p>
-              <Link href={{ pathname: '/pos', query: { order_id: data.id } }}>
+              <Link
+                className="button-link secondary-link"
+                href={{ pathname: '/pos', query: { order_id: data.id } }}
+              >
                 Buka konsep di kasir
               </Link>
             </p>
@@ -353,7 +358,10 @@ export function SalesDetail({ id }: { id: string }) {
           </p>
           {['DRAFT', 'RETURNED', 'CONFIRMED', 'APPROVED'].includes(data.status) && (
             <p>
-              <Link href={{ pathname: '/sales/confirm', query: { order: data.id } }}>
+              <Link
+                className="button-link"
+                href={{ pathname: '/sales/confirm', query: { order: data.id } }}
+              >
                 {m.confirmOrPost}
               </Link>
             </p>
@@ -361,7 +369,12 @@ export function SalesDetail({ id }: { id: string }) {
           {/* PRINT-01: a posted sale can be printed or reprinted (every copy is recorded). */}
           {data.status === 'POSTED' && canPrint ? (
             <p>
-              <Link href={{ pathname: `/sales/orders/${data.id}/print` }}>{m.printReceipt}</Link>
+              <Link
+                className="button-link secondary-link"
+                href={{ pathname: `/sales/orders/${data.id}/print` }}
+              >
+                {m.printReceipt}
+              </Link>
             </p>
           ) : null}
           {/* DLV-02b: a posted delivery sale gets its surat jalan (partial deliveries allowed). */}
@@ -369,7 +382,10 @@ export function SalesDetail({ id }: { id: string }) {
           data.fulfillment_type === 'DELIVERY' &&
           permissions.includes('delivery.order.create') ? (
             <p>
-              <Link href={{ pathname: '/delivery/new', query: { order: data.id } }}>
+              <Link
+                className="button-link secondary-link"
+                href={{ pathname: '/delivery/new', query: { order: data.id } }}
+              >
                 {m.createDelivery}
               </Link>
             </p>
@@ -377,7 +393,12 @@ export function SalesDetail({ id }: { id: string }) {
           {/* VOID-01: same-day void request; the Pemeriksa approves it in Persetujuan. */}
           {data.status === 'POSTED' && canVoid ? (
             <p>
-              <Link href={{ pathname: `/sales/orders/${data.id}/void` }}>{m.voidSale}</Link>
+              <Link
+                className="button-link secondary-link"
+                href={{ pathname: `/sales/orders/${data.id}/void` }}
+              >
+                {m.voidSale}
+              </Link>
             </p>
           ) : null}
           <p>
