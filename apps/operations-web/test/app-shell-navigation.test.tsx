@@ -67,6 +67,9 @@ describe('UI-SHELL-01 app navigation', () => {
     expect(nav().getByRole('link', { name: 'Kasir' })).toHaveAttribute('href', '/pos');
     expect(nav().getByRole('link', { name: 'Kas' })).toHaveAttribute('href', '/cash/sessions');
     expect(nav().getByRole('link', { name: 'Persediaan' })).toHaveAttribute('href', '/inventory');
+    // UI-ICON-01: every menu entry carries a decorative icon; the label stays the accessible name.
+    for (const entry of nav().getAllByRole('link'))
+      expect(entry.querySelector('svg.ui-icon[aria-hidden="true"]')).not.toBeNull();
     expect(nav().getByText('Penjualan')).toBeInTheDocument();
     expect(nav().getByText('Kas & pembayaran')).toBeInTheDocument();
     expect(nav().getByText('Gudang')).toBeInTheDocument();
@@ -215,6 +218,26 @@ describe('UI-SHELL-02 home shortcuts', () => {
     );
     expect(shortcuts.getAllByRole('link')).toHaveLength(2);
     expect(screen.getByText(/Pilih cabang dan loket dulu/)).toBeInTheDocument();
+  });
+
+  it('UI-HOME-02 puts the main menu first, each tile with an icon, report only with both permissions', () => {
+    state.permissions = ['sales.order.create', 'payment.receipt.read', 'report.read'];
+    render(<HomePage />, { wrapper: Wrapper });
+    expect(screen.getByRole('heading', { level: 2, name: 'Menu utama' })).toBeInTheDocument();
+    const shortcuts = within(screen.getByRole('list'));
+    const links = shortcuts.getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/pos', '/payments/receipts']);
+    for (const link of links) {
+      const icon = link.querySelector('svg.ui-icon');
+      expect(icon).not.toBeNull();
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+    }
+    cleanup();
+    state.permissions = ['report.read', 'sales.order.read'];
+    render(<HomePage />, { wrapper: Wrapper });
+    expect(
+      within(screen.getByRole('list')).getByRole('link', { name: /^Laporan/ }),
+    ).toHaveAttribute('href', '/reports/sales');
   });
 
   it('explains an account without work permissions instead of showing an empty grid', () => {
