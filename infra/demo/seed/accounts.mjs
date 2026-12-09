@@ -661,20 +661,31 @@ export async function seedAccounts({
       );
       created += 1;
     }
-    const steps =
-      policy.steps ?? (await api.get(admin, `/api/v1/approval-policies/${policy.id}`))?.steps ?? [];
-    if (!steps.some((step) => step.active !== false))
-      await api.post(
-        admin,
-        `/api/v1/approval-policies/${policy.id}/steps`,
-        { step_no: 1, approver_role_id: checker, min_approvals: 1, allow_self_approval: false },
-        { key: stepKey('policy-step', module, action) },
-      );
+    await ensurePolicyStep({ api, admin, policy, checker, module, action });
   }
   log(
     `aturan persetujuan: ${DEMO_POLICIES.length} tindakan (${created} baru), pemeriksa = Pemeriksa`,
   );
   return { roles, credentials, token: admin };
+}
+
+/**
+ * Gives a demo approval policy its Pemeriksa step when it has no active step. The policy detail
+ * carries no steps, so they are read from the steps list. A policy that already has an active step
+ * (from an earlier run, or set up by the Owner) is left alone; one whose steps were all
+ * deactivated gets the next free step number, never a duplicate (approval_policy_steps_order_uq).
+ */
+export async function ensurePolicyStep({ api, admin, policy, checker, module, action }) {
+  const steps = (await api.get(admin, `/api/v1/approval-policies/${policy.id}/steps`)) ?? [];
+  if (steps.some((step) => step.active !== false)) return false;
+  const stepNo = Math.max(0, ...steps.map((step) => Number(step.step_no) || 0)) + 1;
+  await api.post(
+    admin,
+    `/api/v1/approval-policies/${policy.id}/steps`,
+    { step_no: stepNo, approver_role_id: checker, min_approvals: 1, allow_self_approval: false },
+    { key: stepKey('policy-step', module, action, String(stepNo)) },
+  );
+  return true;
 }
 
 /**
