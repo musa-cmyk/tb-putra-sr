@@ -3,6 +3,7 @@
 import { Button, Notice, PageShell } from '@tbpsr/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { AppHeader } from '../../components/app-header';
+import { LineChart, fillDays } from '../../components/line-chart';
 import { Protected } from '../../components/protected';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale, type Locale } from '../../lib/i18n';
@@ -102,6 +103,15 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
       {data.days.length > 1 ? (
         <>
           <h2 className="section-title">{t.perDay}</h2>
+          <LineChart
+            label={t.sales}
+            locale={locale}
+            points={fillDays(
+              data.period.from,
+              data.period.to,
+              new Map(data.days.map((d) => [d.date, Number(d.booked_sales)])),
+            )}
+          />
           <div className="table-wrap" tabIndex={0}>
             <table aria-label={t.perDay}>
               <thead>

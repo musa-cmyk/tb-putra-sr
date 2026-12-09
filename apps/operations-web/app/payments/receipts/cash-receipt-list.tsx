@@ -79,7 +79,9 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
       {!can ? <Notice kind="error">{t.forbidden}</Notice> : null}
       <p>{t.coverage}</p>
       {enabled && can && s.profile?.permissions.includes('payment.receipt.create') ? (
-        <Link href={{ pathname: '/payments/receipts/new' }}>{t.new}</Link>
+        <Link className="button-link" href={{ pathname: '/payments/receipts/new' }}>
+          {t.new}
+        </Link>
       ) : null}
       <form
         aria-label={t.filter}

@@ -159,7 +159,9 @@ export function NonCashReceiptDetail({ id }: { id: string }) {
   return (
     <div className="stack">
       <p>
-        <Link href="/payments/receipts">{t.back}</Link>
+        <Link className="button-link secondary-link" href="/payments/receipts">
+          {t.back}
+        </Link>
       </p>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       {!data && !problem ? <p role="status">{t.loading}</p> : null}

@@ -320,13 +320,18 @@ export function NonCashPayment() {
       <AppHeader />
       <PageShell eyebrow="PAY-NC-01" title={t.title}>
         <p>
-          <Link href={{ pathname: '/payments/receipts' }}>{t.back}</Link>
+          <Link className="button-link secondary-link" href={{ pathname: '/payments/receipts' }}>
+            {t.back}
+          </Link>
         </p>
         <section className="card stack">
           <p>{t.intro}</p>
           {!ready ? (
             <Notice kind="error">
-              {t.context} <Link href="/select-context">{t.selectContext}</Link>
+              {t.context}{' '}
+              <Link className="button-link secondary-link" href="/select-context">
+                {t.selectContext}
+              </Link>
             </Notice>
           ) : done ? (
             <>

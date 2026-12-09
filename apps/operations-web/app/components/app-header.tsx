@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
 import { ThemeSwitch } from '../lib/theme';
 import { Icon, type IconName } from './icons';
+import { TopBar } from './top-bar';
 import { useSession } from '../providers';
 import { useCustomerMessages } from '../master/customers/customer-i18n';
 import { organizationMessages } from '../admin/organization/organization-i18n';
@@ -372,65 +373,70 @@ export function AppHeader() {
   );
 
   return (
-    <header className="app-sidebar" data-open={open ? 'true' : 'false'}>
-      <div className="sidebar-bar">
-        <Link href="/" className="brand-mark" aria-label="TB Putra SR — Beranda">
-          <img
-            className="brand-logo"
-            src="/brand/mark-putra-sr.png"
-            alt=""
-            width="44"
-            height="39"
-          />
-          <span className="brand-words">
-            <span>TB Putra</span>
-            <span>SR</span>
-          </span>
-        </Link>
-        <button
-          type="button"
-          className="sidebar-toggle"
-          aria-expanded={open}
-          aria-controls="app-sidebar-panel"
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? (en ? 'Close' : 'Tutup') : 'Menu'}
-        </button>
-      </div>
-      <div className="sidebar-panel" id="app-sidebar-panel">
-        <div className="sidebar-who">
-          <strong className="sidebar-user">{profile?.user?.username}</strong>
-          <span className="sidebar-context" aria-label={t('context')}>
-            {context?.branch_id ? t('selectedBranch') : t('company')}
-          </span>
-        </div>
-        <nav aria-label="Primary navigation" className="sidebar-nav">
-          <div className="sidebar-group">{link({ href: '/', label: t('home'), icon: 'home' })}</div>
-          {visibleGroups.map((group) => (
-            <div className="sidebar-group" key={group.label}>
-              <p className="sidebar-group-label">{group.label}</p>
-              {group.items.map(link)}
-            </div>
-          ))}
-          <div className="sidebar-group">
-            <p className="sidebar-group-label">{en ? 'Account' : 'Akun'}</p>
-            {accountLinks.map(link)}
-          </div>
-        </nav>
-        <div className="sidebar-footer">
-          <LanguageSwitch />
-          <ThemeSwitch />
+    <>
+      <header className="app-sidebar" data-open={open ? 'true' : 'false'}>
+        <div className="sidebar-bar">
+          <Link href="/" className="brand-mark" aria-label="TB Putra SR — Beranda">
+            <img
+              className="brand-logo"
+              src="/brand/mark-putra-sr.png"
+              alt=""
+              width="44"
+              height="39"
+            />
+            <span className="brand-words">
+              <span>TB Putra</span>
+              <span>SR</span>
+            </span>
+          </Link>
           <button
-            className="sidebar-logout"
             type="button"
-            onClick={() => {
-              void logout();
-            }}
+            className="sidebar-toggle"
+            aria-expanded={open}
+            aria-controls="app-sidebar-panel"
+            onClick={() => setOpen((value) => !value)}
           >
-            {t('logout')}
+            {open ? (en ? 'Close' : 'Tutup') : 'Menu'}
           </button>
         </div>
-      </div>
-    </header>
+        <div className="sidebar-panel" id="app-sidebar-panel">
+          <div className="sidebar-who">
+            <strong className="sidebar-user">{profile?.user?.username}</strong>
+            <span className="sidebar-context" aria-label={t('context')}>
+              {context?.branch_id ? t('selectedBranch') : t('company')}
+            </span>
+          </div>
+          <nav aria-label="Primary navigation" className="sidebar-nav">
+            <div className="sidebar-group">
+              {link({ href: '/', label: t('home'), icon: 'home' })}
+            </div>
+            {visibleGroups.map((group) => (
+              <div className="sidebar-group" key={group.label}>
+                <p className="sidebar-group-label">{group.label}</p>
+                {group.items.map(link)}
+              </div>
+            ))}
+            <div className="sidebar-group">
+              <p className="sidebar-group-label">{en ? 'Account' : 'Akun'}</p>
+              {accountLinks.map(link)}
+            </div>
+          </nav>
+          <div className="sidebar-footer">
+            <LanguageSwitch />
+            <ThemeSwitch />
+            <button
+              className="sidebar-logout"
+              type="button"
+              onClick={() => {
+                void logout();
+              }}
+            >
+              {t('logout')}
+            </button>
+          </div>
+        </div>
+      </header>
+      <TopBar permissions={permissions} en={en} />
+    </>
   );
 }

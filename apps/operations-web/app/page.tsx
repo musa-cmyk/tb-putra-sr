@@ -156,7 +156,9 @@ export default function HomePage() {
             {en
               ? 'Choose a branch and counter first so cashier and warehouse menus use the right place.'
               : 'Pilih cabang dan loket dulu agar menu kasir dan gudang memakai tempat yang benar.'}{' '}
-            <Link href="/select-context">{t('chooseOperationalContext')}</Link>
+            <Link className="button-link secondary-link" href="/select-context">
+              {t('chooseOperationalContext')}
+            </Link>
           </p>
         ) : null}
         {available.length ? (

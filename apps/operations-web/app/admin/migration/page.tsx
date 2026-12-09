@@ -264,7 +264,10 @@ function Workspace({ identity }: { identity: string }) {
             {batch.status === 'VALIDATING' && <p role="status">{t('validatingSource')}</p>}
             {batch.approval_request_id && (
               <p>
-                <Link href={`/approvals/${batch.approval_request_id}` as Route}>
+                <Link
+                  className="button-link secondary-link"
+                  href={`/approvals/${batch.approval_request_id}` as Route}
+                >
                   {t('approval')}
                 </Link>
               </p>

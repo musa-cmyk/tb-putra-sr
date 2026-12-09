@@ -136,7 +136,12 @@ export function LimitRequestForm({
             {m.requestSaved} {saved.document_no}
           </p>
           {canReadApproval ? (
-            <Link href={{ pathname: `/approvals/${saved.id}` }}>{m.openApproval}</Link>
+            <Link
+              className="button-link secondary-link"
+              href={{ pathname: `/approvals/${saved.id}` }}
+            >
+              {m.openApproval}
+            </Link>
           ) : null}
         </div>
       ) : null}

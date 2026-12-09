@@ -416,7 +416,9 @@ function CustomerContent({ id }: { id?: string | undefined }) {
         ) : null}
         {id ? (
           <>
-            <Link href={{ pathname: '/master/customers' }}>{t.back}</Link>
+            <Link className="button-link secondary-link" href={{ pathname: '/master/customers' }}>
+              {t.back}
+            </Link>
             {row ? (
               <dl className={styles.summary}>
                 {(

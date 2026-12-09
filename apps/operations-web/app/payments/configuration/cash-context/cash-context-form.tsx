@@ -498,7 +498,12 @@ export function CashContextForm({ enabled = false }: { enabled?: boolean }) {
           </p>
           <p>{t.original}</p>
           {s.profile?.permissions.includes('approval.request.read') ? (
-            <Link href={{ pathname: `/approvals/${receipt.approval_request_id}` }}>{t.open}</Link>
+            <Link
+              className="button-link secondary-link"
+              href={{ pathname: `/approvals/${receipt.approval_request_id}` }}
+            >
+              {t.open}
+            </Link>
           ) : (
             <p>{t.noRead}</p>
           )}

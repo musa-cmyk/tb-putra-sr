@@ -210,7 +210,10 @@ export function PaymentMethodNameEditor({
           {queued.receipt.document_no} — {queued.receipt.status}
         </p>
         {canReadApproval ? (
-          <Link href={{ pathname: `/approvals/${queued.receipt.approval_request_id}` }}>
+          <Link
+            className="button-link secondary-link"
+            href={{ pathname: `/approvals/${queued.receipt.approval_request_id}` }}
+          >
             {t.openApproval}
           </Link>
         ) : (

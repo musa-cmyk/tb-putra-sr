@@ -607,7 +607,9 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
       >
         <div className={styles.workspace}>
           <PurchasingNavigation locale={pageLocale} />
-          <Link href={routes[kind]}>{text.back}</Link>
+          <Link className="button-link secondary-link" href={routes[kind]}>
+            {text.back}
+          </Link>
           {detail.isLoading ? <p role="status">{text.loading}</p> : null}
           {detail.isError ? (
             <Notice kind="error">{purchasingError(detail.error, pageLocale)}</Notice>
@@ -979,6 +981,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                         {purchasingText(item.reason)}
                         {item.approval_request_id ? (
                           <Link
+                            className="button-link secondary-link"
                             href={`/approvals/${purchasingText(item.approval_request_id)}` as Route}
                           >
                             {purchase.viewReversalApproval}

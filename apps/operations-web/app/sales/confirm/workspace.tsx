@@ -122,7 +122,10 @@ function ConfirmSession() {
   if (!context.branch_id || !context.warehouse_id || !context.counter_id)
     return (
       <Notice kind="error">
-        Pilih cabang, gudang, dan loket. <Link href="/select-context">Pilih tempat kerja</Link>
+        Pilih cabang, gudang, dan loket.{' '}
+        <Link className="button-link secondary-link" href="/select-context">
+          Pilih tempat kerja
+        </Link>
       </Notice>
     );
   const request = <T,>(
@@ -693,8 +696,13 @@ function ConfirmSession() {
         </>
       )}
       <p>
-        <Link href="/sales/orders">Daftar penjualan</Link> ·{' '}
-        <Link href={{ pathname: '/pos' }}>Kembali ke kasir</Link>
+        <Link className="button-link secondary-link" href="/sales/orders">
+          Daftar penjualan
+        </Link>{' '}
+        ·{' '}
+        <Link className="button-link secondary-link" href={{ pathname: '/pos' }}>
+          Kembali ke kasir
+        </Link>
       </p>
     </section>
   );

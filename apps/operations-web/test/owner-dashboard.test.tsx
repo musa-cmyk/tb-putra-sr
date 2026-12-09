@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OwnerDashboard } from '../app/owner-dashboard';
+import { OwnerDashboard, storeToday, trendRange } from '../app/owner-dashboard';
+import { compactRupiah, fillDays } from '../app/components/line-chart';
 
 // DASH-01: today's overview on the home page; each card follows its own permission.
 const session = vi.hoisted(() => ({
@@ -126,5 +127,50 @@ describe('DASH-01 ringkasan hari ini', () => {
     render(<OwnerDashboard />, { wrapper });
     expect(await screen.findByText('2 barang di bawah stok minimum')).toBeInTheDocument();
     expect(screen.queryByText(/Piutang pelanggan/u)).not.toBeInTheDocument();
+  });
+
+  it('UI-CHART-01 grafik 14 hari: hari kosong diisi nol, retur dikurangi, jumlah benar', async () => {
+    session.profile.permissions = ['report.read', 'sales.order.read'];
+    const range = trendRange();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/reports/sales-summary?from='))
+        return respond({
+          totals: { invoices: 3, net_sales: '0.00', returns_settled: 0 },
+          days: [
+            { date: range.from, booked_sales: '1000000.00', returns_value: '0.00' },
+            { date: range.to, booked_sales: '2500000.00', returns_value: '500000.00' },
+          ],
+        });
+      return fake(input);
+    });
+    render(<OwnerDashboard />, { wrapper });
+    const chart = await screen.findByRole('img', { name: /14 hari terakhir/u });
+    expect(chart.getAttribute('aria-label')).toMatch(/14 hari, total Rp3\.000\.000/u);
+    expect(chart.querySelectorAll('circle')).toHaveLength(14);
+  });
+});
+
+describe('UI-CHART-01 alat bantu grafik', () => {
+  it('fillDays mengisi setiap hari dan compactRupiah meringkas angka', () => {
+    const days = fillDays('2026-02-27', '2026-03-02', new Map([['2026-03-01', 5]]));
+    expect(days.map((d) => d.date)).toEqual([
+      '2026-02-27',
+      '2026-02-28',
+      '2026-03-01',
+      '2026-03-02',
+    ]);
+    expect(days.map((d) => d.value)).toEqual([0, 0, 5, 0]);
+    expect(compactRupiah(1_250_000, 'id-ID')).toBe('1,3 jt');
+    expect(compactRupiah(25_000, 'id-ID')).toBe('25 rb');
+    expect(compactRupiah(2_000_000_000, 'en-US')).toBe('2B');
+  });
+
+  it('storeToday memakai hari WIB, bukan jam perangkat', () => {
+    expect(storeToday(new Date('2026-12-09T17:30:00Z'))).toBe('2026-12-10');
+    expect(trendRange(new Date('2026-12-09T17:30:00Z'))).toEqual({
+      from: '2026-11-27',
+      to: '2026-12-10',
+    });
   });
 });

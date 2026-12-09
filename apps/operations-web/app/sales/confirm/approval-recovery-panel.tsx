@@ -90,6 +90,7 @@ export function ApprovalRecoveryPanel({
       {profile?.permissions.includes('approval.request.read') && (
         <p>
           <Link
+            className="button-link secondary-link"
             href={{
               pathname: '/approvals/[approvalId]',
               query: { approvalId: approval.request_id },

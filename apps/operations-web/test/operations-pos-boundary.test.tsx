@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SessionProfile } from '../app/providers';
 import type * as ApiModule from '../app/lib/api';
@@ -348,7 +348,12 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
     state.profile = profile();
     state.request.mockRejectedValueOnce(new Error('Provider DEMO belum tersedia.'));
     render(<Page />);
-    expect(screen.getByRole('link', { name: 'Kasir' })).toHaveAttribute('href', '/pos');
+    // The next/link mock drops aria-label, so the quick menu's "Kasir" would also match here.
+    expect(
+      within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', {
+        name: 'Kasir',
+      }),
+    ).toHaveAttribute('href', '/pos');
     expect(await screen.findByText('Provider DEMO belum tersedia.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Simpan konsep' })).not.toBeInTheDocument();
     expect(
