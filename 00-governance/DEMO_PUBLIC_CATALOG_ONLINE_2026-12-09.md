@@ -28,9 +28,15 @@ dan tidak menjalankan seed demo. Kontrak Public Web (PUBLIC_WEB_ADDENDUM_v1.0) t
   Tidak diisi = langkah ini dilewati.
 - Pemilik demo mendapat izin `public.site.*`, `public.product.*`, `public.sku.publish`,
   `public.branch.*` (baca, pratinjau, publikasi) agar bisa memilih isi katalog.
-- Pemeriksa demo mendapat `public.site.read`; kebijakan persetujuan `public.site.publish` dan
-  `public.site.unpublish` ditambahkan. Menerbitkan atau menurunkan situs tetap disetujui
-  Pemeriksa (F0-B), bukan oleh Pemilik sendiri.
+- Pemeriksa demo mendapat `public.site.read`.
+- **Revisi 2026-12-09 (temuan saat uji):** publikasi situs **pertama** tidak bisa lewat F0-B
+  (`POST /publication/site/requests` menolak versi < 1: "Persetujuan publikasi pertama belum
+  didukung"), sementara kebijakan `public.site.publish` yang aktif memblokir perintah langsung.
+  Dengan kebijakan itu Pemilik tidak pernah bisa menerbitkan situs. Seed demo karena itu **tidak**
+  memasang kebijakan `public.site.publish`/`unpublish` dan menonaktifkan yang sempat dibuat;
+  Pemilik menerbitkan situs dengan perintah langsung (tetap teraudit). Apakah toko sungguhan
+  mewajibkan persetujuan Pemeriksa untuk publikasi situs adalah keputusan klien; bila ya, jalur
+  publikasi pertama perlu dibuat dulu (GAP, belum dijadwalkan).
 
 ## Langkah setelah merge
 
@@ -40,8 +46,8 @@ dan tidak menjalankan seed demo. Kontrak Public Web (PUBLIC_WEB_ADDENDUM_v1.0) t
 2. Di proyek `tbpsr-demo` tambahkan env `DEMO_PUBLIC_HOSTNAMES=tbpsr-katalog.vercel.app`, lalu
    deploy ulang.
 3. Owner menjalankan seed dengan `-e DEMO_PUBLIC_HOSTNAME=tbpsr-katalog.vercel.app`.
-4. Pemilik mengisi **Pengaturan situs**, memilih **Publikasi katalog/cabang**, mengajukan
-   publikasi situs; Pemeriksa menyetujui.
+4. Pemilik mengisi **Pengaturan situs**, memilih **Publikasi katalog/cabang**, lalu
+   **Terbitkan situs**.
 
 ## Bukti
 
