@@ -110,6 +110,11 @@ try {
         admin: () => maker,
         hostname: env.DEMO_PUBLIC_HOSTNAME,
         log,
+        db,
+        sql,
+        company,
+        adminUserId: env.adminUserId,
+        security,
       });
       const place = (
         await sql`SELECT w.id AS warehouse, l.id AS location FROM warehouses w
