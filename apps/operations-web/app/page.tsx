@@ -8,67 +8,117 @@ import { OwnerDashboard } from './owner-dashboard';
 import { Protected } from './components/protected';
 import { useLocale } from './lib/i18n';
 import { useSession } from './providers';
+import { Icon, type IconName } from './components/icons';
 
 interface Shortcut {
   href: Route;
   permission: string;
+  /** Also required, as in the side menu (the sales report needs both). */
+  alsoPermission?: string;
+  icon: IconName;
   id: [string, string];
   en: [string, string];
 }
 
-// Pintasan kerja harian; tampil hanya bila izinnya ada (otorisasi tetap di server).
+// UI-HOME-02: the main menu, the work opened most often, at the top of the home page. A tile shows
+// only when the account holds its permission; the server checks again on every page.
 const shortcuts: Shortcut[] = [
   {
     href: '/pos',
     permission: 'sales.order.create',
+    icon: 'cashier',
     id: ['Kasir', 'Cari barang dan buat pesanan untuk pelanggan.'],
     en: ['Cashier', 'Find items and create an order for a customer.'],
   },
   {
+    href: '/payments/receipts',
+    permission: 'payment.receipt.read',
+    icon: 'payment',
+    id: ['Pembayaran', 'Terima pembayaran nota, termasuk nota lama.'],
+    en: ['Payments', 'Take payment for invoices, old ones included.'],
+  },
+  {
     href: '/cash/sessions',
     permission: 'cash.session.read',
+    icon: 'cash',
     id: ['Kas', 'Buka kas di awal shift, tutup dan hitung uang di akhir.'],
     en: ['Cash', 'Open the drawer at shift start, count and close it at the end.'],
   },
   {
     href: '/sales/orders',
     permission: 'sales.order.read',
+    icon: 'orders',
     id: ['Pesanan penjualan', 'Lihat, konfirmasi, dan bukukan pesanan.'],
     en: ['Sales orders', 'Review, confirm, and post orders.'],
   },
   {
-    href: '/payments/receipts',
-    permission: 'payment.receipt.read',
-    id: ['Pembayaran', 'Catat struk tunai untuk tagihan yang sudah dibukukan.'],
-    en: ['Payments', 'Record cash receipts for posted invoices.'],
+    href: '/delivery',
+    permission: 'delivery.order.read',
+    icon: 'truck',
+    id: ['Pengiriman', 'Buat dan cetak surat jalan barang diantar.'],
+    en: ['Deliveries', 'Create and print delivery notes.'],
   },
   {
-    href: '/approvals',
-    permission: 'approval.request.read',
-    id: ['Persetujuan', 'Periksa permintaan yang menunggu keputusan Anda.'],
-    en: ['Approvals', 'Review requests waiting for your decision.'],
+    href: '/sales/returns',
+    permission: 'return.sales.read',
+    icon: 'returns',
+    id: ['Retur', 'Catat barang yang dikembalikan pelanggan.'],
+    en: ['Returns', 'Record goods a customer brings back.'],
   },
   {
     href: '/inventory',
     permission: 'inventory.balance.read',
-    id: ['Stok barang', 'Cek jumlah stok per gudang.'],
-    en: ['Stock', 'Check stock on hand per warehouse.'],
+    icon: 'search',
+    id: ['Cek stok', 'Cari barang dan lihat stok per gudang.'],
+    en: ['Check stock', 'Find an item and see stock per warehouse.'],
+  },
+  {
+    href: '/purchasing/receiving',
+    permission: 'purchase.receipt.read',
+    icon: 'receive',
+    id: ['Terima barang', 'Catat barang datang dari pemasok.'],
+    en: ['Receive goods', 'Record goods arriving from a supplier.'],
+  },
+  {
+    href: '/inventory/transfers',
+    permission: 'transfer.read',
+    icon: 'transfer',
+    id: ['Mutasi gudang', 'Kirim dan terima barang antar gudang.'],
+    en: ['Transfers', 'Send and receive goods between warehouses.'],
   },
   {
     href: '/inventory/adjustments',
     permission: 'inventory.adjustment.read',
+    icon: 'sliders',
     id: ['Penyesuaian stok', 'Koreksi stok dengan alasan dan persetujuan.'],
     en: ['Stock adjustments', 'Correct stock with a reason and approval.'],
   },
   {
     href: '/purchasing',
     permission: 'purchase.order.read',
-    id: ['Pembelian', 'Pesanan ke pemasok dan penerimaan barang.'],
-    en: ['Purchasing', 'Supplier orders and goods receipts.'],
+    icon: 'cart',
+    id: ['Pembelian', 'Pesanan ke pemasok, tagihan, dan hutang.'],
+    en: ['Purchasing', 'Supplier orders, invoices, and payables.'],
+  },
+  {
+    href: '/approvals',
+    permission: 'approval.request.read',
+    icon: 'approve',
+    id: ['Persetujuan', 'Periksa permintaan yang menunggu keputusan Anda.'],
+    en: ['Approvals', 'Review requests waiting for your decision.'],
+  },
+  {
+    href: '/reports/sales',
+    permission: 'report.read',
+    alsoPermission: 'sales.order.read',
+    icon: 'chart',
+    id: ['Laporan', 'Omzet, pembayaran, dan laba kotor.'],
+    en: ['Reports', 'Sales, payments, and gross profit.'],
   },
   {
     href: '/master/products',
     permission: 'master.product.read',
+    icon: 'package',
     id: ['Data barang', 'Daftar produk, satuan, dan barcode.'],
     en: ['Products', 'Products, units, and barcodes.'],
   },
@@ -79,7 +129,11 @@ export default function HomePage() {
   const { t, locale } = useLocale();
   const en = locale === 'en-US';
   const permissions = profile?.permissions ?? [];
-  const available = shortcuts.filter((item) => permissions.includes(item.permission));
+  const available = shortcuts.filter(
+    (item) =>
+      permissions.includes(item.permission) &&
+      (!item.alsoPermission || permissions.includes(item.alsoPermission)),
+  );
   const branch = profile?.session.context.branch_id;
   return (
     <Protected>
@@ -105,11 +159,10 @@ export default function HomePage() {
             <Link href="/select-context">{t('chooseOperationalContext')}</Link>
           </p>
         ) : null}
-        <OwnerDashboard />
         {available.length ? (
           <section aria-labelledby="shortcut-heading">
             <h2 id="shortcut-heading" className="section-title">
-              {en ? 'Start working' : 'Mulai kerja'}
+              {en ? 'Main menu' : 'Menu utama'}
             </h2>
             <ul className="shortcut-grid">
               {available.map((item) => {
@@ -117,7 +170,10 @@ export default function HomePage() {
                 return (
                   <li key={item.href}>
                     <Link className="shortcut" href={item.href}>
-                      <strong>{title}</strong> <span>{body}</span>
+                      <span className="shortcut-icon">
+                        <Icon name={item.icon} size={26} />
+                      </span>
+                      <strong>{title}</strong> <span className="shortcut-body">{body}</span>
                     </Link>
                   </li>
                 );
@@ -134,6 +190,7 @@ export default function HomePage() {
             </p>
           </section>
         )}
+        <OwnerDashboard />
       </PageShell>
     </Protected>
   );

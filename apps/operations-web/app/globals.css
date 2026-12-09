@@ -476,7 +476,9 @@ button.sidebar-toggle {
   font-weight: 600;
 }
 .sidebar-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.5rem 0.6rem 0.5rem 0.75rem;
   border-left: 4px solid transparent;
   border-radius: 0 var(--radius) var(--radius) 0;
@@ -493,6 +495,14 @@ button.sidebar-toggle {
   background: #262321;
   color: #ffffff;
   font-weight: 700;
+}
+.sidebar-link .ui-icon {
+  flex: none;
+  color: #a39d96;
+}
+.sidebar-link:hover .ui-icon,
+.sidebar-link[aria-current='page'] .ui-icon {
+  color: #ff5f70;
 }
 .app-sidebar a:focus-visible,
 .app-sidebar button:focus-visible,
@@ -569,33 +579,83 @@ button.sidebar-logout:hover {
 }
 .shortcut-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 0.75rem;
-  margin: 0;
+  margin: 0 0 2rem;
   padding: 0;
   list-style: none;
 }
 .shortcut {
   display: grid;
-  gap: 0.35rem;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 0.85rem;
+  row-gap: 0.2rem;
+  align-items: start;
   height: 100%;
-  padding: 1.1rem 1.15rem 1.2rem;
+  padding: 1rem 1.05rem;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--ink);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   text-decoration: none;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.shortcut-icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius);
+  background: var(--error-paper);
+  color: var(--brand);
 }
 .shortcut strong {
-  font-size: 1.1rem;
+  align-self: center;
+  font-size: 1.05rem;
   font-stretch: 112%;
 }
-.shortcut span {
+.shortcut-body {
   color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
 }
 .shortcut:hover {
-  border-top-color: var(--red);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.shortcut:hover .shortcut-icon {
+  background: var(--brand);
+  color: var(--paper);
+}
+@media (max-width: 560px) {
+  .shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .shortcut {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    padding: 0.85rem;
+  }
+  .shortcut-icon {
+    grid-row: auto;
+    margin-bottom: 0.35rem;
+  }
+  .shortcut strong {
+    align-self: start;
+  }
+  .shortcut-body {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shortcut {
+    transition: none;
+  }
 }
 .filter-form {
   display: grid;
