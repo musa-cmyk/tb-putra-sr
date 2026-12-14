@@ -114,6 +114,28 @@ memberi **kata sandi sementara** (menu Akses).
 
 Bila sandi aplikasi bocor, cabut di halaman Sandi aplikasi Google lalu buat yang baru.
 
+## Reset demo (DEMO-RESET-1, keputusan Owner 2026-12-14)
+
+Mengosongkan **seluruh** database demo (data contoh, transaksi demo, hasil impor uji) lalu mengisi
+ulang data contoh. **Hanya untuk demo.** Skrip menolak jalan tanpa `APP_ENV=staging` dan kalimat
+konfirmasi. Tidak menyentuh skema Supabase lain dan tidak menghapus extension.
+
+Di PowerShell laptop Owner:
+
+```
+docker exec -e APP_ENV=staging -e DEMO_RESET_CONFIRM=HAPUS-SEMUA-DATA-DEMO tbpsr-demo node infra/demo/reset-demo.mjs
+docker restart tbpsr-demo
+docker logs -f tbpsr-demo          # tunggu "Demo start: READY", lalu Ctrl+C
+docker exec -e DEMO_PUBLIC_HOSTNAME=tbpsr-katalog.vercel.app -e DEMO_OPERATIONS_HOSTNAMES=tbpsr-demo.vercel.app -e DEMO_RESET_PASSWORDS=1 tbpsr-demo node infra/demo/seed/seed-demo.mjs
+docker exec tbpsr-demo cat /tmp/tbpsr-demo-akun.txt
+```
+
+- Kata sandi `admin` tetap (dari env); kasir/pemeriksa/gudang mendapat kata sandi baru.
+- `DEMO_OPERATIONS_HOSTNAMES` mendaftarkan ulang alamat Vercel demo; tanpa itu
+  `tbpsr-demo.vercel.app` tidak bisa dipakai setelah reset.
+- Katalog publik perlu diisi dan diterbitkan lagi oleh Pemilik.
+- Selama reset sampai seed selesai (± 5 menit) demo tidak bisa dipakai.
+
 ## Sebelum demo ke client
 
 - Buka link **5 menit sebelum** demo: aplikasi gratis tidur setelah 15 menit tidak dipakai, dan

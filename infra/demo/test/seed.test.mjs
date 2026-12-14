@@ -352,7 +352,9 @@ test('public hostname: skipped without DEMO_PUBLIC_HOSTNAME, registered once, ne
     verification_method: 'STAGING_SYSTEM',
   });
   assert.equal(statements.length, 1);
-  assert.match(statements[0].text, /site_type='PUBLIC' AND verification_method='STAGING_SYSTEM'/);
+  assert.match(statements[0].text, /site_type=\?/);
+  assert.match(statements[0].text, /verification_method='STAGING_SYSTEM'/);
+  assert.ok(statements[0].values.includes('PUBLIC'));
   assert.match(statements[0].text, /verification_status='PENDING'/);
   assert.ok(statements[0].values.includes('tbpsr-katalog.vercel.app'));
   assert.equal(audits.length, 1);
@@ -458,4 +460,60 @@ test('policy step: kept when active, renumbered when all deactivated, read from 
     { step_no: 2, active: false },
   ]);
   assert.equal(renumbered.posts[0].body.step_no, 3);
+});
+
+// DEMO-RESET-1: the reset refuses anything but an explicit staging request.
+test('demo reset: refuses without staging and the confirmation phrase', async () => {
+  const { assertResetAllowed, CONFIRM_PHRASE } = await import('../reset-demo.mjs');
+  const ok = {
+    APP_ENV: 'staging',
+    DEMO_RESET_CONFIRM: CONFIRM_PHRASE,
+    DATABASE_URL: 'postgres://x',
+  };
+  assert.doesNotThrow(() => assertResetAllowed(ok));
+  assert.throws(() => assertResetAllowed({ ...ok, APP_ENV: 'production' }), /staging/);
+  assert.throws(() => assertResetAllowed({ ...ok, APP_ENV: undefined }), /staging/);
+  assert.throws(
+    () => assertResetAllowed({ ...ok, DEMO_RESET_CONFIRM: 'ya' }),
+    /DEMO_RESET_CONFIRM/,
+  );
+  assert.throws(() => assertResetAllowed({ ...ok, DATABASE_URL: '' }), /DATABASE_URL/);
+});
+
+test('operations hostnames: each listed name registered as OPERATIONS STAGING, audited', async () => {
+  const { seedOperationsHostnames } = await import('../seed/public-host.mjs');
+  const posts = [];
+  const audits = [];
+  const statements = [];
+  const trx = {};
+  const ctx = {
+    api: {
+      get: async () => [],
+      post: async (_t, _path, body) => (
+        posts.push(body),
+        { id: '00000000-0000-4000-8000-00000000000a' }
+      ),
+    },
+    admin: () => 't',
+    log: () => undefined,
+    db: { transaction: () => ({ execute: async (work) => work(trx) }) },
+    sql: (strings, ...values) => ({
+      execute: async () => (statements.push(values), { numAffectedRows: 1n }),
+    }),
+    company: 'c',
+    adminUserId: 'a',
+    security: { appendAuditLog: async (_t, entry) => audits.push(entry) },
+  };
+  assert.deepEqual(await seedOperationsHostnames({ ...ctx, hostnames: undefined }), []);
+  await seedOperationsHostnames({ ...ctx, hostnames: ' TBPSR-Demo.vercel.app , ' });
+  assert.deepEqual(posts, [
+    {
+      hostname: 'tbpsr-demo.vercel.app',
+      site_type: 'OPERATIONS',
+      hostname_type: 'STAGING',
+      verification_method: 'STAGING_SYSTEM',
+    },
+  ]);
+  assert.ok(statements[0].includes('OPERATIONS'));
+  assert.equal(audits[0].action, 'demo.operations_hostname.verified');
 });

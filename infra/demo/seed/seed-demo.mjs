@@ -12,7 +12,7 @@ import { approver, seedCatalog } from './catalog.mjs';
 import { seedConfiguration } from './config.mjs';
 import { seedBranches } from './branches.mjs';
 import { seedProductPhotos } from './photos.mjs';
-import { seedPublicHostname } from './public-host.mjs';
+import { seedOperationsHostnames, seedPublicHostname } from './public-host.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const env = { ...process.env };
@@ -109,6 +109,17 @@ try {
         api,
         admin: () => maker,
         hostname: env.DEMO_PUBLIC_HOSTNAME,
+        log,
+        db,
+        sql,
+        company,
+        adminUserId: env.adminUserId,
+        security,
+      });
+      await seedOperationsHostnames({
+        api,
+        admin: () => maker,
+        hostnames: env.DEMO_OPERATIONS_HOSTNAMES,
         log,
         db,
         sql,
