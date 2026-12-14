@@ -9,7 +9,45 @@ import { stepKey } from './http.mjs';
 
 const HOSTNAME = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/;
 
-export async function seedPublicHostname({
+export async function seedPublicHostname(ctx) {
+  if (!ctx.hostname) {
+    ctx.log('katalog publik: DEMO_PUBLIC_HOSTNAME tidak diisi, dilewati');
+    return null;
+  }
+  return seedStagingHostname({
+    ...ctx,
+    siteType: 'PUBLIC',
+    hostnameType: 'PRIMARY',
+    label: 'katalog publik',
+    envName: 'DEMO_PUBLIC_HOSTNAME',
+    keyPrefix: 'public-hostname',
+  });
+}
+
+// DEMO-RESET-1: the demo's extra OPERATIONS address (tbpsr-demo.vercel.app) is registered the
+// same way, so the Vercel demo keeps working after a reset of the demo database.
+export async function seedOperationsHostnames(ctx) {
+  const names = (ctx.hostnames ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const rows = [];
+  for (const hostname of names)
+    rows.push(
+      await seedStagingHostname({
+        ...ctx,
+        hostname,
+        siteType: 'OPERATIONS',
+        hostnameType: 'STAGING',
+        label: 'alamat aplikasi',
+        envName: 'DEMO_OPERATIONS_HOSTNAMES',
+        keyPrefix: 'operations-hostname',
+      }),
+    );
+  return rows;
+}
+
+async function seedStagingHostname({
   api,
   admin,
   hostname,
@@ -19,24 +57,25 @@ export async function seedPublicHostname({
   company,
   adminUserId,
   security,
+  siteType,
+  hostnameType,
+  label,
+  envName,
+  keyPrefix,
 }) {
-  if (!hostname) {
-    log('katalog publik: DEMO_PUBLIC_HOSTNAME tidak diisi, dilewati');
-    return null;
-  }
   const name = hostname.trim().toLowerCase();
-  if (!HOSTNAME.test(name)) throw new Error('DEMO_PUBLIC_HOSTNAME bukan nama host yang sah');
+  if (!HOSTNAME.test(name)) throw new Error(`${envName} bukan nama host yang sah`);
 
   const existing = (await api.get(admin(), '/api/v1/publication/hostnames')) ?? [];
   const found = existing.find((row) => row.hostname === name);
-  if (found && found.site_type !== 'PUBLIC')
-    throw new Error(`katalog publik: ${name} sudah dipakai sebagai alamat ${found.site_type}`);
+  if (found && found.site_type !== siteType)
+    throw new Error(`${label}: ${name} sudah dipakai sebagai alamat ${found.site_type}`);
   if (found?.verification_status === 'VERIFIED' && found.active) {
-    log(`katalog publik: ${name} sudah terdaftar`);
+    log(`${label}: ${name} sudah terdaftar`);
     return found;
   }
   if (found && found.verification_status === 'REVOKED')
-    throw new Error(`katalog publik: ${name} pernah dicabut; daftarkan nama lain`);
+    throw new Error(`${label}: ${name} pernah dicabut; daftarkan nama lain`);
 
   // The same key replays the original create (PUB-ADM-016, audited) instead of adding a second row.
   const created = await api.post(
@@ -44,11 +83,11 @@ export async function seedPublicHostname({
     '/api/v1/publication/hostnames',
     {
       hostname: name,
-      site_type: 'PUBLIC',
-      hostname_type: 'PRIMARY',
+      site_type: siteType,
+      hostname_type: hostnameType,
       verification_method: 'STAGING_SYSTEM',
     },
-    { key: stepKey('public-hostname', name) },
+    { key: stepKey(keyPrefix, name) },
   );
   // PUB-ADM-017 verifies only DNS_TXT outside development, and a *.vercel.app name cannot carry
   // the TXT record. Like bootstrap-tenant does for the demo's OPERATIONS hostname, the staging seed
@@ -59,21 +98,24 @@ export async function seedPublicHostname({
         verified_at=now(), verified_by=${adminUserId}::uuid, verification_token_hash=NULL,
         version_no=version_no+1, updated_at=now(), updated_by=${adminUserId}::uuid
       WHERE company_id=${company}::uuid AND id=${created.id}::uuid AND hostname=${name}
-        AND site_type='PUBLIC' AND verification_method='STAGING_SYSTEM'
+        AND site_type=${siteType} AND verification_method='STAGING_SYSTEM'
         AND verification_status='PENDING' AND deleted_at IS NULL`.execute(trx);
     if (Number(updated.numAffectedRows ?? 0) !== 1)
-      throw new Error(`katalog publik: ${name} tidak dapat diverifikasi`);
+      throw new Error(`${label}: ${name} tidak dapat diverifikasi`);
     await security.appendAuditLog(trx, {
       companyId: company,
       actorUserId: adminUserId,
       actorType: 'USER',
-      action: 'demo.public_hostname.verified',
+      action:
+        siteType === 'PUBLIC'
+          ? 'demo.public_hostname.verified'
+          : 'demo.operations_hostname.verified',
       entityType: 'company_hostname',
       entityId: created.id,
       requestId: randomUUID(),
       after: { hostname: name, verification_status: 'VERIFIED', seed: 'DEMO_ONLINE' },
     });
   });
-  log(`katalog publik: ${name} didaftarkan dan diverifikasi`);
+  log(`${label}: ${name} didaftarkan dan diverifikasi`);
   return { ...created, verification_status: 'VERIFIED' };
 }
