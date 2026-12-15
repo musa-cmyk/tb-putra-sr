@@ -3,7 +3,7 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocale } from '../lib/i18n';
 import { Icon, type IconName } from './icons';
 import { TopBar } from './top-bar';
@@ -45,7 +45,49 @@ export function activeNavHref(pathname: string | null, hrefs: string[]): string 
   return best;
 }
 
+// UI-NAV-01: every page renders its own AppHeader, so the side menu is mounted anew on each
+// navigation and its scroll position used to jump back to the top. The position is kept for the
+// browser tab in sessionStorage and restored before paint; the open page's entry is then brought
+// into view only if it would otherwise be hidden.
+export const SIDEBAR_SCROLL_KEY = 'tbpsr-sidebar-scroll-v1';
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+export function useSidebarScroll() {
+  const ref = useRef<HTMLElement | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const nav = ref.current;
+    if (!nav) return;
+    let saved = 0;
+    try {
+      saved = Number(window.sessionStorage.getItem(SIDEBAR_SCROLL_KEY) ?? 0) || 0;
+    } catch {
+      saved = 0;
+    }
+    nav.scrollTop = saved;
+    const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (current) {
+      const top = current.offsetTop - nav.offsetTop;
+      if (top < nav.scrollTop || top + current.offsetHeight > nav.scrollTop + nav.clientHeight)
+        nav.scrollTop = Math.max(0, top - nav.clientHeight / 3);
+    }
+    const remember = () => {
+      try {
+        window.sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(Math.round(nav.scrollTop)));
+      } catch {
+        // Storage can be unavailable (private mode); the menu still works, it just starts at the top.
+      }
+    };
+    nav.addEventListener('scroll', remember, { passive: true });
+    return () => {
+      remember();
+      nav.removeEventListener('scroll', remember);
+    };
+  }, []);
+  return ref;
+}
+
 export function AppHeader() {
+  const sidebarNav = useSidebarScroll();
   const { profile, logout } = useSession();
   const { t, locale } = useLocale();
   const customerMessages = useCustomerMessages();
@@ -405,7 +447,7 @@ export function AppHeader() {
               {context?.branch_id ? t('selectedBranch') : t('company')}
             </span>
           </div>
-          <nav aria-label="Primary navigation" className="sidebar-nav">
+          <nav aria-label="Primary navigation" className="sidebar-nav" ref={sidebarNav}>
             <div className="sidebar-group">
               {link({ href: '/', label: t('home'), icon: 'home' })}
             </div>
