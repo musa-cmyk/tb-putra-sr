@@ -1824,3 +1824,79 @@ label:has(> input[type='radio']) {
   flex-wrap: wrap;
   gap: 0.6rem;
 }
+
+/* NOTIF-01 lonceng notifikasi */
+.bell {
+  position: relative;
+}
+.bell-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+.bell-button:hover {
+  border-color: var(--brand);
+  background: var(--error-paper);
+}
+.bell-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 1.3rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 99px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 0.72rem;
+  line-height: 1.2rem;
+  text-align: center;
+}
+.bell-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 40;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+.bell-title {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+.bell-panel ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bell-panel a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.bell-panel a:hover {
+  background: var(--error-paper);
+}
+.bell-panel a .ui-icon {
+  flex: none;
+  color: var(--brand);
+}
+.bell-empty {
+  margin: 0;
+  color: var(--muted);
+}

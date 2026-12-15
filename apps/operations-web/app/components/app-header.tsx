@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocale } from '../lib/i18n';
 import { Icon, type IconName } from './icons';
 import { TopBar } from './top-bar';
+import { NotificationBell } from './notification-bell';
 import { useSession } from '../providers';
 import { useCustomerMessages } from '../master/customers/customer-i18n';
 import { organizationMessages } from '../admin/organization/organization-i18n';
@@ -477,7 +478,7 @@ export function AppHeader() {
           </div>
         </div>
       </header>
-      <TopBar permissions={permissions} en={en} />
+      <TopBar permissions={permissions} en={en} bell={<NotificationBell />} />
     </>
   );
 }

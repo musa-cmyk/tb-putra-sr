@@ -3,7 +3,7 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
 import { LanguageSwitch } from '../lib/i18n';
 import { ThemeSwitch } from '../lib/theme';
@@ -91,7 +91,16 @@ function StoreClock({ en }: { en: boolean }) {
   );
 }
 
-export function TopBar({ permissions, en }: { permissions: readonly string[]; en: boolean }) {
+export function TopBar({
+  permissions,
+  en,
+  bell,
+}: {
+  permissions: readonly string[];
+  en: boolean;
+  /** NOTIF-01: the notification bell, rendered by the page header (it reads the session). */
+  bell?: ReactNode;
+}) {
   const pathname = usePathname();
   const visible = quickLinks.filter((item) =>
     item.permissions.every((permission) => permissions.includes(permission)),
@@ -122,6 +131,7 @@ export function TopBar({ permissions, en }: { permissions: readonly string[]; en
       )}
       <div className="topbar-end">
         <StoreClock en={en} />
+        {bell}
         {/* UI-TOP-02: language and theme sit beside the clock, as icons with their own select. */}
         <LanguageSwitch compact />
         <ThemeSwitch compact />
