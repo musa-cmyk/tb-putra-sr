@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '../components/icons';
 import {
   createContext,
   useCallback,
@@ -593,19 +594,23 @@ export function useLocale(): LocaleContextValue {
   return value;
 }
 
-export function LanguageSwitch() {
+export function LanguageSwitch({ compact = false }: { compact?: boolean } = {}) {
   const { locale, setLocale, t } = useLocale();
   return (
-    <div className="language-switch">
-      <label htmlFor="language-select">{t('language')}</label>
+    <div className={compact ? 'language-switch compact-switch' : 'language-switch'}>
+      {compact ? <Icon name="globe" size={18} /> : null}
+      <label htmlFor="language-select" className={compact ? 'sr-only' : undefined}>
+        {t('language')}
+      </label>
       <select
         id="language-select"
         aria-label={t('language')}
         value={locale}
         onChange={(event) => setLocale(event.target.value as Locale)}
       >
-        <option value="id-ID">{t('indonesian')}</option>
-        <option value="en-US">{t('english')}</option>
+        {/* The compact top-bar control shows the short code; its label still says "Bahasa". */}
+        <option value="id-ID">{compact ? 'ID' : t('indonesian')}</option>
+        <option value="en-US">{compact ? 'EN' : t('english')}</option>
       </select>
     </div>
   );

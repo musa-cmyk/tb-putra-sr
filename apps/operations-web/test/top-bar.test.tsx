@@ -3,6 +3,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TopBar, storeClock } from '../app/components/top-bar';
+import { LocaleProvider } from '../app/lib/i18n';
+
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <LocaleProvider>{children}</LocaleProvider>
+);
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/delivery' }));
 afterEach(cleanup);
@@ -15,6 +20,7 @@ describe('UI-TOP-01 menu cepat dan jam toko', () => {
         en={false}
         permissions={['sales.order.read', 'delivery.order.read', 'report.read']}
       />,
+      { wrapper },
     );
     const bar = within(screen.getByRole('navigation', { name: 'Menu cepat' }));
     const links = bar.getAllByRole('link');
@@ -30,8 +36,20 @@ describe('UI-TOP-01 menu cepat dan jam toko', () => {
     for (const link of links) expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
+  it('UI-TOP-02 puts language and theme beside the clock, labelled, with short language codes', () => {
+    render(<TopBar en={false} permissions={[]} />, { wrapper });
+    const language = screen.getByRole('combobox', { name: 'Bahasa' });
+    expect(
+      within(language)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['ID', 'EN']);
+    expect(screen.getByRole('combobox', { name: 'Tema' })).toBeInTheDocument();
+    expect(language.closest('.language-switch')?.querySelector('svg.ui-icon')).not.toBeNull();
+  });
+
   it('hides the report link without both permissions and the menu without any', () => {
-    render(<TopBar en={false} permissions={['report.read']} />);
+    render(<TopBar en={false} permissions={['report.read']} />, { wrapper });
     expect(screen.queryByRole('navigation', { name: 'Menu cepat' })).not.toBeInTheDocument();
   });
 
