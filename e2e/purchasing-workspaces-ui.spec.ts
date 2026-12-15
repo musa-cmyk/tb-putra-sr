@@ -245,6 +245,9 @@ async function fixture(page: Page, allowed = permissions) {
       '/api/v1/goods-receipts': receipt,
       '/api/v1/supplier-invoices': invoice,
     };
+    // NOTIF-01: the top-bar bell reads the reviewer's open approvals.
+    if (path === '/api/v1/approval-requests' && request.method() === 'GET')
+      return respond({ items: [], next_cursor: null });
     for (const [base, document] of Object.entries(resources)) {
       if (path === base) return respond({ items: [document], next_cursor: null });
       if (path === `${base}/${id}`) return respond(document);
