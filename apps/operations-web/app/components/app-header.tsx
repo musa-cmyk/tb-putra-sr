@@ -52,18 +52,20 @@ export function activeNavHref(pathname: string | null, hrefs: string[]): string 
 export const SIDEBAR_SCROLL_KEY = 'tbpsr-sidebar-scroll-v1';
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
+function readSavedScroll() {
+  try {
+    return Number(window.sessionStorage.getItem(SIDEBAR_SCROLL_KEY) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function useSidebarScroll() {
   const ref = useRef<HTMLElement | null>(null);
   useIsomorphicLayoutEffect(() => {
     const nav = ref.current;
     if (!nav) return;
-    let saved = 0;
-    try {
-      saved = Number(window.sessionStorage.getItem(SIDEBAR_SCROLL_KEY) ?? 0) || 0;
-    } catch {
-      saved = 0;
-    }
-    nav.scrollTop = saved;
+    nav.scrollTop = readSavedScroll();
     const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
     if (current) {
       const top = current.offsetTop - nav.offsetTop;
