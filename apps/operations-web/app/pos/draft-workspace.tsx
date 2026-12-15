@@ -17,6 +17,8 @@ import { formatSalesDecimal } from '../sales/orders/sales-decimal';
 import styles from './draft-workspace.module.css';
 import type { RegisterPosContextControl } from './pos-context-control';
 import { posStockWarnings } from './pos-stock-warning';
+import { QuickCashPanel } from './quick-cash-panel';
+import type { QuickCashPort } from './quick-cash';
 
 export interface DraftReceipt {
   id: string;
@@ -77,6 +79,8 @@ interface Props {
   context?: CartContext;
   options?: readonly CartOption[];
   port?: DraftPort;
+  /** POS-QUICK-01: shown only when the screen passes a port (the cashier holds every permission). */
+  quickCash?: QuickCashPort | undefined;
 }
 // Tidak mengaktifkan writer/runtime atau memberikan otoritas melalui UI.
 export function SalesDraftWorkspace({
@@ -92,6 +96,7 @@ export function SalesDraftWorkspace({
   initialOrderId,
   canCreate = true,
   scanLookup,
+  quickCash,
 }: Props) {
   if (!enabled || !context || !port)
     return (
@@ -116,6 +121,7 @@ export function SalesDraftWorkspace({
         initialOrderId={initialOrderId}
         canCreate={canCreate}
         scanLookup={scanLookup}
+        quickCash={quickCash}
       />
     );
   } catch {
@@ -139,6 +145,7 @@ function DraftSession({
   initialOrderId,
   canCreate,
   scanLookup,
+  quickCash,
 }: {
   registerOptionPicker?: ((pick: ((optionId: string) => void) | null) => void) | undefined;
   registerContextControl?: RegisterPosContextControl | undefined;
@@ -147,6 +154,7 @@ function DraftSession({
   embedded: boolean;
   context: CartContext;
   options: CartOption[];
+  quickCash?: QuickCashPort | undefined;
   port: DraftPort;
   initialOrderId?: string | undefined;
   canCreate: boolean;
@@ -338,7 +346,7 @@ function DraftSession({
     });
   }
   async function save(hold: boolean) {
-    if (!cart.lines.length || (!receipt && !canCreate)) return false;
+    if (!cart.lines.length || (!receipt && !canCreate)) return null;
     let ready: typeof cart;
     try {
       ready = {
@@ -355,7 +363,7 @@ function DraftSession({
       setCart(ready);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Jumlah barang tidak sah.');
-      return false;
+      return null;
     }
     setBusy(true);
     setError(null);
@@ -417,10 +425,10 @@ function DraftSession({
           : 'Konsep tersimpan. Belum menjadi penjualan.',
       );
       if (hold) setClosed(true);
-      return true;
+      return result;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Penyimpanan gagal. Isi keranjang dipertahankan.');
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
@@ -766,11 +774,33 @@ function DraftSession({
           </dl>
         </section>
       )}
-      <div className={styles.actions}>
-        <button disabled>Confirm belum tersedia</button>
-        <button disabled>Bayar belum tersedia</button>
-        <button disabled>POST belum tersedia</button>
-      </div>
+      {quickCash ? (
+        <QuickCashPanel
+          port={quickCash}
+          disabled={!cart.lines.length || (!receipt && !canCreate)}
+          estimate={receipt && !dirty ? receipt.grand_total : null}
+          prepare={async () => {
+            if (receipt && !dirty) return receipt.id;
+            return (await save(false))?.id ?? null;
+          }}
+          onNewSale={() => {
+            setCart(createTemporaryCart(context));
+            setReceipt(null);
+            onOrderIdChange?.(null);
+            setServerIds({});
+            setEdits({});
+            setDirty(false);
+            pending.current = null;
+            setAnnouncement('Transaksi selesai. Keranjang siap untuk pelanggan berikutnya.');
+          }}
+        />
+      ) : (
+        <div className={styles.actions}>
+          <button disabled>Confirm belum tersedia</button>
+          <button disabled>Bayar belum tersedia</button>
+          <button disabled>POST belum tersedia</button>
+        </div>
+      )}
     </Container>
   );
 }
