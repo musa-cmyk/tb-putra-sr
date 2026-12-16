@@ -4,8 +4,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { LanguageSwitch, useLocale } from '../lib/i18n';
-import { ThemeSwitch } from '../lib/theme';
+import { useLocale } from '../lib/i18n';
 import { Icon, type IconName } from './icons';
 import { TopBar } from './top-bar';
 import { useSession } from '../providers';
@@ -422,8 +421,6 @@ export function AppHeader() {
             </div>
           </nav>
           <div className="sidebar-footer">
-            <LanguageSwitch />
-            <ThemeSwitch />
             <button
               className="sidebar-logout"
               type="button"

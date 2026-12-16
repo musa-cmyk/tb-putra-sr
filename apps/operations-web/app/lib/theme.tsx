@@ -1,4 +1,5 @@
 'use client';
+import { Icon } from '../components/icons';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useLocale } from './i18n';
 export type Theme = 'light' | 'dark';
@@ -45,12 +46,19 @@ export function ThemeInitializer() {
   }, []);
   return null;
 }
-export function ThemeSwitch() {
+export function ThemeSwitch({ compact = false }: { compact?: boolean } = {}) {
   const theme = useSyncExternalStore(subscribe, snapshot, serverSnapshot),
     { t } = useLocale();
   return (
-    <div className="language-switch theme-switch">
-      <label htmlFor="theme-select">{t('theme')}</label>
+    <div
+      className={
+        compact ? 'language-switch theme-switch compact-switch' : 'language-switch theme-switch'
+      }
+    >
+      {compact ? <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={18} /> : null}
+      <label htmlFor="theme-select" className={compact ? 'sr-only' : undefined}>
+        {t('theme')}
+      </label>
       <select
         id="theme-select"
         value={theme}

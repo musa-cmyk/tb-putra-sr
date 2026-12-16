@@ -1679,3 +1679,37 @@ p + .card {
   stroke: var(--brand);
   stroke-width: 2;
 }
+
+/* UI-TOP-02 bahasa dan tema di bilah atas */
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+}
+.compact-switch {
+  position: relative;
+  gap: 0;
+}
+.compact-switch .ui-icon {
+  position: absolute;
+  left: 0.6rem;
+  color: var(--brand);
+  pointer-events: none;
+}
+.compact-switch select {
+  min-height: 40px;
+  padding: 0.35rem 0.5rem 0.35rem 2.1rem;
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+@media (max-width: 960px) {
+  .topbar-end {
+    gap: 0.35rem;
+  }
+  .compact-switch select {
+    padding-right: 0.2rem;
+    font-size: 0.8rem;
+  }
+}

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Icon, type IconName } from './icons';
+import { LanguageSwitch } from '../lib/i18n';
+import { ThemeSwitch } from '../lib/theme';
 
 // UI-TOP-01: a quick menu along the top of every page (the work a store opens all day) and the
 // store's day, date and time. Links show only with their permission, the server checks again.
@@ -118,7 +120,12 @@ export function TopBar({ permissions, en }: { permissions: readonly string[]; en
       ) : (
         <span />
       )}
-      <StoreClock en={en} />
+      <div className="topbar-end">
+        <StoreClock en={en} />
+        {/* UI-TOP-02: language and theme sit beside the clock, as icons with their own select. */}
+        <LanguageSwitch compact />
+        <ThemeSwitch compact />
+      </div>
     </section>
   );
 }
