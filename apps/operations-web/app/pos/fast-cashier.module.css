@@ -1,0 +1,266 @@
+.fast {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(22rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.fast > * {
+  min-width: 0;
+}
+.picker {
+  display: grid;
+  gap: 0.75rem;
+}
+.searchRow label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+.searchBox {
+  display: flex;
+  gap: 0.5rem;
+}
+.searchBox input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  font-size: 1.15rem;
+  border: 2px solid var(--strong);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chips button {
+  margin: 0;
+  min-height: 40px;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+}
+.chip {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.chipOn {
+  background: var(--action);
+  color: var(--action-ink);
+  border: 1px solid var(--action);
+}
+.units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.6rem;
+  border: 1px solid var(--warning-line);
+  background: var(--warning-paper);
+  border-radius: var(--radius);
+}
+.units p {
+  margin: 0;
+  width: 100%;
+  color: var(--warning-ink);
+}
+.units button {
+  margin: 0;
+}
+.empty {
+  color: var(--muted);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.7rem;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.card:hover:not(:disabled) {
+  border-color: var(--strong);
+  background: var(--wash);
+}
+.card:disabled {
+  opacity: 0.55;
+}
+.cardName {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.cardMeta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.cardPrice {
+  font-weight: 700;
+  color: var(--brand);
+}
+.till {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--black);
+  border-radius: var(--radius);
+  background: var(--paper);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.till h2 {
+  margin: 0;
+}
+.note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.error {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-left: 4px solid var(--danger);
+  background: var(--error-paper);
+}
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+.lineName {
+  display: grid;
+  min-width: 0;
+}
+.warn {
+  font-size: 0.8rem;
+  color: var(--warning-ink);
+}
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.qty button {
+  margin: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.qty input {
+  width: 3.6rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  text-align: center;
+}
+.remove {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--line);
+}
+.emptyCart {
+  margin: 0;
+  color: var(--muted);
+}
+.totalBox {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.8rem;
+  border-radius: var(--radius);
+  background: var(--wash);
+}
+.totalBox span,
+.totalBox small {
+  color: var(--muted);
+}
+.totalBox strong {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.pay {
+  display: grid;
+  gap: 0.5rem;
+}
+.pay label {
+  font-weight: 700;
+}
+.pay input {
+  min-height: 48px;
+  font-size: 1.2rem;
+}
+.pay button {
+  margin: 0;
+}
+.tenders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.payButton {
+  min-height: 56px;
+  font-size: 1.2rem;
+}
+.done {
+  display: grid;
+  gap: 0.5rem;
+}
+.change {
+  margin: 0;
+  display: grid;
+  font-size: 1rem;
+}
+.change strong {
+  font-size: 2.2rem;
+}
+.doneActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.doneActions > * {
+  margin: 0;
+}
+.modeBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.modeBar button {
+  margin: 0;
+}
+@media (max-width: 899px) {
+  .fast {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .till {
+    position: static;
+    max-height: none;
+  }
+}

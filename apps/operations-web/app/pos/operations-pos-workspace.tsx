@@ -31,7 +31,20 @@ import {
 import type { QuickCashPort, QuickOrder, QuickPosted } from './quick-cash';
 import type { PosContextControl, RegisterPosContextControl } from './pos-context-control';
 import { PosLookupCatalog } from './pos-lookup-catalog';
+import { FastCashier } from './fast-cashier';
 import styles from './operations-pos.module.css';
+import fastStyles from './fast-cashier.module.css';
+
+// POS-FAST-01: the cashier's last choice between Kasir cepat and Mode lengkap, per browser.
+export const POS_MODE_KEY = 'tbpsr-pos-mode-v1';
+function readMode(): 'fast' | 'full' | null {
+  try {
+    const value = window.localStorage.getItem(POS_MODE_KEY);
+    return value === 'fast' || value === 'full' ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 // Guard tampilan memakai proyeksi sesi existing. Otoritas perintah tetap di server.
 export function hasPosContext(profile: SessionProfile | null): boolean {
@@ -111,10 +124,7 @@ export function OperationsPosWorkspace() {
       ) : (
         <>
           <AppHeader />
-          <PageShell title="Kasir" eyebrow="Konsep penjualan">
-            <Notice>
-              Konsep belum menjadi penjualan. Menyimpan atau menahan konsep tidak menahan stok.
-            </Notice>
+          <PageShell title="Kasir" eyebrow="Penjualan di toko">
             {!contextAvailable ? (
               <section aria-label="Konteks kasir">
                 <Notice kind="error">
@@ -379,6 +389,21 @@ function PosLookupSession({
         },
       }
     : undefined;
+  // Kasir cepat needs every quick-cash permission; an order opened by URL stays in Mode lengkap.
+  const [mode, setMode] = useState<'fast' | 'full'>(() =>
+    quickCash && !orderId ? (readMode() ?? 'fast') : 'full',
+  );
+  const chooseMode = (next: 'fast' | 'full') => {
+    setMode(next);
+    setActiveOrderId(orderId);
+    setHistory(null);
+    setStale(false);
+    try {
+      window.localStorage.setItem(POS_MODE_KEY, next);
+    } catch {
+      // Storage may be unavailable; the choice then lasts for this page only.
+    }
+  };
   const port: DraftPort = {
     create: async (body, key) =>
       (
@@ -416,8 +441,81 @@ function PosLookupSession({
       return { ...result, options: sources };
     },
   };
+  const scanLookup = async (barcode: string, id?: string) => {
+    const params = new URLSearchParams({ barcode: barcode.trim(), page_size: '100' });
+    if (id ?? orderId) params.set('order_id', (id ?? orderId)!);
+    return (await request<Lookup>('/api/v1/pos/items?' + params.toString())).data.items.map(
+      mapOption,
+    );
+  };
+  const modeBar = quickCash ? (
+    <div className={fastStyles.modeBar} role="group" aria-label="Tampilan kasir">
+      <button
+        type="button"
+        className={mode === 'fast' ? undefined : 'secondary'}
+        aria-pressed={mode === 'fast'}
+        onClick={() => chooseMode('fast')}
+      >
+        Kasir cepat
+      </button>
+      <button
+        type="button"
+        className={mode === 'full' ? undefined : 'secondary'}
+        aria-pressed={mode === 'full'}
+        onClick={() => chooseMode('full')}
+      >
+        Mode lengkap
+      </button>
+    </div>
+  ) : null;
+  if (mode === 'fast' && quickCash)
+    return (
+      <>
+        {modeBar}
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        {!projection ? (
+          <Notice>Memuat daftar barang…</Notice>
+        ) : (
+          <FastCashier
+            context={projection.context}
+            options={projection.options}
+            items={projection.visible}
+            port={port}
+            quickCash={quickCash}
+            canCreate={canCreate}
+            registerContextControl={registerContextControl}
+            onSwitchContext={onSwitchContext}
+            onOrderIdChange={(id) => setActiveOrderId(id ?? undefined)}
+            scanLookup={scanLookup}
+            searchLookup={async (term) => {
+              const found = await load(term, activeOrderId);
+              setProjection((previous) => {
+                if (!previous) return found;
+                const known = new Set(previous.options.map((o) => o.option_id));
+                return {
+                  ...previous,
+                  options: [
+                    ...previous.options,
+                    ...found.options.filter((o) => !known.has(o.option_id)),
+                  ],
+                  visible: [
+                    ...previous.visible,
+                    ...found.visible.filter((o) => !known.has(o.option_id)),
+                  ],
+                };
+              });
+              return found.visible.map((row) => row.option_id);
+            }}
+          />
+        )}
+      </>
+    );
   return (
     <>
+      {modeBar}
+      <Notice>
+        Konsep belum menjadi penjualan. Menyimpan atau menahan konsep tidak menahan stok.
+      </Notice>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -504,13 +602,7 @@ function PosLookupSession({
                   setStale(false);
                 }
               }}
-              scanLookup={async (barcode, id) => {
-                const params = new URLSearchParams({ barcode: barcode.trim(), page_size: '100' });
-                if (id ?? orderId) params.set('order_id', (id ?? orderId)!);
-                return (
-                  await request<Lookup>('/api/v1/pos/items?' + params.toString())
-                ).data.items.map(mapOption);
-              }}
+              scanLookup={scanLookup}
             />
           </div>
         </div>
