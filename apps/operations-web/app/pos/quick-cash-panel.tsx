@@ -6,6 +6,7 @@ import {
   CASH_CLOSED_MESSAGE,
   newQuickKeys,
   QuickCashStop,
+  quickCashErrorText,
   runQuickCash,
   type QuickCashPort,
   type QuickKeys,
@@ -50,15 +51,19 @@ export function QuickCashPanel({
     if (busy) return;
     setBusy(true);
     setError(null);
+    let lastStep: QuickStep | null = null;
     try {
       const orderId = await prepare();
       if (!orderId) return;
       if (keys.current?.orderId !== orderId) keys.current = newQuickKeys(orderId);
-      const done = await runQuickCash(port, keys.current, tendered, setStep);
+      const done = await runQuickCash(port, keys.current, tendered, (next) => {
+        lastStep = next;
+        setStep(next);
+      });
       setResult({ ...done, orderId });
     } catch (e) {
       setError({
-        text: e instanceof Error ? e.message : 'Pembayaran belum selesai.',
+        text: quickCashErrorText(e, e instanceof QuickCashStop ? e.step : lastStep),
         saleRecorded: e instanceof QuickCashStop && e.saleRecorded,
       });
     } finally {

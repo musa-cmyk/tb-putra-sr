@@ -5,6 +5,7 @@
 //   → cash payment draft (payment receipt create) → post the payment.
 // A step that needs a Pemeriksa or fails stops the run with a plain message; a retry repeats only
 // the steps the server has not recorded yet (same keys, server replays).
+import { ApiError } from '../lib/api';
 import { tenderInput } from '../payments/receipts/cash-payment-api';
 
 export const WALK_IN_CUSTOMER_CODE = 'UMUM';
@@ -64,6 +65,34 @@ export type QuickStep = 'check' | 'customer' | 'confirm' | 'post' | 'pay';
 /** CASH-OPEN-01: shown when the counter has no open cash drawer; the UI adds a "Buka kas" link. */
 export const CASH_CLOSED_MESSAGE =
   'Kas belum dibuka. Tekan "Buka kas", isi uang awal di laci, lalu kembali ke sini dan tekan Bayar lagi.';
+
+const stepFailed: Record<QuickStep, string> = {
+  check: 'Pemeriksaan sebelum bayar gagal',
+  customer: 'Mengisi pelanggan Umum gagal',
+  confirm: 'Konfirmasi penjualan gagal',
+  post: 'Pembukuan penjualan gagal',
+  pay: 'Pencatatan pembayaran gagal',
+};
+
+/**
+ * POS-QUICK-02 (Owner 2026-12-16): a server refusal must say which step failed and why. The
+ * server's own field messages (often Indonesian) are shown after its summary.
+ */
+export function quickCashErrorText(error: unknown, step: QuickStep | null): string {
+  if (error instanceof QuickCashStop) return error.message;
+  if (!(error instanceof Error)) return 'Pembayaran belum selesai.';
+  const details =
+    error instanceof ApiError && error.fieldErrors.length
+      ? ' (' +
+        error.fieldErrors
+          .slice(0, 3)
+          .map((f) => f.field + ': ' + f.message)
+          .join('; ') +
+        ')'
+      : '';
+  const code = error instanceof ApiError ? ' [' + error.code + ']' : '';
+  return (step ? stepFailed[step] + ': ' : '') + error.message + details + code;
+}
 
 export class QuickCashStop extends Error {
   constructor(
