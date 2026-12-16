@@ -1713,3 +1713,114 @@ p + .card {
     font-size: 0.8rem;
   }
 }
+
+/* UI-POLISH-01 (Owner 2026-12-15): consistent alignment and spacing everywhere. */
+/* Checkboxes and radios stay small and sit on the line of their label. */
+input[type='checkbox'],
+input[type='radio'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+  vertical-align: middle;
+}
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+/* Two actions side by side never touch, wherever they are placed. */
+:where(button, .button-link) + :where(button, .button-link) {
+  margin-inline-start: 0.6rem;
+}
+:where(
+    .filter-actions,
+    .form-actions,
+    .page-actions,
+    .master-pagination,
+    .master-tabs,
+    .compact-actions,
+    .quick-cash-actions,
+    .topbar-links
+  )
+  > :where(button, .button-link)
+  + :where(button, .button-link) {
+  margin-inline-start: 0;
+}
+/* Filter rows: fields line up on their input, buttons line up with the inputs. */
+.master-filter-grid,
+.filter-form,
+.inventory-filter-grid {
+  align-items: end;
+}
+.master-filter-grid > .filter-actions,
+.filter-form > .filter-actions {
+  align-self: end;
+}
+/* A button right under a field keeps a small gap. */
+:where(.field, label, select, input, textarea) + :where(button, .button-link, .filter-actions) {
+  margin-top: 0.75rem;
+}
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  text-decoration: none;
+}
+/* POS-QUICK-01 bayar cepat */
+.quick-cash {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 2px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.quick-cash h3 {
+  margin: 0;
+}
+.quick-cash-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.quick-cash-total {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.quick-cash-error {
+  margin: 0;
+  color: var(--danger);
+}
+.quick-cash-done dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+.quick-cash-done dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.quick-cash-done dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.quick-cash-change dd {
+  font-size: 1.5rem;
+  color: var(--brand);
+}
+.quick-cash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

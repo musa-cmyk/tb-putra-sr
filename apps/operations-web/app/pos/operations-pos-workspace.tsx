@@ -20,6 +20,15 @@ import {
   type CartOption,
 } from './cart-state';
 import { apiRequest, ApiError } from '../lib/api';
+import {
+  createCashDraft,
+  postCashDraft,
+  validateDetail,
+  validPost,
+  type CashDraftBody,
+  type CashDraftReceipt,
+} from '../payments/receipts/cash-payment-api';
+import type { QuickCashPort, QuickOrder, QuickPosted } from './quick-cash';
 import type { PosContextControl, RegisterPosContextControl } from './pos-context-control';
 import { PosLookupCatalog } from './pos-lookup-catalog';
 import styles from './operations-pos.module.css';
@@ -289,6 +298,87 @@ function PosLookupSession({
     }
     setError(e instanceof Error ? e.message : 'Permintaan gagal.');
   }
+  // POS-QUICK-01: "Bayar cepat" only for an account that may run every step it chains.
+  const quickAllowed = [
+    'sales.order.create',
+    'sales.order.update',
+    'sales.order.confirm',
+    'sales.order.post',
+    'payment.receipt.create',
+    'payment.receipt.post',
+  ].every((permission) => profile?.permissions.includes(permission));
+  const boundary = { accessToken: accessToken!, companyId: context.company_id };
+  const quickCash: QuickCashPort | undefined = quickAllowed
+    ? {
+        readOrder: async (id) =>
+          (await request<QuickOrder>('/api/v1/sales-orders/' + encodeURIComponent(id))).data,
+        findCustomer: async (id, code) =>
+          (
+            await request<{ id: string; customer_no: string }[]>(
+              '/api/v1/sales-orders/' +
+                encodeURIComponent(id) +
+                '/customer-options?q=' +
+                encodeURIComponent(code),
+            )
+          ).data,
+        openCashSessions: async () => {
+          let found = 0;
+          for (const status of ['OPEN', 'REOPENED']) {
+            const params = new URLSearchParams({
+              status,
+              counter_id: context.counter_id!,
+              page_size: '1',
+            });
+            const rows = (
+              await apiRequest<unknown[]>('/api/v1/cash-sessions?' + params.toString(), boundary)
+            ).data;
+            found += Array.isArray(rows) ? rows.length : 0;
+          }
+          return found;
+        },
+        patchOrder: async (order, body, key) => {
+          await request('/api/v1/sales-orders/' + order.id, {
+            method: 'PATCH',
+            body,
+            idempotencyKey: key,
+            expectedVersion: order.version_no,
+          });
+        },
+        confirm: async (order, key) => {
+          await request('/api/v1/sales-orders/' + order.id + '/confirm', {
+            method: 'POST',
+            body: { expected_version: order.version_no },
+            idempotencyKey: key,
+          });
+        },
+        post: async (order, key) =>
+          (
+            await request<QuickPosted>('/api/v1/sales-orders/' + order.id + '/post', {
+              method: 'POST',
+              body: { expected_version: order.version_no },
+              idempotencyKey: key,
+            })
+          ).data,
+        createCashDraft: async (body, key) => {
+          const result = await createCashDraft(boundary, {
+            key,
+            body: body as unknown as CashDraftBody,
+          });
+          const draft = validateDetail(result.data);
+          if (!draft) throw new Error('Jawaban server untuk pembayaran tidak sah.');
+          return { ...draft, draft_post_intent: draft.draft_post_intent };
+        },
+        postCashDraft: async (draft, key) => {
+          const full = draft as unknown as CashDraftReceipt;
+          const result = await postCashDraft(boundary, full.id, {
+            key,
+            body: full.draft_post_intent,
+          });
+          if (!validPost(result.data, full))
+            throw new Error('Jawaban server untuk pembukuan pembayaran tidak sah.');
+        },
+      }
+    : undefined;
   const port: DraftPort = {
     create: async (body, key) =>
       (
@@ -402,6 +492,7 @@ function PosLookupSession({
               context={projection.context}
               options={projection.options}
               port={port}
+              quickCash={quickCash}
               initialOrderId={orderId}
               canCreate={canCreate}
               registerContextControl={registerContextControl}
