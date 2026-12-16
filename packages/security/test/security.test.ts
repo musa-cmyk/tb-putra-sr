@@ -33,6 +33,21 @@ describe('F0-A cryptographic controls', () => {
     ).resolves.toBe(false);
   });
 
+  it('still verifies passwords stored by argon2 0.45.1 (old PHC parameter order)', async () => {
+    // Made with argon2@0.45.1, which wrote "m=,p=,t=" instead of the PHC
+    // order "m=,t=,p=". Accounts created before the upgrade must keep working.
+    const legacy =
+      '$tbpsr$v1$p1$$argon2id$v=19$m=65536,p=1,t=3$r1gn7Lt5MGHkZQGOOXqMZA$AkuCOLD+LcTOdmihDquzrnNICXypJzwnflzIWmPatvc';
+    const peppers = { p1: 'test-pepper-not-secret' };
+    await expect(verifyPassword(legacy, 'legacy-fixture-password', peppers)).resolves.toBe(true);
+    await expect(verifyPassword(legacy, 'wrong password', peppers)).resolves.toBe(false);
+  });
+
+  it('writes the standard PHC parameter order for new passwords', async () => {
+    const hash = await hashPassword('correct horse battery staple', 'test-pepper', 'p1');
+    expect(hash).toContain('$argon2id$v=19$m=65536,t=3,p=1$');
+  });
+
   it('encrypts secrets with authenticated AES-256-GCM envelopes', () => {
     const key = randomBytes(32);
     const encrypted = encryptSecret('sensitive', key, 'k1');
