@@ -23,6 +23,7 @@ import {
   CASH_CLOSED_MESSAGE,
   newQuickKeys,
   QuickCashStop,
+  quickCashErrorText,
   runQuickCash,
   tenderedRupiah,
   type QuickCashPort,
@@ -409,17 +410,23 @@ export function FastCashier({
     setPaying(true);
     setPayError(null);
     let orderId: string | null = null;
+    let lastStep: QuickStep | null = null;
     try {
       const saved = await flush();
       if (!saved) return;
       orderId = saved.id;
       if (keys.current?.orderId !== orderId) keys.current = newQuickKeys(orderId);
-      const result = await runQuickCash(quickCash, keys.current, tendered, setStep);
+      const result = await runQuickCash(quickCash, keys.current, tendered, (next) => {
+        lastStep = next;
+        setStep(next);
+      });
       setDone({ ...result, orderId });
     } catch (e) {
+      const step = e instanceof QuickCashStop ? e.step : lastStep;
       setPayError({
-        text: e instanceof Error ? e.message : 'Pembayaran belum selesai.',
-        orderId: e instanceof QuickCashStop && e.step !== 'check' ? orderId : null,
+        text: quickCashErrorText(e, step),
+        // Past the checks the order exists in Penjualan, where it can be continued by hand.
+        orderId: step && step !== 'check' ? orderId : null,
       });
     } finally {
       setPaying(false);

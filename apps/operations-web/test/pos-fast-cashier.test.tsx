@@ -11,6 +11,7 @@ import {
   type FastCatalogItem,
 } from '../app/pos/fast-cashier';
 import type { QuickCashPort, QuickOrder } from '../app/pos/quick-cash';
+import { ApiError } from '../app/lib/api';
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: unknown; children: React.ReactNode }) => (
@@ -248,6 +249,40 @@ describe('POS-FAST-01 kasir cepat', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(quick.calls).toEqual([]);
     expect(screen.getByLabelText('Jumlah Paku 5 cm PCS')).toHaveValue('1');
+  });
+
+  it('POS-QUICK-02 a server refusal names the failed step and the server field message', async () => {
+    const draft = fakeDraftPort();
+    const quick = fakeQuick(draft);
+    quick.port.confirm = async () => {
+      throw new ApiError('VALIDATION_FAILED', 'One or more fields are invalid', 'req-1', 422, [
+        { field: 'settlement_intent', code: 'REQUIRED', message: 'Pilih cara pelunasan.' },
+      ]);
+    };
+    render(
+      <FastCashier
+        context={context}
+        options={[semen, paku, cat]}
+        items={items}
+        port={draft.port}
+        quickCash={quick.port}
+        canCreate
+      />,
+    );
+    fireEvent.click(cards().getByRole('button', { name: 'Tambah Paku 5 cm PCS' }));
+    await waitFor(() => expect(screen.getByTestId('fast-total')).toHaveTextContent('22.000'), {
+      timeout: 2000,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Uang pas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bayar (F9)' }));
+    const alert = await screen.findByText(/Konfirmasi penjualan gagal/u);
+    expect(alert).toHaveTextContent(
+      'Konfirmasi penjualan gagal: One or more fields are invalid (settlement_intent: Pilih cara pelunasan.) [VALIDATION_FAILED]',
+    );
+    expect(screen.getByRole('link', { name: 'Buka di Penjualan' })).toHaveAttribute(
+      'href',
+      `/sales/orders/${id(900)}`,
+    );
   });
 
   it('a product without a price cannot be added', () => {
