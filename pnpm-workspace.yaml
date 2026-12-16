@@ -11,6 +11,8 @@ overrides:
   'gaxios@<7.3.1': 7.3.1
   'ip-address@<10.7.4': 10.7.4
   next>sharp: 0.35.5
+  'semver@>=6.0.0 <6.3.2': 6.3.2
+  'semver@>=7.0.0 <7.8.6': 7.8.6
   source-map-js: 1.2.2
 
 allowBuilds:
