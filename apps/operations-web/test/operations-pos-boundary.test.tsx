@@ -411,4 +411,36 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
     expect(state.replace).toHaveBeenCalledWith('/login');
     expect(screen.queryByRole('heading', { name: 'Kasir' })).not.toBeInTheDocument();
   });
+
+  it('POS-FAST-01 kasir dengan semua izin bayar cepat membuka Kasir cepat dan bisa pindah ke Mode lengkap', async () => {
+    window.localStorage.removeItem('tbpsr-pos-mode-v1');
+    state.profile = profile([
+      'sales.order.create',
+      'sales.order.read',
+      'sales.order.update',
+      'sales.order.confirm',
+      'sales.order.post',
+      'payment.receipt.create',
+      'payment.receipt.post',
+    ]);
+    state.request.mockResolvedValue(lookup('Barang cepat'));
+    render(<Page />);
+    expect(await screen.findByLabelText('Cari atau scan barang (F2)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kasir cepat' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText('Barang cepat')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mode lengkap' }));
+    expect(await screen.findByLabelText('Cari nama, SKU atau alias produk')).toBeInTheDocument();
+    expect(window.localStorage.getItem('tbpsr-pos-mode-v1')).toBe('full');
+  });
+
+  it('POS-FAST-01 tanpa izin bayar cepat tidak menawarkan Kasir cepat', async () => {
+    state.profile = profile();
+    state.request.mockResolvedValue(lookup('Barang awal'));
+    render(<Page />);
+    await screen.findByRole('heading', { name: 'Barang awal' });
+    expect(screen.queryByRole('button', { name: 'Kasir cepat' })).toBeNull();
+  });
 });
