@@ -20,6 +20,7 @@ import {
 } from './cart-state';
 import { assertDraftReceiptIdentity, type DraftPort, type DraftReceipt } from './draft-workspace';
 import {
+  CASH_CLOSED_MESSAGE,
   newQuickKeys,
   QuickCashStop,
   runQuickCash,
@@ -714,6 +715,16 @@ export function FastCashier({
             {payError ? (
               <p role="alert" className={styles.error}>
                 {payError.text}{' '}
+                {payError.text === CASH_CLOSED_MESSAGE ? (
+                  // A new tab keeps this basket on screen while the drawer is opened.
+                  <Link
+                    className="button-link"
+                    href={{ pathname: '/cash/sessions/new' }}
+                    target="_blank"
+                  >
+                    Buka kas
+                  </Link>
+                ) : null}
                 {payError.orderId ? (
                   <Link href={{ pathname: `/sales/orders/${payError.orderId}` }}>
                     Buka di Penjualan

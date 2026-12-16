@@ -61,6 +61,10 @@ export interface QuickResult {
   change: string;
 }
 export type QuickStep = 'check' | 'customer' | 'confirm' | 'post' | 'pay';
+/** CASH-OPEN-01: shown when the counter has no open cash drawer; the UI adds a "Buka kas" link. */
+export const CASH_CLOSED_MESSAGE =
+  'Kas belum dibuka. Tekan "Buka kas", isi uang awal di laci, lalu kembali ke sini dan tekan Bayar lagi.';
+
 export class QuickCashStop extends Error {
   constructor(
     message: string,
@@ -93,10 +97,7 @@ export async function runQuickCash(
       'check',
     );
   if (!keys.posted && (await port.openCashSessions()) < 1)
-    throw new QuickCashStop(
-      'Kas belum dibuka. Buka kas di menu Kas, lalu tekan Bayar lagi.',
-      'check',
-    );
+    throw new QuickCashStop(CASH_CLOSED_MESSAGE, 'check');
 
   if (order.status === 'DRAFT') {
     onStep('customer');
