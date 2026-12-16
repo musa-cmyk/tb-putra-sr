@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import { formatSalesDecimal } from '../sales/orders/sales-decimal';
 import {
+  CASH_CLOSED_MESSAGE,
   newQuickKeys,
   QuickCashStop,
   runQuickCash,
@@ -151,6 +152,11 @@ export function QuickCashPanel({
         <p role="alert" className="quick-cash-error">
           {error.text}{' '}
           {error.saleRecorded ? <Link href="/payments/receipts">Buka Pembayaran</Link> : null}
+          {error.text === CASH_CLOSED_MESSAGE ? (
+            <Link href={{ pathname: '/cash/sessions/new' }} target="_blank">
+              Buka kas
+            </Link>
+          ) : null}
         </p>
       ) : null}
     </section>

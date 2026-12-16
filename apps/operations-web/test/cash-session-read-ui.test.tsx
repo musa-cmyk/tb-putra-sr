@@ -180,6 +180,17 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     );
     expect(fetch).not.toHaveBeenCalled();
   });
+  it('CASH-OPEN-01 shows "Buka kas" on the Kas page only to accounts that may open cash', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined));
+    const view = mount(<CashSessionsPage />);
+    expect(screen.queryByRole('link', { name: 'Buka kas' })).not.toBeInTheDocument();
+    session.profile = { ...profile(), permissions: ['cash.session.read', 'cash.session.open'] };
+    view.redraw(<CashSessionsPage />);
+    expect(screen.getByRole('link', { name: 'Buka kas' })).toHaveAttribute(
+      'href',
+      '/cash/sessions/new',
+    );
+  });
   it('loads only a scoped bounded GET, labels coverage and links to canonical detail without modifying cash', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => page());
     mount();

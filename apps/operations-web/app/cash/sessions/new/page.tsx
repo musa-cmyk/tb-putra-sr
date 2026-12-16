@@ -12,7 +12,10 @@ export default function CashSessionOpeningPage() {
   return (
     <Protected permission="cash.session.open">
       <AppHeader />
-      <PageShell eyebrow="CSH-02" title={cashOpeningMessages[locale].title}>
+      <PageShell
+        eyebrow={locale === 'en-US' ? 'Cash and payments' : 'Kas & pembayaran'}
+        title={cashOpeningMessages[locale].title}
+      >
         <CashSessionOpenForm enabled />
       </PageShell>
     </Protected>

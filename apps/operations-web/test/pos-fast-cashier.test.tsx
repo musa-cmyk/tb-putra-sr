@@ -108,7 +108,7 @@ function fakeDraftPort() {
     },
     read: async () => receipt!,
   };
-  return { port, calls, current: () => receipt };
+  return { port, calls, current: () => receipt, cashOpen: true };
 }
 function fakeQuick(draft: ReturnType<typeof fakeDraftPort>) {
   const calls: string[] = [];
@@ -125,7 +125,7 @@ function fakeQuick(draft: ReturnType<typeof fakeDraftPort>) {
   const port: QuickCashPort = {
     readOrder: async () => order(),
     findCustomer: async () => [{ id: 'umum', customer_no: 'UMUM' }],
-    openCashSessions: async () => 1,
+    openCashSessions: async () => (draft.cashOpen === false ? 0 : 1),
     patchOrder: async () => void calls.push('patch'),
     confirm: async () => void calls.push('confirm'),
     post: async () => {
@@ -143,8 +143,9 @@ function fakeQuick(draft: ReturnType<typeof fakeDraftPort>) {
   };
   return { port, calls };
 }
-function setup(searchLookup?: (term: string) => Promise<readonly string[]>) {
+function setup(searchLookup?: (term: string) => Promise<readonly string[]>, cashOpen = true) {
   const draft = fakeDraftPort();
+  draft.cashOpen = cashOpen;
   const quick = fakeQuick(draft);
   render(
     <FastCashier
@@ -232,6 +233,21 @@ describe('POS-FAST-01 kasir cepat', () => {
     fireEvent.submit(search);
     await waitFor(() => expect(lookup).toHaveBeenCalledWith('paku beton'));
     expect(await cards().findByRole('button', { name: 'Tambah Paku 5 cm PCS' })).toBeEnabled();
+  });
+
+  it('CASH-OPEN-01 a closed drawer stops Bayar and offers "Buka kas" in a new tab', async () => {
+    const { quick } = setup(undefined, false);
+    fireEvent.click(cards().getByRole('button', { name: 'Tambah Paku 5 cm PCS' }));
+    await waitFor(() => expect(screen.getByTestId('fast-total')).toHaveTextContent('22.000'), {
+      timeout: 2000,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Uang pas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bayar (F9)' }));
+    const link = await screen.findByRole('link', { name: 'Buka kas' });
+    expect(link).toHaveAttribute('href', '/cash/sessions/new');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(quick.calls).toEqual([]);
+    expect(screen.getByLabelText('Jumlah Paku 5 cm PCS')).toHaveValue('1');
   });
 
   it('a product without a price cannot be added', () => {
