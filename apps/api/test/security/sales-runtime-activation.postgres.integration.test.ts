@@ -136,6 +136,53 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         await expect(statement.execute(f.db)).rejects.toMatchObject({ code: '23514' });
     });
 
+    it('DB-MARKER-01 komentar database berupa teks biasa (Supabase) tidak mematahkan penanda runtime', async () => {
+      const row = (
+        await sql<{
+          name: string;
+          marker: string | null;
+        }>`SELECT current_database() name, shobj_description(oid,'pg_database') marker FROM pg_database WHERE datname=current_database()`.execute(
+          f.db,
+        )
+      ).rows[0]!;
+      const read = async () =>
+        (
+          await sql<{
+            marker: unknown;
+            permitted: boolean;
+          }>`SELECT tbpsr_database_marker() marker, sales_runtime_permitted(${f.company}::uuid) permitted`.execute(
+            f.db,
+          )
+        ).rows[0]!;
+      const before = await read();
+      try {
+        // Only this run's disposable database; restored exactly in finally.
+        await sql`COMMENT ON DATABASE ${sql.id(row.name)} IS ${sql.lit('default administrative connection database')}`.execute(
+          f.db,
+        );
+        const plain = await read();
+        expect(plain.marker).toBeNull();
+        expect(typeof plain.permitted).toBe('boolean');
+        await sql`COMMENT ON DATABASE ${sql.id(row.name)} IS ${sql.lit('{ invalid-json')}`.execute(
+          f.db,
+        );
+        expect((await read()).marker).toBeNull();
+      } finally {
+        await sql`COMMENT ON DATABASE ${sql.id(row.name)} IS ${row.marker === null ? sql`NULL` : sql.lit(row.marker)}`.execute(
+          f.db,
+        );
+      }
+      expect(await read()).toEqual(before);
+      const sources = (
+        await sql<{
+          n: string;
+        }>`SELECT count(*)::text n FROM pg_proc WHERE prosrc LIKE ${"%shobj_description(oid,'pg_database')::jsonb%"}`.execute(
+          f.db,
+        )
+      ).rows[0]!.n;
+      expect(sources).toBe('0');
+    });
+
     it('05 aktivasi kedua ditolak selama yang lama aktif; penonaktifan juga lewat pemeriksa', async () => {
       const active = (await current())!;
       const second = await service.create(f.actor, randomUUID(), input({ order_prefix: 'PO' }));
