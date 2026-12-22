@@ -3,7 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { DEMO_POLICIES, DEMO_ROLES, DEMO_USERS, ensureDemoUser } from '../seed/accounts.mjs';
+import {
+  DEMO_POLICIES,
+  DEMO_ROLES,
+  DEMO_USERS,
+  ensureDemoUser,
+  fixedDemoPassword,
+} from '../seed/accounts.mjs';
 import { DEMO_BRANCHES } from '../seed/branches.mjs';
 import { CATEGORIES, PRODUCTS, REASONS, UNITS } from '../seed/catalog.mjs';
 import { stepKey } from '../seed/http.mjs';
@@ -216,6 +222,22 @@ test('DEMO-ONLINE-5: a branch cashier gets company ALLOW plus DENY on every othe
       branch: 'NOPE',
     }),
     /cabang NOPE/,
+  );
+});
+
+test('DEMO-ACCOUNT-01: the fixed password is optional, checked, and never the admin one', () => {
+  assert.equal(fixedDemoPassword({}), null);
+  assert.equal(fixedDemoPassword({ DEMO_ACCOUNT_PASSWORD: '' }), null);
+  assert.equal(fixedDemoPassword({ DEMO_ACCOUNT_PASSWORD: 'contoh-tetap-12' }), 'contoh-tetap-12');
+  for (const value of ['pendek', ' contoh-tetap-12', 'x'.repeat(129)])
+    assert.throws(() => fixedDemoPassword({ DEMO_ACCOUNT_PASSWORD: value }), /12-128/);
+  assert.throws(
+    () =>
+      fixedDemoPassword({
+        DEMO_ACCOUNT_PASSWORD: 'contoh-tetap-12',
+        BOOTSTRAP_ADMIN_PASSWORD: 'contoh-tetap-12',
+      }),
+    /password admin/,
   );
 });
 
