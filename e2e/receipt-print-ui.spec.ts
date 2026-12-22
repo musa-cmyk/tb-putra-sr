@@ -155,9 +155,19 @@ test('PRINT-01 struk 80 mm dicetak hanya setelah tombol ditekan dan dapat diakse
     .poll(() => page.evaluate(() => (window as unknown as { printed?: number }).printed))
     .toBe(1);
 
-  // 80 mm paper: the receipt is at most 72 mm (≈ 272 CSS px) wide on screen.
+  // 80 mm paper (≈ 302 CSS px): the preview on screen is the paper itself, margin included.
   const box = await paper.boundingBox();
-  expect(box!.width).toBeLessThanOrEqual(273);
+  expect(box!.width).toBeLessThanOrEqual(303);
+  // PRINT-02: the logo was loaded when the dialog opened, and the page is as long as the receipt.
+  const logo = paper.locator('img');
+  expect(await logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(
+    true,
+  );
+  expect(
+    await page.evaluate(() =>
+      [...document.head.querySelectorAll('style')].map((s) => s.textContent).join(''),
+    ),
+  ).toMatch(/@page\{size:80mm \d+mm;margin:0\}/u);
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
@@ -166,6 +176,13 @@ test('PRINT-01 struk 80 mm dicetak hanya setelah tombol ditekan dan dapat diakse
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('heading', { name: 'Cetak struk' })).toBeHidden();
   await expect(paper).toBeVisible();
+  // Same size on paper as on screen, starting at the top left, with nothing after it.
+  const printed = await paper.boundingBox();
+  expect(printed!.x).toBe(0);
+  expect(printed!.y).toBe(0);
+  expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThanOrEqual(
+    Math.ceil(printed!.height) + 1,
+  );
   if (info.project.name === 'desktop')
     await paper.screenshot({ path: info.outputPath('receipt-80mm.png') });
 });

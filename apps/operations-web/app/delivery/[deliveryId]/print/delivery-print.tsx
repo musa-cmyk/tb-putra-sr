@@ -7,6 +7,7 @@ import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { ApiError, apiRequest } from '../../../lib/api';
 import { useLocale, type Locale } from '../../../lib/i18n';
+import { printDocument } from '../../../lib/print-document';
 import { useSession } from '../../../providers';
 import styles from './delivery-print.module.css';
 
@@ -273,7 +274,7 @@ export function DeliveryPrintView({ id }: { id: string }) {
       intent.current = null;
       setPrint(response.data);
       // Let React paint the sheet before the dialog opens.
-      requestAnimationFrame(() => window.print());
+      void printDocument(() => null);
     } catch (error) {
       if (error instanceof ApiError && (error.status ?? 500) < 500) {
         intent.current = null;
