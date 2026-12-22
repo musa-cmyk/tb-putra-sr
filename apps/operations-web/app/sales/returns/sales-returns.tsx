@@ -301,7 +301,7 @@ export function SalesReturns({
           <p>{t.rules}</p>
           {done ? <Notice kind="success">{done}</Notice> : null}
           {problem ? <Notice kind="error">{problem}</Notice> : null}
-          <form className="compact-actions" aria-label={t.find} onSubmit={(e) => void find(e)}>
+          <form className="filter-line" aria-label={t.find} onSubmit={(e) => void find(e)}>
             <label className="field">
               <span>{t.invoiceNo}</span>
               <input
@@ -311,7 +311,7 @@ export function SalesReturns({
                 onChange={(e) => setInvoiceNo(e.target.value)}
               />
             </label>
-            <div>
+            <div className="filter-actions">
               <Button type="submit" disabled={busy}>
                 {busy && !found ? t.finding : t.find}
               </Button>

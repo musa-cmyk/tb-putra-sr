@@ -140,8 +140,9 @@
   max-width: 100%;
 }
 
+/* Buttons keep their natural width and sit on the line of the fields beside them. */
 .workspace button {
-  margin: 0.25rem;
+  justify-self: start;
 }
 
 .table {

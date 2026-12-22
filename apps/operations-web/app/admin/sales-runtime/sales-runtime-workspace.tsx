@@ -116,42 +116,46 @@ export function SalesRuntimeWorkspace() {
         <section className="card stack" aria-label="Riwayat aktivasi">
           <h2>Aktivasi</h2>
           {rows.length ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>Awalan pesanan / faktur</th>
-                  <th>Mulai berlaku</th>
-                  <th>Status</th>
-                  <th>Tindakan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      {row.order_prefix} / {row.invoice_prefix}
-                    </td>
-                    <td>{when(row.effective_from)}</td>
-                    <td>
-                      {activationState(row)}
-                      {row.pending_request ? (
-                        <>
-                          {' '}
-                          <Link href={`/approvals/${row.pending_request.id}`}>Lihat pengajuan</Link>
-                        </>
-                      ) : null}
-                    </td>
-                    <td>
-                      <ProposeAction
-                        row={row}
-                        blocked={busy || (!row.active && switchedOn)}
-                        onDone={refresh}
-                      />
-                    </td>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Awalan pesanan / faktur</th>
+                    <th>Mulai berlaku</th>
+                    <th>Status</th>
+                    <th>Tindakan</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        {row.order_prefix} / {row.invoice_prefix}
+                      </td>
+                      <td>{when(row.effective_from)}</td>
+                      <td>
+                        {activationState(row)}
+                        {row.pending_request ? (
+                          <>
+                            {' '}
+                            <Link href={`/approvals/${row.pending_request.id}`}>
+                              Lihat pengajuan
+                            </Link>
+                          </>
+                        ) : null}
+                      </td>
+                      <td>
+                        <ProposeAction
+                          row={row}
+                          blocked={busy || (!row.active && switchedOn)}
+                          onDone={refresh}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p>Belum ada aktivasi.</p>
           )}

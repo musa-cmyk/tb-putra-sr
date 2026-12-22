@@ -395,22 +395,27 @@ function ConfirmSession() {
         Delivery membutuhkan konfigurasi reservasi yang efektif dan disetujui. Konfirmasi kredit
         belum tersedia.
       </p>
-      <label htmlFor="confirm-order-id">UUID order</label>{' '}
-      <input
-        id="confirm-order-id"
-        value={id}
-        disabled={busy}
-        onChange={(e) => {
-          setId(e.target.value.trim());
-          setOrder(null);
-          setMessage('');
-          intent.current = null;
-        }}
-        style={{ maxWidth: '100%', width: '24rem' }}
-      />{' '}
-      <Button disabled={busy || !accessToken} onClick={() => void load()}>
-        Muat order
-      </Button>
+      <div className="filter-line">
+        <div className="field">
+          <label htmlFor="confirm-order-id">UUID order</label>
+          <input
+            id="confirm-order-id"
+            value={id}
+            disabled={busy}
+            onChange={(e) => {
+              setId(e.target.value.trim());
+              setOrder(null);
+              setMessage('');
+              intent.current = null;
+            }}
+          />
+        </div>
+        <div className="filter-actions">
+          <Button disabled={busy || !accessToken} onClick={() => void load()}>
+            Muat order
+          </Button>
+        </div>
+      </div>
       <div role="status" aria-live="polite">
         {message}
       </div>
@@ -695,11 +700,10 @@ function ConfirmSession() {
           )}
         </>
       )}
-      <p>
+      <p className="page-actions">
         <Link className="button-link secondary-link" href="/sales/orders">
           Daftar penjualan
-        </Link>{' '}
-        ·{' '}
+        </Link>
         <Link className="button-link secondary-link" href={{ pathname: '/pos' }}>
           Kembali ke kasir
         </Link>

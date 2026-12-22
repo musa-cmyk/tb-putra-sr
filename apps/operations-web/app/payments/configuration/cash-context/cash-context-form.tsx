@@ -137,7 +137,7 @@ function MetadataPicker<T extends Choice>({
           ))}
         </select>
       </label>
-      <div>
+      <div className="page-actions">
         <button
           type="button"
           disabled={!enabled || locked || busy || cursors.length < 2}

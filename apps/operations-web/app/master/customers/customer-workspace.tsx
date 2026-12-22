@@ -263,8 +263,10 @@ function CustomerTypeSetup() {
       <div className={styles.cards}>
         {query.isSuccess
           ? query.data.map((item) => (
-              <div key={item.id} className={styles.card}>
-                {item.code} — {item.name}{' '}
+              <div key={item.id} className={`${styles.card} ${styles.typeRow}`}>
+                <span>
+                  {item.code} — {item.name}
+                </span>
                 <StatusBadge>{item.active ? t.active : t.inactive}</StatusBadge>
                 {context.can('master.customer_type.update') ? (
                   <Button

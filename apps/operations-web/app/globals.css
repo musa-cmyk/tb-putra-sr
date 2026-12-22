@@ -109,10 +109,10 @@ textarea {
 }
 button,
 .button-link {
-  min-height: 44px;
+  min-height: 48px;
   border: 0;
   border-radius: var(--radius);
-  padding: 0.72rem 1rem;
+  padding: 0.6rem 1rem;
   background: var(--action);
   color: var(--action-ink);
   font-weight: 700;
@@ -152,10 +152,10 @@ input,
 select,
 textarea {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   border: 1px solid var(--input-border);
   border-radius: var(--radius);
-  padding: 0.68rem 0.75rem;
+  padding: 0.6rem 0.75rem;
   background: var(--paper);
   color: var(--ink);
 }
@@ -1747,21 +1747,20 @@ label:has(> input[type='radio']) {
     .master-tabs,
     .compact-actions,
     .quick-cash-actions,
+    .approval-visibility,
     .topbar-links
   )
   > :where(button, .button-link)
   + :where(button, .button-link) {
   margin-inline-start: 0;
 }
-/* Filter rows: fields line up on their input, buttons line up with the inputs. */
-.master-filter-grid,
-.filter-form,
-.inventory-filter-grid {
-  align-items: end;
-}
-.master-filter-grid > .filter-actions,
-.filter-form > .filter-actions {
-  align-self: end;
+/* Filter rows: every field starts on the same line, so labels and inputs are level even when one
+   field has a hint or an extra picker below it. */
+.master-filter-grid > *,
+.filter-form > *,
+.inventory-filter-grid > *,
+.approval-filter-grid > * {
+  min-width: 0;
 }
 /* A button right under a field keeps a small gap. */
 :where(.field, label, select, input, textarea) + :where(button, .button-link, .filter-actions) {
@@ -1773,6 +1772,177 @@ label:has(> input[type='radio']) {
   justify-content: center;
   gap: 0.45rem;
   text-decoration: none;
+}
+
+/* UI-POLISH-02 (Owner 2026-12-23): one height, one gap, no touching blocks on every page. */
+.field {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.field > :where(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+/* One short row: fields and their buttons end on the same line. */
+.filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+.filter-line > .field {
+  flex: 1 1 15rem;
+  max-width: 24rem;
+}
+.filter-line > .filter-actions {
+  margin: 0;
+}
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.page-actions,
+.filter-actions,
+.form-actions,
+.master-pagination,
+.compact-actions {
+  align-items: center;
+}
+/* Browser default frames are gone; a titled group keeps a quiet frame. */
+:where(fieldset) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where(fieldset:has(> legend:not(.sr-only))) {
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+:where(fieldset > legend) {
+  padding-inline: 0.35rem;
+  font-weight: 700;
+}
+:where(.stack, .form-stack) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* In a stack the gap does the spacing, so paragraphs and headings add none of their own. */
+.stack,
+.form-stack {
+  align-content: start;
+}
+.stack > :where(p, h2, h3, dl),
+.form-stack > :where(p, h2, h3, dl) {
+  margin-block: 0;
+}
+.stack > .card,
+.stack > .notice,
+.form-stack > .card,
+.form-stack > .notice {
+  margin-top: 0;
+}
+/* Blocks that follow each other outside a stack keep the same distance. */
+:where(
+    .page-shell,
+    .page-shell section:not([class]),
+    .page-shell form:not([class]),
+    .page-shell fieldset:not([class]),
+    section.card:not(.stack)
+  )
+  > :where(*)
+  + :where(
+    .card,
+    .notice,
+    .table-wrap,
+    .table-scroll,
+    .field,
+    .page-actions,
+    .filter-actions,
+    .master-pagination,
+    form,
+    fieldset,
+    section,
+    nav,
+    dl,
+    label:has(+ select, + input, + textarea)
+  ) {
+  margin-top: 1rem;
+}
+:where(select, input, textarea) + :where(.table-wrap, .table-scroll, .card) {
+  margin-top: 1rem;
+}
+/* Phone: the quick menu gets its own row, so all its icons can be seen and tapped. */
+@media (max-width: 600px) {
+  .app-topbar {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .topbar-links,
+  .topbar-end {
+    flex: 1 1 100%;
+  }
+  .topbar-links .topbar-link {
+    flex: 1;
+    justify-content: center;
+  }
+  .topbar-end .topbar-clock {
+    margin-inline-end: auto;
+  }
+  .page-shell p {
+    overflow-wrap: anywhere;
+  }
+}
+/* A wide table scrolls inside its own box, so nothing is cut off on a phone. */
+.table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.adjustment-list-heading > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A bare label starts a new field: it goes on its own line with the same distance above. */
+:where(
+    .page-shell,
+    .page-shell > section:not([class]),
+    .page-shell form:not([class]),
+    .page-shell fieldset:not([class])
+  )
+  > :where(input, select, textarea, button, .notice, div)
+  + :where(label:not(:has(input, select))) {
+  display: block;
+  margin-top: 1rem;
+}
+:where(button, .button-link) + :where(.table-wrap, .table-scroll, .card, table),
+:where(.page-shell) :where(nav, .notice) + :where(p, div, section),
+:where(.table-wrap, .table-scroll) + :where(p, section, .page-actions, .master-pagination) {
+  margin-top: 1rem;
+}
+/* A plain row that holds only buttons keeps its gap when it wraps on a phone. */
+div:not([class]):has(> button + button):not(:has(> :not(button, .button-link, span))) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+div:not([class]):has(> button + button):not(:has(> :not(button, .button-link, span))) > button {
+  margin-inline-start: 0;
+}
+/* Buttons stacked under each other in a stack start on the same edge. */
+.stack > :where(button, .button-link) + :where(button, .button-link),
+.form-stack > :where(button, .button-link) + :where(button, .button-link) {
+  margin-inline-start: 0;
+}
+/* A remark inside a filter grid uses the full row, not one narrow column. */
+.approval-filter-grid > p,
+.master-filter-grid > p,
+.inventory-filter-grid > p {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 /* POS-QUICK-01 bayar cepat */
 .quick-cash {

@@ -241,7 +241,7 @@ export function ReceivableAging() {
       <PageShell eyebrow="REC-01" title={t.title}>
         <p>{t.intro}</p>
         <form
-          className="master-filter-grid"
+          className="filter-line"
           aria-label={t.filterForm}
           onSubmit={(event) => {
             event.preventDefault();
