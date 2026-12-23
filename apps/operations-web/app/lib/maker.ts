@@ -4,7 +4,7 @@ export const maker: { name: string; github: string; whatsapp: string; website: s
   name: 'musa-cmyk',
   github: 'https://github.com/musa-cmyk',
   /** International digits only, for example 628xxxxxxxxxx. Empty: not shown. */
-  whatsapp: '',
-  /** Full https:// address of Ruang Digital. Empty: not shown. */
-  website: '',
+  whatsapp: '6283804370092',
+  /** Full https:// address of Ruang Digital (temporary address for now). Empty: not shown. */
+  website: 'https://ruang-digital-eta.vercel.app',
 };
