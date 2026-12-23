@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { MakerCredit } from '../components/maker-credit';
 import { PasswordField } from '../components/password-field';
 import { ApiError, apiRequest } from '../lib/api';
 import { LanguageSwitch, useLocale } from '../lib/i18n';
@@ -292,6 +293,7 @@ export default function LoginPage() {
             </div>
           )}
         </div>
+        <MakerCredit en={locale === 'en-US'} />
       </section>
     </main>
   );

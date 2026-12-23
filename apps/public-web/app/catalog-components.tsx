@@ -1,5 +1,6 @@
 import Link from './public-link';
 import type { ReactNode } from 'react';
+import { maker } from './maker';
 import { catalog, statusLabel, type PublicProduct, type PublicSite } from './catalog-api';
 
 export async function PublicFrame({ children }: { children: ReactNode }) {
@@ -34,6 +35,21 @@ export async function PublicFrame({ children }: { children: ReactNode }) {
           <strong>{site.name}</strong>
           <p>{site.tagline}</p>
           <Link href="/kontak">Hubungi kami</Link>
+          {/* MAKER-01: no phone here, so shoppers never call the maker instead of the store. */}
+          <p className="maker-credit">
+            Sistem dibuat oleh{' '}
+            <a href={maker.github} target="_blank" rel="noopener noreferrer">
+              {maker.name}
+            </a>
+            {maker.website ? (
+              <>
+                {', '}
+                <a href={maker.website} target="_blank" rel="noopener noreferrer">
+                  Ruang Digital
+                </a>
+              </>
+            ) : null}
+          </p>
         </div>
       </footer>
     </>

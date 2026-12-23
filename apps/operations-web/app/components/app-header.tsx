@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocale } from '../lib/i18n';
 import { Icon, type IconName } from './icons';
+import { MakerCredit } from './maker-credit';
 import { TopBar } from './top-bar';
 import { NotificationBell } from './notification-bell';
 import { useSession } from '../providers';
@@ -475,6 +476,7 @@ export function AppHeader() {
             >
               {t('logout')}
             </button>
+            <MakerCredit en={en} />
           </div>
         </div>
       </header>
