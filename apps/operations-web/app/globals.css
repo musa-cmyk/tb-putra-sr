@@ -2090,3 +2090,138 @@ div:not([class]):has(> button + button):not(:has(> :not(button, .button-link, sp
 .sidebar-footer .maker-credit a {
   color: #cfcac4;
 }
+
+/* SPLASH-01: the opening screen. Bricks build the mark, then the screen rolls up like the shop's
+   rolling door. Without JavaScript the last animation removes it. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  border-bottom: 10px solid #c8102e;
+  background: repeating-linear-gradient(#000 0 34px, #161413 34px 36px);
+  color: #fff;
+  cursor: pointer;
+  animation: splash-failsafe 1ms 12s forwards;
+}
+:root[data-splash='off'] .splash {
+  display: none;
+}
+.splash[data-phase='opening'] {
+  pointer-events: none;
+  transform: translateY(-100%);
+  transition: transform 0.65s cubic-bezier(0.7, 0, 0.3, 1);
+}
+.splash-stage {
+  display: grid;
+  justify-items: center;
+  gap: 1.6rem;
+}
+.splash-mark {
+  position: relative;
+  width: clamp(150px, 42vw, 210px);
+  aspect-ratio: 512 / 450;
+}
+.splash-mark img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  animation: splash-mark 0.45s 1.4s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.splash-brick {
+  position: absolute;
+  width: calc(100% / 6 - 3px);
+  height: calc(100% / 6 - 3px);
+  border-radius: 2px;
+  background: #d6221f;
+  animation:
+    splash-drop 0.26s cubic-bezier(0.5, 0, 0.9, 0.6) both,
+    splash-leave 0.2s both;
+}
+.splash-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.35em;
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(1.5rem, 6vw, 2.4rem);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.splash-name span {
+  animation: splash-rise 0.45s 1.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.splash-name span + span {
+  animation-delay: 1.65s;
+}
+/* Only seen when the store takes longer to open than the animation. */
+.splash-wait {
+  position: absolute;
+  bottom: 2rem;
+  margin: 0;
+  color: #cfcac4;
+  animation: splash-appear 0.4s 2.9s both;
+}
+@keyframes splash-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-38vh);
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes splash-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes splash-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes splash-rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes splash-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes splash-failsafe {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash[data-phase='opening'] {
+    display: none;
+  }
+  .splash-brick {
+    display: none;
+  }
+  .splash-mark img {
+    opacity: 1;
+    animation: none;
+  }
+  .splash-name span {
+    animation: none;
+  }
+}
+@media print {
+  .splash {
+    display: none;
+  }
+}
