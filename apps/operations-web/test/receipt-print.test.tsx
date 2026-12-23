@@ -106,6 +106,8 @@ describe('PRINT-01 cetak struk 80 mm', () => {
       run();
       return 0;
     });
+    // jsdom never loads pictures; waiting for the logo has its own tests (print-document).
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
     window.print = vi.fn();
   });
   afterEach(() => {
@@ -140,6 +142,23 @@ describe('PRINT-01 cetak struk 80 mm', () => {
     expect(within(paper).getByText('Rp 130.000')).toBeVisible();
     expect(within(paper).getByText('20.000')).toBeVisible();
     expect(within(paper).getByText('Umum')).toBeVisible();
+  });
+
+  it('dialog cetak tidak pernah terbuka sebelum struk ada di halaman, walau komputer lambat', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(json(201, { data: receipt(1), meta: meta() })),
+    );
+    const seen: { paper: boolean; page: boolean }[] = [];
+    window.print = vi.fn(() => {
+      seen.push({
+        paper: screen.queryByTestId('receipt-80mm') !== null,
+        page: document.head.innerHTML.includes('@page{size:80mm'),
+      });
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole('button', { name: 'Cetak struk' }));
+    await waitFor(() => expect(seen).toEqual([{ paper: true, page: true }]));
   });
 
   it('cetak ulang membawa alasan dan bertanda SALINAN', async () => {
