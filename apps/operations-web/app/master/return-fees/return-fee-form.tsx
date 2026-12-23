@@ -119,7 +119,7 @@ export function ReturnFeeForm() {
         </div>
       </fieldset>
       {canManage ? (
-        <div className="compact-actions">
+        <div className="page-actions">
           <Button type="submit" disabled={busy || !ready}>
             {t.save}
           </Button>

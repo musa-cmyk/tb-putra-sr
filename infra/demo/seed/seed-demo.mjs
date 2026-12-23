@@ -2,12 +2,18 @@
 // Online demo seed (DEMO-ONLINE-1, stage B). Run inside the running demo container:
 //   docker exec tbpsr-demo node infra/demo/seed/seed-demo.mjs
 // Idempotent: a rerun replays existing records. New demo passwords are written once to a private
-// file (never to stdout or logs); DEMO_RESET_PASSWORDS=1 issues new ones.
+// file (never to stdout or logs); DEMO_RESET_PASSWORDS=1 issues new ones. DEMO_ACCOUNT_PASSWORD gives
+// every demo account except admin the same Owner-chosen password, on every run.
 import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { client } from './http.mjs';
-import { seedAccounts, withSeedAuthority, withSeedChecker } from './accounts.mjs';
+import {
+  fixedDemoPassword,
+  seedAccounts,
+  withSeedAuthority,
+  withSeedChecker,
+} from './accounts.mjs';
 import { approver, seedCatalog } from './catalog.mjs';
 import { seedConfiguration } from './config.mjs';
 import { seedBranches } from './branches.mjs';
@@ -26,6 +32,11 @@ if ((env.APP_ENV ?? 'staging') !== 'staging') fail('APP_ENV must be staging for 
 const host = (env.DEMO_HOSTNAME ?? env.RENDER_EXTERNAL_HOSTNAME ?? '').toLowerCase();
 if (!host) fail('missing DEMO_HOSTNAME');
 env.PASSWORD_PEPPER_ID ??= 'demo-pepper-1';
+try {
+  fixedDemoPassword(env);
+} catch (error) {
+  fail(error.message);
+}
 const output = env.DEMO_SEED_OUTPUT ?? '/tmp/tbpsr-demo-akun.txt';
 let url = env.DATABASE_URL;
 if (/^postgres(ql)?:\/\/[^/]*\.supabase\.com[:/]/.test(url) && !url.includes('sslmode='))
@@ -36,7 +47,9 @@ const { sql } = await import(
     .href
 );
 const database = await import(new URL('packages/database/dist/index.js', root).href);
-const { hashPassword } = await import(new URL('packages/security/dist/index.js', root).href);
+const { hashPassword, verifyPassword } = await import(
+  new URL('packages/security/dist/index.js', root).href
+);
 const pool = database.createPool(url, { max: 2 });
 const db = database.createDatabase(pool);
 const log = (message) => process.stdout.write(`Demo seed: ${message}\n`);
@@ -65,7 +78,7 @@ try {
   api.useCompany(company);
   env.adminUserId = adminRow.id;
   const me = { user: { id: adminRow.id } };
-  const security = { hashPassword, appendAuditLog: database.appendAuditLog };
+  const security = { hashPassword, verifyPassword, appendAuditLog: database.appendAuditLog };
   const result = await withSeedAuthority(
     { db, sql, company, adminUserId: me.user.id, security, log },
     async () => {

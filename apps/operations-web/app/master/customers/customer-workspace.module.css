@@ -52,7 +52,7 @@
 .form input {
   max-width: 100%;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
 }
 .checkbox {
   display: flex;
@@ -61,4 +61,17 @@
 }
 .checkbox input {
   width: auto;
+}
+.form > button {
+  align-self: end;
+  justify-self: start;
+}
+.typeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.typeRow > button {
+  margin-inline-start: auto;
 }

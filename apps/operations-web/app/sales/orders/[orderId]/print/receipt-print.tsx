@@ -7,6 +7,7 @@ import { AppHeader } from '../../../../components/app-header';
 import { Protected } from '../../../../components/protected';
 import { ApiError, apiRequest } from '../../../../lib/api';
 import { useLocale, type Locale } from '../../../../lib/i18n';
+import { printDocument } from '../../../../lib/print-document';
 import { useSession } from '../../../../providers';
 import { formatSalesDecimal } from '../../sales-decimal';
 import styles from './receipt.module.css';
@@ -193,7 +194,7 @@ export function ReceiptBody({ receipt, locale }: { receipt: Receipt; locale: Loc
       <hr className={styles.rule} />
       {receipt.lines.map((line) => (
         <div key={line.line_no} className={styles.item}>
-          <div>{line.description}</div>
+          <div className={styles.name}>{line.description}</div>
           <div className={styles.row}>
             <span>
               {formatSalesDecimal(line.qty, locale)} {line.unit} × {rupiah(line.unit_price, locale)}
@@ -286,6 +287,7 @@ export function ReceiptPrint({ orderId }: { orderId: string }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   // One key per press; a retry after an uncertain result reuses it (no extra copy).
   const intent = useRef<string | null>(null);
+  const paper = useRef<HTMLDivElement>(null);
 
   async function print() {
     if (busy) return;
@@ -305,8 +307,7 @@ export function ReceiptPrint({ orderId }: { orderId: string }) {
       );
       intent.current = null;
       setReceipt(response.data);
-      // Let React paint the receipt before the dialog opens.
-      requestAnimationFrame(() => window.print());
+      void printDocument(() => paper.current, { rollWidthMm: 80 });
     } catch (error) {
       if (error instanceof ApiError && (error.status ?? 500) < 500) {
         intent.current = null;
@@ -355,7 +356,11 @@ export function ReceiptPrint({ orderId }: { orderId: string }) {
             </Button>
           </div>
         </section>
-        {receipt ? <ReceiptBody receipt={receipt} locale={locale} /> : null}
+        {receipt ? (
+          <div ref={paper} className={styles.paper}>
+            <ReceiptBody receipt={receipt} locale={locale} />
+          </div>
+        ) : null}
       </PageShell>
     </Protected>
   );

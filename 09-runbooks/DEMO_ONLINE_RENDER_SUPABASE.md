@@ -136,6 +136,22 @@ docker exec tbpsr-demo cat /tmp/tbpsr-demo-akun.txt
 - Katalog publik perlu diisi dan diterbitkan lagi oleh Pemilik.
 - Selama reset sampai seed selesai (± 5 menit) demo tidak bisa dipakai.
 
+## Kata sandi akun demo yang tetap (DEMO-ACCOUNT-01)
+
+Supaya kasir, pemeriksa, gudang, dan kasir-smu memakai **satu kata sandi tetap** pilihan Owner
+(akun `admin` tetap memakai kata sandinya sendiri):
+
+1. Tambahkan satu baris di file rahasia `render-demo-lengkap.env` (jangan di GitHub atau chat):
+   `DEMO_ACCOUNT_PASSWORD=` lalu kata sandi pilihan, 12–128 karakter, berbeda dari kata sandi admin.
+2. Hapus dan jalankan ulang container (`docker rm -f tbpsr-demo`, lalu `docker run …` seperti biasa)
+   supaya baris baru terbaca.
+3. Jalankan seed seperti biasa. Akun yang kata sandinya belum sama akan disamakan; yang sudah sama
+   tidak disentuh. Setelah **Reset demo** pun kata sandinya kembali sama.
+
+Hanya untuk demo: pada toko sungguhan setiap orang wajib punya kata sandi sendiri supaya
+tanggung jawab per orang tetap jelas. Mengganti kata sandi dari aplikasi tetap bisa, tetapi seed
+berikutnya mengembalikannya ke kata sandi tetap ini.
+
 ## Sebelum demo ke client
 
 - Buka link **5 menit sebelum** demo: aplikasi gratis tidur setelah 15 menit tidak dipakai, dan

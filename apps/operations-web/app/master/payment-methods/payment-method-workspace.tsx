@@ -222,7 +222,7 @@ function List({ enabled }: { enabled: boolean }) {
           )}
         </>
       ) : null}
-      <nav aria-label={t.pagination}>
+      <nav className="page-actions" aria-label={t.pagination}>
         <button
           type="button"
           disabled={!can || busy || cursors.length < 2}

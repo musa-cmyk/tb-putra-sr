@@ -384,6 +384,20 @@ export async function listAll(api, token, path) {
 const password = () => randomBytes(12).toString('base64url');
 
 /**
+ * DEMO-ACCOUNT-01 (Owner 2026-12-23): one password the Owner chooses for every demo account except
+ * the bootstrap admin, so a reseed never changes it. Comes from the secret env file only.
+ */
+export function fixedDemoPassword(env) {
+  const value = env.DEMO_ACCOUNT_PASSWORD;
+  if (value === undefined || value === '') return null;
+  if (value !== value.trim() || value.length < 12 || value.length > 128)
+    throw new Error('DEMO_ACCOUNT_PASSWORD harus 12-128 karakter, tanpa spasi di awal/akhir');
+  if (value === env.BOOTSTRAP_ADMIN_PASSWORD)
+    throw new Error('DEMO_ACCOUNT_PASSWORD tidak boleh sama dengan password admin');
+  return value;
+}
+
+/**
  * F0-A only lets an admin grant permissions it already holds. The bootstrap admin holds IAM rights
  * only, so the seed gives it a temporary audited role holding exactly the demo permissions, runs,
  * and ends that assignment again (also on failure). Same pattern as the local UAT authority tool.
@@ -492,16 +506,24 @@ export async function ensureDemoUser(ctx, spec) {
     );
     log(`pengguna dibuat: ${spec.username}`);
   }
-  const reset = env.DEMO_RESET_PASSWORDS === '1';
+  const fixed = fixedDemoPassword(env);
   const row = (
-    await sql`SELECT account_status, password_hash IS NULL AS no_password FROM users
+    await sql`SELECT account_status, password_hash, password_hash IS NULL AS no_password FROM users
       WHERE company_id=${company}::uuid AND id=${user.id}::uuid`.execute(db)
   ).rows[0];
+  // With a fixed password an account is only touched when its password differs from it.
+  const reset =
+    row && !row.no_password && fixed
+      ? !(await security.verifyPassword(row.password_hash, fixed, {
+          [env.PASSWORD_PEPPER_ID]: env.PASSWORD_PEPPER,
+        }))
+      : env.DEMO_RESET_PASSWORDS === '1';
   if (row && (row.no_password || reset)) {
-    const secret = password();
+    const secret = fixed ?? password();
     const hash = await security.hashPassword(secret, env.PASSWORD_PEPPER, env.PASSWORD_PEPPER_ID);
     await db.transaction().execute(async (trx) => {
       const updated = await sql`UPDATE users SET password_hash=${hash},account_status='ACTIVE',
+          password_change_required=false,
           version_no=version_no+1,updated_at=clock_timestamp(),updated_by=${env.adminUserId}::uuid
         WHERE company_id=${company}::uuid AND id=${user.id}::uuid
           AND (password_hash IS NULL OR ${reset})`.execute(trx);

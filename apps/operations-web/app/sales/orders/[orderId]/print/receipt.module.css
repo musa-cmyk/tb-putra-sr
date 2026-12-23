@@ -1,13 +1,19 @@
-/* PRINT-01: thermal 80 mm receipt (Owner decision NEXT-03). The paper is 80 mm wide; the
-   printable area of common 80 mm printers is about 72 mm. */
-.receipt {
-  width: 72mm;
+/* PRINT-01/PRINT-02: thermal 80 mm receipt (Owner decision NEXT-03). The preview on screen is the
+   paper itself: 80 mm wide with a 4 mm margin, because common 80 mm printers print about 72 mm. */
+.paper {
+  width: 80mm;
   max-width: 100%;
-  margin: 1rem auto;
-  padding: 3mm 0;
+  margin: 1.5rem auto;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.receipt {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5mm 4mm;
   background: #fff;
   color: #000;
-  font: 400 12px/1.35 var(--font-sans, system-ui, sans-serif);
+  font: 400 12px/1.4 var(--font-sans, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
 }
 .center {
@@ -17,62 +23,82 @@
   display: block;
   width: 16mm;
   height: auto;
-  margin: 0 auto 1mm;
+  margin: 0 auto 2mm;
 }
 .store {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.3;
 }
 .copy {
   border: 1px solid #000;
-  padding: 1mm;
+  padding: 0.8mm;
   text-align: center;
   font-weight: 700;
-  margin: 2mm 0;
+  margin: 3mm 0;
 }
 .rule {
   border: 0;
   border-top: 1px dashed #000;
-  margin: 2mm 0;
+  margin: 2.5mm 0;
 }
 .row {
   display: flex;
   justify-content: space-between;
-  gap: 2mm;
+  align-items: baseline;
+  gap: 3mm;
+}
+.row > :first-child {
+  flex-shrink: 0;
+  max-width: 70%;
 }
 .row > :last-child {
+  min-width: 0;
   text-align: right;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
-.item {
-  margin-bottom: 1.5mm;
+.item + .item {
+  margin-top: 2mm;
+}
+.name {
+  font-weight: 600;
 }
 .total {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
+  margin: 1mm 0;
 }
 .muted {
   font-size: 11px;
 }
 @media print {
+  /* Used only when printing from the browser menu; the button sets the exact height. */
   @page {
-    size: 80mm auto;
+    size: 80mm 297mm;
     margin: 0;
   }
+  :global(html),
   :global(body) {
     background: #fff !important;
+    min-height: 0 !important;
   }
-  :global(body *) {
-    visibility: hidden;
+  /* Everything that is not the paper takes no room, so no blank paper follows the receipt. */
+  :global(body) :not(:has(.paper), .paper, .paper *) {
+    display: none !important;
   }
-  .receipt,
-  .receipt * {
-    visibility: visible;
+  :global(body) :has(.paper) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
   }
-  .receipt {
-    position: absolute;
-    left: 4mm;
-    top: 0;
+  .paper {
+    width: 80mm;
+    max-width: none;
     margin: 0;
+    box-shadow: none;
   }
 }

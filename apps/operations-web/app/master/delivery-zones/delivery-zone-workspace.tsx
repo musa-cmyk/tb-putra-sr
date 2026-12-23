@@ -165,7 +165,7 @@ export function DeliveryZoneWorkspace() {
             />{' '}
             {t.active}
           </label>
-          <div className="compact-actions">
+          <div className="page-actions">
             <Button type="submit" disabled={busy || !ready}>
               {t.save}
             </Button>

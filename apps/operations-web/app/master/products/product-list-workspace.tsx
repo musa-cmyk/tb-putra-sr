@@ -177,6 +177,7 @@ function ProductListWorkspace() {
             kind="category"
             label={t('category')}
             id="product-category"
+            emptyLabel={t('allCategories')}
             value={draft.categoryId}
             onChange={(categoryId) => setDraft((current) => ({ ...current, categoryId }))}
           />
@@ -185,6 +186,7 @@ function ProductListWorkspace() {
             kind="brand"
             label={t('brand')}
             id="product-brand"
+            emptyLabel={t('allBrands')}
             value={draft.brandId}
             onChange={(brandId) => setDraft((current) => ({ ...current, brandId }))}
           />

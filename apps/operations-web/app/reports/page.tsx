@@ -132,6 +132,7 @@ function Workspace() {
       ) : null}
       {failure ? <Notice>{reportError(failure.error, t)}</Notice> : null}
       <form
+        className="card form-stack"
         onSubmit={(e) => {
           e.preventDefault();
           void generate();
@@ -150,18 +151,24 @@ function Workspace() {
           value={warehouse}
           onChange={(e) => setWarehouse(e.target.value)}
         />
-        <label>
-          <input
-            type="checkbox"
-            checked={includeZero}
-            onChange={(e) => setZero(e.target.checked)}
-          />{' '}
-          {t('includeZero')}
-        </label>
-        <label>
-          <input type="checkbox" checked={anomaly} onChange={(e) => setAnomaly(e.target.checked)} />{' '}
-          {t('anomaly')}
-        </label>
+        <div className="check-row">
+          <label>
+            <input
+              type="checkbox"
+              checked={includeZero}
+              onChange={(e) => setZero(e.target.checked)}
+            />{' '}
+            {t('includeZero')}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={anomaly}
+              onChange={(e) => setAnomaly(e.target.checked)}
+            />{' '}
+            {t('anomaly')}
+          </label>
+        </div>
         <Button
           type="submit"
           disabled={busy || !available || !can('report.generate') || !can('inventory.balance.read')}

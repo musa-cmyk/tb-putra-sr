@@ -68,6 +68,8 @@ type ReferenceSelectProps = {
   activeOnly?: boolean;
   required?: boolean;
   autoFocus?: boolean;
+  /** Text of the empty choice; a filter says "Semua …", a form "Tidak ada". */
+  emptyLabel?: string;
 };
 
 export function ReferenceSelect(props: ReferenceSelectProps) {
@@ -87,6 +89,7 @@ function ReferenceSelectInput({
   activeOnly = false,
   required = false,
   autoFocus = false,
+  emptyLabel,
 }: ReferenceSelectProps) {
   const t = useMasterText();
   const generatedId = useId();
@@ -126,7 +129,7 @@ function ReferenceSelectInput({
           onChange?.(next);
         }}
       >
-        <option value="">{t('none')}</option>
+        <option value="">{emptyLabel ?? t('none')}</option>
         {selectedId && !visible.some((item) => item.id === selectedId) ? (
           <option value={selectedId}>{retained ? optionLabel(retained) : selectedId}</option>
         ) : null}
