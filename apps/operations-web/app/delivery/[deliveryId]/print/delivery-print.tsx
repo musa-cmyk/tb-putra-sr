@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Button, Notice, PageShell } from '@tbpsr/ui';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { ApiError, apiRequest } from '../../../lib/api';
@@ -272,8 +273,8 @@ export function DeliveryPrintView({ id }: { id: string }) {
         },
       );
       intent.current = null;
-      setPrint(response.data);
-      // Let React paint the sheet before the dialog opens.
+      // On the page before the dialog opens: a slow computer must never print without the sheet.
+      flushSync(() => setPrint(response.data));
       void printDocument(() => null);
     } catch (error) {
       if (error instanceof ApiError && (error.status ?? 500) < 500) {
