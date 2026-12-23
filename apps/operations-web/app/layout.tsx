@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { Splash } from './components/splash';
+import { splashSkipScript } from './lib/splash';
 import { Providers } from './providers';
 
 // Archivo (SIL OFL 1.1, app/fonts/ARCHIVO-OFL.txt), self-hosted: weight 100–900, width 62–125%.
@@ -21,10 +23,15 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // The skip script and the theme set attributes on <html> before React takes over.
   return (
-    <html lang="id" className={archivo.variable}>
+    <html lang="id" className={archivo.variable} suppressHydrationWarning>
       <body>
-        <Providers>{children}</Providers>
+        <script dangerouslySetInnerHTML={{ __html: splashSkipScript }} />
+        <Providers>
+          <Splash />
+          {children}
+        </Providers>
       </body>
     </html>
   );

@@ -7,6 +7,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3000',
     trace: 'retain-on-failure',
+    // SPLASH-01: the opening screen then closes at once; e2e/splash-ui.spec.ts plays it in full.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer:
     process.env.PLAYWRIGHT_EXTERNAL_SERVER === '1'
