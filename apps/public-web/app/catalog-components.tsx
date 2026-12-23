@@ -35,7 +35,7 @@ export async function PublicFrame({ children }: { children: ReactNode }) {
           <strong>{site.name}</strong>
           <p>{site.tagline}</p>
           <Link href="/kontak">Hubungi kami</Link>
-          {/* MAKER-01: no phone here, so shoppers never call the maker instead of the store. */}
+          {/* MAKER-01: who built the system. */}
           <p className="maker-credit">
             Sistem dibuat oleh{' '}
             <a href={maker.github} target="_blank" rel="noopener noreferrer">

@@ -11,20 +11,16 @@ const links = () => screen.getAllByRole('link').map((link) => link.getAttribute(
 describe('MAKER-01 who built the system', () => {
   afterEach(cleanup);
 
-  it('links to the GitHub account and hides contacts that are not filled in', () => {
-    render(<MakerCredit en={false} details={{ ...maker, whatsapp: '', website: '' }} />);
+  it('links to the GitHub account and hides a website that is not filled in', () => {
+    render(<MakerCredit en={false} details={{ ...maker, website: '' }} />);
     expect(screen.getByText(/Dibuat oleh/u)).toBeTruthy();
     expect(links()).toEqual(['https://github.com/musa-cmyk']);
   });
 
-  it('shows the phone and the website once they are filled in', () => {
-    const details = { ...maker, whatsapp: '620000000000', website: 'https://example.test' };
+  it('shows the website once it is filled in', () => {
+    const details = { ...maker, website: 'https://example.test' };
     render(<MakerCredit en details={details} />);
-    expect(links()).toEqual([
-      'https://github.com/musa-cmyk',
-      'https://wa.me/620000000000',
-      'https://example.test',
-    ]);
+    expect(links()).toEqual(['https://github.com/musa-cmyk', 'https://example.test']);
   });
 
   it('both apps carry the same details', () => {
