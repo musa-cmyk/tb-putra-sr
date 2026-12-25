@@ -7,6 +7,8 @@ import { Notice } from '@tbpsr/ui';
 import { ApiError } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useLocale } from '../../lib/i18n';
+import { usePlaceNames, type NamedPlace } from '../../lib/place-names';
+import { formatQuantity, Quantity } from '../../components/quantity';
 import { useSession } from '../../providers';
 import { cashReadMessages } from './cash-session-read-i18n';
 import { CashSessionCloseForm, type CashCloseReceipt } from './cash-session-close-form';
@@ -57,6 +59,46 @@ const queryPolicy = {
   refetchOnReconnect: false,
   gcTime: 0,
 } as const;
+
+/** Name when known; otherwise a short part of the ID, with the full ID as the title. */
+function KnownName({ name, id, other }: { name?: string | undefined; id: string; other: string }) {
+  if (name) return <>{name}</>;
+  return (
+    <span title={id}>
+      {other} <span className="mono">{id.slice(-4)}</span>
+    </span>
+  );
+}
+
+function NameFilter({
+  id,
+  label,
+  value,
+  options,
+  all,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: NamedPlace[];
+  all: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{all}</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 function ReadNotice({ enabled, canRead }: { enabled: boolean; canRead: boolean }) {
   const { locale } = useLocale();
@@ -109,8 +151,7 @@ function Capture({ meta }: { meta: { data_as_of: string; request_id: string } })
   const t = cashReadMessages[locale];
   return (
     <p className="muted">
-      {t.dataAsOf}: {formatDateTime(meta.data_as_of)}{' '}
-      {withErrorTrace('', { requestId: meta.request_id })}
+      {t.dataAsOf}: {formatDateTime(meta.data_as_of)}
     </p>
   );
 }
@@ -123,6 +164,7 @@ function CashList({ enabled }: { enabled: boolean }) {
   const { locale } = useLocale();
   const t = cashReadMessages[locale];
   const { boundary, canRead, active, authority } = useCashReader(enabled);
+  const names = usePlaceNames(active);
   const [draft, setDraft] = useState<CashFilters>(emptyCashFilters);
   const [invalid, setInvalid] = useState(false);
   const [view, setView] = useState({ filters: emptyCashFilters, cursors: [] as string[] });
@@ -156,20 +198,34 @@ function CashList({ enabled }: { enabled: boolean }) {
         <fieldset disabled={!active} className="approval-filter-grid">
           {(
             [
-              ['branch_id', t.branch],
-              ['counter_id', t.counter],
-              ['cashier_id', t.cashier],
+              ['branch_id', t.branch, names.branches, t.allBranches],
+              [
+                'counter_id',
+                t.counter,
+                names.counters.filter(
+                  (row) => !draft.branch_id || !row.branchId || row.branchId === draft.branch_id,
+                ),
+                t.allCounters,
+              ],
+              ['cashier_id', t.cashier, names.people, t.allCashiers],
             ] as const
-          ).map(([field, label]) => (
-            <div className="field" key={field}>
-              <label htmlFor={`cash-filter-${field}`}>{label}</label>
-              <input
-                id={`cash-filter-${field}`}
-                value={draft[field]}
-                maxLength={36}
-                onChange={(event) => setDraft({ ...draft, [field]: event.target.value })}
-              />
-            </div>
+          ).map(([field, label, options, all]) => (
+            <NameFilter
+              key={field}
+              id={`cash-filter-${field}`}
+              label={label}
+              value={draft[field]}
+              options={[...options]}
+              all={all}
+              onChange={(value) =>
+                setDraft({
+                  ...draft,
+                  // A counter belongs to one branch, so another branch starts without a counter.
+                  ...(field === 'branch_id' ? { counter_id: '' } : {}),
+                  [field]: value,
+                })
+              }
+            />
           ))}
           <div className="field">
             <label htmlFor="cash-filter-status">{t.status}</label>
@@ -244,10 +300,30 @@ function CashList({ enabled }: { enabled: boolean }) {
                 <tr key={row.id}>
                   <td>{row.document_no}</td>
                   <td>{t.statuses[row.status]}</td>
-                  <td className="mono">{row.branch_id}</td>
-                  <td className="mono">{row.counter_id}</td>
-                  <td className="mono">{row.cashier_id}</td>
-                  <td>{row.opening_amount}</td>
+                  <td>
+                    <KnownName
+                      name={names.branch(row.branch_id)}
+                      id={row.branch_id}
+                      other={t.otherBranch}
+                    />
+                  </td>
+                  <td>
+                    <KnownName
+                      name={names.counter(row.counter_id)}
+                      id={row.counter_id}
+                      other={t.otherCounter}
+                    />
+                  </td>
+                  <td>
+                    <KnownName
+                      name={names.person(row.cashier_id)}
+                      id={row.cashier_id}
+                      other={t.otherPerson}
+                    />
+                  </td>
+                  <td>
+                    <Quantity value={row.opening_amount} />
+                  </td>
                   <td>
                     <Link
                       className="button-link secondary-link compact"
@@ -300,6 +376,7 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
   const { locale, formatDateTime } = useLocale();
   const t = cashReadMessages[locale];
   const { boundary, canRead, active, authority } = useCashReader(enabled);
+  const names = usePlaceNames(active);
   const valid = validCashSessionId(id);
   const detail = useQuery({
     queryKey: ['cash-header', boundary, id],
@@ -309,6 +386,8 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
   });
   const value = active && valid && !detail.isFetching && !detail.isError ? detail.data : undefined;
   const row = value?.data;
+  const money = (value: string | null) =>
+    value === null ? t.notRecorded : <Quantity value={value} />;
   const [closed, setClosed] = useState<CashCloseReceipt | null>(null);
   return (
     <div className="stack">
@@ -333,17 +412,52 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
             {(
               [
                 [t.status, t.statuses[row.status]],
-                [t.version, String(row.version_no)],
-                [t.branch, row.branch_id],
-                [t.counter, row.counter_id],
-                [t.cashier, row.cashier_id],
+                [
+                  t.branch,
+                  <KnownName
+                    key="branch"
+                    name={names.branch(row.branch_id)}
+                    id={row.branch_id}
+                    other={t.otherBranch}
+                  />,
+                ],
+                [
+                  t.counter,
+                  <KnownName
+                    key="counter"
+                    name={names.counter(row.counter_id)}
+                    id={row.counter_id}
+                    other={t.otherCounter}
+                  />,
+                ],
+                [
+                  t.cashier,
+                  <KnownName
+                    key="cashier"
+                    name={names.person(row.cashier_id)}
+                    id={row.cashier_id}
+                    other={t.otherPerson}
+                  />,
+                ],
                 [t.openedAt, formatDateTime(row.opened_at)],
-                [t.opening, row.opening_amount],
-                [t.expected, row.expected_amount_cache],
-                [t.actual, row.actual_amount_cache ?? t.notRecorded],
-                [t.variance, row.variance_amount_cache ?? t.notRecorded],
+                [t.opening, <Quantity key="opening" value={row.opening_amount} />],
+                [t.expected, <Quantity key="expected" value={row.expected_amount_cache} />],
+                [t.actual, money(row.actual_amount_cache)],
+                [t.variance, money(row.variance_amount_cache)],
                 [t.closedAt, row.closed_at ? formatDateTime(row.closed_at) : t.notRecorded],
-                [t.closedBy, row.closed_by ?? t.notRecorded],
+                [
+                  t.closedBy,
+                  row.closed_by ? (
+                    <KnownName
+                      key="closer"
+                      name={names.person(row.closed_by)}
+                      id={row.closed_by}
+                      other={t.otherPerson}
+                    />
+                  ) : (
+                    t.notRecorded
+                  ),
+                ],
                 [t.reopens, String(row.reopen_count)],
               ] as const
             ).map(([label, text]) => (
@@ -359,8 +473,8 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
         <Notice kind={closed.status === 'CLOSED' ? 'success' : 'info'}>
           <p>
             {closed.status === 'CLOSED'
-              ? `Kas ditutup. Diharapkan ${closed.expected_amount}, dihitung ${closed.actual_amount}, selisih ${closed.variance_amount}.`
-              : `Selisih ${closed.variance_amount} diajukan ke pemeriksa. Kas tertutup setelah disetujui.`}
+              ? `Kas ditutup. Seharusnya Rp ${formatQuantity(closed.expected_amount, locale)}, dihitung Rp ${formatQuantity(closed.actual_amount, locale)}, selisih Rp ${formatQuantity(closed.variance_amount, locale)}.`
+              : `Selisih Rp ${formatQuantity(closed.variance_amount, locale)} diajukan ke pemeriksa. Kas tertutup setelah disetujui.`}
           </p>
         </Notice>
       ) : null}

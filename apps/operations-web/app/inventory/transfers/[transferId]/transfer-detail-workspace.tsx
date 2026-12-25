@@ -33,6 +33,9 @@ import {
   type TransferDiscrepancyCreateRequest,
   type ResolutionCode,
 } from '../../inventory-api';
+import { Quantity } from '../../../components/quantity';
+import { ItemName, Named, TechnicalData, useStockNames } from '../../stock-lookup';
+import { useStockStatus } from '../../stock-lookup-i18n';
 import {
   TransferDiscrepancyForm,
   TransferDispatchForm,
@@ -108,8 +111,13 @@ function WorkflowNotice({ transfer }: { transfer: StockTransfer }) {
 
 function TransferLines({ transfer }: { transfer: StockTransfer }) {
   const t = useTransferText();
+  const skuIds = transfer.lines.map((line) => line.sku_id);
+  const names = useStockNames({
+    warehouseIds: [transfer.source_warehouse_id, transfer.destination_warehouse_id],
+    skuIds,
+    unitSkuIds: skuIds,
+  });
   const columns = [
-    'skuId',
     'skuUnitId',
     'quantity',
     'sourceLocation',
@@ -121,6 +129,24 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
     'remainingShip',
     'remainingTransit',
   ] as const;
+  const place = (id: string) => <Named name={names.location(id)} id={id} />;
+  const rows = transfer.lines.map((line) => ({
+    id: line.id,
+    line_no: line.line_no,
+    item: <ItemName item={names.item(line.sku_id)} id={line.sku_id} />,
+    cells: {
+      skuUnitId: <Named name={names.unit(line.sku_unit_id)} id={line.sku_unit_id} />,
+      quantity: <Quantity value={line.quantity} />,
+      sourceLocation: place(line.source_stock_location_id),
+      destinationLocation: place(line.destination_stock_location_id),
+      requestedQuantity: <Quantity value={line.requested_qty_base} />,
+      shippedQuantity: <Quantity value={line.shipped_qty_base} />,
+      receivedQuantity: <Quantity value={line.received_qty_base} />,
+      accountedQuantity: <Quantity value={line.accounted_qty_base} />,
+      remainingShip: <Quantity value={line.remaining_to_ship_qty_base} />,
+      remainingTransit: <Quantity value={line.remaining_in_transit_qty_base} />,
+    },
+  }));
   return (
     <>
       <div className="table-wrap adjustment-lines-table" tabIndex={0}>
@@ -128,6 +154,7 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
           <thead>
             <tr>
               <th scope="col">#</th>
+              <th scope="col">{t('skuId')}</th>
               {columns.map((column) => (
                 <th scope="col" key={column}>
                   {t(column)}
@@ -136,72 +163,31 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
             </tr>
           </thead>
           <tbody>
-            {transfer.lines.map((line) => (
+            {rows.map((line) => (
               <tr key={line.id}>
                 <td>{line.line_no}</td>
-                <td className="mono">{line.sku_id}</td>
-                <td className="mono">{line.sku_unit_id}</td>
-                <td className="mono">{line.quantity}</td>
-                <td className="mono">{line.source_stock_location_id}</td>
-                <td className="mono">{line.destination_stock_location_id}</td>
-                <td className="mono">{line.requested_qty_base}</td>
-                <td className="mono">{line.shipped_qty_base}</td>
-                <td className="mono">{line.received_qty_base}</td>
-                <td className="mono">{line.accounted_qty_base}</td>
-                <td className="mono">{line.remaining_to_ship_qty_base}</td>
-                <td className="mono">{line.remaining_in_transit_qty_base}</td>
+                <td>{line.item}</td>
+                {columns.map((column) => (
+                  <td key={column}>{line.cells[column]}</td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <ul className="adjustment-line-cards" aria-label={t('lines')}>
-        {transfer.lines.map((line) => (
+        {rows.map((line) => (
           <li className="card" key={line.id}>
             <h3>
-              {t('line')} {line.line_no}
+              {line.line_no}. {line.item}
             </h3>
             <dl className="adjustment-metadata">
-              <div>
-                <dt>{t('skuId')}</dt>
-                <dd className="mono">{line.sku_id}</dd>
-              </div>
-              <div>
-                <dt>{t('skuUnitId')}</dt>
-                <dd className="mono">{line.sku_unit_id}</dd>
-              </div>
-              <div>
-                <dt>{t('sourceLocation')}</dt>
-                <dd className="mono">{line.source_stock_location_id}</dd>
-              </div>
-              <div>
-                <dt>{t('destinationLocation')}</dt>
-                <dd className="mono">{line.destination_stock_location_id}</dd>
-              </div>
-              <div>
-                <dt>{t('requestedQuantity')}</dt>
-                <dd className="mono">{line.requested_qty_base}</dd>
-              </div>
-              <div>
-                <dt>{t('shippedQuantity')}</dt>
-                <dd className="mono">{line.shipped_qty_base}</dd>
-              </div>
-              <div>
-                <dt>{t('receivedQuantity')}</dt>
-                <dd className="mono">{line.received_qty_base}</dd>
-              </div>
-              <div>
-                <dt>{t('accountedQuantity')}</dt>
-                <dd className="mono">{line.accounted_qty_base}</dd>
-              </div>
-              <div>
-                <dt>{t('remainingShip')}</dt>
-                <dd className="mono">{line.remaining_to_ship_qty_base}</dd>
-              </div>
-              <div>
-                <dt>{t('remainingTransit')}</dt>
-                <dd className="mono">{line.remaining_in_transit_qty_base}</dd>
-              </div>
+              {columns.map((column) => (
+                <div key={column}>
+                  <dt>{t(column)}</dt>
+                  <dd>{line.cells[column]}</dd>
+                </div>
+              ))}
             </dl>
           </li>
         ))}
@@ -211,38 +197,61 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
 }
 
 function DiscrepancyList({
+  transfer,
   items,
   canRequest,
   pending,
   onRequest,
 }: {
+  transfer: StockTransfer;
   items: TransferDiscrepancy[];
   canRequest: boolean;
   pending: boolean;
   onRequest: (item: TransferDiscrepancy, resolutionCode: ResolutionCode) => void;
 }) {
   const t = useTransferText();
+  const statusText = useStockStatus();
+  const names = useStockNames({
+    warehouseIds: [transfer.source_warehouse_id, transfer.destination_warehouse_id],
+    skuIds: transfer.lines.map((line) => line.sku_id),
+  });
+  const lineName = (lineId?: string) => {
+    const line = transfer.lines.find((row) => row.id === lineId);
+    return line ? `${line.line_no}. ${names.item(line.sku_id)?.name ?? line.sku_id}` : undefined;
+  };
   if (items.length === 0) return <Notice>{t('noDiscrepancy')}</Notice>;
   return (
     <ul className="adjustment-list" aria-label={t('discrepancies')}>
       {items.map((item) => (
         <li className="card" key={item.id}>
           <div className="adjustment-list-heading">
-            <h3>{item.category}</h3>
-            <StatusBadge>{item.status}</StatusBadge>
+            <h3>{statusText(item.category)}</h3>
+            <StatusBadge>{statusText(item.status)}</StatusBadge>
           </div>
           <dl className="adjustment-metadata">
             <div>
               <dt>{t('line')}</dt>
-              <dd className="mono">{item.stock_transfer_item_id}</dd>
+              <dd>
+                <Named
+                  name={lineName(item.stock_transfer_item_id)}
+                  id={item.stock_transfer_item_id ?? t('none')}
+                />
+              </dd>
             </div>
             <div>
               <dt>{t('discrepancyQuantity')}</dt>
-              <dd className="mono">{item.quantity_base}</dd>
+              <dd>
+                <Quantity value={item.quantity_base} />
+              </dd>
             </div>
             <div>
               <dt>{t('discrepancyReason')}</dt>
-              <dd className="mono">{item.reason_code_id}</dd>
+              <dd>
+                <Named
+                  name={names.reason(item.reason_code_id)}
+                  id={item.reason_code_id ?? t('none')}
+                />
+              </dd>
             </div>
             <div>
               <dt>{t('discrepancyNotes')}</dt>
@@ -273,6 +282,7 @@ function DiscrepancyResolutionForm({
   onRequest: (item: TransferDiscrepancy, resolutionCode: ResolutionCode) => void;
 }) {
   const t = useTransferText();
+  const statusText = useStockStatus();
   const [code, setCode] = useState<ResolutionCode | ''>('');
   return (
     <form
@@ -293,7 +303,9 @@ function DiscrepancyResolutionForm({
           <option value="">{t('chooseResolution')}</option>
           {(['CONFIRM_SHORTAGE', 'ACCEPT_TO_QUARANTINE', 'RECORD_DISPOSITION'] as const).map(
             (value) => (
-              <option key={value}>{value}</option>
+              <option key={value} value={value}>
+                {statusText(value)}
+              </option>
             ),
           )}
         </select>
@@ -317,6 +329,8 @@ export function StockTransferDetailContent({
   const { accessToken, profile } = useSession();
   const { formatDateTime } = useLocale();
   const t = useTransferText();
+  const statusText = useStockStatus();
+  const names = useStockNames({});
   const errorMessage = useInventoryErrorMessage();
   const queryClient = useQueryClient();
   const companyId = profile?.session.context.company_id;
@@ -503,6 +517,7 @@ export function StockTransferDetailContent({
         />
       ) : discrepancies.isSuccess && discrepancies.data ? (
         <DiscrepancyList
+          transfer={transfer}
           items={discrepancies.data}
           canRequest={canRaiseDiscrepancy}
           pending={mutation.isPending}
@@ -570,8 +585,11 @@ export function StockTransferDetailContent({
           <TransferNavigation transferId={transfer.id} workspace={workspace} />
           <TransferMetrics
             items={[
-              { label: t('serverState'), value: transfer.effective_workflow_status },
-              { label: t('approvalStatus'), value: transfer.approval_status ?? t('none') },
+              { label: t('serverState'), value: statusText(transfer.effective_workflow_status) },
+              {
+                label: t('approvalStatus'),
+                value: transfer.approval_status ? statusText(transfer.approval_status) : t('none'),
+              },
               { label: t('lines'), value: transfer.lines.length },
               { label: t('version'), value: 'v' + transfer.version_no },
             ]}
@@ -629,9 +647,7 @@ export function StockTransferDetailContent({
                 />
                 <aside className={styles.panel}>
                   <h3>{t('serverState')}</h3>
-                  <p>
-                    {transfer.effective_workflow_status} / v{transfer.version_no}
-                  </p>
+                  <p>{statusText(transfer.effective_workflow_status)}</p>
                   <p className={styles.caption}>{t('dispatchGuide')}</p>
                 </aside>
               </div>
@@ -652,9 +668,7 @@ export function StockTransferDetailContent({
                 />
                 <aside className={styles.panel}>
                   <h3>{t('serverState')}</h3>
-                  <p>
-                    {transfer.effective_workflow_status} / v{transfer.version_no}
-                  </p>
+                  <p>{statusText(transfer.effective_workflow_status)}</p>
                   <p className={styles.caption}>{t('receiptGuide')}</p>
                 </aside>
               </div>
@@ -665,32 +679,37 @@ export function StockTransferDetailContent({
             <div className={styles.column}>
               <section className="card" aria-labelledby="transfer-overview-heading">
                 <div className="adjustment-list-heading">
-                  <div>
-                    <p className="eyebrow">{transfer.status}</p>
-                    <h2 id="transfer-overview-heading">{t('document')}</h2>
-                  </div>
-                  <StatusBadge>{transfer.effective_workflow_status}</StatusBadge>
+                  <h2 id="transfer-overview-heading">{t('document')}</h2>
+                  <StatusBadge>{statusText(transfer.effective_workflow_status)}</StatusBadge>
                 </div>
                 <dl className="adjustment-metadata">
                   <div>
                     <dt>{t('sourceWarehouse')}</dt>
-                    <dd className="mono">{transfer.source_warehouse_id}</dd>
+                    <dd>
+                      <Named
+                        name={names.warehouse(transfer.source_warehouse_id)}
+                        id={transfer.source_warehouse_id}
+                      />
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('destinationWarehouse')}</dt>
-                    <dd className="mono">{transfer.destination_warehouse_id}</dd>
+                    <dd>
+                      <Named
+                        name={names.warehouse(transfer.destination_warehouse_id)}
+                        id={transfer.destination_warehouse_id}
+                      />
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('status')}</dt>
-                    <dd>{transfer.status}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('effectiveStatus')}</dt>
-                    <dd>{transfer.effective_workflow_status}</dd>
+                    <dd>{statusText(transfer.status)}</dd>
                   </div>
                   <div>
                     <dt>{t('approvalStatus')}</dt>
-                    <dd>{transfer.approval_status ?? t('none')}</dd>
+                    <dd>
+                      {transfer.approval_status ? statusText(transfer.approval_status) : t('none')}
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('reservation')}</dt>
@@ -698,11 +717,12 @@ export function StockTransferDetailContent({
                   </div>
                   <div>
                     <dt>{t('reasonCode')}</dt>
-                    <dd className="mono">{transfer.reason_code_id}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('version')}</dt>
-                    <dd>v{transfer.version_no}</dd>
+                    <dd>
+                      <Named
+                        name={names.reason(transfer.reason_code_id)}
+                        id={transfer.reason_code_id}
+                      />
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('createdAt')}</dt>
@@ -717,6 +737,7 @@ export function StockTransferDetailContent({
                     <dd>{transfer.notes ?? t('none')}</dd>
                   </div>
                 </dl>
+                <TechnicalData rows={[[t('version'), `v${transfer.version_no}`]]} />
                 {transfer.approval_request_id ? (
                   <Link
                     className="button-link secondary"
@@ -769,26 +790,30 @@ export function StockTransferDetailContent({
                   </Notice>
                 ) : null}
                 {canReadPostingEvidence && reconciliation.isSuccess && reconciliation.data ? (
-                  <dl className="adjustment-metadata">
-                    <div>
-                      <dt>{t('postingReferences')}</dt>
-                      <dd className="mono">
-                        {reconciliation.data.posting_ids.join(', ') || t('none')}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('postingCount')}</dt>
-                      <dd>{reconciliation.data.posting_count}</dd>
-                    </div>
-                    <div>
-                      <dt>{t('ledgerCount')}</dt>
-                      <dd>{reconciliation.data.ledger_count}</dd>
-                    </div>
-                    <div>
-                      <dt>{t('reconciliationStatus')}</dt>
-                      <dd>{reconciliation.data.reconciliation_status}</dd>
-                    </div>
-                  </dl>
+                  <>
+                    <dl className="adjustment-metadata">
+                      <div>
+                        <dt>{t('postingCount')}</dt>
+                        <dd>{reconciliation.data.posting_count}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('ledgerCount')}</dt>
+                        <dd>{reconciliation.data.ledger_count}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('reconciliationStatus')}</dt>
+                        <dd>{statusText(reconciliation.data.reconciliation_status)}</dd>
+                      </div>
+                    </dl>
+                    <TechnicalData
+                      rows={[
+                        [
+                          t('postingReferences'),
+                          reconciliation.data.posting_ids.join(', ') || t('none'),
+                        ],
+                      ]}
+                    />
+                  </>
                 ) : null}
               </section>
             </div>

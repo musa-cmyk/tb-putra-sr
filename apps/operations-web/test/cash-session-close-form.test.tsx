@@ -11,6 +11,7 @@ import {
 } from '../app/cash/sessions/cash-session-close-form';
 import { CancelDraftPanel } from '../app/payments/receipts/cancel-draft-panel';
 import { ApiError } from '../app/lib/api';
+import { LocaleProvider } from '../app/lib/i18n';
 
 const state = vi.hoisted(() => ({
   session: {
@@ -48,7 +49,7 @@ const mount = (node: React.ReactNode) =>
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      {node}
+      <LocaleProvider>{node}</LocaleProvider>
     </QueryClientProvider>,
   );
 const route = (handlers: Record<string, () => unknown>) =>
@@ -100,7 +101,7 @@ describe('CashSessionCloseForm (CMD-13)', () => {
     fireEvent.change(screen.getByLabelText('Uang fisik dihitung (Rp)'), {
       target: { value: '149000' },
     });
-    expect(screen.getByText('Selisih: -1000.00')).toBeInTheDocument();
+    expect(screen.getByText(/^Selisih:/)).toHaveTextContent('Selisih: Rp -1.000');
     const submit = screen.getByRole('button', { name: 'Ajukan tutup kas dengan selisih' });
     expect(submit).toBeDisabled();
     await screen.findByRole('option', { name: 'Lainnya' });

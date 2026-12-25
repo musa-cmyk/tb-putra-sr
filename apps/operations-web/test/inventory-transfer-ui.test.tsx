@@ -11,6 +11,7 @@ import { StockTransferListContent } from '../app/inventory/transfers/transfer-li
 import type { StockTransfer, TransferDiscrepancy } from '../app/inventory/inventory-api';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
+import { stockLookup, stockLookupPermissions } from './helpers/stock-lookups';
 
 const ids = {
   company: '81000000-0000-4000-8000-000000000001',
@@ -43,6 +44,7 @@ const allPermissions = [
   'transfer.complete',
   'transfer.cancel',
   'inventory.ledger.read',
+  ...stockLookupPermissions,
 ];
 const sessionState = vi.hoisted(() => ({
   accessToken: 'transfer-token',
@@ -140,7 +142,42 @@ function Wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+/** Names of both warehouses; the destination has exactly one rack. */
+function names(url: URL): Promise<Response> | null {
+  if (url.pathname === '/api/v1/me/contexts')
+    return json(
+      envelope({
+        warehouses: [
+          { id: ids.sourceWarehouse, name: 'Gudang Utama' },
+          { id: ids.destinationWarehouse, name: 'Gudang Cabang' },
+        ],
+      }),
+    );
+  if (url.pathname === '/api/v1/stock-locations')
+    return json(
+      envelope(
+        [
+          [ids.sourceLocation, 'Rak Utama', ids.sourceWarehouse],
+          [ids.destinationLocation, 'Rak Cabang', ids.destinationWarehouse],
+        ].map(([id, name, warehouse_id]) => ({
+          id,
+          name,
+          warehouse_id,
+          location_type: 'WAREHOUSE',
+          active: true,
+        })),
+      ),
+    );
+  return stockLookup(url, {
+    ...ids,
+    warehouse: ids.sourceWarehouse,
+    location: ids.sourceLocation,
+  });
+}
+
 function detailResponse(input: RequestInfo | URL, current: StockTransfer) {
+  const lookup = names(urlOf(input));
+  if (lookup) return lookup;
   const path = urlOf(input).pathname;
   if (path.endsWith('/discrepancies')) return json(envelope([]));
   if (path === '/api/v1/inventory-reconciliation') return json(envelope([]));
@@ -173,6 +210,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     });
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       urls.push(url);
       return json(envelope([item], url.searchParams.has('cursor') ? null : 'next'));
     });
@@ -192,6 +231,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     let request: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (url.pathname === '/api/v1/stock-transfers' && init?.method === 'POST') {
         request = new Request(url, init);
         return json(envelope(transfer()), 201);
@@ -205,20 +246,18 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const editor = screen
       .getByRole('heading', { name: 'Buat konsep transfer' })
       .closest('section')!;
-    // Pasting opaque IDs exercises input events without 252 per-character timer delays.
-    for (const [label, value] of [
-      ['Gudang sumber', ids.sourceWarehouse],
-      ['Gudang tujuan', ids.destinationWarehouse],
-      ['ID alasan', ids.reason],
-      ['ID SKU', ids.sku],
-      ['ID unit SKU', ids.skuUnit],
-      ['Lokasi sumber', ids.sourceLocation],
-      ['Lokasi tujuan', ids.destinationLocation],
-    ] as const) {
-      await user.click(within(editor).getByLabelText(label));
-      await user.paste(value);
-    }
-    await user.type(within(editor).getByLabelText('Kuantitas diminta'), '10.1250');
+    await within(editor).findAllByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(within(editor).getByLabelText('Gudang asal'), 'Gudang Utama');
+    await user.selectOptions(within(editor).getByLabelText('Gudang tujuan'), 'Gudang Cabang');
+    await within(editor).findByRole('option', { name: 'Koreksi hitung stok' });
+    await user.selectOptions(within(editor).getByLabelText('Alasan'), 'Koreksi hitung stok');
+    await user.click(await within(editor).findByRole('button', { name: /Semen PC 50 kg/ }));
+    // The only rack and the base unit are filled in; nobody types an ID.
+    await waitFor(() =>
+      expect(within(editor).getByLabelText('Rak tujuan')).toHaveValue(ids.destinationLocation),
+    );
+    await waitFor(() => expect(within(editor).getByLabelText('Satuan')).toHaveValue(ids.skuUnit));
+    await user.type(within(editor).getByLabelText('Jumlah diminta'), '10.1250');
     await user.click(within(editor).getByRole('button', { name: 'Buat konsep' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/inventory/transfers/${ids.transfer}`));
@@ -250,6 +289,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     let request: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (url.pathname.endsWith('/request') && init?.method === 'POST') {
         request = new Request(url, init);
         return json(envelope({ ...returned, approval_status: 'PENDING' }));
@@ -289,9 +330,9 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
 
     expect(await screen.findByText(/Sebagian barang sudah dikirim/)).toBeVisible();
-    expect(screen.getAllByText('4.1250').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('6.0000').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Dispatch' })).toBeVisible();
+    expect(screen.getAllByTitle('4.1250').length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle('6.0000').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Kirim barang' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Terima barang' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Batalkan transfer' })).not.toBeInTheDocument();
   });
@@ -301,6 +342,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const requests: Request[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (
         init?.method === 'PATCH' ||
         (init?.method === 'POST' && url.pathname.endsWith('/cancel'))
@@ -341,6 +384,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     let request: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (url.pathname.endsWith('/dispatch') && init?.method === 'POST') {
         request = new Request(url, init);
         return json(envelope({ ...approved, status: 'SHIPPED' }));
@@ -350,9 +395,9 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const user = userEvent.setup();
     render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
     await screen.findByText(/reservasi sumber telah dibuat/i);
-    await user.click(screen.getByRole('button', { name: 'Dispatch' }));
-    await user.type(screen.getByLabelText(/Baris 1 — Kuantitas dispatch/), '4.1250');
-    await user.click(screen.getByRole('button', { name: 'Dispatch' }));
+    await user.click(screen.getByRole('button', { name: 'Kirim barang' }));
+    await user.type(screen.getByLabelText('Jumlah dikirim'), '4.1250');
+    await user.click(screen.getByRole('button', { name: 'Kirim barang' }));
     await waitFor(() => expect(request).toBeDefined());
     expect((await request?.json()) as unknown).toMatchObject({
       expected_version: 6,
@@ -378,6 +423,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const requests: Request[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (init?.method === 'POST') {
         requests.push(new Request(url, init));
         if (url.pathname.endsWith('/discrepancies')) return json(envelope(discrepancy()), 201);
@@ -387,11 +434,11 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     });
     const user = userEvent.setup();
     render(<StockTransferDetailContent transferId={ids.transfer} />, { wrapper: Wrapper });
-    await screen.findByText(/Seluruh kewajiban dispatch telah berangkat/);
+    await screen.findByText(/Semua barang sudah berangkat/);
     await user.click(screen.getByRole('button', { name: 'Terima barang' }));
     await user.type(screen.getByLabelText('Diterima baik'), '8.8750');
     await user.type(screen.getByLabelText('Kurang'), '1.2500');
-    await user.type(screen.getByLabelText('ID alasan selisih'), ids.reason);
+    await user.selectOptions(screen.getByLabelText('Alasan selisih'), 'Koreksi hitung stok');
     await user.click(screen.getByRole('button', { name: 'Terima barang' }));
     await waitFor(() => expect(requests.length).toBe(1));
     expect((await requests[0]!.json()) as unknown).toMatchObject({
@@ -419,6 +466,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     });
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (url.pathname.endsWith('/discrepancies')) return json(envelope([discrepancy()]));
       return detailResponse(input, received);
     });
@@ -454,6 +503,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const requests: Request[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (init?.method === 'POST') {
         requests.push(new Request(url, init));
         return url.pathname.endsWith('/discrepancies')
@@ -469,8 +520,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     expect(await screen.findByRole('button', { name: 'Selesaikan transfer' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Catat selisih' }));
     await user.selectOptions(screen.getByLabelText('Baris'), ids.line);
-    await user.type(screen.getByLabelText('Kuantitas discrepancy'), '0.5000');
-    await user.type(screen.getByLabelText('ID alasan discrepancy'), ids.reason);
+    await user.type(screen.getByLabelText('Jumlah selisih'), '0.5000');
+    await user.selectOptions(screen.getByLabelText('Alasan selisih'), 'Koreksi hitung stok');
     await user.click(screen.getByRole('button', { name: 'Catat selisih' }));
     await waitFor(() => expect(requests.length).toBe(1));
     expect((await requests[0]!.json()) as unknown).toMatchObject({
@@ -511,6 +562,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const commands: Request[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (init?.method === 'POST') {
         commands.push(new Request(url, init));
         return json(
@@ -589,8 +642,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     },
   );
   it.each([
-    ['dispatch', 'DRAFT', 'Kuantitas dispatch'],
-    ['dispatch', 'IN_TRANSIT', 'Kuantitas dispatch'],
+    ['dispatch', 'DRAFT', 'Jumlah dikirim'],
+    ['dispatch', 'IN_TRANSIT', 'Jumlah dikirim'],
     ['receive', 'SHIPPED', 'Diterima baik'],
     ['receive', 'COMPLETED', 'Diterima baik'],
   ] as const)('direct %s workspace cannot edit in %s', async (workspace, status, field) => {
@@ -604,7 +657,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     expect(screen.queryByLabelText(new RegExp(field))).not.toBeInTheDocument();
     expect(
       screen
-        .getByRole('navigation', { name: 'Workspace transfer' })
+        .getByRole('navigation', { name: 'Bagian transfer' })
         .querySelector('[aria-current="page"]'),
     ).toHaveAttribute('href', '/inventory/transfers/' + ids.transfer + '/' + workspace);
     expect(
@@ -615,7 +668,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
   });
 
   it.each([
-    ['dispatch', 'APPROVED', 'Kuantitas dispatch'],
+    ['dispatch', 'APPROVED', 'Jumlah dikirim'],
     ['receive', 'IN_TRANSIT', 'Diterima baik'],
   ] as const)(
     'direct %s workspace respects read-only authority',
@@ -629,7 +682,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       });
       await screen.findByText('TRF-2026-0001');
       expect(screen.queryByLabelText(new RegExp(field))).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Dispatch' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Kirim barang' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Terima barang' })).not.toBeInTheDocument();
     },
   );
@@ -670,7 +723,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     });
     expect(await screen.findByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
     for (const name of [
-      'Dispatch',
+      'Kirim barang',
       'Terima barang',
       'Catat selisih',
       'Selesaikan transfer',
@@ -690,6 +743,8 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     const auditQueries: URL[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = names(url);
+      if (lookup) return lookup;
       if (url.pathname === '/api/v1/audit-logs') {
         auditQueries.push(url);
         expect(new Headers(init?.headers).get('X-Company-Id')).toBe(ids.company);
@@ -737,9 +792,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       wrapper: Wrapper,
     });
     await screen.findByText('Anda tidak diizinkan mengakses transfer ini.');
-    expect(
-      screen.queryByRole('navigation', { name: 'Workspace transfer' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Bagian transfer' })).not.toBeInTheDocument();
     expect(
       vi
         .mocked(globalThis.fetch)
@@ -763,11 +816,11 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     render(<StockTransferDetailContent transferId={ids.transfer} workspace="dispatch" />, {
       wrapper: Wrapper,
     });
-    await user.type(await screen.findByLabelText(/Kuantitas dispatch/), '1.0000');
-    await user.click(screen.getByRole('button', { name: 'Dispatch' }));
+    await user.type(await screen.findByLabelText(/Jumlah dikirim/), '1.0000');
+    await user.click(screen.getByRole('button', { name: 'Kirim barang' }));
     expect(await screen.findByText(/Versi berubah/)).toBeVisible();
     expect(await screen.findByText('Transfer selesai dan tidak dapat diubah.')).toBeVisible();
-    expect(screen.queryByLabelText(/Kuantitas dispatch/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Jumlah dikirim/)).not.toBeInTheDocument();
   });
 
   it('does not offer completion when the server read model still has quantity in transit', async () => {
@@ -838,7 +891,7 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
       </LocaleProvider>
     );
     const { rerender } = render(view());
-    expect(await screen.findByText('posting-evidence-fixture')).toBeVisible();
+    expect(await screen.findByText('posting-evidence-fixture')).toBeInTheDocument();
     sessionState.profile.permissions = sessionState.profile.permissions.filter(
       (value) => value !== 'inventory.ledger.read',
     );

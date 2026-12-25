@@ -20,7 +20,7 @@ const messages = {
     'Stock reports are not available in this scope.',
   ],
   search: ['Cari SKU atau produk', 'Search SKU or product'],
-  warehouse: ['ID gudang (opsional)', 'Warehouse ID (optional)'],
+  warehouse: ['Gudang', 'Warehouse'],
   includeZero: ['Sertakan saldo nol yang ada', 'Include existing zero balances'],
   anomaly: ['Hanya anomali stok negatif', 'Negative stock anomalies only'],
   generate: ['Buat CSV stok', 'Generate stock CSV'],

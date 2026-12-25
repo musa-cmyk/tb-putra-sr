@@ -7,6 +7,7 @@ import { Protected } from '../components/protected';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { WarehouseSelect } from '../inventory/stock-lookup';
 import { deliveryMessages, deliveryStatusLabels, type DeliverySummary } from './delivery-read';
 
 const emptyFilters = {
@@ -81,7 +82,7 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
             filters: {
               ...draft,
               search: draft.search.trim(),
-              warehouse_id: draft.warehouse_id.trim(),
+              warehouse_id: draft.warehouse_id,
             },
             cursors: [],
           });
@@ -112,16 +113,12 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
               ))}
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="delivery-warehouse">{text.warehouse}</label>
-            <input
-              id="delivery-warehouse"
-              value={draft.warehouse_id}
-              maxLength={36}
-              pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-              onChange={(e) => setDraft({ ...draft, warehouse_id: e.target.value })}
-            />
-          </div>
+          <WarehouseSelect
+            any
+            label={text.warehouse}
+            value={draft.warehouse_id}
+            onChange={(id) => setDraft({ ...draft, warehouse_id: id })}
+          />
           {(['scheduled_from', 'scheduled_to'] as const).map((key) => (
             <div className="field" key={key}>
               <label htmlFor={`delivery-${key}`}>

@@ -75,6 +75,13 @@ function mount(detailId?: string) {
   }
   return { ...render(<Tree />), Tree, client };
 }
+// Names come from their own lookup, so this file counts only the delivery requests.
+vi.mock('../app/inventory/stock-lookup-api', async (original) => ({
+  ...(await original<object>()),
+  readWarehouses: () =>
+    Promise.resolve([{ id: 'warehouse-synthetic', code: 'GDG', name: 'Gudang Utama' }]),
+}));
+
 describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
   let binding: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
@@ -102,8 +109,10 @@ describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
     await screen.findByText('DO-FIRST');
     await user.type(screen.getByLabelText('Nomor pengiriman'), 'DO-');
     await user.selectOptions(screen.getByLabelText('Status'), 'WAITING');
+    await user.selectOptions(screen.getByLabelText('Gudang asal'), 'Gudang Utama');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await waitFor(() => expect(calls.at(-1)?.searchParams.get('status')).toBe('WAITING'));
+    expect(calls.at(-1)?.searchParams.get('warehouse_id')).toBe('warehouse-synthetic');
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Halaman berikutnya' })).toBeEnabled(),
     );
@@ -218,8 +227,13 @@ describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
       fetch.mock.calls.filter(([input]) => !String(input).includes('/document')).length;
     const user = userEvent.setup();
     const view = mount(id);
-    await screen.findByText('999999999999999.9999');
+    await screen.findByTitle('999999999999999.9999');
     expect(screen.getByText('V-SYNTHETIC')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buka penjualan' })).toHaveAttribute(
+      'href',
+      `/sales/orders/${id}`,
+    );
+    expect(screen.getByText('Sopir sebelumnya')).toBeInTheDocument();
     expect(screen.getByText('Tercatat')).toBeInTheDocument();
     for (const value of ['private-contact', 'private-pod-path', 'private-cod'])
       expect(screen.queryByText(value)).not.toBeInTheDocument();
@@ -228,11 +242,11 @@ describe('DLV-01/03 / AC-DLV-01-01/02 read-only product UI (synthetic)', () => {
     ).not.toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Bahasa' }), 'en-US');
     expect(screen.getByRole('heading', { name: 'Item quantities' })).toBeInTheDocument();
-    expect(screen.getByText('999999999999999.9999')).toBeInTheDocument();
+    expect(screen.getByTitle('999999999999999.9999')).toBeInTheDocument();
     expect(readCalls()).toBe(1);
     session.profile.permissions = [];
     view.rerender(<view.Tree />);
-    expect(screen.queryByText('999999999999999.9999')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('999999999999999.9999')).not.toBeInTheDocument();
   });
   it('does not request malformed detail IDs or data without read permission', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');

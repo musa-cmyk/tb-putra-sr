@@ -744,13 +744,14 @@ function DraftSession({
       {receipt && (
         <section aria-label="Total server" aria-live="polite" aria-atomic="true">
           <h2>{receipt.document_no}</h2>
-          <p>
-            Kode konsep: <span data-testid="draft-id">{receipt.id}</span>
-          </p>
-          <p>
-            Versi: <span data-testid="draft-version">{receipt.version_no}</span> · Pembayaran: Belum
-            dimulai
-          </p>
+          <p>Pembayaran: belum dimulai</p>
+          <details className="stock-technical">
+            <summary>Data teknis untuk audit</summary>
+            <p>
+              Kode konsep: <span data-testid="draft-id">{receipt.id}</span> · Versi:{' '}
+              <span data-testid="draft-version">{receipt.version_no}</span>
+            </p>
+          </details>
           {canContinue && !dirty ? (
             <p>
               <Link

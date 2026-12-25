@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
 import { Protected } from '../components/protected';
 import { AppHeader } from '../components/app-header';
+import { WarehouseSelect } from '../inventory/stock-lookup';
 import { useSession } from '../providers';
 import { apiRequest, ApiError } from '../lib/api';
 import { withErrorTrace } from '../lib/error-feedback';
@@ -145,12 +146,7 @@ function Workspace() {
           maxLength={160}
           onChange={(e) => setQ(e.target.value)}
         />
-        <Field
-          id="stock-report-warehouse"
-          label={t('warehouse')}
-          value={warehouse}
-          onChange={(e) => setWarehouse(e.target.value)}
-        />
+        <WarehouseSelect any label={t('warehouse')} value={warehouse} onChange={setWarehouse} />
         <div className="check-row">
           <label>
             <input
