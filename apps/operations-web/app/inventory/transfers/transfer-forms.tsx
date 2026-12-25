@@ -9,23 +9,35 @@ import type {
   StockTransferReceiptRequest,
   TransferDiscrepancyCreateRequest,
 } from '../inventory-api';
+import { Quantity } from '../../components/quantity';
+import type { StockItem } from '../stock-lookup-api';
+import {
+  ItemName,
+  LocationSelect,
+  maxStockLines,
+  Named,
+  ReasonSelect,
+  StockItemPicker,
+  stockItemKey,
+  UnitSelect,
+  useStockNames,
+  WarehouseSelect,
+} from '../stock-lookup';
+import { useStockLookupText, useStockStatus } from '../stock-lookup-i18n';
+import { typedQuantity } from '../stock-quantity';
 import { useTransferText } from './transfer-i18n';
+
+function useTransferNames(transfer?: StockTransfer) {
+  return useStockNames({
+    warehouseIds: [transfer?.source_warehouse_id, transfer?.destination_warehouse_id],
+    skuIds: transfer?.lines.map((line) => line.sku_id) ?? [],
+  });
+}
 
 const decimalPattern = /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/;
 const zeroPattern = /^0(?:\.0+)?$/;
 
-type DraftLine = StockTransferCreateRequest['lines'][number] & { key: string };
-
-function emptyLine(): DraftLine {
-  return {
-    key: crypto.randomUUID(),
-    sku_id: '',
-    sku_unit_id: '',
-    source_stock_location_id: '',
-    destination_stock_location_id: '',
-    quantity: '',
-  };
-}
+type DraftLine = StockTransferCreateRequest['lines'][number] & { key: string; item?: StockItem };
 
 export type TransferDraft = StockTransferCreateRequest;
 
@@ -41,6 +53,8 @@ export function TransferDraftForm({
   onSubmit: (draft: TransferDraft) => void;
 }) {
   const t = useTransferText();
+  const lookup = useStockLookupText();
+  const names = useTransferNames(transfer);
   const [sourceWarehouse, setSourceWarehouse] = useState(transfer?.source_warehouse_id ?? '');
   const [destinationWarehouse, setDestinationWarehouse] = useState(
     transfer?.destination_warehouse_id ?? '',
@@ -57,9 +71,30 @@ export function TransferDraftForm({
           destination_stock_location_id: line.destination_stock_location_id,
           quantity: line.quantity,
         }))
-      : [emptyLine()],
+      : [],
   );
   const [error, setError] = useState<string>();
+  const chosen = new Set(
+    lines.map((line) => stockItemKey(line.sku_id, line.source_stock_location_id)),
+  );
+
+  function addItems(items: StockItem[]) {
+    setError(undefined);
+    setLines((current) =>
+      [
+        ...current,
+        ...items.map((item) => ({
+          key: crypto.randomUUID(),
+          sku_id: item.skuId,
+          sku_unit_id: '',
+          source_stock_location_id: item.locationId ?? '',
+          destination_stock_location_id: '',
+          quantity: '',
+          item,
+        })),
+      ].slice(0, maxStockLines),
+    );
+  }
 
   function changeLine(index: number, field: keyof DraftLine, value: string) {
     setLines((current) =>
@@ -76,7 +111,7 @@ export function TransferDraftForm({
       sku_unit_id: line.sku_unit_id.trim(),
       source_stock_location_id: line.source_stock_location_id.trim(),
       destination_stock_location_id: line.destination_stock_location_id.trim(),
-      quantity: line.quantity.trim(),
+      quantity: typedQuantity(line.quantity),
     }));
     if (
       !source ||
@@ -123,79 +158,98 @@ export function TransferDraftForm({
       {error ? <Notice kind="error">{error}</Notice> : null}
       <div className="grid">
         {!transfer ? (
-          <label className="field">
-            {t('sourceWarehouse')}
-            <input
-              value={sourceWarehouse}
-              onChange={(event) => setSourceWarehouse(event.target.value)}
-            />
-          </label>
+          <WarehouseSelect
+            label={t('sourceWarehouse')}
+            value={sourceWarehouse}
+            onChange={(id) => {
+              setSourceWarehouse(id);
+              // Racks belong to one warehouse, so the chosen goods no longer apply.
+              setLines([]);
+            }}
+          />
         ) : null}
         {!transfer ? (
-          <label className="field">
-            {t('destinationWarehouse')}
-            <input
-              value={destinationWarehouse}
-              onChange={(event) => setDestinationWarehouse(event.target.value)}
-            />
-          </label>
+          <WarehouseSelect
+            label={t('destinationWarehouse')}
+            value={destinationWarehouse}
+            onChange={(id) => {
+              setDestinationWarehouse(id);
+              setLines((current) =>
+                current.map((line) => ({ ...line, destination_stock_location_id: '' })),
+              );
+            }}
+          />
         ) : null}
-        <label className="field">
-          {t('reasonCode')}
-          <input value={reasonCode} onChange={(event) => setReasonCode(event.target.value)} />
-        </label>
+        <ReasonSelect label={t('reasonCode')} value={reasonCode} onChange={setReasonCode} />
         <label className="field">
           {t('notes')}
           <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>
       <fieldset className="adjustment-lines">
-        <legend>{t('lines')}</legend>
-        {lines.map((line, index) => (
-          <section className="adjustment-line" key={line.key} aria-labelledby={`trf-${line.key}`}>
-            <div className="adjustment-line-heading">
-              <h3 id={`trf-${line.key}`}>
-                {t('line')} {index + 1}
-              </h3>
-              {lines.length > 1 ? (
+        <legend>
+          {t('lines')} ({lines.length})
+        </legend>
+        <StockItemPicker
+          key={sourceWarehouse}
+          warehouseId={sourceWarehouse}
+          chosen={chosen}
+          onPick={addItems}
+        />
+        {lines.length === 0 ? <Notice>{lookup('noLines')}</Notice> : null}
+        {lines.map((line, index) => {
+          const item = line.item ?? names.item(line.sku_id);
+          const title = item?.name ?? `${t('line')} ${index + 1}`;
+          return (
+            <section className="adjustment-line" key={line.key} aria-labelledby={`trf-${line.key}`}>
+              <div className="adjustment-line-heading">
+                <h3 id={`trf-${line.key}`}>
+                  {index + 1}. {title}
+                  {item ? <span className="inventory-secondary">{item.sku}</span> : null}
+                </h3>
                 <button
                   type="button"
-                  className="danger"
-                  onClick={() => setLines((current) => current.filter((_, item) => item !== index))}
+                  className="secondary"
+                  aria-label={`${lookup('remove')} ${title}`}
+                  onClick={() => setLines((current) => current.filter((_, row) => row !== index))}
                 >
-                  {t('removeLine')}
+                  {lookup('remove')}
                 </button>
-              ) : null}
-            </div>
-            <div className="adjustment-line-grid">
-              {(
-                [
-                  ['sku_id', 'skuId'],
-                  ['sku_unit_id', 'skuUnitId'],
-                  ['source_stock_location_id', 'sourceLocation'],
-                  ['destination_stock_location_id', 'destinationLocation'],
-                  ['quantity', 'quantity'],
-                ] as const
-              ).map(([field, label]) => (
-                <label className="field" key={field}>
-                  {t(label)}
+              </div>
+              <div className="adjustment-line-grid">
+                <LocationSelect
+                  label={t('sourceLocation')}
+                  warehouseId={sourceWarehouse}
+                  value={line.source_stock_location_id}
+                  known={line.item?.locationName ?? names.location(line.source_stock_location_id)}
+                  onChange={(id) => changeLine(index, 'source_stock_location_id', id)}
+                />
+                <LocationSelect
+                  key={destinationWarehouse}
+                  label={t('destinationLocation')}
+                  warehouseId={destinationWarehouse}
+                  value={line.destination_stock_location_id}
+                  known={names.location(line.destination_stock_location_id)}
+                  onChange={(id) => changeLine(index, 'destination_stock_location_id', id)}
+                />
+                <UnitSelect
+                  label={t('skuUnitId')}
+                  skuId={line.sku_id}
+                  value={line.sku_unit_id}
+                  onChange={(id) => changeLine(index, 'sku_unit_id', id)}
+                />
+                <label className="field">
+                  {t('quantity')}
                   <input
-                    inputMode={field === 'quantity' ? 'decimal' : undefined}
-                    value={line[field]}
-                    onChange={(event) => changeLine(index, field, event.target.value)}
+                    inputMode="decimal"
+                    value={line.quantity}
+                    onChange={(event) => changeLine(index, 'quantity', event.target.value)}
                   />
                 </label>
-              ))}
-            </div>
-          </section>
-        ))}
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setLines((current) => [...current, emptyLine()])}
-        >
-          {t('addLine')}
-        </button>
+              </div>
+            </section>
+          );
+        })}
       </fieldset>
       <div className="page-actions">
         <button type="submit" disabled={pending}>
@@ -221,13 +275,17 @@ export function TransferDispatchForm({
   onSubmit: (body: Omit<StockTransferDispatchRequest, 'expected_version'>) => void;
 }) {
   const t = useTransferText();
+  const names = useTransferNames(transfer);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const lines = transfer.lines
-      .map((line) => ({ line_id: line.id, quantity_base: quantities[line.id]?.trim() ?? '' }))
+      .map((line) => ({
+        line_id: line.id,
+        quantity_base: typedQuantity(quantities[line.id] ?? ''),
+      }))
       .filter((line) => line.quantity_base !== '');
     if (
       lines.length === 0 ||
@@ -247,23 +305,31 @@ export function TransferDispatchForm({
       {error ? <Notice kind="error">{error}</Notice> : null}
       <div className="transfer-event-grid">
         {transfer.lines.map((line) => (
-          <label className="field card" key={line.id}>
-            {t('line')} {line.line_no} — {t('dispatchQuantity')}
-            <span className="field-hint">
-              {t('skuId')}: <span className="mono">{line.sku_id}</span>
+          <div className="card" key={line.id}>
+            <h3>
+              {line.line_no}. <ItemName item={names.item(line.sku_id)} id={line.sku_id} />
+            </h3>
+            <p className="field-hint">
+              {t('sourceLocation')}:{' '}
+              <Named
+                name={names.location(line.source_stock_location_id)}
+                id={line.source_stock_location_id}
+              />
               <br />
-              {t('sourceLocation')}: <span className="mono">{line.source_stock_location_id}</span>
-              <br />
-              {t('remainingShip')}: <span className="mono">{line.remaining_to_ship_qty_base}</span>
-            </span>
-            <input
-              inputMode="decimal"
-              value={quantities[line.id] ?? ''}
-              onChange={(event) =>
-                setQuantities((current) => ({ ...current, [line.id]: event.target.value }))
-              }
-            />
-          </label>
+              {t('remainingShip')}: <Quantity value={line.remaining_to_ship_qty_base} />{' '}
+              {names.item(line.sku_id)?.unit}
+            </p>
+            <label className="field">
+              {t('dispatchQuantity')}
+              <input
+                inputMode="decimal"
+                value={quantities[line.id] ?? ''}
+                onChange={(event) =>
+                  setQuantities((current) => ({ ...current, [line.id]: event.target.value }))
+                }
+              />
+            </label>
+          </div>
         ))}
       </div>
       <div className="page-actions">
@@ -310,6 +376,7 @@ export function TransferReceiptForm({
   onSubmit: (body: Omit<StockTransferReceiptRequest, 'expected_version'>) => void;
 }) {
   const t = useTransferText();
+  const names = useTransferNames(transfer);
   const [drafts, setDrafts] = useState<Record<string, ReceiptDraft>>({});
   const [error, setError] = useState<string>();
 
@@ -331,7 +398,7 @@ export function TransferReceiptForm({
         draft.rejected,
         draft.shortage,
         draft.overage,
-      ].map((value) => value.trim() || '0');
+      ].map((value) => typedQuantity(value) || '0');
       if (values.every((value) => zeroPattern.test(value))) return [];
       return [
         {
@@ -390,14 +457,17 @@ export function TransferReceiptForm({
           return (
             <fieldset className="card adjustment-lines" key={line.id}>
               <legend>
-                {t('line')} {line.line_no} — {t('remainingTransit')}:{' '}
-                <span className="mono">{line.remaining_in_transit_qty_base}</span>
+                {line.line_no}. {names.item(line.sku_id)?.name ?? line.sku_id}
               </legend>
               <p className="field-hint">
-                {t('skuId')}: <span className="mono">{line.sku_id}</span>
+                {t('remainingTransit')}: <Quantity value={line.remaining_in_transit_qty_base} />{' '}
+                {names.item(line.sku_id)?.unit}
                 <br />
                 {t('destinationLocation')}:{' '}
-                <span className="mono">{line.destination_stock_location_id}</span>
+                <Named
+                  name={names.location(line.destination_stock_location_id)}
+                  id={line.destination_stock_location_id}
+                />
               </p>
               <div className="adjustment-line-grid">
                 {(
@@ -418,13 +488,11 @@ export function TransferReceiptForm({
                     />
                   </label>
                 ))}
-                <label className="field">
-                  {t('receiptReason')}
-                  <input
-                    value={draft.reason}
-                    onChange={(event) => change(line.id, 'reason', event.target.value)}
-                  />
-                </label>
+                <ReasonSelect
+                  label={t('receiptReason')}
+                  value={draft.reason}
+                  onChange={(id) => change(line.id, 'reason', id)}
+                />
                 <label className="field">
                   {t('receiptNotes')}
                   <input
@@ -461,6 +529,8 @@ export function TransferDiscrepancyForm({
   onSubmit: (body: Omit<TransferDiscrepancyCreateRequest, 'expected_version'>) => void;
 }) {
   const t = useTransferText();
+  const names = useTransferNames(transfer);
+  const statusText = useStockStatus();
   const [lineId, setLineId] = useState('');
   const [category, setCategory] =
     useState<TransferDiscrepancyCreateRequest['category']>('SHORT_RECEIPT');
@@ -475,7 +545,10 @@ export function TransferDiscrepancyForm({
       setError(t('discrepancyRequired'));
       return;
     }
-    if (!decimalPattern.test(quantity.trim()) || zeroPattern.test(quantity.trim())) {
+    if (
+      !decimalPattern.test(typedQuantity(quantity)) ||
+      zeroPattern.test(typedQuantity(quantity))
+    ) {
       setError(t('invalidQuantity'));
       return;
     }
@@ -483,7 +556,7 @@ export function TransferDiscrepancyForm({
     onSubmit({
       line_id: lineId,
       category,
-      quantity_base: quantity.trim(),
+      quantity_base: typedQuantity(quantity),
       reason_code_id: reason.trim(),
       notes: notes.trim() || null,
     });
@@ -499,7 +572,7 @@ export function TransferDiscrepancyForm({
             <option value="">{t('none')}</option>
             {transfer.lines.map((line) => (
               <option key={line.id} value={line.id}>
-                {line.line_no} — {line.sku_id}
+                {line.line_no} — {names.item(line.sku_id)?.name ?? line.sku_id}
               </option>
             ))}
           </select>
@@ -515,7 +588,7 @@ export function TransferDiscrepancyForm({
             {['SHORT_RECEIPT', 'OVER_RECEIPT', 'DAMAGED', 'REJECTED', 'WRONG_ITEM', 'OTHER'].map(
               (item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {statusText(item)}
                 </option>
               ),
             )}
@@ -529,10 +602,7 @@ export function TransferDiscrepancyForm({
             onChange={(event) => setQuantity(event.target.value)}
           />
         </label>
-        <label className="field">
-          {t('discrepancyReason')}
-          <input value={reason} onChange={(event) => setReason(event.target.value)} />
-        </label>
+        <ReasonSelect label={t('discrepancyReason')} value={reason} onChange={setReason} />
         <label className="field">
           {t('discrepancyNotes')}
           <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />

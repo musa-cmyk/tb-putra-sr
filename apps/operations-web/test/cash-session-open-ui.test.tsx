@@ -186,6 +186,13 @@ describe('CSH02-OPEN-01/02 decimal and receipt boundary (synthetic)', () => {
   });
 });
 
+vi.mock('../app/lib/place-names', () => ({
+  usePlaceNames: () => ({
+    branch: () => 'Toko Pusat',
+    counter: () => 'Kasir 1',
+  }),
+}));
+
 describe('CSH-01 / CSH02-OPEN / BR14 inactive opening UI (mock API)', () => {
   let binding: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {

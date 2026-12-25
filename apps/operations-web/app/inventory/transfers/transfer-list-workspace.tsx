@@ -11,6 +11,8 @@ import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
+import { Named, useStockNames } from '../stock-lookup';
+import { useStockStatus } from '../stock-lookup-i18n';
 import {
   createStockTransfer,
   InventoryApiError,
@@ -55,6 +57,8 @@ export function StockTransferListContent() {
   const { accessToken, profile } = useSession();
   const router = useRouter();
   const t = useTransferText();
+  const statusText = useStockStatus();
+  const names = useStockNames({});
   const errorMessage = useInventoryErrorMessage();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
@@ -158,7 +162,7 @@ export function StockTransferListContent() {
                     <option value="">{t('allStatuses')}</option>
                     {statuses.map((item) => (
                       <option key={item} value={item}>
-                        {item}
+                        {statusText(item)}
                       </option>
                     ))}
                   </select>
@@ -211,24 +215,33 @@ export function StockTransferListContent() {
                   {transfers.data.items.map((item) => (
                     <li key={item.id}>
                       <div className="adjustment-list-heading">
-                        <div>
-                          <p className="eyebrow">{item.status}</p>
-                          <h2>{item.document_no}</h2>
-                        </div>
-                        <StatusBadge>{item.effective_workflow_status}</StatusBadge>
+                        <h2>{item.document_no}</h2>
+                        <StatusBadge>{statusText(item.effective_workflow_status)}</StatusBadge>
                       </div>
                       <dl className="adjustment-metadata">
                         <div>
                           <dt>{t('sourceWarehouse')}</dt>
-                          <dd className="mono">{item.source_warehouse_id}</dd>
+                          <dd>
+                            <Named
+                              name={names.warehouse(item.source_warehouse_id)}
+                              id={item.source_warehouse_id}
+                            />
+                          </dd>
                         </div>
                         <div>
                           <dt>{t('destinationWarehouse')}</dt>
-                          <dd className="mono">{item.destination_warehouse_id}</dd>
+                          <dd>
+                            <Named
+                              name={names.warehouse(item.destination_warehouse_id)}
+                              id={item.destination_warehouse_id}
+                            />
+                          </dd>
                         </div>
                         <div>
                           <dt>{t('approvalStatus')}</dt>
-                          <dd>{item.approval_status ?? t('none')}</dd>
+                          <dd>
+                            {item.approval_status ? statusText(item.approval_status) : t('none')}
+                          </dd>
                         </div>
                         <div>
                           <dt>{t('lines')}</dt>

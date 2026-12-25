@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Notice } from '@tbpsr/ui';
+import { Quantity } from '../../components/quantity';
 import { ApiError, apiRequest } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useSession } from '../../providers';
@@ -144,8 +145,10 @@ export function CashSessionCloseForm({
       <h2>Tutup kas</h2>
       <p>
         Hitung uang fisik di laci, lalu masukkan jumlahnya. Saldo yang diharapkan:{' '}
-        <strong>{session.expected_amount_cache}</strong>. Jika ada selisih, pilih alasan; penutupan
-        akan menunggu persetujuan orang lain.
+        <strong>
+          Rp <Quantity value={session.expected_amount_cache} />
+        </strong>
+        . Jika ada selisih, pilih alasan; penutupan akan menunggu persetujuan orang lain.
       </p>
       {session.status === 'PENDING_APPROVAL' ? (
         <Notice>
@@ -165,7 +168,9 @@ export function CashSessionCloseForm({
       {amount && !counted ? <Notice kind="error">Jumlah tidak valid.</Notice> : null}
       {difference && !balanced ? (
         <>
-          <p role="status">Selisih: {difference}</p>
+          <p role="status">
+            Selisih: Rp <Quantity value={difference} />
+          </p>
           <label>
             Alasan selisih
             <select value={reason} disabled={busy} onChange={(e) => setReason(e.target.value)}>

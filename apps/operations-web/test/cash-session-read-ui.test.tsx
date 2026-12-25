@@ -128,6 +128,26 @@ function authority() {
   };
 }
 
+// The names come from their own lookup (tested in place-names.test.tsx), so this file keeps counting
+// only the cash requests.
+vi.mock('../app/lib/place-names', () => {
+  const branches = [{ id: 'cb000000-0000-4000-8000-000000000003', name: 'Toko Pusat' }];
+  const counters = [{ id: 'cb000000-0000-4000-8000-000000000004', name: 'Kasir 1' }];
+  const people = [{ id: 'cb000000-0000-4000-8000-000000000001', name: 'kasir' }];
+  const find = (rows: Array<{ id: string; name: string }>) => (id?: string | null) =>
+    rows.find((row) => row.id === id)?.name;
+  return {
+    usePlaceNames: () => ({
+      branches,
+      counters,
+      people,
+      branch: find(branches),
+      counter: find(counters),
+      person: find(people),
+    }),
+  };
+});
+
 describe('CSH-01/03 header-only cash reader, synthetic API', () => {
   let client: QueryClient;
   let binding: ReturnType<typeof bindAuthenticatedApiSession>;
@@ -203,7 +223,7 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     expect(new Headers(request!.headers).get('X-Company-Id')).toBe(ids.company);
     expect(new Headers(request!.headers).has('Idempotency-Key')).toBe(false);
     expect(screen.getByText(t.coverage)).toBeInTheDocument();
-    expect(screen.getByText('99999999999999999.99')).toBeInTheDocument();
+    expect(screen.getByTitle('99999999999999999.99')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: `${t.detail}: CASH-SYNTHETIC-01` })).toHaveAttribute(
       'href',
       `/cash/sessions/${ids.session}`,
@@ -257,15 +277,19 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     expect(String(fetch.mock.calls.at(-1)![0])).not.toContain('cursor=');
     expect(screen.getByText(`${t.page} 1`)).toBeInTheDocument();
   });
-  it('blocks invalid filter UUIDs without replacing the last valid results', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => page());
+  it('CASH-NAME-01 shows and filters by name, never by a typed ID', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => page());
     mount();
-    await screen.findByText('CASH-SYNTHETIC-01');
-    filter(t.branch, 'not-a-uuid');
-    apply();
-    expect(screen.getByText(t.invalidFilter)).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('CASH-SYNTHETIC-01')).toBeInTheDocument();
+    const row = (await screen.findByText('CASH-SYNTHETIC-01')).closest('tr')!;
+    expect(row).toHaveTextContent('Toko Pusat');
+    expect(row).toHaveTextContent('Kasir 1');
+    expect(row.textContent).not.toContain(ids.branch);
+    expect(row.textContent).not.toContain(ids.counter);
+    expect(screen.getByLabelText(t.branch).tagName).toBe('SELECT');
+    filter(t.counter, ids.counter);
+    filter(t.branch, ids.branch);
+    // Another branch means another counter, so the old counter is not kept.
+    expect(screen.getByLabelText(t.counter)).toHaveValue('');
   });
   it('does not let a late response replace newer applied filters', async () => {
     let finish!: (response: Response) => void;
@@ -405,7 +429,7 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     mount(<CashSessionDetail enabled id={ids.session} />);
     await screen.findByRole('heading', { name: 'CASH-SYNTHETIC-01' });
     expect(fetch.mock.calls[0]![0]).toBe(`/api/v1/cash-sessions/${ids.session}`);
-    expect(screen.getByText('-9007199254740993.01')).toBeInTheDocument();
+    expect(screen.getByTitle('-9007199254740993.01')).toBeInTheDocument();
     expect(screen.getAllByText(t.notRecorded)).toHaveLength(4);
     expect(screen.queryByText('0.00')).not.toBeInTheDocument();
     expect(screen.getByText(t.statuses.CLOSED)).toBeInTheDocument();

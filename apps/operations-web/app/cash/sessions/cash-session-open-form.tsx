@@ -5,6 +5,8 @@ import { Notice } from '@tbpsr/ui';
 import { ApiError } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useLocale } from '../../lib/i18n';
+import { usePlaceNames } from '../../lib/place-names';
+import { Quantity } from '../../components/quantity';
 import { useSession } from '../../providers';
 import {
   cashOpeningScope,
@@ -47,6 +49,7 @@ function OpeningForm({ enabled }: { enabled: boolean }) {
   const { accessToken, profile, status } = useSession();
   const { locale } = useLocale();
   const t = cashOpeningMessages[locale];
+  const names = usePlaceNames(enabled);
   const context = profile?.session.context;
   const contextKey = JSON.stringify(context);
   const frame = JSON.stringify([
@@ -206,9 +209,9 @@ function OpeningForm({ enabled }: { enabled: boolean }) {
       >
         <dl>
           <dt>{t.branch}</dt>
-          <dd className="mono">{context?.branch_id ?? '—'}</dd>
+          <dd>{names.branch(context?.branch_id) ?? '—'}</dd>
           <dt>{t.counter}</dt>
-          <dd className="mono">{context?.counter_id ?? '—'}</dd>
+          <dd>{names.counter(context?.counter_id) ?? '—'}</dd>
         </dl>
         <div className="field">
           <label htmlFor="cash-opening-amount">{t.amount}</label>
@@ -257,7 +260,7 @@ function OpeningForm({ enabled }: { enabled: boolean }) {
               {t.success}: {receipt.document_no}
             </p>
             <p>
-              {t.amount}: {receipt.opening_amount}
+              {t.amount}: <Quantity value={receipt.opening_amount} />
             </p>
             <p>{t.receiptHelp}</p>
           </Notice>

@@ -4,8 +4,8 @@ export const cashOpeningMessages = {
     form: 'Pembukaan sesi kas',
     inactive: 'Fitur buka kas belum diaktifkan. Tidak ada perintah yang dikirim.',
     context: 'Pilih cabang dan loket Anda sebelum membuka kas.',
-    branch: 'ID cabang',
-    counter: 'ID loket',
+    branch: 'Cabang',
+    counter: 'Loket',
     amount: 'Uang awal di laci (Rp)',
     help: 'Wajib diisi, termasuk 0 jika kosong. Tanpa pemisah ribuan; gunakan koma atau titik untuk maksimal dua angka desimal.',
     invalid:
@@ -36,8 +36,8 @@ export const cashOpeningMessages = {
     form: 'Cash session opening',
     inactive: 'Cash opening is not enabled. No command is sent.',
     context: 'Select an authorized branch and counter in the session context before opening cash.',
-    branch: 'Branch ID',
-    counter: 'Counter ID',
+    branch: 'Branch',
+    counter: 'Counter',
     amount: 'Opening cash in drawer (Rp)',
     help: 'Required, including 0 for an empty drawer. No thousands separators; use a comma or dot for up to two decimal places.',
     invalid:
