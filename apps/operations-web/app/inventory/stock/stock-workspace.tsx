@@ -16,14 +16,15 @@ import {
   type InventoryContext,
   type StockBalance,
 } from '../inventory-api';
+import { usePlaceNames } from '../../lib/place-names';
 import { useInventoryText } from '../inventory-i18n';
+import { LocationSelect, WarehouseSelect } from '../stock-lookup';
 
 interface StockFilters {
   search: string;
   branchId: string;
   warehouseId: string;
   locationId: string;
-  skuId: string;
 }
 
 const initialFilters: StockFilters = {
@@ -31,7 +32,6 @@ const initialFilters: StockFilters = {
   branchId: '',
   warehouseId: '',
   locationId: '',
-  skuId: '',
 };
 
 function displayWarehouse(item: StockBalance, fallback: string) {
@@ -66,7 +66,6 @@ function StockTrace({ item }: { item: StockBalance }) {
       <span>
         {t('balanceUpdated')}: {formatDateTime(item.updated_at, 'medium')}
       </span>
-      {item.last_ledger_id ? <span className="mono">{item.last_ledger_id}</span> : null}
       {profile?.permissions.includes('inventory.ledger.read') ? (
         <Link
           className="button-link secondary-link compact"
@@ -220,11 +219,11 @@ export function CurrentStockContent() {
         ...(filters.branchId ? { branchId: filters.branchId } : {}),
         ...(filters.warehouseId ? { warehouseId: filters.warehouseId } : {}),
         ...(filters.locationId ? { locationId: filters.locationId } : {}),
-        ...(filters.skuId ? { skuId: filters.skuId } : {}),
         ...(cursor ? { cursor } : {}),
       }),
   });
 
+  const places = usePlaceNames();
   const hasFilters = Object.values(filters).some(Boolean);
   const forbidden =
     stock.error instanceof InventoryApiError &&
@@ -234,10 +233,9 @@ export function CurrentStockContent() {
     event.preventDefault();
     setFilters({
       search: draft.search.trim(),
-      branchId: draft.branchId.trim(),
-      warehouseId: draft.warehouseId.trim(),
-      locationId: draft.locationId.trim(),
-      skuId: draft.skuId.trim(),
+      branchId: draft.branchId,
+      warehouseId: draft.warehouseId,
+      locationId: draft.locationId,
     });
     setCursor(undefined);
     setHistory([]);
@@ -267,30 +265,39 @@ export function CurrentStockContent() {
                 }
               />
             </div>
-            {(
-              [
-                ['branchId', 'branchId'],
-                ['warehouseId', 'warehouseId'],
-                ['locationId', 'locationId'],
-                ['skuId', 'skuId'],
-              ] as const
-            ).map(([field, label]) => (
-              <div className="field" key={field}>
-                <label htmlFor={`inventory-${field}`}>{t(label)}</label>
-                <input
-                  id={`inventory-${field}`}
-                  value={draft[field]}
-                  aria-describedby="inventory-id-hint"
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, [field]: event.target.value }))
-                  }
-                />
-              </div>
-            ))}
+            <div className="field">
+              <label htmlFor="inventory-branch">{t('branch')}</label>
+              <select
+                id="inventory-branch"
+                value={draft.branchId}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, branchId: event.target.value }))
+                }
+              >
+                <option value="">{t('allBranches')}</option>
+                {places.branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <WarehouseSelect
+              any
+              label={t('warehouse')}
+              value={draft.warehouseId}
+              onChange={(warehouseId) =>
+                setDraft((current) => ({ ...current, warehouseId, locationId: '' }))
+              }
+            />
+            <LocationSelect
+              any
+              label={t('rack')}
+              warehouseId={draft.warehouseId}
+              value={draft.locationId}
+              onChange={(locationId) => setDraft((current) => ({ ...current, locationId }))}
+            />
           </div>
-          <p className="muted" id="inventory-id-hint">
-            {t('optionalIdentifier')}
-          </p>
           <div className="page-actions">
             <button type="submit">{t('applyFilters')}</button>
             <button type="button" className="secondary" onClick={clearFilters}>

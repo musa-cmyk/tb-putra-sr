@@ -1,5 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useState } from 'react';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
@@ -7,7 +9,9 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { deliveryMessages, deliveryStatusLabels, type DeliveryDetail } from '../delivery-read';
-import { DeliveryDocumentPanel } from '../delivery-orders';
+import { Quantity } from '../../components/quantity';
+import { ItemName, useStockNames } from '../../inventory/stock-lookup';
+import { DeliveryDocumentPanel, type DeliveryDocument } from '../delivery-orders';
 
 export function DeliveryDetailView({ id }: { id: string }) {
   const { accessToken, profile } = useSession();
@@ -41,6 +45,15 @@ export function DeliveryDetailView({ id }: { id: string }) {
   const denied =
     query.error instanceof ApiError && ['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(query.error.code);
   const missing = !valid || (query.error instanceof ApiError && query.error.status === 404);
+  const [document, setDocument] = useState<DeliveryDocument | null>(null);
+  const names = useStockNames({
+    warehouseIds: [data?.source_warehouse_id],
+    skuIds: data?.items.map((item) => item.sku_id) ?? [],
+  });
+  const driver = (employeeId: string) =>
+    document?.assignment?.driver_employee_id === employeeId
+      ? document.assignment.driver_name
+      : (document?.drivers?.find((row) => row.id === employeeId)?.name ?? text.unknownDriver);
   const time = (value: string | null) => (value ? formatDateTime(value, 'medium') : '—');
   return (
     <Protected permission="delivery.order.read">
@@ -79,11 +92,19 @@ export function DeliveryDetailView({ id }: { id: string }) {
                   {data.warehouse_code} — {data.warehouse_name}
                 </dd>
                 <dt>{text.sale}</dt>
-                <dd className="mono">{data.sales_order_id}</dd>
+                <dd>
+                  <Link href={{ pathname: `/sales/orders/${data.sales_order_id}` }}>
+                    {text.openSale}
+                  </Link>
+                </dd>
               </dl>
             </section>
             {/* DLV-02b: surat jalan content (recipient, address, invoice) and cancel. */}
-            <DeliveryDocumentPanel key={`${data.id}:${data.version_no}`} id={data.id} />
+            <DeliveryDocumentPanel
+              key={`${data.id}:${data.version_no}`}
+              id={data.id}
+              onDocument={setDocument}
+            />
             <section aria-labelledby="delivery-items">
               <h2 id="delivery-items">{text.items}</h2>
               <p>{text.quantityNote}</p>
@@ -104,11 +125,21 @@ export function DeliveryDetailView({ id }: { id: string }) {
                       {data.items.map((item) => (
                         <tr key={item.id}>
                           <td>{item.line_no}</td>
-                          <td className="mono">{item.sku_id}</td>
-                          <td>{item.planned_qty_base}</td>
-                          <td>{item.dispatched_qty_base}</td>
-                          <td>{item.delivered_qty_base}</td>
-                          <td>{item.returned_qty_base}</td>
+                          <td>
+                            <ItemName item={names.item(item.sku_id)} id={item.sku_id} />
+                          </td>
+                          <td>
+                            <Quantity value={item.planned_qty_base} />
+                          </td>
+                          <td>
+                            <Quantity value={item.dispatched_qty_base} />
+                          </td>
+                          <td>
+                            <Quantity value={item.delivered_qty_base} />
+                          </td>
+                          <td>
+                            <Quantity value={item.returned_qty_base} />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -128,7 +159,7 @@ export function DeliveryDetailView({ id }: { id: string }) {
                         <dt>{text.time}</dt>
                         <dd>{time(a.occurred_at)}</dd>
                         <dt>{text.driver}</dt>
-                        <dd className="mono">{a.driver_employee_id}</dd>
+                        <dd>{driver(a.driver_employee_id)}</dd>
                         <dt>{text.vehicle}</dt>
                         <dd>{a.vehicle_reference ?? '—'}</dd>
                         <dt>{text.status}</dt>

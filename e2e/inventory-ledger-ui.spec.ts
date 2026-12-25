@@ -115,7 +115,10 @@ test('F2-A.7b INV-02 stock ledger is accessible and responsive', async ({ page }
   await expect(visibleLedger.getByText('SKU-SEMEN-001')).toBeVisible();
   await expect(visibleLedger.getByText('10,25', { exact: true })).toBeVisible();
   await expect(visibleLedger.getByText('20,5', { exact: true })).toBeVisible();
-  await expect(visibleLedger.getByText('STOCK_TRANSFER')).toBeVisible();
+  // STOCK-NAME-03: identifiers for an audit are folded away and open on request.
+  await expect(visibleLedger.getByText('corr-ledger-e2e')).toBeHidden();
+  await visibleLedger.getByText('Data teknis untuk audit').first().click();
+  await expect(visibleLedger.getByText('STOCK_TRANSFER').last()).toBeVisible();
   await expect(visibleLedger.getByText('corr-ledger-e2e')).toBeVisible();
   if (!mobile) {
     await expect(visibleLedger).toHaveAttribute('tabindex', '0');

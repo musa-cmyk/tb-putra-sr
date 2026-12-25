@@ -21,6 +21,13 @@ const session = vi.hoisted(() => ({
 }));
 vi.mock('../app/providers', () => ({ useSession: () => session }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('../app/inventory/stock-lookup-api', async (original) => ({
+  ...(await original<object>()),
+  readWarehouses: () =>
+    Promise.resolve([
+      { id: '7b000000-0000-4000-8000-000000000012', code: 'GDG', name: 'Gudang Utama' },
+    ]),
+}));
 vi.mock('../app/components/app-header', () => ({ AppHeader: () => <LanguageSwitch /> }));
 let client: QueryClient;
 let binding: ReturnType<typeof bindAuthenticatedApiSession>;
@@ -164,7 +171,8 @@ describe('PRD-ADM-008 / AC-GEN-035 stock report localization', () => {
     const user = userEvent.setup();
     mount();
     await user.type(screen.getByLabelText('Cari SKU atau produk'), '  SKU pengguna  ');
-    await user.type(screen.getByLabelText('ID gudang (opsional)'), warehouseId);
+    await screen.findByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(screen.getByLabelText('Gudang'), 'Gudang Utama');
     await user.click(screen.getByLabelText('Sertakan saldo nol yang ada'));
     await user.click(screen.getByLabelText('Hanya anomali stok negatif'));
     await generate();
@@ -172,7 +180,7 @@ describe('PRD-ADM-008 / AC-GEN-035 stock report localization', () => {
     const requestsBefore = routes.mock.calls.length;
     await language('en-US');
     expect(screen.getByLabelText('Search SKU or product')).toHaveValue('  SKU pengguna  ');
-    expect(screen.getByLabelText('Warehouse ID (optional)')).toHaveValue(warehouseId);
+    expect(screen.getByLabelText('Warehouse')).toHaveValue(warehouseId);
     expect(screen.getByLabelText('Include existing zero balances')).toBeChecked();
     expect(screen.getByLabelText('Negative stock anomalies only')).toBeChecked();
     expect(screen.getByRole('region', { name: 'Report result' })).toBeVisible();

@@ -439,7 +439,14 @@ export function DeliveryCreateView({ orderId }: { orderId: string }) {
   );
 }
 
-export function DeliveryDocumentPanel({ id }: { id: string }) {
+export function DeliveryDocumentPanel({
+  id,
+  onDocument,
+}: {
+  id: string;
+  /** Hands the loaded document to the page, e.g. for the driver names. A stable function. */
+  onDocument?: (doc: DeliveryDocument) => void;
+}) {
   const { locale, formatDateTime } = useLocale();
   const t = messages(locale);
   const { accessToken, profile } = useSession();
@@ -462,7 +469,9 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
       companyId,
     })
       .then((r) => {
-        if (live) setDoc(r.data);
+        if (!live) return;
+        setDoc(r.data);
+        onDocument?.(r.data);
       })
       .catch((e: unknown) => {
         if (live) setProblem(e instanceof ApiError ? e.message : t.unknown);
@@ -470,7 +479,7 @@ export function DeliveryDocumentPanel({ id }: { id: string }) {
     return () => {
       live = false;
     };
-  }, [accessToken, companyId, id, tick, t.unknown]);
+  }, [accessToken, companyId, id, onDocument, tick, t.unknown]);
   async function cancel() {
     if (!doc || !accessToken || !companyId || busy || !reason) return;
     if (!intent.current || intent.current.version !== doc.version_no)

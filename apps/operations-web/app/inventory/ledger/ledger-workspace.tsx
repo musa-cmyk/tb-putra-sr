@@ -17,6 +17,14 @@ import {
   type InventoryLedgerEntry,
   type InventoryMovementType,
 } from '../inventory-api';
+import {
+  LocationSelect,
+  Named,
+  TechnicalData,
+  useStockNames,
+  WarehouseSelect,
+} from '../stock-lookup';
+import { stockSourceTypes, useStockMovement, useStockSource } from '../stock-lookup-i18n';
 import { useLedgerText } from './ledger-i18n';
 
 interface LedgerFilters {
@@ -61,31 +69,37 @@ function toApiDateTime(value: string) {
   return value ? new Date(value).toISOString() : undefined;
 }
 
-function SourceDocument({ item }: { item: InventoryLedgerEntry }) {
+/** The identifiers behind one movement; needed for an audit, not for the daily work. */
+function Evidence({ item }: { item: InventoryLedgerEntry }) {
+  const t = useLedgerText();
   return (
-    <span className="inventory-source-evidence">
-      <strong>{item.reference_type}</strong>
-      <span className="mono">{item.reference_id}</span>
-    </span>
+    <TechnicalData
+      rows={[
+        [t('sourceType'), item.reference_type],
+        [t('sourceDocument'), item.reference_id],
+        ...(item.reference_line_id
+          ? [[t('referenceLine'), item.reference_line_id] as [string, string]]
+          : []),
+        [t('correlation'), item.correlation_id],
+      ]}
+    />
   );
 }
 
-function CorrelationEvidence({ item }: { item: InventoryLedgerEntry }) {
+function WarehouseName({ item }: { item: InventoryLedgerEntry }) {
   const t = useLedgerText();
-  return (
-    <span className="inventory-source-evidence">
-      <span className="mono">{item.correlation_id}</span>
-      {item.reference_line_id ? (
-        <span>
-          {t('referenceLine')}: <span className="mono">{item.reference_line_id}</span>
-        </span>
-      ) : null}
-    </span>
+  const names = useStockNames({});
+  return item.warehouse_id ? (
+    <Named name={names.warehouse(item.warehouse_id)} id={item.warehouse_id} />
+  ) : (
+    <>{t('noWarehouse')}</>
   );
 }
 
 function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
   const t = useLedgerText();
+  const movement = useStockMovement();
+  const source = useStockSource();
   const { formatDateTime } = useLocale();
   return (
     <div className="table-wrap inventory-ledger-table" tabIndex={0}>
@@ -101,7 +115,6 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
             <th scope="col">{t('quantity')}</th>
             <th scope="col">{t('runningBalance')}</th>
             <th scope="col">{t('sourceDocument')}</th>
-            <th scope="col">{t('correlation')}</th>
           </tr>
         </thead>
         <tbody>
@@ -115,12 +128,14 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
                 {item.product_name}
                 <span className="inventory-secondary">{item.product_code}</span>
               </td>
-              <td className="mono">{item.warehouse_id ?? t('noWarehouse')}</td>
+              <td>
+                <WarehouseName item={item} />
+              </td>
               <td>
                 {item.location_code} — {item.location_name}
               </td>
               <td>
-                <StatusBadge>{item.movement_type}</StatusBadge>
+                <StatusBadge>{movement(item.movement_type)}</StatusBadge>
               </td>
               <td>
                 <Quantity value={item.qty_delta_base} />
@@ -129,10 +144,8 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
                 <Quantity value={item.balance_after_base} />
               </td>
               <td>
-                <SourceDocument item={item} />
-              </td>
-              <td>
-                <CorrelationEvidence item={item} />
+                {source(item.reference_type)}
+                <Evidence item={item} />
               </td>
             </tr>
           ))}
@@ -144,6 +157,8 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
 
 function LedgerCards({ items }: { items: InventoryLedgerEntry[] }) {
   const t = useLedgerText();
+  const movement = useStockMovement();
+  const source = useStockSource();
   const { formatDateTime } = useLocale();
   return (
     <ul className="inventory-ledger-cards" aria-label={t('results')}>
@@ -157,12 +172,14 @@ function LedgerCards({ items }: { items: InventoryLedgerEntry[] }) {
                 {formatDateTime(item.occurred_at, 'medium')}
               </span>
             </div>
-            <StatusBadge>{item.movement_type}</StatusBadge>
+            <StatusBadge>{movement(item.movement_type)}</StatusBadge>
           </div>
           <dl className="inventory-card-grid">
             <div>
               <dt>{t('warehouse')}</dt>
-              <dd className="mono">{item.warehouse_id ?? t('noWarehouse')}</dd>
+              <dd>
+                <WarehouseName item={item} />
+              </dd>
             </div>
             <div>
               <dt>{t('location')}</dt>
@@ -184,17 +201,10 @@ function LedgerCards({ items }: { items: InventoryLedgerEntry[] }) {
             </div>
             <div>
               <dt>{t('sourceDocument')}</dt>
-              <dd>
-                <SourceDocument item={item} />
-              </dd>
-            </div>
-            <div>
-              <dt>{t('correlation')}</dt>
-              <dd>
-                <CorrelationEvidence item={item} />
-              </dd>
+              <dd>{source(item.reference_type)}</dd>
             </div>
           </dl>
+          <Evidence item={item} />
         </li>
       ))}
     </ul>
@@ -208,6 +218,8 @@ export function StockLedgerContent({
 }) {
   const { accessToken, profile } = useSession();
   const t = useLedgerText();
+  const movement = useStockMovement();
+  const source = useStockSource();
   const errorMessage = useInventoryErrorMessage();
   const { formatDateTime } = useLocale();
   const companyId = profile?.session.context.company_id;
@@ -240,6 +252,9 @@ export function StockLedgerContent({
     },
   });
 
+  const itemName = ledger.isSuccess
+    ? ledger.data.items.find((item) => item.sku_id === draft.skuId)?.product_name
+    : undefined;
   const hasFilters = Object.values(filters).some(Boolean);
   const forbidden =
     ledger.error instanceof InventoryApiError &&
@@ -249,11 +264,11 @@ export function StockLedgerContent({
     event.preventDefault();
     setFilters({
       search: draft.search.trim(),
-      warehouseId: draft.warehouseId.trim(),
-      locationId: draft.locationId.trim(),
-      skuId: draft.skuId.trim(),
+      warehouseId: draft.warehouseId,
+      locationId: draft.locationId,
+      skuId: draft.skuId,
       movementType: draft.movementType,
-      referenceType: draft.referenceType.trim(),
+      referenceType: draft.referenceType,
       occurredFrom: draft.occurredFrom,
       occurredTo: draft.occurredTo,
     });
@@ -285,25 +300,21 @@ export function StockLedgerContent({
                 }
               />
             </div>
-            {(
-              [
-                ['warehouseId', 'warehouseId'],
-                ['locationId', 'locationId'],
-                ['skuId', 'skuId'],
-              ] as const
-            ).map(([field, label]) => (
-              <div className="field" key={field}>
-                <label htmlFor={`ledger-${field}`}>{t(label)}</label>
-                <input
-                  id={`ledger-${field}`}
-                  value={draft[field]}
-                  aria-describedby="ledger-id-hint"
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, [field]: event.target.value }))
-                  }
-                />
-              </div>
-            ))}
+            <WarehouseSelect
+              any
+              label={t('warehouse')}
+              value={draft.warehouseId}
+              onChange={(warehouseId) =>
+                setDraft((current) => ({ ...current, warehouseId, locationId: '' }))
+              }
+            />
+            <LocationSelect
+              any
+              label={t('rack')}
+              warehouseId={draft.warehouseId}
+              value={draft.locationId}
+              onChange={(locationId) => setDraft((current) => ({ ...current, locationId }))}
+            />
             <div className="field">
               <label htmlFor="ledger-movement-type">{t('movementType')}</label>
               <select
@@ -319,21 +330,27 @@ export function StockLedgerContent({
                 <option value="">{t('allMovementTypes')}</option>
                 {movementTypes.map((movementType) => (
                   <option value={movementType} key={movementType}>
-                    {movementType}
+                    {movement(movementType)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="field">
               <label htmlFor="ledger-reference-type">{t('sourceType')}</label>
-              <input
+              <select
                 id="ledger-reference-type"
                 value={draft.referenceType}
-                placeholder={t('sourceTypeHint')}
                 onChange={(event) =>
                   setDraft((current) => ({ ...current, referenceType: event.target.value }))
                 }
-              />
+              >
+                <option value="">{t('allSourceTypes')}</option>
+                {stockSourceTypes.map((type) => (
+                  <option value={type} key={type}>
+                    {source(type)}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="field">
               <label htmlFor="ledger-occurred-from">{t('occurredFrom')}</label>
@@ -358,9 +375,24 @@ export function StockLedgerContent({
               />
             </div>
           </div>
-          <p className="muted" id="ledger-id-hint">
-            {t('optionalIdentifier')}
-          </p>
+          {draft.skuId ? (
+            <p>
+              {t('onlyItem')}: <strong>{itemName ?? '…'}</strong>{' '}
+              <button
+                type="button"
+                className="secondary inline-action"
+                onClick={() => {
+                  // One item comes from a "view ledger" link; removing it applies at once.
+                  setDraft((current) => ({ ...current, skuId: '' }));
+                  setFilters((current) => ({ ...current, skuId: '' }));
+                  setCursor(undefined);
+                  setHistory([]);
+                }}
+              >
+                {t('allItems')}
+              </button>
+            </p>
+          ) : null}
           <div className="page-actions">
             <button type="submit">{t('applyFilters')}</button>
             <button type="button" className="secondary" onClick={clearFilters}>

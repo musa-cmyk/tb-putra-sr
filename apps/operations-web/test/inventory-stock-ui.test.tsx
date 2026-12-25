@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CurrentStockContent } from '../app/inventory/stock/stock-workspace';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
+import { stockLookup, stockLookupPermissions } from './helpers/stock-lookups';
 
 const companyId = '72000000-0000-4000-8000-000000000001';
 const branchId = '72000000-0000-4000-8000-000000000002';
@@ -80,6 +81,26 @@ function json(data: unknown, status = 200) {
   );
 }
 
+/** Names for the filters; the stock and ledger rows themselves are answered by each test. */
+function names(url: URL) {
+  if (url.pathname === '/api/v1/stock-balances') return null;
+  if (url.pathname === '/api/v1/me/contexts')
+    return json(
+      envelope({
+        branches: [{ id: branchId, name: 'Toko Pusat' }],
+        warehouses: [{ id: warehouseId, name: 'Gudang Utama' }],
+      }),
+    );
+  return stockLookup(url, {
+    company: companyId,
+    warehouse: warehouseId,
+    location: locationId,
+    sku: skuId,
+    reason: 'reason',
+    skuUnit: 'unit',
+  });
+}
+
 function requestUrl(input: RequestInfo | URL) {
   return input instanceof Request ? input.url : String(input);
 }
@@ -97,6 +118,7 @@ describe('F2-A.7a current stock UI', () => {
   let apiSession: ReturnType<typeof bindAuthenticatedApiSession>;
   beforeEach(() => {
     apiSession = bindAuthenticatedApiSession(sessionState);
+    sessionState.profile.permissions = ['inventory.balance.read', ...stockLookupPermissions];
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(envelope([stock], 'next-stock')));
   });
 
@@ -127,6 +149,8 @@ describe('F2-A.7a current stock UI', () => {
     const urls: URL[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = new URL(requestUrl(input), 'http://local.test');
+      const lookup = names(url);
+      if (lookup) return lookup;
       urls.push(url);
       return json(envelope([stock], url.searchParams.has('cursor') ? null : 'next-stock'));
     });
@@ -135,22 +159,19 @@ describe('F2-A.7a current stock UI', () => {
     await screen.findAllByText('SKU-SEMEN-001');
 
     await user.type(screen.getByLabelText('Cari produk atau SKU'), ' semen ');
-    for (const [label, value] of [
-      ['ID cabang', branchId],
-      ['ID gudang', warehouseId],
-      ['ID lokasi', locationId],
-      ['ID SKU', skuId],
-    ] as const) {
-      await user.click(screen.getByLabelText(label));
-      await user.paste(value);
-    }
+    // Goods are found with the search box; places are chosen by name.
+    await screen.findByRole('option', { name: 'Toko Pusat' });
+    await user.selectOptions(screen.getByLabelText('Cabang'), 'Toko Pusat');
+    await screen.findByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(screen.getByLabelText('Gudang'), 'Gudang Utama');
+    await screen.findByRole('option', { name: 'Rak Utama' });
+    await user.selectOptions(screen.getByLabelText('Rak'), 'Rak Utama');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
 
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('q')).toBe('semen'));
     expect(urls.at(-1)?.searchParams.get('branch_id')).toBe(branchId);
     expect(urls.at(-1)?.searchParams.get('warehouse_id')).toBe(warehouseId);
     expect(urls.at(-1)?.searchParams.get('location_id')).toBe(locationId);
-    expect(urls.at(-1)?.searchParams.get('sku_id')).toBe(skuId);
     expect(urls.at(-1)?.searchParams.get('page_size')).toBe('25');
 
     await user.click(screen.getByRole('button', { name: 'Halaman berikutnya' }));

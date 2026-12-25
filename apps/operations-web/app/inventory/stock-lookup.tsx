@@ -199,25 +199,34 @@ export function LocationSelect({
   value,
   known,
   onChange,
+  any = false,
 }: {
   label: string;
+  /** Empty in a filter means the racks of every warehouse. */
   warehouseId: string;
   value: string;
   known?: string | undefined;
   onChange: (value: string) => void;
+  /** A filter offers "all racks" and never fills itself in. */
+  any?: boolean;
 }) {
   const t = useStockLookupText();
   const locations = useLocations();
-  const options = (locations.data ?? []).filter((row) => row.warehouseId === warehouseId);
-  const only = options.length === 1 ? options[0]!.id : undefined;
+  const options = (locations.data ?? []).filter(
+    (row) => row.warehouseId === warehouseId || (any && !warehouseId),
+  );
+  // Without the permission a filter is left out; a form explains what is missing.
+  const hidden = any && !locations.allowed;
+  const only = !any && options.length === 1 ? options[0]!.id : undefined;
   useEffect(() => {
     if (!value && only) onChange(only);
     // Runs when the single rack becomes known; onChange is a plain state setter.
   }, [only]);
+  if (hidden) return null;
   return (
     <NameSelect
       label={label}
-      empty={t('chooseLocation')}
+      empty={t(any ? 'allLocations' : 'chooseLocation')}
       value={value}
       options={options}
       known={known}
