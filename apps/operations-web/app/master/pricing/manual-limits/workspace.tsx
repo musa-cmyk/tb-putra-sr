@@ -10,7 +10,7 @@ import { apiRequest, ApiError } from '../../../lib/api';
 import { useLocale } from '../../../lib/i18n';
 import { formatSalesDecimal } from '../../../sales/orders/sales-decimal';
 import { useLimitMessages } from './limit-i18n';
-import { limitError } from './limit-feedback';
+import { limitError, limitsNotEnabled } from './limit-feedback';
 import { LimitCreateForm } from './limit-create-form';
 import { LimitRequestForm } from './limit-request-form';
 import type { LimitList, LimitRecord, LimitRequest, LimitScope, LimitView } from './limit-types';
@@ -122,6 +122,7 @@ function LimitSession() {
         ) : null}
         <section className="card">
           <h2>{m.list}</h2>
+          {limitsNotEnabled(query.error) ? <Notice>{m.notEnabled}</Notice> : null}
           <label htmlFor="limit-filter">{m.filter}</label>
           <select
             id="limit-filter"
@@ -152,7 +153,7 @@ function LimitSession() {
             <Notice kind="error">{m.offline}</Notice>
           ) : query.isFetching ? (
             <p role="status">{m.loading}</p>
-          ) : query.isError ? (
+          ) : query.isError && !limitsNotEnabled(query.error) ? (
             <Notice kind="error">{limitError(query.error, m).text}</Notice>
           ) : null}
           {data && !data.items.length ? <p role="status">{m.empty}</p> : null}

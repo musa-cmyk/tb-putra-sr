@@ -4,7 +4,7 @@ const id = {
   title: 'Konsep penjualan',
   section: 'Penjualan',
   boundary:
-    'Fondasi baca lokal. Membuat, mengonfirmasi, membayar dan membukukan penjualan belum tersedia. Nilai berasal dari dokumen tersimpan; integrasi uang dan persetujuan belum diterima.',
+    'Daftar penjualan yang sudah tersimpan. Penjualan baru dibuat di menu Kasir. Buka satu penjualan untuk melihat rincian dan langkah berikutnya.',
   documents: 'Dokumen penjualan',
   search: 'Cari nomor, pelanggan atau cabang',
   branchFilter: 'Filter cabang',
@@ -77,7 +77,7 @@ const en = {
   title: 'Sales drafts',
   section: 'Sales',
   boundary:
-    'Local read foundation. Creating, confirming, paying and posting sales are not available yet. Values come from stored documents; financial and approval integration is pending acceptance.',
+    'Saved sales. New sales are made in the Cashier menu. Open a sale for its details and next steps.',
   documents: 'Sales documents',
   search: 'Find document, customer or branch',
   branchFilter: 'Branch filter',

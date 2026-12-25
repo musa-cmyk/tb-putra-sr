@@ -303,7 +303,7 @@ async function createForm() {
 it('lists customers and shows Finance dependency without fake balances', async () => {
   show();
   await screen.findByText('TEST-CUS — Test Customer');
-  expect(screen.getByText(/membutuhkan Finance/)).toBeVisible();
+  expect(screen.getByText(/Piutang ada di menu Umur piutang/)).toBeVisible();
   expect(screen.queryByText(/Rp/)).not.toBeInTheDocument();
 });
 it('create uses session-bound canonical command and never sends credit fields', async () => {

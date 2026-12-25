@@ -199,8 +199,8 @@ const messages = {
     'Numeric prices - configuration is not ready',
   ],
   unavailableFeatures: [
-    'Ketersediaan diarahkan ke toko. Gambar, promosi, dan analitik belum tersedia pada tahap ini.',
-    'Availability inquiries are directed to the store. Images, promotions and analytics are not available at this stage.',
+    'Ketersediaan diarahkan ke toko. Promosi dan analitik belum tersedia.',
+    'Availability inquiries are directed to the store. Promotions and analytics are not available yet.',
   ],
   sitePreview: ['Pratinjau situs', 'Site preview'],
   publishSite: ['Terbitkan situs', 'Publish site'],

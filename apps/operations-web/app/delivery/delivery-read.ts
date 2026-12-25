@@ -36,8 +36,7 @@ export const deliveryMessages = {
   'id-ID': {
     title: 'Pengiriman',
     detail: 'Rincian pengiriman',
-    notice:
-      'Surat jalan belum mengubah stok. Barang keluar dari gudang saat diberangkatkan (tahap berikutnya).',
+    notice: 'Membuat surat jalan belum mengurangi stok. Stok berkurang saat barang diberangkatkan.',
     filters: 'Filter pengiriman',
     search: 'Nomor pengiriman',
     status: 'Status',

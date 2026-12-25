@@ -4,6 +4,9 @@ import { Notice } from '@tbpsr/ui';
 import { ApiError } from '../../../lib/api';
 import { withErrorTrace } from '../../../lib/error-feedback';
 import type { useLimitMessages } from './limit-i18n';
+/** The server keeps this feature closed for this store; it is not a failure of the page. */
+export const limitsNotEnabled = (error: unknown) =>
+  error instanceof ApiError && error.status === 409 && error.code === 'DEPENDENCY_UNAVAILABLE';
 export type LimitFeedback = { text: string; fields?: { id: string; label: string }[] };
 export function limitError(
   error: unknown,
@@ -18,6 +21,7 @@ export function limitError(
       return { text: withErrorTrace(m.sessionExpired, error) };
     if (error.status === 403 || ['FORBIDDEN', 'SCOPE_FORBIDDEN'].includes(error.code))
       return { text: withErrorTrace(m.forbidden, error) };
+    if (limitsNotEnabled(error)) return { text: m.notEnabled };
     if (error.status === 409 || ['VERSION_CONFLICT', 'STATE_CONFLICT'].includes(error.code))
       return { text: withErrorTrace(m.conflict, error) };
     const validation = error.status === 422 || error.code === 'VALIDATION_FAILED';

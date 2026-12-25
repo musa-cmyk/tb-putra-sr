@@ -41,9 +41,9 @@ const id = {
     'Ada kandidat duplikat. Penyimpanan diblokir sampai kebijakan verifikasi petugas tersedia. Data tidak digabungkan.',
   validation: 'Periksa isian yang ditandai.',
   expired: 'Sesi tidak berlaku. Silakan masuk kembali.',
-  finance: 'Kredit, exposure, piutang dan deposit belum tersedia — membutuhkan Finance.',
-  deferred:
-    'Penonaktifan ditahan sampai alasan dan pemeriksaan pemakaian tersedia. Penggabungan dan impor menyusul pada tahap berikutnya.',
+  finance:
+    'Limit kredit dan deposit ada di halaman rincian pelanggan. Piutang ada di menu Umur piutang.',
+  deferred: 'Menonaktifkan dan menggabungkan pelanggan belum tersedia.',
   contacts: 'Kontak',
   addresses: 'Alamat',
   addContact: 'Tambah kontak',
@@ -115,9 +115,9 @@ const en: Record<keyof typeof id, string> = {
     'A duplicate candidate requires an authorized verification policy. Save is blocked; no merge occurred.',
   validation: 'Check the indicated fields.',
   expired: 'The session is no longer valid. Sign in again.',
-  finance: 'Credit, exposure, receivables and deposits are unavailable — Finance is required.',
-  deferred:
-    'Deactivation is blocked pending canonical reasons and reference checks. Merge and import are deferred.',
+  finance:
+    'Credit limit and deposits are on the customer detail page. Receivables are in the Receivable aging menu.',
+  deferred: 'Deactivating and merging customers is not available yet.',
   contacts: 'Contacts',
   addresses: 'Addresses',
   addContact: 'Add contact',
