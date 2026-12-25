@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Button, Notice, PageShell } from '@tbpsr/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AppHeader } from '../../../components/app-header';
@@ -8,6 +9,7 @@ import { Protected } from '../../../components/protected';
 import { ApiError, apiRequest } from '../../../lib/api';
 import { useLocale, type Locale } from '../../../lib/i18n';
 import { useSession } from '../../../providers';
+import { invoiceFromLink, type LinkedInvoice } from '../invoice-from-link';
 import { formatSalesDecimal } from '../../../sales/orders/sales-decimal';
 
 // PAY-NC-01b (Owner decision 2026-11-22, NC-01 "kasir langsung lunas"): the cashier records a
@@ -104,6 +106,7 @@ export function NonCashPaymentForm({
   busy,
   problem,
   locale,
+  linked,
   onSubmit,
 }: {
   methods: Method[];
@@ -111,10 +114,12 @@ export function NonCashPaymentForm({
   busy: boolean;
   problem: string | null;
   locale: Locale;
+  /** Starting values from a posted sale. */
+  linked?: LinkedInvoice;
   onSubmit: (body: Record<string, unknown>, draft: Draft) => void;
 }) {
   const t = locale === 'en-US' ? text['en-US'] : text['id-ID'];
-  const [draft, setDraft] = useState<Draft>(empty);
+  const [draft, setDraft] = useState<Draft>({ ...empty, ...linked });
   const [invalid, setInvalid] = useState<string | null>(null);
   const method = methods.find((m) => m.code === draft.method);
   const transfer = method?.method_type === 'BANK_TRANSFER';
@@ -225,6 +230,7 @@ export function NonCashPaymentForm({
 }
 
 export function NonCashPayment() {
+  const linked = invoiceFromLink(useSearchParams());
   const { locale } = useLocale();
   const t = locale === 'en-US' ? text['en-US'] : text['id-ID'];
   const { accessToken, profile } = useSession();
@@ -350,6 +356,7 @@ export function NonCashPayment() {
             </>
           ) : methods ? (
             <NonCashPaymentForm
+              linked={linked}
               key={round}
               methods={methods}
               banks={banks}

@@ -212,18 +212,18 @@ describe.skipIf(!process.env.LOCAL024_RUN)('LOCAL025-P7 browser G2', () => {
 
       await page.goto(origin + '/sales/confirm');
       const load = async (id: string) => {
-        await page.getByLabel('UUID order', { exact: true }).fill(id);
+        await page.getByLabel('Kode pesanan', { exact: true }).fill(id);
         const response = page.waitForResponse(
           (r) =>
             new URL(r.url()).pathname === `/api/v1/sales-orders/${id}` &&
             r.request().method() === 'GET',
         );
-        await page.getByRole('button', { name: 'Muat order', exact: true }).click();
+        await page.getByRole('button', { name: 'Muat pesanan', exact: true }).click();
         const result = await response;
         expect(result.status()).toBe(200);
         const data = ((await result.json()) as Envelope).data;
         await browserExpect(
-          page.getByRole('button', { name: 'Muat order', exact: true }),
+          page.getByRole('button', { name: 'Muat pesanan', exact: true }),
         ).toBeEnabled({ timeout: 30000 });
         return data;
       };

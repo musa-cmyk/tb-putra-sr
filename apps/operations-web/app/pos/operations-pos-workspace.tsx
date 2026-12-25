@@ -32,6 +32,7 @@ import type { QuickCashPort, QuickOrder, QuickPosted } from './quick-cash';
 import type { PosContextControl, RegisterPosContextControl } from './pos-context-control';
 import { PosLookupCatalog } from './pos-lookup-catalog';
 import { FastCashier } from './fast-cashier';
+import { FullModeGuide } from './full-mode-guide';
 import styles from './operations-pos.module.css';
 import fastStyles from './fast-cashier.module.css';
 
@@ -389,6 +390,10 @@ function PosLookupSession({
         },
       }
     : undefined;
+  // POS-GUIDE-01: the next page needs these; without them the saved order waits for a colleague.
+  const canContinue = ['sales.order.read', 'sales.order.confirm'].every((code) =>
+    profile?.permissions.includes(code),
+  );
   // Kasir cepat needs every quick-cash permission; an order opened by URL stays in Mode lengkap.
   const [mode, setMode] = useState<'fast' | 'full'>(() =>
     quickCash && !orderId ? (readMode() ?? 'fast') : 'full',
@@ -513,9 +518,7 @@ function PosLookupSession({
   return (
     <>
       {modeBar}
-      <Notice>
-        Konsep belum menjadi penjualan. Menyimpan atau menahan konsep tidak menahan stok.
-      </Notice>
+      <FullModeGuide />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -593,6 +596,7 @@ function PosLookupSession({
               quickCash={quickCash}
               initialOrderId={orderId}
               canCreate={canCreate}
+              canContinue={canContinue}
               registerContextControl={registerContextControl}
               onSwitchContext={onSwitchContext}
               onOrderIdChange={(id) => {

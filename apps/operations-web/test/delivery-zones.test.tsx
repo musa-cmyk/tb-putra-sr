@@ -126,8 +126,8 @@ describe('ZONE-01 zona di kasir', () => {
       return respond(order);
     });
     render(<ConfirmWorkspace />, { wrapper });
-    fireEvent.change(screen.getByLabelText('UUID order'), { target: { value: order.id } });
-    fireEvent.click(screen.getByRole('button', { name: 'Muat order' }));
+    fireEvent.change(screen.getByLabelText('Kode pesanan'), { target: { value: order.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Muat pesanan' }));
     const select = await screen.findByLabelText('Zona ongkir');
     await waitFor(() =>
       expect(screen.getByRole('option', { name: /Zona 2/u })).toBeInTheDocument(),

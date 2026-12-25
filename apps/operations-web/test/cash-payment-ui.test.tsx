@@ -46,6 +46,7 @@ vi.mock('../app/providers', () => ({ useSession: () => session }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useParams: () => ({ receiptId: ids.receipt }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('../app/components/app-header', () => ({ AppHeader: () => <LanguageSwitch /> }));
 const t = cashPaymentMessages['id-ID'],
@@ -207,7 +208,7 @@ describe('PAY-01 cash draft UI — mock transport only', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: t.open })).toHaveAttribute(
       'href',
-      expect.stringContaining(ids.receipt),
+      `/payments/receipts/${ids.receipt}`,
     );
   });
   it('uncertain create retry retains exact key/body and prevents amount editing', async () => {

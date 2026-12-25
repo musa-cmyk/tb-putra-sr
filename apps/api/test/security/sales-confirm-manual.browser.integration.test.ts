@@ -262,20 +262,20 @@ describe.skipIf(!process.env.LOCAL024_RUN)('LOCAL025-P2 browser konfirmasi harga
         denied = await f.applied({ actor });
       await page.goto(origin + '/sales/confirm');
       const load = async (id: string) => {
-        await page.getByLabel('UUID order', { exact: true }).fill(id);
+        await page.getByLabel('Kode pesanan', { exact: true }).fill(id);
         const response = page.waitForResponse(
           (r) =>
             new URL(r.url()).pathname === `/api/v1/sales-orders/${id}` &&
             r.request().method() === 'GET',
         );
-        await page.getByRole('button', { name: 'Muat order', exact: true }).click();
+        await page.getByRole('button', { name: 'Muat pesanan', exact: true }).click();
         expect((await response).status()).toBe(200);
       };
       const click = async (id: string) => {
         const response = page.waitForResponse(
           (r) => new URL(r.url()).pathname === `/api/v1/sales-orders/${id}/confirm`,
         );
-        await page.getByRole('button', { name: 'Konfirmasi order contoh', exact: true }).click();
+        await page.getByRole('button', { name: 'Konfirmasi pesanan', exact: true }).click();
         return response;
       };
       const capture = async (name: string) => {
@@ -336,7 +336,7 @@ describe.skipIf(!process.env.LOCAL024_RUN)('LOCAL025-P2 browser konfirmasi harga
         });
         await browserExpect(page.getByText('CONFIRMED', { exact: true })).toBeVisible();
         await browserExpect(
-          page.getByRole('button', { name: 'Konfirmasi order contoh', exact: true }),
+          page.getByRole('button', { name: 'Konfirmasi pesanan', exact: true }),
         ).toHaveCount(0);
         const saved = (
           await sql<{

@@ -7,7 +7,8 @@ import { AppHeader } from '../../components/app-header';
 import { useSession } from '../../providers';
 import { apiRequest, ApiError } from '../../lib/api';
 import { ApprovalRecoveryPanel } from './approval-recovery-panel';
-import { SalesPostPanel, salesPostedMessage } from './post-panel';
+import { SalesPostPanel, salesPostedMessage, type SalesPostReceipt } from './post-panel';
+import { PostedNextSteps } from './posted-next-steps';
 import { formatSalesDecimal } from '../orders/sales-decimal';
 
 export interface Order {
@@ -67,9 +68,17 @@ export function ConfirmWorkspace() {
     </Protected>
   );
 }
+/** POS-GUIDE-01: an order opened from a link is loaded at once, without pressing Muat pesanan. */
+function RunOnce({ run }: { run: () => void }) {
+  const first = useRef(run);
+  useEffect(() => first.current(), []);
+  return null;
+}
 function ConfirmSession() {
   const { profile, accessToken } = useSession(),
     context = profile!.session.context;
+  const [linked, setLinked] = useState(false),
+    [posted, setPosted] = useState<SalesPostReceipt | null>(null);
   const [id, setId] = useState(''),
     [order, setOrder] = useState<Order | null>(null),
     [busy, setBusy] = useState(false),
@@ -101,7 +110,10 @@ function ConfirmSession() {
   );
   useEffect(() => {
     const query = new URL(window.location.href).searchParams.get('order');
-    if (query && /^[0-9a-f-]{36}$/i.test(query)) setId(query);
+    if (query && /^[0-9a-f-]{36}$/i.test(query)) {
+      setId(query);
+      setLinked(true);
+    }
   }, []);
   const canZones = profile?.permissions.includes('master.delivery_zone.read') ?? false;
   useEffect(() => {
@@ -387,17 +399,16 @@ function ConfirmSession() {
     }
   };
   return (
-    <section aria-label="Konfirmasi order contoh" aria-busy={busy}>
+    <section aria-label="Konfirmasi pesanan" aria-busy={busy}>
       <p>
-        Bagian ini menerima pickup atau delivery, tunai atau kredit, untuk walk-in maupun pelanggan
-        terdaftar, dengan harga standar atau harga manual yang sudah diterapkan. Server memeriksa
-        ulang harga, potongan dan persetujuannya. Konfirmasi manual memakai pembuat pengajuan dan
-        sesi yang sama. Delivery membutuhkan konfigurasi reservasi yang efektif dan disetujui.
-        Penjualan kredit hanya untuk pelanggan terdaftar.
+        Urutannya: pilih pelanggan, cara pelunasan, dan penyerahan; simpan pilihan; konfirmasi; lalu
+        bukukan. Harga dan stok diperiksa ulang oleh server. Penjualan kredit hanya untuk pelanggan
+        terdaftar.
       </p>
+      {linked && accessToken ? <RunOnce run={() => void load()} /> : null}
       <div className="filter-line">
         <div className="field">
-          <label htmlFor="confirm-order-id">UUID order</label>
+          <label htmlFor="confirm-order-id">Kode pesanan</label>
           <input
             id="confirm-order-id"
             value={id}
@@ -412,7 +423,7 @@ function ConfirmSession() {
         </div>
         <div className="filter-actions">
           <Button disabled={busy || !accessToken} onClick={() => void load()}>
-            Muat order
+            Muat pesanan
           </Button>
         </div>
       </div>
@@ -675,15 +686,18 @@ function ConfirmSession() {
             </Notice>
           )}
           {eligible ? (
-            <Button disabled={busy} onClick={() => void confirm()}>
-              Konfirmasi order contoh
-            </Button>
+            <p className="page-actions">
+              <Button disabled={busy} onClick={() => void confirm()}>
+                Konfirmasi pesanan
+              </Button>
+            </p>
           ) : ['CONFIRMED', 'APPROVED'].includes(order.status) ? (
             <SalesPostPanel
               key={order.id + ':' + order.version_no}
               order={order}
               request={request}
               onPosted={(receipt) => {
+                setPosted(receipt);
                 setMessage(salesPostedMessage(receipt));
                 void request<Order>('/api/v1/sales-orders/' + order.id)
                   .then((r) => setOrder(r.data))
@@ -691,7 +705,13 @@ function ConfirmSession() {
               }}
             />
           ) : order.status === 'POSTED' ? (
-            <Notice>Pesanan sudah dibukukan menjadi faktur.</Notice>
+            <PostedNextSteps
+              orderId={order.id}
+              delivery={order.fulfillment_type === 'DELIVERY'}
+              credit={order.settlement_intent === 'CREDIT'}
+              receipt={posted?.id === order.id ? posted : null}
+              permissions={profile?.permissions ?? []}
+            />
           ) : (
             <Notice>
               Order ini tidak dapat dikonfirmasi dari bagian ini. Status tersimpan dapat ditinjau

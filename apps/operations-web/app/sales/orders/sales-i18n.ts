@@ -60,7 +60,7 @@ const id = {
   storedPrice: 'Harga tersimpan',
   lineTotal: 'Total baris',
   integration:
-    'Ringkasan pembayaran, delivery dan persetujuan belum terintegrasi. Tidak ada perintah transaksi yang diaktifkan pada tahap baca ini.',
+    'Pembayaran dicatat di menu Pembayaran atau Bayar transfer / QRIS. Pengantaran dilihat di menu Pengiriman.',
   states: {
     DRAFT: 'Konsep',
     RETURNED: 'Dikembalikan',
@@ -133,7 +133,7 @@ const en = {
   storedPrice: 'Stored price',
   lineTotal: 'Line total',
   integration:
-    'Payment, delivery and approval summaries are not integrated yet. No transaction commands are enabled in this read stage.',
+    'Payments are recorded in the Payments or Transfer / QRIS menu. Deliveries are in the Deliveries menu.',
   states: {
     DRAFT: 'Draft',
     RETURNED: 'Returned',

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { z } from 'zod';
 import {
   appendCartLine,
@@ -74,6 +75,8 @@ interface Props {
   embedded?: boolean;
   initialOrderId?: string | undefined;
   canCreate?: boolean;
+  /** POS-GUIDE-01: show the way to the next page once the order is saved. */
+  canContinue?: boolean;
   scanLookup?: ((barcode: string, orderId?: string) => Promise<readonly CartOption[]>) | undefined;
   enabled?: boolean;
   context?: CartContext;
@@ -95,6 +98,7 @@ export function SalesDraftWorkspace({
   port,
   initialOrderId,
   canCreate = true,
+  canContinue = false,
   scanLookup,
   quickCash,
 }: Props) {
@@ -120,6 +124,7 @@ export function SalesDraftWorkspace({
         port={port}
         initialOrderId={initialOrderId}
         canCreate={canCreate}
+        canContinue={canContinue}
         scanLookup={scanLookup}
         quickCash={quickCash}
       />
@@ -144,6 +149,7 @@ function DraftSession({
   port,
   initialOrderId,
   canCreate,
+  canContinue,
   scanLookup,
   quickCash,
 }: {
@@ -158,6 +164,7 @@ function DraftSession({
   port: DraftPort;
   initialOrderId?: string | undefined;
   canCreate: boolean;
+  canContinue: boolean;
   scanLookup?: ((barcode: string, orderId?: string) => Promise<readonly CartOption[]>) | undefined;
 }) {
   const id = useId(),
@@ -498,14 +505,9 @@ function DraftSession({
     : [];
   return (
     <Container className={styles.workspace}>
-      <Heading>Konsep penjualan DEMO</Heading>
-      <p className={styles.banner}>
-        Data sintetis lokal. Pajak latihan 10%. Belum menjadi penjualan. Hold tidak menahan stok.
-      </p>
-      <p>
-        Cabang dan loket mengikuti pilihan saat masuk. Tahap ini tanpa diskon, biaya tambahan, atau
-        perubahan harga manual.
-      </p>
+      <Heading>Konsep penjualan</Heading>
+      <p className={styles.banner}>Konsep belum menjadi penjualan dan belum menahan stok.</p>
+      <p>Cabang dan loket mengikuti pilihan saat masuk.</p>
       <p role="status" aria-live="polite">
         {announcement}
       </p>
@@ -743,12 +745,22 @@ function DraftSession({
         <section aria-label="Total server" aria-live="polite" aria-atomic="true">
           <h2>{receipt.document_no}</h2>
           <p>
-            UUID konsep: <span data-testid="draft-id">{receipt.id}</span>
+            Kode konsep: <span data-testid="draft-id">{receipt.id}</span>
           </p>
           <p>
             Versi: <span data-testid="draft-version">{receipt.version_no}</span> · Pembayaran: Belum
             dimulai
           </p>
+          {canContinue && !dirty ? (
+            <p>
+              <Link
+                className="button-link"
+                href={{ pathname: '/sales/confirm', query: { order: receipt.id } }}
+              >
+                Lanjutkan pesanan ini
+              </Link>
+            </p>
+          ) : null}
           {dirty && (
             <p>
               Isi berubah. Nominal berikut berasal dari versi tersimpan, belum mencakup perubahan
@@ -760,7 +772,7 @@ function DraftSession({
               [
                 ['Subtotal', receipt.subtotal],
                 ['Diskon', receipt.discount_total],
-                ['Pajak latihan', receipt.tax_total],
+                ['Pajak', receipt.tax_total],
                 ['Biaya', receipt.fee_total],
                 ['Selisih pembulatan', receipt.rounding_adjustment],
                 ['Total konsep', receipt.grand_total],
@@ -794,13 +806,7 @@ function DraftSession({
             setAnnouncement('Transaksi selesai. Keranjang siap untuk pelanggan berikutnya.');
           }}
         />
-      ) : (
-        <div className={styles.actions}>
-          <button disabled>Confirm belum tersedia</button>
-          <button disabled>Bayar belum tersedia</button>
-          <button disabled>POST belum tersedia</button>
-        </div>
-      )}
+      ) : null}
     </Container>
   );
 }

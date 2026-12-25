@@ -192,8 +192,10 @@ export function SalesPostPanel({
               : ''}
             .
           </Notice>
-          <Button onClick={() => void submit()}>Ya, bukukan dan terbitkan faktur</Button>{' '}
-          <Button onClick={() => setReview(false)}>Kembali</Button>
+          <p className="page-actions">
+            <Button onClick={() => void submit()}>Ya, bukukan dan terbitkan faktur</Button>
+            <Button onClick={() => setReview(false)}>Kembali</Button>
+          </p>
         </>
       ) : (
         <Button onClick={() => setReview(true)}>Tinjau pembukuan penjualan</Button>
