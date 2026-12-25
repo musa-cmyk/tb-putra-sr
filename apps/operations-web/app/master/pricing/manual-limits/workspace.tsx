@@ -122,7 +122,6 @@ function LimitSession() {
         ) : null}
         <section className="card">
           <h2>{m.list}</h2>
-          {limitsNotEnabled(query.error) ? <Notice>{m.notEnabled}</Notice> : null}
           <label htmlFor="limit-filter">{m.filter}</label>
           <select
             id="limit-filter"
@@ -153,7 +152,9 @@ function LimitSession() {
             <Notice kind="error">{m.offline}</Notice>
           ) : query.isFetching ? (
             <p role="status">{m.loading}</p>
-          ) : query.isError && !limitsNotEnabled(query.error) ? (
+          ) : limitsNotEnabled(query.error) ? (
+            <Notice>{m.notEnabled}</Notice>
+          ) : query.isError ? (
             <Notice kind="error">{limitError(query.error, m).text}</Notice>
           ) : null}
           {data && !data.items.length ? <p role="status">{m.empty}</p> : null}
