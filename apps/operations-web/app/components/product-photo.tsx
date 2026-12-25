@@ -1,10 +1,11 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { inPhotoQueue } from './product-photo-queue';
 import { PhotoUnreadableError, shrinkPhoto } from './product-photo-shrink';
 
 // IMG-01 (Owner decision 2026-11-17): one photo per product, kept in the database. The photo is
@@ -67,6 +68,33 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** PHOTO-LAZY-01: true from the moment the element comes near the visible part of the page. */
+function useNearScreen() {
+  const [near, setNear] = useState(false);
+  const watch = useCallback((element: Element | null) => {
+    if (!element) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        setNear(true);
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [near, watch] as const;
+}
+
+/** A busy server or a lost connection is worth another try; a refusal is not. */
+const worthRetrying = (error: unknown) =>
+  !(error instanceof ApiError) || !error.status || error.status === 429 || error.status >= 500;
+
 export function ProductPhoto({
   productId,
   sha256,
@@ -81,20 +109,23 @@ export function ProductPhoto({
   const { accessToken, profile } = useSession();
   const companyId = profile?.session.context.company_id;
   const t = usePhotoText();
+  const [near, watch] = useNearScreen();
   const photo = useQuery({
     queryKey: ['product-photo', companyId, productId, sha256],
-    enabled: Boolean(accessToken && companyId && sha256),
+    enabled: Boolean(near && accessToken && companyId && sha256),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 10 * 60_000,
-    retry: false,
-    queryFn: async () => {
-      const result = await apiRequest<Blob>(`/api/v1/master/products/${productId}/image`, {
-        accessToken: accessToken!,
-        companyId: companyId!,
-        responseType: 'blob',
-      });
-      return readAsDataUrl(result.data);
-    },
+    retry: (count, error) => count < 2 && worthRetrying(error),
+    retryDelay: (count) => 1000 * 2 ** count,
+    queryFn: ({ signal }) =>
+      inPhotoQueue(async () => {
+        const result = await apiRequest<Blob>(`/api/v1/master/products/${productId}/image`, {
+          accessToken: accessToken!,
+          companyId: companyId!,
+          responseType: 'blob',
+        });
+        return readAsDataUrl(result.data);
+      }, signal),
   });
   const className = `product-photo product-photo-${size}`;
   if (sha256 && photo.data)
@@ -102,6 +133,7 @@ export function ProductPhoto({
     return <img className={className} src={photo.data} alt={name} />;
   return (
     <span
+      ref={watch}
       className={`${className} product-photo-empty`}
       role="img"
       aria-label={sha256 ? name : `${name}: ${t('noPhoto')}`}

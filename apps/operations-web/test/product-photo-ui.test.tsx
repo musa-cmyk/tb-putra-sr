@@ -2,7 +2,7 @@ import type * as ApiModule from '../app/lib/api';
 import type * as ShrinkModule from '../app/components/product-photo-shrink';
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,6 +82,53 @@ describe('IMG-01 product photo', () => {
       companyId: 'c-1',
       responseType: 'blob',
     });
+  });
+
+  it('PHOTO-LAZY-01 asks only for photos that come near the screen', async () => {
+    const seen: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (typeof seen)[number]) {
+          seen.push(callback);
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    try {
+      state.request.mockResolvedValue({ data: new Blob(['abc'], { type: 'image/png' }), meta: {} });
+      wrap(
+        ['p-1', 'p-2'].map((id) => (
+          <ProductPhoto key={id} productId={id} sha256={'a'.repeat(64)} name={id} />
+        )),
+      );
+      act(() => seen[0]!([{ isIntersecting: false }]));
+      expect(state.request).not.toHaveBeenCalled();
+      act(() => seen[1]!([{ isIntersecting: true }]));
+      await waitFor(() => expect(screen.getByRole('img', { name: 'p-2' }).tagName).toBe('IMG'));
+      expect(state.request.mock.calls.map(([path]) => path as string)).toEqual([
+        '/api/v1/master/products/p-2/image',
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('PHOTO-LAZY-01 tries again when the server was busy, not when it refused', async () => {
+    state.request
+      .mockRejectedValueOnce(new ApiError('INTERNAL_ERROR', 'x', 'r', 500))
+      .mockResolvedValueOnce({ data: new Blob(['abc'], { type: 'image/png' }), meta: {} });
+    wrap(<ProductPhoto productId="p-1" sha256={'a'.repeat(64)} name="Semen" />);
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Semen' }).tagName).toBe('IMG'), {
+      timeout: 3000,
+    });
+    cleanup();
+    state.request.mockReset();
+    state.request.mockRejectedValue(new ApiError('FORBIDDEN', 'x', 'r', 403));
+    wrap(<ProductPhoto productId="p-1" sha256={'a'.repeat(64)} name="Semen" />);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(state.request).toHaveBeenCalledTimes(1);
   });
 
   it('uploads the shrunk photo with the product version and reuses the key on retry', async () => {
