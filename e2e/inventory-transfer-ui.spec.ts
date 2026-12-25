@@ -563,7 +563,7 @@ for (const width of [360, 390, 820, 1280]) {
         await probe.check('trf-01', width);
         await openTransferDetail(page, probe);
         await probe.check('trf-03', width);
-        await probe.navigate('trf-02', 'Kirim barang', /\/dispatch$/);
+        await probe.navigate('trf-02', 'Pengiriman', /\/dispatch$/);
         await probe.measure('trf-02', 'readiness', () =>
           expect(page.getByLabel('Jumlah dikirim')).toBeVisible(),
         );
@@ -585,11 +585,11 @@ for (const width of [360, 390, 820, 1280]) {
         await mockTransferWorkspaces(page, () => current);
         await openTransferFixture(page, probe, width);
         await openTransferDetail(page, probe);
-        await probe.navigate('trf-02-entry', 'Kirim barang', /\/dispatch$/);
+        await probe.navigate('trf-02-entry', 'Pengiriman', /\/dispatch$/);
         await probe.measure('trf-02-entry', 'readiness', () =>
           expect(page.getByLabel('Jumlah dikirim')).toBeVisible(),
         );
-        await probe.navigate('trf-04-blocked', 'Terima barang', /\/receive$/);
+        await probe.navigate('trf-04-blocked', 'Penerimaan', /\/receive$/);
         await probe.measure('trf-04-blocked', 'readiness', async () => {
           // SHIPPED is not final dispatch: direct receiving stays read-only.
           await expect(page.getByText(/Transfer belum dapat diterima/)).toBeVisible();
@@ -602,7 +602,7 @@ for (const width of [360, 390, 820, 1280]) {
           'Detail & riwayat',
           new RegExp('/' + ids.transfer + '$'),
         );
-        await probe.navigate('trf-04', 'Terima barang', /\/receive$/);
+        await probe.navigate('trf-04', 'Penerimaan', /\/receive$/);
         await probe.measure('trf-04', 'readiness', () =>
           expect(page.getByLabel('Diterima baik')).toBeVisible(),
         );
