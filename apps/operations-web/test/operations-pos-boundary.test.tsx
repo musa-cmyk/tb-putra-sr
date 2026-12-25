@@ -391,9 +391,7 @@ describe('L024-LKP /pos: batas izin dan lookup kasir', () => {
       },
     });
     render(<Page />);
-    expect(
-      await screen.findByRole('heading', { name: 'Konsep penjualan DEMO' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Konsep penjualan' })).toBeInTheDocument();
     expect(state.request).toHaveBeenCalledTimes(1);
     expect(state.request).toHaveBeenCalledWith(
       '/api/v1/pos/items?page_size=100',

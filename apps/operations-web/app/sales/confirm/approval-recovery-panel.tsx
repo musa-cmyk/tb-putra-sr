@@ -92,8 +92,7 @@ export function ApprovalRecoveryPanel({
           <Link
             className="button-link secondary-link"
             href={{
-              pathname: '/approvals/[approvalId]',
-              query: { approvalId: approval.request_id },
+              pathname: `/approvals/${approval.request_id}`,
             }}
           >
             Lihat permintaan pemeriksaan

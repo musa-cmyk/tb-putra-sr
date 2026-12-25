@@ -194,20 +194,20 @@ describe.skipIf(!process.env.LOCAL024_RUN)('L025-RSV-01/02 browser delivery dan 
 
       await page.goto(origin + '/sales/confirm');
       const load = async (id: string) => {
-        await page.getByLabel('UUID order', { exact: true }).fill(id);
+        await page.getByLabel('Kode pesanan', { exact: true }).fill(id);
         const response = page.waitForResponse(
           (r) =>
             new URL(r.url()).pathname === `/api/v1/sales-orders/${id}` &&
             r.request().method() === 'GET',
         );
-        await page.getByRole('button', { name: 'Muat order', exact: true }).click();
+        await page.getByRole('button', { name: 'Muat pesanan', exact: true }).click();
         expect((await response).status()).toBe(200);
       };
       const click = async (id: string) => {
         const response = page.waitForResponse(
           (r) => new URL(r.url()).pathname === `/api/v1/sales-orders/${id}/confirm`,
         );
-        await page.getByRole('button', { name: 'Konfirmasi order contoh', exact: true }).click();
+        await page.getByRole('button', { name: 'Konfirmasi pesanan', exact: true }).click();
         return response;
       };
       const capture = async (name: string) => {
@@ -227,7 +227,7 @@ describe.skipIf(!process.env.LOCAL024_RUN)('L025-RSV-01/02 browser delivery dan 
       );
       await page.getByLabel('Penyerahan pesanan', { exact: true }).selectOption('DELIVERY');
       await browserExpect(
-        page.getByRole('button', { name: 'Konfirmasi order contoh', exact: true }),
+        page.getByRole('button', { name: 'Konfirmasi pesanan', exact: true }),
       ).toHaveCount(0);
       expect(
         (await sql`SELECT fulfillment_type FROM sales_orders WHERE id=${order.id}`.execute(f.db))

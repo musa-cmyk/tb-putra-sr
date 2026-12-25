@@ -9,6 +9,8 @@ import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { CancelDraftPanel } from './cancel-draft-panel';
 import { cashPaymentMessages } from './cash-payment-i18n';
+import type { LinkedInvoice } from './invoice-from-link';
+import { CASH_METHOD_CODE } from '../../pos/quick-cash';
 import {
   createCashDraft,
   readCashDraft,
@@ -92,24 +94,32 @@ function draftInput(v: {
     reference_no: v.reference || null,
   };
 }
-export function CashPaymentCreate({ enabled = false }: { enabled?: boolean }) {
+const noInvoice: LinkedInvoice = { invoice: '', amount: '' };
+export function CashPaymentCreate({
+  enabled = false,
+  linked = noInvoice,
+}: {
+  enabled?: boolean;
+  linked?: LinkedInvoice;
+}) {
   const { profile } = useSession();
   return (
     <CreateForm
       key={JSON.stringify([profile?.user.id, profile?.session.context.company_id])}
       enabled={enabled}
+      linked={linked}
     />
   );
 }
-function CreateForm({ enabled }: { enabled: boolean }) {
+function CreateForm({ enabled, linked }: { enabled: boolean; linked: LinkedInvoice }) {
   const f = useFrame(enabled),
     { locale } = useLocale(),
     t = cashPaymentMessages[locale];
   const [draft, setDraft] = useState({
     context: f.contextKey,
-    invoice: '',
-    method: '',
-    amount: '',
+    invoice: linked.invoice,
+    method: linked.invoice ? CASH_METHOD_CODE : '',
+    amount: linked.amount,
     tender: '',
     reference: '',
   });
@@ -262,10 +272,7 @@ function CreateForm({ enabled }: { enabled: boolean }) {
           {f.profile?.permissions.includes('payment.receipt.read') ? (
             <Link
               className="button-link secondary-link"
-              href={{
-                pathname: '/payments/receipts/[receiptId]',
-                query: { receiptId: receipt.id },
-              }}
+              href={{ pathname: `/payments/receipts/${receipt.id}` }}
             >
               {t.open}
             </Link>
