@@ -10,6 +10,7 @@ import { ApprovalRecoveryPanel } from './approval-recovery-panel';
 import { SalesPostPanel, salesPostedMessage, type SalesPostReceipt } from './post-panel';
 import { PostedNextSteps } from './posted-next-steps';
 import { formatSalesDecimal } from '../orders/sales-decimal';
+import { salesStateName } from '../orders/sales-i18n';
 
 export interface Order {
   id: string;
@@ -452,7 +453,7 @@ function ConfirmSession() {
             </p>
           )}
           <p>
-            Status: <strong>{order.status}</strong> · Versi {order.version_no} · Total{' '}
+            Status: <strong>{salesStateName(order.status)}</strong> · Total Rp{' '}
             {formatSalesDecimal(order.grand_total, 'id-ID')}
           </p>
           <ul>

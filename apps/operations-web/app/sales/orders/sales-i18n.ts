@@ -149,3 +149,8 @@ const en = {
 export function useSalesMessages() {
   return useLocale().locale === 'en-US' ? en : id;
 }
+
+/** Status words for the counter pages that are written in Indonesian only. */
+export function salesStateName(status: string): string {
+  return (id.states as Record<string, string>)[status] ?? status;
+}
