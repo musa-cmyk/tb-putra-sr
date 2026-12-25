@@ -151,8 +151,7 @@ function Capture({ meta }: { meta: { data_as_of: string; request_id: string } })
   const t = cashReadMessages[locale];
   return (
     <p className="muted">
-      {t.dataAsOf}: {formatDateTime(meta.data_as_of)}{' '}
-      {withErrorTrace('', { requestId: meta.request_id })}
+      {t.dataAsOf}: {formatDateTime(meta.data_as_of)}
     </p>
   );
 }

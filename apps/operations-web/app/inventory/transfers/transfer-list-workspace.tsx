@@ -146,7 +146,19 @@ export function StockTransferListContent() {
           ]}
         />
         <p className={styles.caption}>{t('pageMetrics')}</p>
-        <div className={creating ? styles.split : styles.column}>
+        <div className={styles.column}>
+          {creating && canCreate ? (
+            <section className="card adjustment-editor" aria-labelledby="transfer-create-heading">
+              <h2 id="transfer-create-heading">{t('createDraft')}</h2>
+              <Notice>{t('draftGuide')}</Notice>
+              <p className={styles.caption}>{t('canonicalIds')}</p>
+              <TransferDraftForm
+                pending={createMutation.isPending}
+                onCancel={() => setCreating(false)}
+                onSubmit={(body) => createMutation.mutate(body)}
+              />
+            </section>
+          ) : null}
           <div className={styles.column}>
             <section className="card inventory-filters" aria-labelledby="transfer-filter-heading">
               <h2 id="transfer-filter-heading">{t('filters')}</h2>
@@ -293,18 +305,6 @@ export function StockTransferListContent() {
               </nav>
             ) : null}
           </div>
-          {creating && canCreate ? (
-            <section className="card adjustment-editor" aria-labelledby="transfer-create-heading">
-              <h2 id="transfer-create-heading">{t('createDraft')}</h2>
-              <Notice>{t('draftGuide')}</Notice>
-              <p className={styles.caption}>{t('canonicalIds')}</p>
-              <TransferDraftForm
-                pending={createMutation.isPending}
-                onCancel={() => setCreating(false)}
-                onSubmit={(body) => createMutation.mutate(body)}
-              />
-            </section>
-          ) : null}
         </div>
       </div>
     </PageShell>
