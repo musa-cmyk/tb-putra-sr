@@ -90,7 +90,7 @@ export const deliveryMessages = {
     title: 'Deliveries',
     detail: 'Delivery details',
     notice:
-      'A delivery note does not change stock yet. Goods leave the warehouse when dispatched (next stage).',
+      'Creating a delivery note does not reduce stock. Stock is reduced when the goods are dispatched.',
     filters: 'Delivery filters',
     search: 'Delivery number',
     status: 'Status',
