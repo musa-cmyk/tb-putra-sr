@@ -35,9 +35,9 @@ test('PRD-ADM-008 tema formulir transfer: loading/error/validasi lokal tanpa com
     ).toBeVisible();
     await page.getByRole('button', { name: 'Buat konsep transfer', exact: true }).click();
     const form = page.locator('form.adjustment-form');
-    await expect(page.getByLabel('Gudang sumber', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Gudang asal', { exact: true })).toBeVisible();
     for (const theme of ['light', 'dark']) {
-      await page.getByLabel('Gudang sumber', { exact: true }).focus();
+      await page.getByLabel('Gudang asal', { exact: true }).focus();
       await page.keyboard.press('Tab');
       await expect(page.getByLabel('Gudang tujuan', { exact: true })).toBeFocused();
       await form.getByRole('button', { name: 'Buat konsep', exact: true }).click();
