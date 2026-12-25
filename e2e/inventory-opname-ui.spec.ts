@@ -38,6 +38,9 @@ function profile() {
       'inventory.opname.count',
       'inventory.opname.review',
       'inventory.opname.post',
+      'inventory.balance.read',
+      'admin.stock_location.read',
+      'admin.reason_code.read',
     ],
     roles: [],
     effective_scopes: [{ scope_type: 'WAREHOUSE', scope_id: ids.warehouse, effect: 'ALLOW' }],
@@ -127,7 +130,40 @@ test('F2-A.7c2 stock opname list/detail is accessible and responsive', async ({ 
     if (path === '/api/v1/me/contexts') {
       return json(
         route,
-        envelope({ companies: [], branches: [], warehouses: [], counters: [], combinations: [] }),
+        envelope({
+          companies: [],
+          branches: [],
+          warehouses: [{ id: ids.warehouse, code: 'GDG', name: 'Gudang Utama' }],
+          counters: [],
+          combinations: [],
+        }),
+      );
+    }
+    if (path === '/api/v1/reason-codes') {
+      return json(
+        route,
+        envelope([
+          { id: ids.reason, module: 'INVENTORY', code: 'KOREKSI', name: 'Koreksi hitung stok' },
+        ]),
+      );
+    }
+    if (path === '/api/v1/stock-locations') return json(route, envelope([]));
+    if (path === '/api/v1/stock-balances') {
+      return json(
+        route,
+        envelope([
+          {
+            sku_id: ids.sku,
+            sku: 'SMN-50',
+            product_name: 'Semen PC 50 kg',
+            base_unit_name: 'Sak',
+            stock_location_id: ids.location,
+            location_name: 'Rak Utama',
+            location_type: 'WAREHOUSE',
+            warehouse_id: ids.warehouse,
+            on_hand: '10.1250',
+          },
+        ]),
       );
     }
     if (path === '/api/v1/stock-opnames') return json(route, envelope([opname()]));
@@ -143,6 +179,20 @@ test('F2-A.7c2 stock opname list/detail is accessible and responsive', async ({ 
   await expect(page.getByRole('heading', { name: 'Stok opname', exact: true })).toBeVisible();
   await expect(page.getByText('OPN-2026-0099')).toBeVisible();
   await expect(page.getByText('Pergerakan stok dibekukan')).toBeVisible();
+  // STOCK-NAME-01: goods are searched and clicked; nobody types a technical ID.
+  await page.getByRole('button', { name: 'Buat opname' }).click();
+  const editor = page.locator('.adjustment-editor');
+  await expect(editor.getByLabel('Gudang')).toHaveValue(ids.warehouse);
+  await editor.getByLabel('Alasan').selectOption({ label: 'Koreksi hitung stok' });
+  await editor.getByRole('button', { name: /Semen PC 50 kg.*Tambah/ }).click();
+  await expect(editor.getByRole('button', { name: 'Hapus Semen PC 50 kg' })).toBeVisible();
+  const formWidths = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  expect(formWidths.document).toBeLessThanOrEqual(formWidths.viewport);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await editor.getByRole('button', { name: 'Tutup' }).click();
   await Promise.all([
     page.waitForURL(new RegExp(`/inventory/opname/${ids.opname}$`), { timeout: 15_000 }),
     page.getByRole('link', { name: 'Lihat detail' }).click(),
@@ -156,8 +206,8 @@ test('F2-A.7c2 stock opname list/detail is accessible and responsive', async ({ 
     ? page.locator('.adjustment-line-cards')
     : page.locator('.adjustment-lines-table');
   await expect(visibleLines).toBeVisible();
-  await expect(visibleLines.getByText('10.1250').first()).toBeVisible();
-  await expect(visibleLines.getByText(/Selisih negatif: -1.2500/).first()).toBeVisible();
+  await expect(visibleLines.getByTitle('10.1250').first()).toBeVisible();
+  await expect(visibleLines.getByText(/Selisih negatif: -1,25/).first()).toBeVisible();
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,

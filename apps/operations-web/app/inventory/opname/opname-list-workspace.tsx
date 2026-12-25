@@ -11,6 +11,8 @@ import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
+import { Named, useStockNames, WarehouseSelect } from '../stock-lookup';
+import { useStockStatus } from '../stock-lookup-i18n';
 import {
   createStockOpname,
   InventoryApiError,
@@ -36,6 +38,8 @@ export function StockOpnameListContent() {
   const { accessToken, profile } = useSession();
   const router = useRouter();
   const t = useOpnameText();
+  const statusText = useStockStatus();
+  const names = useStockNames({});
   const errorMessage = useInventoryErrorMessage();
   const companyId = profile?.session.context.company_id;
   const context = useMemo<InventoryContext | null>(
@@ -75,7 +79,7 @@ export function StockOpnameListContent() {
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus(draftStatus);
-    setWarehouseId(draftWarehouse.trim());
+    setWarehouseId(draftWarehouse);
     setCursor(undefined);
     setHistory([]);
   }
@@ -122,18 +126,17 @@ export function StockOpnameListContent() {
                 <option value="">{t('allStatuses')}</option>
                 {statuses.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {statusText(item)}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="field">
-              {t('warehouseId')}
-              <input
-                value={draftWarehouse}
-                onChange={(event) => setDraftWarehouse(event.target.value)}
-              />
-            </label>
+            <WarehouseSelect
+              any
+              label={t('warehouse')}
+              value={draftWarehouse}
+              onChange={setDraftWarehouse}
+            />
           </div>
           <div className="page-actions">
             <button type="submit">{t('applyFilters')}</button>
@@ -178,11 +181,8 @@ export function StockOpnameListContent() {
             {opnames.data.items.map((item) => (
               <li className="card adjustment-list-item" key={item.id}>
                 <div className="adjustment-list-heading">
-                  <div>
-                    <p className="eyebrow">{item.count_mode}</p>
-                    <h2>{item.document_no}</h2>
-                  </div>
-                  <StatusBadge>{item.effective_workflow_label}</StatusBadge>
+                  <h2>{item.document_no}</h2>
+                  <StatusBadge>{statusText(item.effective_workflow_label)}</StatusBadge>
                 </div>
                 <p className={`opname-freeze ${item.freeze_movement ? 'is-frozen' : ''}`}>
                   {item.freeze_movement ? t('frozen') : t('notFrozen')}
@@ -190,23 +190,17 @@ export function StockOpnameListContent() {
                 <dl className="adjustment-metadata">
                   <div>
                     <dt>{t('warehouse')}</dt>
-                    <dd className="mono">{item.warehouse_id}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('status')}</dt>
-                    <dd>{item.status}</dd>
+                    <dd>
+                      <Named name={names.warehouse(item.warehouse_id)} id={item.warehouse_id} />
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('approvalStatus')}</dt>
-                    <dd>{item.approval_status ?? t('none')}</dd>
+                    <dd>{item.approval_status ? statusText(item.approval_status) : t('none')}</dd>
                   </div>
                   <div>
                     <dt>{t('lines')}</dt>
                     <dd>{item.lines.length}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('postingReference')}</dt>
-                    <dd className="mono">{item.inventory_posting_id ?? t('none')}</dd>
                   </div>
                 </dl>
                 <Link

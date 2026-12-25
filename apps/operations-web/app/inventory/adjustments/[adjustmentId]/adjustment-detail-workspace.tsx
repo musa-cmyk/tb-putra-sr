@@ -20,6 +20,9 @@ import {
   type InventoryContext,
   type StockAdjustment,
 } from '../../inventory-api';
+import { Quantity } from '../../../components/quantity';
+import { ItemName, Named, TechnicalData, useStockNames } from '../../stock-lookup';
+import { useStockStatus } from '../../stock-lookup-i18n';
 import { AdjustmentForm, type AdjustmentDraft, updateBody } from '../adjustment-form';
 import { useAdjustmentText } from '../adjustment-i18n';
 
@@ -27,16 +30,37 @@ type Command = { kind: 'update'; draft: AdjustmentDraft } | { kind: 'submit' | '
 
 function AdjustmentLines({ adjustment }: { adjustment: StockAdjustment }) {
   const t = useAdjustmentText();
-  const rows = adjustment.lines.map((line) => ({ ...line, key: line.id }));
-  const fields = [
-    ['sku_id', 'skuId'],
-    ['stock_location_id', 'locationId'],
-    ['sku_unit_id', 'skuUnitId'],
-    ['quantity_delta', 'quantityDelta'],
-    ['qty_delta_base', 'baseQuantity'],
-    ['inventory_posting_id', 'postingReference'],
-    ['inventory_ledger_id', 'ledgerReference'],
-  ] as const;
+  const skuIds = adjustment.lines.map((line) => line.sku_id);
+  const names = useStockNames({
+    warehouseIds: [adjustment.warehouse_id],
+    skuIds,
+    unitSkuIds: skuIds,
+  });
+  const rows = adjustment.lines.map((line) => ({
+    key: line.id,
+    line_no: line.line_no,
+    item: <ItemName item={names.item(line.sku_id)} id={line.sku_id} />,
+    cells: [
+      [
+        'location',
+        <Named
+          key="location"
+          name={names.location(line.stock_location_id)}
+          id={line.stock_location_id}
+        />,
+      ],
+      ['skuUnit', <Named key="unit" name={names.unit(line.sku_unit_id)} id={line.sku_unit_id} />],
+      ['quantityDelta', <Quantity key="quantity" value={line.quantity_delta} />],
+      [
+        'baseQuantity',
+        <span key="base">
+          <Quantity value={line.qty_delta_base} /> {names.item(line.sku_id)?.unit}
+        </span>,
+      ],
+      ['lineNote', line.note ?? t('none')],
+    ] as const,
+  }));
+  const columns = ['location', 'skuUnit', 'quantityDelta', 'baseQuantity', 'lineNote'] as const;
   return (
     <>
       <div className="table-wrap adjustment-lines-table" tabIndex={0}>
@@ -44,7 +68,8 @@ function AdjustmentLines({ adjustment }: { adjustment: StockAdjustment }) {
           <thead>
             <tr>
               <th scope="col">#</th>
-              {fields.map(([, label]) => (
+              <th scope="col">{t('sku')}</th>
+              {columns.map((label) => (
                 <th scope="col" key={label}>
                   {t(label)}
                 </th>
@@ -55,10 +80,9 @@ function AdjustmentLines({ adjustment }: { adjustment: StockAdjustment }) {
             {rows.map((line) => (
               <tr key={line.key}>
                 <td>{line.line_no}</td>
-                {fields.map(([field]) => (
-                  <td className="mono" key={field}>
-                    {line[field] ?? t('none')}
-                  </td>
+                <td>{line.item}</td>
+                {line.cells.map(([label, value]) => (
+                  <td key={label}>{value}</td>
                 ))}
               </tr>
             ))}
@@ -69,19 +93,25 @@ function AdjustmentLines({ adjustment }: { adjustment: StockAdjustment }) {
         {rows.map((line) => (
           <li className="card" key={line.key}>
             <h3>
-              {t('line')} {line.line_no}
+              {line.line_no}. {line.item}
             </h3>
             <dl className="adjustment-metadata">
-              {fields.map(([field, label]) => (
-                <div key={field}>
+              {line.cells.map(([label, value]) => (
+                <div key={label}>
                   <dt>{t(label)}</dt>
-                  <dd className="mono">{line[field] ?? t('none')}</dd>
+                  <dd>{value}</dd>
                 </div>
               ))}
             </dl>
           </li>
         ))}
       </ul>
+      <TechnicalData
+        rows={adjustment.lines.flatMap((line): Array<[string, string]> => [
+          [`${t('postingReference')} ${line.line_no}`, line.inventory_posting_id ?? t('none')],
+          [`${t('ledgerReference')} ${line.line_no}`, line.inventory_ledger_id ?? t('none')],
+        ])}
+      />
     </>
   );
 }
@@ -104,6 +134,8 @@ function WorkflowNotice({ adjustment }: { adjustment: StockAdjustment }) {
 export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: string }) {
   const { accessToken, profile } = useSession();
   const t = useAdjustmentText();
+  const statusText = useStockStatus();
+  const names = useStockNames({});
   const errorMessage = useInventoryErrorMessage();
   const queryClient = useQueryClient();
   const companyId = profile?.session.context.company_id;
@@ -232,7 +264,7 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
                 <p className="eyebrow">{adjustment.adjustment_type}</p>
                 <h2 id="adjustment-overview-heading">{t('document')}</h2>
               </div>
-              <StatusBadge>{adjustment.effective_workflow_label}</StatusBadge>
+              <StatusBadge>{statusText(adjustment.effective_workflow_label)}</StatusBadge>
             </div>
             <dl className="adjustment-metadata">
               <div>
@@ -241,37 +273,43 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
               </div>
               <div>
                 <dt>{t('warehouse')}</dt>
-                <dd className="mono">{adjustment.warehouse_id}</dd>
+                <dd>
+                  <Named
+                    name={names.warehouse(adjustment.warehouse_id)}
+                    id={adjustment.warehouse_id}
+                  />
+                </dd>
               </div>
               <div>
                 <dt>{t('status')}</dt>
-                <dd>{adjustment.status}</dd>
-              </div>
-              <div>
-                <dt>{t('workflow')}</dt>
-                <dd>{adjustment.effective_workflow_label}</dd>
+                <dd>{statusText(adjustment.status)}</dd>
               </div>
               <div>
                 <dt>{t('approvalStatus')}</dt>
-                <dd>{adjustment.approval_status ?? t('none')}</dd>
-              </div>
-              <div>
-                <dt>{t('version')}</dt>
-                <dd>v{adjustment.version_no}</dd>
+                <dd>
+                  {adjustment.approval_status ? statusText(adjustment.approval_status) : t('none')}
+                </dd>
               </div>
               <div>
                 <dt>{t('reasonCode')}</dt>
-                <dd className="mono">{adjustment.reason_code_id}</dd>
+                <dd>
+                  <Named
+                    name={names.reason(adjustment.reason_code_id)}
+                    id={adjustment.reason_code_id}
+                  />
+                </dd>
               </div>
               <div>
                 <dt>{t('notes')}</dt>
                 <dd>{adjustment.notes ?? t('none')}</dd>
               </div>
-              <div>
-                <dt>{t('postingReference')}</dt>
-                <dd className="mono">{adjustment.inventory_posting_id ?? t('none')}</dd>
-              </div>
             </dl>
+            <TechnicalData
+              rows={[
+                [t('version'), `v${adjustment.version_no}`],
+                [t('postingReference'), adjustment.inventory_posting_id ?? t('none')],
+              ]}
+            />
             {adjustment.approval_request_id ? (
               <Link
                 className="button-link secondary"

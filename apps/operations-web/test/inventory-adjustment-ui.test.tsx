@@ -10,6 +10,7 @@ import { StockAdjustmentListContent } from '../app/inventory/adjustments/adjustm
 import { LocaleProvider } from '../app/lib/i18n';
 import type { StockAdjustment } from '../app/inventory/inventory-api';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
+import { stockLookup, stockLookupPermissions } from './helpers/stock-lookups';
 
 const ids = {
   company: '76000000-0000-4000-8000-000000000001',
@@ -125,6 +126,12 @@ describe('F2-A.7c1 stock adjustment UI', () => {
   beforeEach(() => {
     apiSession = bindAuthenticatedApiSession(sessionState);
     push.mockReset();
+    sessionState.profile.permissions = [
+      'inventory.adjustment.read',
+      'inventory.adjustment.create',
+      'inventory.adjustment.post',
+      ...stockLookupPermissions,
+    ];
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(envelope([adjustment()], 'next')));
   });
 
@@ -138,6 +145,8 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     const urls: URL[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       urls.push(url);
       return json(envelope([adjustment()], url.searchParams.has('cursor') ? null : 'next'));
     });
@@ -145,11 +154,11 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     render(<StockAdjustmentListContent />, { wrapper: Wrapper });
 
     expect(await screen.findByText('ADJ-2026-0001')).toBeVisible();
-    expect(screen.getAllByText('DRAFT').length).toBeGreaterThan(1);
-    expect(screen.getByText(ids.warehouse)).toBeVisible();
+    expect(screen.getAllByText('Konsep').length).toBeGreaterThan(1);
+    expect((await screen.findAllByText('Gudang Utama')).length).toBeGreaterThan(1);
+    expect(screen.queryByText(ids.warehouse)).toBeNull();
     await user.selectOptions(screen.getByLabelText('Status dokumen'), 'POSTED');
-    await user.click(screen.getByLabelText('ID gudang'));
-    await user.paste(` ${ids.warehouse} `);
+    await user.selectOptions(screen.getByLabelText('Gudang'), 'Gudang Utama');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('status')).toBe('POSTED'));
     expect(urls.at(-1)?.searchParams.get('warehouse_id')).toBe(ids.warehouse);
@@ -161,6 +170,8 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     let command: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname === '/api/v1/stock-adjustments' && init?.method === 'POST') {
         command = new Request(url, init);
         return json(envelope(adjustment()), 201);
@@ -174,18 +185,15 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     const editor = screen
       .getByRole('heading', { name: 'Buat konsep', level: 2 })
       .closest('section')!;
-    await user.type(within(editor).getByLabelText('Jenis penyesuaian'), 'manual');
-    for (const [label, value] of [
-      ['ID gudang', ids.warehouse],
-      ['ID alasan', ids.reason],
-      ['ID SKU', ids.sku],
-      ['ID lokasi stok', ids.location],
-      ['ID unit SKU', ids.skuUnit],
-    ] as const) {
-      await user.click(within(editor).getByLabelText(label));
-      await user.paste(value);
-    }
-    await user.type(within(editor).getByLabelText('Perubahan kuantitas'), '-2.1250');
+    await within(editor).findByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(within(editor).getByLabelText('Gudang'), 'Gudang Utama');
+    await within(editor).findByRole('option', { name: 'Koreksi hitung stok' });
+    await user.selectOptions(within(editor).getByLabelText('Alasan'), 'Koreksi hitung stok');
+    await user.click(await within(editor).findByRole('button', { name: /Semen PC 50 kg/ }));
+    // Rack comes with the goods and the base unit is chosen by itself.
+    expect(within(editor).getByLabelText('Rak')).toHaveValue(ids.location);
+    await waitFor(() => expect(within(editor).getByLabelText('Satuan')).toHaveValue(ids.skuUnit));
+    await user.type(within(editor).getByLabelText('Perubahan jumlah'), '-2,1250');
     await user.click(within(editor).getByRole('button', { name: 'Buat konsep' }));
 
     await waitFor(() =>
@@ -196,7 +204,12 @@ describe('F2-A.7c1 stock adjustment UI', () => {
       adjustment_type: string;
       lines: Array<{ quantity_delta: string }>;
     };
-    expect(body.adjustment_type).toBe('MANUAL');
+    expect(body).toMatchObject({
+      warehouse_id: ids.warehouse,
+      reason_code_id: ids.reason,
+      adjustment_type: 'KOREKSI',
+      lines: [{ sku_id: ids.sku, stock_location_id: ids.location, sku_unit_id: ids.skuUnit }],
+    });
     expect(body.lines[0]?.quantity_delta).toBe('-2.1250');
   });
 
@@ -232,6 +245,8 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     let current = adjustment();
     vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (
         url.pathname === `/api/v1/stock-adjustments/${ids.adjustment}` &&
         init?.method === 'PATCH'
@@ -248,7 +263,7 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     render(<StockAdjustmentDetailContent adjustmentId={ids.adjustment} />, { wrapper: Wrapper });
     await screen.findByRole('heading', { name: 'ADJ-2026-0001', level: 1 });
     await user.click(screen.getByRole('button', { name: 'Edit draft' }));
-    const quantity = screen.getByLabelText('Perubahan kuantitas');
+    const quantity = screen.getByLabelText('Perubahan jumlah');
     await user.clear(quantity);
     await user.type(quantity, '-3.5000');
     await user.click(screen.getByRole('button', { name: 'Simpan konsep' }));
@@ -296,6 +311,8 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     let commandRequest: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname.endsWith(`/${scenario.command}`) && init?.method === 'POST') {
         commandRequest = new Request(url, init);
         current = adjustment({ ...current, ...(scenario.result as Partial<StockAdjustment>) });
@@ -318,6 +335,8 @@ describe('F2-A.7c1 stock adjustment UI', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname.endsWith('/post') && init?.method === 'POST') {
         return json(
           {

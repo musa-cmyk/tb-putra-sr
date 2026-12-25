@@ -11,6 +11,7 @@ import { StockOpnameListContent } from '../app/inventory/opname/opname-list-work
 import type { StockOpname } from '../app/inventory/inventory-api';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
+import { stockLookup, stockLookupPermissions } from './helpers/stock-lookups';
 
 const ids = {
   company: '78000000-0000-4000-8000-000000000001',
@@ -138,6 +139,7 @@ describe('F2-A.7c2 stock opname UI', () => {
       'inventory.opname.count',
       'inventory.opname.review',
       'inventory.opname.post',
+      ...stockLookupPermissions,
     ];
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(envelope([opname()], 'next')));
   });
@@ -152,6 +154,8 @@ describe('F2-A.7c2 stock opname UI', () => {
     const urls: URL[] = [];
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       urls.push(url);
       return json(envelope([opname()], url.searchParams.has('cursor') ? null : 'next'));
     });
@@ -161,7 +165,8 @@ describe('F2-A.7c2 stock opname UI', () => {
     expect(await screen.findByText('OPN-2026-0001')).toBeVisible();
     expect(screen.getByText('Pergerakan stok dibekukan')).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Status dokumen'), 'APPROVED');
-    await user.type(screen.getByLabelText('ID gudang'), ` ${ids.warehouse} `);
+    await screen.findByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(screen.getByLabelText('Gudang'), 'Gudang Utama');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('status')).toBe('APPROVED'));
     expect(urls.at(-1)?.searchParams.get('warehouse_id')).toBe(ids.warehouse);
@@ -173,6 +178,8 @@ describe('F2-A.7c2 stock opname UI', () => {
     let request: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname === '/api/v1/stock-opnames' && init?.method === 'POST') {
         request = new Request(url, init);
         return json(envelope(opname({ status: 'DRAFT', effective_workflow_label: 'DRAFT' })), 201);
@@ -186,11 +193,16 @@ describe('F2-A.7c2 stock opname UI', () => {
     const editor = screen
       .getByRole('heading', { name: 'Buat opname', level: 2 })
       .closest('section')!;
-    await user.type(within(editor).getByLabelText('ID gudang'), ids.warehouse);
-    await user.type(within(editor).getByLabelText('ID alasan'), ids.reason);
+    // Names only: no technical ID is typed or shown.
+    await within(editor).findByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(within(editor).getByLabelText('Gudang'), 'Gudang Utama');
+    await within(editor).findByRole('option', { name: 'Koreksi hitung stok' });
+    expect(within(editor).queryByRole('option', { name: 'Uang kurang' })).toBeNull();
+    await user.selectOptions(within(editor).getByLabelText('Alasan'), 'Koreksi hitung stok');
     await user.click(within(editor).getByLabelText('Bekukan pergerakan stok selama opname'));
-    await user.type(within(editor).getByLabelText('ID SKU'), ids.sku);
-    await user.type(within(editor).getByLabelText('ID lokasi stok'), ids.location);
+    await user.click(await within(editor).findByRole('button', { name: /Semen PC 50 kg/ }));
+    expect(editor.textContent).not.toContain(ids.sku);
+    expect(editor.textContent).not.toContain(ids.location);
     await user.click(within(editor).getByRole('button', { name: 'Buat opname' }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/inventory/opname/${ids.opname}`));
@@ -203,8 +215,15 @@ describe('F2-A.7c2 stock opname UI', () => {
     });
   });
 
-  it('preserves the form and rejects duplicate SKU/location scope lines', async () => {
-    vi.mocked(globalThis.fetch).mockImplementation(() => json(envelope([])));
+  it('offers each item once and keeps the form when something is missing', async () => {
+    const posts: string[] = [];
+    vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
+      const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
+      if (init?.method === 'POST') posts.push(url.pathname);
+      return json(envelope([]));
+    });
     const user = userEvent.setup();
     render(<StockOpnameListContent />, { wrapper: Wrapper });
     await screen.findByText('Belum ada stok opname di cabang/gudang Anda.');
@@ -212,41 +231,61 @@ describe('F2-A.7c2 stock opname UI', () => {
     const editor = screen
       .getByRole('heading', { name: 'Buat opname', level: 2 })
       .closest('section')!;
-    await user.type(within(editor).getByLabelText('ID gudang'), ids.warehouse);
-    await user.type(within(editor).getByLabelText('ID alasan'), ids.reason);
-    await user.type(within(editor).getByLabelText('ID SKU'), ids.sku);
-    await user.type(within(editor).getByLabelText('ID lokasi stok'), ids.location);
-    await user.click(within(editor).getByRole('button', { name: 'Tambah baris' }));
-    const skuFields = within(editor).getAllByLabelText('ID SKU');
-    const locationFields = within(editor).getAllByLabelText('ID lokasi stok');
-    await user.type(skuFields[1]!, ids.sku);
-    await user.type(locationFields[1]!, ids.location);
+    expect(within(editor).getByText(/Pilih gudang dulu/)).toBeVisible();
+    await within(editor).findByRole('option', { name: 'Gudang Utama' });
+    await user.selectOptions(within(editor).getByLabelText('Gudang'), 'Gudang Utama');
+    await user.click(
+      await within(editor).findByRole('button', { name: 'Masukkan semua barang gudang ini' }),
+    );
+    const lines = await within(editor).findByRole('list', { name: 'Barang yang dihitung' });
+    expect(within(lines).getAllByRole('listitem')).toHaveLength(1);
+    // Already chosen goods cannot be added twice.
+    expect(within(editor).getByRole('button', { name: /Sudah ada di daftar/ })).toBeDisabled();
     await user.click(within(editor).getByRole('button', { name: 'Buat opname' }));
-
     expect(
-      within(editor).getByText('Kombinasi SKU dan lokasi tidak boleh berulang.'),
+      within(editor).getByText('Pilih gudang, alasan, dan minimal satu barang beserta raknya.'),
     ).toBeVisible();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(within(lines).getByText('Semen PC 50 kg')).toBeVisible();
+    await user.click(within(editor).getByRole('button', { name: 'Hapus Semen PC 50 kg' }));
+    expect(within(editor).getByText(/Belum ada barang/)).toBeVisible();
+    expect(posts).toEqual([]);
+  });
+
+  it('tells the person when the account may not read the names', async () => {
+    sessionState.profile.permissions = ['inventory.opname.read', 'inventory.opname.create'];
+    vi.mocked(globalThis.fetch).mockImplementation((input) => {
+      return stockLookup(urlOf(input), ids) ?? json(envelope([]));
+    });
+    const user = userEvent.setup();
+    render(<StockOpnameListContent />, { wrapper: Wrapper });
+    await screen.findByText('Belum ada stok opname di cabang/gudang Anda.');
+    await user.click(screen.getByRole('button', { name: 'Buat opname' }));
+    expect(screen.getByText(/belum diberi izin melihat daftar pilihan ini/)).toBeVisible();
   });
 
   it('renders exact decimal snapshot/count/variance and keeps approval actions separate', async () => {
-    vi.mocked(globalThis.fetch).mockImplementation(() =>
-      json(
-        envelope(
-          opname({
-            status: 'PENDING_APPROVAL',
-            effective_workflow_label: 'PENDING_APPROVAL',
-            approval_status: 'PENDING',
-            approval_request_id: ids.approval,
-          }),
+    vi.mocked(globalThis.fetch).mockImplementation(
+      (input) =>
+        stockLookup(urlOf(input), ids) ??
+        json(
+          envelope(
+            opname({
+              status: 'PENDING_APPROVAL',
+              effective_workflow_label: 'PENDING_APPROVAL',
+              approval_status: 'PENDING',
+              approval_request_id: ids.approval,
+            }),
+          ),
         ),
-      ),
     );
     render(<StockOpnameDetailContent opnameId={ids.opname} />, { wrapper: Wrapper });
 
     expect(await screen.findByText(/Menunggu keputusan di modul Persetujuan/)).toBeVisible();
-    expect(screen.getAllByText('10.1250').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Selisih positif: 2.2500/).length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle('10.1250').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Selisih positif/)[0]).toHaveTextContent('Selisih positif: 2,25');
+    expect((await screen.findAllByText('Semen PC 50 kg')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Rak Utama').length).toBeGreaterThan(0);
+    expect(screen.queryByText(ids.sku)).toBeNull();
     expect(screen.getByRole('link', { name: 'Buka permintaan persetujuan' })).toHaveAttribute(
       'href',
       `/approvals/${ids.approval}`,
@@ -258,6 +297,8 @@ describe('F2-A.7c2 stock opname UI', () => {
     let countRequest: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname.endsWith('/counts') && init?.method === 'PUT') {
         countRequest = new Request(url, init);
         return json(envelope(opname({ version_no: 3 })));
@@ -268,9 +309,12 @@ describe('F2-A.7c2 stock opname UI', () => {
     render(<StockOpnameDetailContent opnameId={ids.opname} />, { wrapper: Wrapper });
     await screen.findByRole('heading', { name: 'OPN-2026-0001', level: 1 });
     await user.click(screen.getByRole('button', { name: 'Perbarui hitungan' }));
-    const quantity = screen.getByLabelText('Kuantitas fisik');
+    const quantity = screen.getByLabelText('Hasil hitung fisik');
     await user.clear(quantity);
     await user.type(quantity, '12.5000');
+    // The difference is shown while typing, so a wrong number is noticed before saving.
+    expect(screen.getByText('2,375')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '1. Semen PC 50 kg' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Simpan hitungan' }));
 
     expect(await screen.findByText('Hitungan fisik berhasil disimpan.')).toBeVisible();
@@ -310,6 +354,8 @@ describe('F2-A.7c2 stock opname UI', () => {
     let commandRequest: Request | undefined;
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname.endsWith(`/${scenario.command}`) && init?.method === 'POST') {
         commandRequest = new Request(url, init);
       }
@@ -329,6 +375,8 @@ describe('F2-A.7c2 stock opname UI', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(globalThis.fetch).mockImplementation((input, init) => {
       const url = urlOf(input);
+      const lookup = stockLookup(url, ids);
+      if (lookup) return lookup;
       if (url.pathname.endsWith('/post') && init?.method === 'POST') {
         returned = false;
         return json(
@@ -368,35 +416,40 @@ describe('F2-A.7c2 stock opname UI', () => {
   });
 
   it('renders REJECTED as derived approval state while keeping counts revisable', async () => {
-    vi.mocked(globalThis.fetch).mockImplementation(() =>
-      json(
-        envelope(
-          opname({
-            status: 'PENDING_APPROVAL',
-            effective_workflow_label: 'REJECTED',
-            approval_status: 'REJECTED',
-          }),
+    vi.mocked(globalThis.fetch).mockImplementation(
+      (input) =>
+        stockLookup(urlOf(input), ids) ??
+        json(
+          envelope(
+            opname({
+              status: 'PENDING_APPROVAL',
+              effective_workflow_label: 'REJECTED',
+              approval_status: 'REJECTED',
+            }),
+          ),
         ),
-      ),
     );
     render(<StockOpnameDetailContent opnameId={ids.opname} />, { wrapper: Wrapper });
     expect(await screen.findByText(/Permintaan ditolak/)).toBeVisible();
-    expect(screen.getByText('PENDING_APPROVAL')).toBeVisible();
+    expect(screen.getByText('Menunggu persetujuan')).toBeVisible();
+    expect(screen.queryByText('PENDING_APPROVAL')).toBeNull();
     expect(screen.getByRole('button', { name: 'Perbarui hitungan' })).toBeVisible();
   });
 
   it('renders posted evidence as immutable and hides forbidden resources', async () => {
-    vi.mocked(globalThis.fetch).mockImplementation(() =>
-      json(
-        envelope(
-          opname({
-            status: 'POSTED',
-            effective_workflow_label: 'POSTED',
-            inventory_posting_id: ids.posting,
-            lines: opname().lines.map((line) => ({ ...line, inventory_ledger_id: ids.ledger })),
-          }),
+    vi.mocked(globalThis.fetch).mockImplementation(
+      (input) =>
+        stockLookup(urlOf(input), ids) ??
+        json(
+          envelope(
+            opname({
+              status: 'POSTED',
+              effective_workflow_label: 'POSTED',
+              inventory_posting_id: ids.posting,
+              lines: opname().lines.map((line) => ({ ...line, inventory_ledger_id: ids.ledger })),
+            }),
+          ),
         ),
-      ),
     );
     const { unmount } = render(<StockOpnameDetailContent opnameId={ids.opname} />, {
       wrapper: Wrapper,

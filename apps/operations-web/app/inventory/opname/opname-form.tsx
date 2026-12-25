@@ -7,16 +7,27 @@ import type {
   StockOpnameCountRequest,
   StockOpnameCreateRequest,
 } from '../inventory-api';
+import { Quantity } from '../../components/quantity';
+import type { StockItem } from '../stock-lookup-api';
+import {
+  ItemName,
+  LocationSelect,
+  maxStockLines,
+  Named,
+  ReasonSelect,
+  StockItemPicker,
+  stockItemKey,
+  useStockNames,
+  WarehouseSelect,
+} from '../stock-lookup';
+import { useStockLookupText } from '../stock-lookup-i18n';
+import { quantityDifference, typedQuantity } from '../stock-quantity';
 import { useOpnameText } from './opname-i18n';
 
-type ScopeLine = StockOpnameCreateRequest['lines'][number] & { key: string };
+type ScopeLine = StockOpnameCreateRequest['lines'][number] & { key: string; item: StockItem };
 type CountLine = StockOpnameCountRequest['lines'][number] & { key: string };
 
 const quantityPattern = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,4})?$/;
-
-function emptyScopeLine(): ScopeLine {
-  return { key: crypto.randomUUID(), sku_id: '', stock_location_id: '' };
-}
 
 export function OpnameCreateForm({
   pending,
@@ -28,40 +39,55 @@ export function OpnameCreateForm({
   onSubmit: (draft: StockOpnameCreateRequest) => void;
 }) {
   const t = useOpnameText();
+  const lookup = useStockLookupText();
   const [warehouseId, setWarehouseId] = useState('');
   const [reasonCodeId, setReasonCodeId] = useState('');
   const [notes, setNotes] = useState('');
   const [freezeMovement, setFreezeMovement] = useState(false);
-  const [lines, setLines] = useState<ScopeLine[]>([emptyScopeLine()]);
+  const [lines, setLines] = useState<ScopeLine[]>([]);
   const [error, setError] = useState<string>();
+  const chosen = new Set(lines.map((line) => stockItemKey(line.sku_id, line.stock_location_id)));
+
+  function addItems(items: StockItem[]) {
+    setError(undefined);
+    setLines((current) => {
+      const taken = new Set(
+        current.map((line) => stockItemKey(line.sku_id, line.stock_location_id)),
+      );
+      const added = items
+        .filter((item) => !taken.has(stockItemKey(item.skuId, item.locationId)))
+        .map((item) => ({
+          key: crypto.randomUUID(),
+          sku_id: item.skuId,
+          stock_location_id: item.locationId ?? '',
+          item,
+        }));
+      return [...current, ...added].slice(0, maxStockLines);
+    });
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const normalized = lines.map((line) => ({
-      sku_id: line.sku_id.trim(),
-      stock_location_id: line.stock_location_id.trim(),
-    }));
     if (
-      !warehouseId.trim() ||
-      !reasonCodeId.trim() ||
-      normalized.length === 0 ||
-      normalized.some((line) => !line.sku_id || !line.stock_location_id)
+      !warehouseId ||
+      !reasonCodeId ||
+      lines.length === 0 ||
+      lines.some((line) => !line.stock_location_id)
     ) {
       setError(t('required'));
       return;
     }
-    const keys = normalized.map((line) => `${line.sku_id}:${line.stock_location_id}`);
-    if (new Set(keys).size !== keys.length) {
+    if (chosen.size !== lines.length) {
       setError(t('duplicateLine'));
       return;
     }
     setError(undefined);
     onSubmit({
-      warehouse_id: warehouseId.trim(),
-      reason_code_id: reasonCodeId.trim(),
+      warehouse_id: warehouseId,
+      reason_code_id: reasonCodeId,
       notes: notes.trim() || null,
       freeze_movement: freezeMovement,
-      lines: normalized,
+      lines: lines.map(({ sku_id, stock_location_id }) => ({ sku_id, stock_location_id })),
     });
   }
 
@@ -69,14 +95,16 @@ export function OpnameCreateForm({
     <form className="form-stack adjustment-form" onSubmit={submit} noValidate>
       {error ? <Notice kind="error">{error}</Notice> : null}
       <div className="grid">
-        <label className="field">
-          {t('warehouseId')}
-          <input value={warehouseId} onChange={(event) => setWarehouseId(event.target.value)} />
-        </label>
-        <label className="field">
-          {t('reasonCodeId')}
-          <input value={reasonCodeId} onChange={(event) => setReasonCodeId(event.target.value)} />
-        </label>
+        <WarehouseSelect
+          label={t('warehouse')}
+          value={warehouseId}
+          onChange={(id) => {
+            setWarehouseId(id);
+            // Racks belong to one warehouse, so the chosen goods no longer apply.
+            setLines([]);
+          }}
+        />
+        <ReasonSelect label={t('reason')} value={reasonCodeId} onChange={setReasonCodeId} />
         <label className="field">
           {t('notes')}
           <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
@@ -91,62 +119,54 @@ export function OpnameCreateForm({
         </label>
       </div>
       <fieldset className="adjustment-lines">
-        <legend>{t('lines')}</legend>
-        {lines.map((line, index) => (
-          <section className="adjustment-line" key={line.key} aria-labelledby={`scope-${line.key}`}>
-            <div className="adjustment-line-heading">
-              <h3 id={`scope-${line.key}`}>
-                {t('line')} {index + 1}
-              </h3>
-              {lines.length > 1 ? (
+        <legend>
+          {t('goodsToCount')} ({lines.length})
+        </legend>
+        <StockItemPicker
+          key={warehouseId}
+          warehouseId={warehouseId}
+          chosen={chosen}
+          onPick={addItems}
+          whole
+        />
+        {lines.length === 0 ? <Notice>{lookup('noLines')}</Notice> : null}
+        {lines.length ? (
+          <ul className="stock-lines" aria-label={t('goodsToCount')}>
+            {lines.map((line) => (
+              <li key={line.key}>
+                <span>
+                  <ItemName item={line.item} id={line.sku_id} />
+                </span>
+                {line.item.locationId ? (
+                  <span>{line.item.locationName}</span>
+                ) : (
+                  <LocationSelect
+                    label={lookup('location')}
+                    warehouseId={warehouseId}
+                    value={line.stock_location_id}
+                    onChange={(id) =>
+                      setLines((current) =>
+                        current.map((item) =>
+                          item.key === line.key ? { ...item, stock_location_id: id } : item,
+                        ),
+                      )
+                    }
+                  />
+                )}
                 <button
                   type="button"
-                  className="danger"
-                  onClick={() => setLines((current) => current.filter((_, item) => item !== index))}
+                  className="secondary"
+                  aria-label={`${lookup('remove')} ${line.item.name}`}
+                  onClick={() =>
+                    setLines((current) => current.filter((item) => item.key !== line.key))
+                  }
                 >
-                  {t('removeLine')}
+                  {lookup('remove')}
                 </button>
-              ) : null}
-            </div>
-            <div className="adjustment-line-grid">
-              <label className="field">
-                {t('skuId')}
-                <input
-                  value={line.sku_id}
-                  onChange={(event) =>
-                    setLines((current) =>
-                      current.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, sku_id: event.target.value } : item,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <label className="field">
-                {t('locationId')}
-                <input
-                  value={line.stock_location_id}
-                  onChange={(event) =>
-                    setLines((current) =>
-                      current.map((item, itemIndex) =>
-                        itemIndex === index
-                          ? { ...item, stock_location_id: event.target.value }
-                          : item,
-                      ),
-                    )
-                  }
-                />
-              </label>
-            </div>
-          </section>
-        ))}
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setLines((current) => [...current, emptyScopeLine()])}
-        >
-          {t('addLine')}
-        </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </fieldset>
       <div className="page-actions">
         <button type="submit" disabled={pending}>
@@ -172,6 +192,10 @@ export function OpnameCountForm({
   onSubmit: (body: Omit<StockOpnameCountRequest, 'expected_version'>) => void;
 }) {
   const t = useOpnameText();
+  const names = useStockNames({
+    warehouseIds: [opname.warehouse_id],
+    skuIds: opname.lines.map((line) => line.sku_id),
+  });
   const [lines, setLines] = useState<CountLine[]>(() =>
     opname.lines.map((line) => ({
       key: line.id,
@@ -188,7 +212,7 @@ export function OpnameCountForm({
     const changed = lines
       .map((line) => ({
         line_id: line.line_id,
-        counted_qty_base: line.counted_qty_base.trim(),
+        counted_qty_base: typedQuantity(line.counted_qty_base),
         reason_code_id: line.reason_code_id?.trim() || null,
         note: line.note?.trim() || null,
       }))
@@ -212,6 +236,11 @@ export function OpnameCountForm({
         <legend>{t('lines')}</legend>
         {lines.map((line, index) => {
           const source = opname.lines[index]!;
+          const item = names.item(source.sku_id);
+          const difference = quantityDifference(
+            typedQuantity(line.counted_qty_base),
+            source.system_qty_base,
+          );
           return (
             <section
               className="adjustment-line"
@@ -219,54 +248,67 @@ export function OpnameCountForm({
               aria-labelledby={`count-${line.key}`}
             >
               <h3 id={`count-${line.key}`}>
-                {t('line')} {source.line_no}
+                {source.line_no}. {item?.name ?? `${t('line')} ${source.line_no}`}
               </h3>
               <dl className="adjustment-metadata">
                 <div>
-                  <dt>{t('skuId')}</dt>
-                  <dd className="mono">{source.sku_id}</dd>
+                  <dt>{t('skuCode')}</dt>
+                  <dd>
+                    <Named name={item?.sku} id={source.sku_id} />
+                  </dd>
                 </div>
                 <div>
-                  <dt>{t('locationId')}</dt>
-                  <dd className="mono">{source.stock_location_id}</dd>
+                  <dt>{t('location')}</dt>
+                  <dd>
+                    <Named
+                      name={names.location(source.stock_location_id)}
+                      id={source.stock_location_id}
+                    />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('systemQuantity')}</dt>
-                  <dd className="mono">{source.system_qty_base}</dd>
+                  <dd>
+                    <Quantity value={source.system_qty_base} /> {item?.unit}
+                  </dd>
                 </div>
               </dl>
               <div className="adjustment-line-grid">
-                <label className="field">
-                  {t('countedQuantity')}
-                  <input
-                    inputMode="decimal"
-                    value={line.counted_qty_base}
-                    onChange={(event) =>
-                      setLines((current) =>
-                        current.map((item, itemIndex) =>
-                          itemIndex === index
-                            ? { ...item, counted_qty_base: event.target.value }
-                            : item,
-                        ),
-                      )
-                    }
-                  />
-                </label>
-                <label className="field">
-                  {t('lineReason')}
-                  <input
-                    value={line.reason_code_id ?? ''}
-                    onChange={(event) =>
-                      setLines((current) =>
-                        current.map((item, itemIndex) =>
-                          itemIndex === index
-                            ? { ...item, reason_code_id: event.target.value || null }
-                            : item,
-                        ),
-                      )
-                    }
-                  />
-                </label>
+                <div className="field">
+                  <label className="field">
+                    {t('countedQuantity')}
+                    <input
+                      inputMode="decimal"
+                      value={line.counted_qty_base}
+                      onChange={(event) =>
+                        setLines((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index
+                              ? { ...item, counted_qty_base: event.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  {difference !== null ? (
+                    <span className="field-hint">
+                      {t('variance')}: <Quantity value={difference} /> {item?.unit}
+                    </span>
+                  ) : null}
+                </div>
+                <ReasonSelect
+                  label={t('lineReason')}
+                  optional
+                  value={line.reason_code_id ?? ''}
+                  onChange={(id) =>
+                    setLines((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, reason_code_id: id || null } : item,
+                      ),
+                    )
+                  }
+                />
                 <label className="field">
                   {t('lineNote')}
                   <input
