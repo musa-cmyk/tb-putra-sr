@@ -266,7 +266,7 @@ describe('AC-GEN-002 / AC-GEN-035 / AC-GEN-036 safe error feedback', () => {
 
   it.each([
     ['VERSION_CONFLICT', 409, 'Versi berubah. Muat ulang dan bandingkan sebelum mengirim kembali.'],
-    ['STATE_CONFLICT', 409, 'Konfigurasi atau state tidak mengizinkan aksi ini.'],
+    ['STATE_CONFLICT', 409, 'Harga ini belum bisa diproses. Muat ulang lalu periksa isiannya.'],
     ['AUTH_SESSION_CHANGED', 401, 'Sesi berubah atau kedaluwarsa. Silakan masuk kembali.'],
     ['FORBIDDEN', 403, 'Anda tidak memiliki izin Pricing.'],
   ] as const)('retains Pricing guidance and tracing for %s', async (code, status, message) => {
@@ -330,12 +330,10 @@ describe('AC-GEN-002 / AC-GEN-035 / AC-GEN-036 safe error feedback', () => {
       </LocaleProvider>,
     );
     expect(
-      await screen.findByText('Harga jual (decimal 2 digit): Periksa kembali isian yang ditandai.'),
+      await screen.findByText('Harga jual: Periksa kembali isian yang ditandai.'),
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'English test control' }));
-    expect(
-      screen.getByText('Selling price (2 decimal digits): Review the marked fields.'),
-    ).toBeVisible();
+    expect(screen.getByText('Selling price: Review the marked fields.')).toBeVisible();
     expect(screen.getAllByText('Sales unit: Review the marked fields.')).toHaveLength(1);
     expect(document.body.textContent).not.toContain(marker);
     expect(document.body.textContent).not.toContain('internal.context');

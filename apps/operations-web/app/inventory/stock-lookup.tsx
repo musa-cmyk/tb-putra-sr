@@ -462,10 +462,13 @@ export function StockItemPicker({
  */
 export function useStockNames({
   warehouseIds = [],
+  everyWarehouse = false,
   skuIds = [],
   unitSkuIds = [],
 }: {
   warehouseIds?: Array<string | undefined>;
+  /** Look for the goods in every warehouse of the account (a document without a warehouse). */
+  everyWarehouse?: boolean;
   skuIds?: string[];
   /** SKUs whose non-base units must be named too (one request per SKU). */
   unitSkuIds?: string[];
@@ -475,7 +478,10 @@ export function useStockNames({
   const locations = useLocations();
   const reasons = useReasons();
   const wanted = [...new Set(skuIds)].sort();
-  const places = [...new Set(warehouseIds.filter((id): id is string => Boolean(id)))];
+  const everywhere = everyWarehouse ? (warehouses.data ?? []).map((row) => row.id) : [];
+  const places = [
+    ...new Set([...warehouseIds, ...everywhere].filter((id): id is string => Boolean(id))),
+  ];
   const items = useQueries({
     queries: places.map((warehouseId) => ({
       queryKey: ['stock-lookup', 'names', ...scope, warehouseId, wanted],
@@ -495,6 +501,8 @@ export function useStockNames({
   const nameIn = (rows: PlaceOption[] | undefined, id?: string | null) =>
     rows?.find((row) => row.id === id)?.name;
   return {
+    /** Every stock list was read (or may not be read), so a missing name will not arrive later. */
+    settled: !warehouses.isLoading && items.every((query) => !query.isLoading),
     warehouse: (id?: string | null) => nameIn(warehouses.data, id),
     reason: (id?: string | null) => nameIn(reasons.data, id),
     location: (id: string) =>

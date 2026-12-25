@@ -191,6 +191,8 @@ test('AC-APR-01-01/03/04/05/06 exercises inbox, safe detail, action, focus, and 
   await expect
     .poll(() => listQueries.at(-1)?.searchParams.get('visibility'))
     .toBe('REQUESTED_BY_ME');
+  await page.getByText('Filter persetujuan').click();
+  await page.getByText('Filter teknis').click();
   await page.getByLabel('Jenis subjek').fill('test.safe_subject');
   await page.getByRole('button', { name: 'Terapkan filter' }).click();
   await expect

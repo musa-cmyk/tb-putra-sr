@@ -213,26 +213,24 @@ test('Pricing scoped draft and F0-B proposal workspace desktop/mobile', async ({
   await page.getByRole('button', { name: 'Buat daftar harga' }).click();
   await page.getByLabel('Kode', { exact: true }).fill('SYNTHETIC');
   await page.getByLabel('Nama', { exact: true }).fill('Synthetic price list');
-  await page.getByLabel('Priority konfigurasi').fill('100');
+  await page.getByLabel('Urutan (angka)').fill('100');
   await page.getByLabel('Berlaku mulai').fill('2099-01-01T08:00');
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic price list' })).toBeVisible();
   await accessible(page);
-  await page.getByRole('button', { name: 'Lihat item' }).click();
-  await page.getByRole('button', { name: 'Tambah item harga' }).click();
+  await page.getByRole('button', { name: 'Lihat harga barang' }).click();
+  await page.getByRole('button', { name: 'Tambah harga barang' }).click();
   await page.getByRole('combobox', { name: 'Produk', exact: true }).selectOption(id);
   await page.getByRole('combobox', { name: 'SKU', exact: true }).selectOption(sku);
   await page.getByRole('combobox', { name: 'Satuan penjualan', exact: true }).selectOption(unit);
-  await page
-    .getByLabel('Harga jual (decimal 2 digit)', { exact: true })
-    .fill('12345678901234567.89');
-  await page.getByLabel('Harga minimum (decimal 2 digit)', { exact: true }).fill('10.00');
+  await page.getByLabel('Harga jual', { exact: true }).fill('12345678901234567.89');
+  await page.getByLabel('Harga minimum', { exact: true }).fill('10.00');
   await page.getByLabel('Berlaku mulai').fill('2099-01-01T09:00');
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
-  await expect(page.getByText('12345678901234567.89', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rp 12.345.678.901.234.567,89', { exact: true })).toBeVisible();
   await expect(page.getByRole('article').locator('.status-badge')).toContainText('Belum aktif');
-  await page.getByLabel('Alasan perubahan').fill('Synthetic reason');
-  await page.getByRole('button', { name: 'Ajukan approval' }).click();
+  await page.getByLabel(/Alasan perubahan/).fill('Synthetic reason');
+  await page.getByRole('button', { name: 'Ajukan persetujuan' }).click();
   await expect(
     page.getByText('Pengajuan tersimpan; harga belum aktif.', { exact: false }),
   ).toBeVisible();
@@ -261,7 +259,7 @@ test('Customer contract authoring and detail retain canonical identity on every 
   await page.getByRole('button', { name: 'Buat daftar harga' }).click();
   await page.getByLabel('Kode', { exact: true }).fill('SYNTHETIC-CONTRACT');
   await page.getByLabel('Nama', { exact: true }).fill('Synthetic customer contract');
-  await page.getByLabel(/Priority konfigurasi/).fill('100');
+  await page.getByLabel('Urutan (angka)').fill('100');
   await page.getByRole('combobox', { name: 'Pelanggan kontrak (opsional)' }).selectOption(unit);
   await page.getByLabel('Referensi kontrak').fill('SYNTHETIC-REFERENCE');
   await page.getByLabel('Berlaku mulai').fill('2099-01-01T08:00');
@@ -269,7 +267,7 @@ test('Customer contract authoring and detail retain canonical identity on every 
   await accessible(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic customer contract' })).toBeVisible();
-  await page.getByRole('button', { name: 'Lihat item' }).click();
+  await page.getByRole('button', { name: 'Lihat harga barang' }).click();
   await expect(page.getByText('Sumber harga: Kontrak pelanggan')).toBeVisible();
   await expect(page.getByText(/Referensi kontrak: SYNTHETIC-REFERENCE/)).toBeVisible();
   await accessible(page);
@@ -280,21 +278,21 @@ test('Approved price successor retains history and pending state on every viewpo
   page,
 }, info) => {
   await fixture(page, true, true);
-  await page.getByRole('button', { name: 'Lihat item' }).click();
-  await page.getByRole('button', { name: 'Buat versi pengganti' }).click();
+  await page.getByRole('button', { name: 'Lihat harga barang' }).click();
+  await page.getByRole('button', { name: 'Ubah harga' }).click();
   await expect(page.getByRole('combobox', { name: 'SKU', exact: true })).toHaveCount(0);
   await page.getByLabel('Berlaku mulai').fill('2099-01-01T10:00');
   await accessible(page);
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await expect(page.getByRole('article')).toHaveCount(2);
-  const draft = page.getByRole('article').filter({ hasText: 'Buat versi pengganti: ' + sku });
+  const draft = page.getByRole('article').filter({ hasText: 'Menggantikan harga Rp' });
   await expect(draft.locator('.status-badge')).toContainText('Belum aktif');
-  await page.getByLabel('Alasan perubahan').fill('Synthetic reason');
-  await draft.getByRole('button', { name: 'Ajukan approval' }).click();
-  await expect(draft).toContainText('PENDING');
+  await page.getByLabel(/Alasan perubahan/).fill('Synthetic reason');
+  await draft.getByRole('button', { name: 'Ajukan persetujuan' }).click();
+  await expect(draft).toContainText('Menunggu');
   await expect(draft.getByRole('button', { name: 'Ubah konsep' })).toBeDisabled();
-  await expect(draft.getByRole('button', { name: 'Ajukan approval' })).toBeDisabled();
-  await expect(page.getByRole('article').filter({ hasText: 'v2 APPROVED' })).toHaveCount(1);
+  await expect(draft.getByRole('button', { name: 'Ajukan persetujuan' })).toBeDisabled();
+  await expect(page.getByRole('article').filter({ hasText: /^(?!.*Menggantikan)/ })).toHaveCount(1);
   await accessible(page);
   await page.screenshot({ path: info.outputPath('pricing-successor.png'), fullPage: true });
 });

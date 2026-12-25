@@ -771,6 +771,13 @@ th.num {
 .approval-pagination {
   margin-top: 1rem;
 }
+.approval-filters > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.approval-filters[open] > summary {
+  margin-bottom: 1rem;
+}
 .approval-filter-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -858,7 +865,12 @@ th.num {
   border-color: var(--brand);
   background: var(--success-paper);
 }
-.approval-actions {
+.approval-list-item .safe-data + .approval-metadata {
+  margin-top: 0.75rem;
+}
+.approval-actions,
+.approval-request-data,
+.approval-technical {
   grid-column: 1 / -1;
 }
 .approval-confirmation {

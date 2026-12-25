@@ -272,7 +272,9 @@ describe('APR-01 approval UI', () => {
     await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
     expect(await screen.findByText('Komentar wajib diisi untuk tindakan ini.')).toBeVisible();
     expect(screen.getByLabelText('Komentar keputusan')).toHaveFocus();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls.some(([input]) => requestUrl(input).endsWith('/actions'))).toBe(
+      false,
+    );
   });
 
   it('reloads safely on VERSION_CONFLICT without silently retrying the decision', async () => {
