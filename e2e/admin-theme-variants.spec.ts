@@ -41,7 +41,7 @@ test('PRD-ADM-008 tema formulir transfer: loading/error/validasi lokal tanpa com
       await page.keyboard.press('Tab');
       await expect(page.getByLabel('Gudang tujuan', { exact: true })).toBeFocused();
       await form.getByRole('button', { name: 'Buat konsep', exact: true }).click();
-      await expect(form.locator('.notice-error')).toBeVisible();
+      await expect(form.locator('> .notice-error')).toBeVisible();
       proof.push(await checkThemeState(page, info, 'form-error', theme, true));
     }
     await finishThemeCase(page, info, f, proof);
