@@ -389,11 +389,11 @@ function ConfirmSession() {
   return (
     <section aria-label="Konfirmasi order contoh" aria-busy={busy}>
       <p>
-        Bagian ini menerima pickup atau delivery tunai, untuk walk-in maupun pelanggan terdaftar,
-        dengan harga standar atau harga manual yang sudah diterapkan. Server memeriksa ulang harga,
-        potongan dan persetujuannya. Konfirmasi manual memakai pembuat pengajuan dan sesi yang sama.
-        Delivery membutuhkan konfigurasi reservasi yang efektif dan disetujui. Konfirmasi kredit
-        belum tersedia.
+        Bagian ini menerima pickup atau delivery, tunai atau kredit, untuk walk-in maupun pelanggan
+        terdaftar, dengan harga standar atau harga manual yang sudah diterapkan. Server memeriksa
+        ulang harga, potongan dan persetujuannya. Konfirmasi manual memakai pembuat pengajuan dan
+        sesi yang sama. Delivery membutuhkan konfigurasi reservasi yang efektif dan disetujui.
+        Penjualan kredit hanya untuk pelanggan terdaftar.
       </p>
       <div className="filter-line">
         <div className="field">

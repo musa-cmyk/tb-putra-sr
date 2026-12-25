@@ -223,7 +223,7 @@ for (const width of [360, 390, 820, 1280])
     await expect(
       page.getByRole('heading', { name: 'Profil pelanggan', exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(/membutuhkan Finance/)).toBeVisible();
+    await expect(page.getByText(/Piutang ada di menu Umur piutang/)).toBeVisible();
     await page.getByRole('button', { name: 'Ubah profil', exact: true }).click();
     await page.getByLabel('Alias', { exact: true }).fill('Alias pengujian');
     await page.getByRole('button', { name: 'Simpan', exact: true }).click();

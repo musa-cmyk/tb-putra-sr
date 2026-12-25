@@ -4,7 +4,7 @@ export const cashReadMessages = {
     detailTitle: 'Detail sesi kas',
     inactive: 'Pembacaan sesi kas belum diaktifkan. Tidak ada permintaan data yang dikirim.',
     coverage:
-      'Baru ringkasan sesi kas yang tersedia. Mutasi, hitung fisik, serah terima, dan pencocokan belum tersedia. Perkiraan saldo ini belum dicocokkan.',
+      'Ringkasan sesi kas. Perkiraan saldo dihitung sistem dan baru dicocokkan dengan uang fisik saat kas ditutup.',
     branch: 'ID cabang',
     counter: 'ID loket',
     cashier: 'ID kasir',
@@ -58,7 +58,7 @@ export const cashReadMessages = {
     detailTitle: 'Cash session detail',
     inactive: 'Cash session reading is not enabled. No data request is sent.',
     coverage:
-      'Only session headers are available. Movements, physical counts, handover and reconciliation are unavailable. Cached amounts are not reconciled ledger balances.',
+      'Cash session summary. The expected balance is calculated and is matched with the counted money when the session is closed.',
     branch: 'Branch ID',
     counter: 'Counter ID',
     cashier: 'Cashier ID',

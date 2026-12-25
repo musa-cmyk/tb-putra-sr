@@ -10,7 +10,7 @@ import { apiRequest, ApiError } from '../../../lib/api';
 import { useLocale } from '../../../lib/i18n';
 import { formatSalesDecimal } from '../../../sales/orders/sales-decimal';
 import { useLimitMessages } from './limit-i18n';
-import { limitError } from './limit-feedback';
+import { limitError, limitsNotEnabled } from './limit-feedback';
 import { LimitCreateForm } from './limit-create-form';
 import { LimitRequestForm } from './limit-request-form';
 import type { LimitList, LimitRecord, LimitRequest, LimitScope, LimitView } from './limit-types';
@@ -152,6 +152,8 @@ function LimitSession() {
             <Notice kind="error">{m.offline}</Notice>
           ) : query.isFetching ? (
             <p role="status">{m.loading}</p>
+          ) : limitsNotEnabled(query.error) ? (
+            <Notice>{m.notEnabled}</Notice>
           ) : query.isError ? (
             <Notice kind="error">{limitError(query.error, m).text}</Notice>
           ) : null}

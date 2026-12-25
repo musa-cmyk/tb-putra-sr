@@ -30,7 +30,7 @@ export const cashPaymentMessages = {
     open: 'Buka konsep tersimpan',
     loading: 'Memuat bukti pembayaran…',
     coverage:
-      'Hanya pembayaran tunai satu invoice. Deposit, non-tunai, edit dan reversal belum tersedia di layar ini.',
+      'Halaman ini untuk pembayaran tunai satu nota. Pembayaran non-tunai dan deposit pelanggan punya halaman sendiri.',
     number: 'Nomor bukti',
     status: 'Status',
     verification: 'Tunai: pemeriksaan uang/kembalian dilakukan saat pencatatan.',
@@ -71,7 +71,7 @@ export const cashPaymentMessages = {
     open: 'Open saved draft',
     loading: 'Loading payment receipt…',
     coverage:
-      'One-invoice cash payment only. Deposit, noncash, editing and reversal are not available here.',
+      'This page is for a cash payment of one invoice. Noncash payments and customer deposits have their own pages.',
     number: 'Receipt number',
     status: 'Status',
     verification: 'Cash: the received amount and change are checked when posting.',

@@ -34,6 +34,8 @@ const id = {
   validation: 'Periksa kembali isian yang ditandai.',
   sessionExpired: 'Sesi berubah atau kedaluwarsa. Silakan masuk kembali.',
   forbidden: 'Tindakan tidak diizinkan dalam cakupan Anda.',
+  notEnabled:
+    'Pengaturan batas potongan belum dibuka untuk penjualan toko. Tidak ada yang rusak, dan kasir tetap bisa berjualan dengan harga yang berlaku.',
   conflict: 'Data atau status berubah. Muat ulang dan periksa kembali sebelum melanjutkan.',
   amountHint:
     'Isi nominal tanpa pemisah ribuan, maksimal dua angka desimal. Nol diperbolehkan; tidak ada nilai positif otomatis.',
@@ -104,6 +106,8 @@ const en: Messages = {
   validation: 'Review the marked fields.',
   sessionExpired: 'Session changed or expired. Please sign in again.',
   forbidden: 'This action is not permitted in your scope.',
+  notEnabled:
+    'Discount limits are not opened for store sales yet. Nothing is broken, and cashiers can keep selling at the current prices.',
   conflict: 'Data or status changed. Reload and review before continuing.',
   amountHint:
     'Enter an amount without thousands separators, with up to two decimal places. Zero is allowed; no positive value is selected automatically.',
