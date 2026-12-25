@@ -11,6 +11,8 @@ import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
+import { Named, useStockNames, WarehouseSelect } from '../stock-lookup';
+import { useStockStatus } from '../stock-lookup-i18n';
 import {
   createStockAdjustment,
   InventoryApiError,
@@ -32,6 +34,8 @@ const statuses: StockAdjustmentStatus[] = [
 export function StockAdjustmentListContent() {
   const { accessToken, profile } = useSession();
   const t = useAdjustmentText();
+  const statusText = useStockStatus();
+  const names = useStockNames({});
   const errorMessage = useInventoryErrorMessage();
   const router = useRouter();
   const companyId = profile?.session.context.company_id;
@@ -72,7 +76,7 @@ export function StockAdjustmentListContent() {
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus(draftStatus);
-    setWarehouseId(draftWarehouse.trim());
+    setWarehouseId(draftWarehouse);
     setCursor(undefined);
     setHistory([]);
   }
@@ -121,18 +125,17 @@ export function StockAdjustmentListContent() {
                 <option value="">{t('allStatuses')}</option>
                 {statuses.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {statusText(item)}
                   </option>
                 ))}
               </select>
             </label>
-            <label className="field">
-              {t('warehouseId')}
-              <input
-                value={draftWarehouse}
-                onChange={(event) => setDraftWarehouse(event.target.value)}
-              />
-            </label>
+            <WarehouseSelect
+              any
+              label={t('warehouse')}
+              value={draftWarehouse}
+              onChange={setDraftWarehouse}
+            />
           </div>
           <div className="page-actions">
             <button type="submit">{t('applyFilters')}</button>
@@ -181,28 +184,22 @@ export function StockAdjustmentListContent() {
                     <p className="eyebrow">{item.adjustment_type}</p>
                     <h2>{item.document_no}</h2>
                   </div>
-                  <StatusBadge>{item.effective_workflow_label}</StatusBadge>
+                  <StatusBadge>{statusText(item.effective_workflow_label)}</StatusBadge>
                 </div>
                 <dl className="adjustment-metadata">
                   <div>
                     <dt>{t('warehouse')}</dt>
-                    <dd className="mono">{item.warehouse_id}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('status')}</dt>
-                    <dd>{item.status}</dd>
+                    <dd>
+                      <Named name={names.warehouse(item.warehouse_id)} id={item.warehouse_id} />
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('approvalStatus')}</dt>
-                    <dd>{item.approval_status ?? t('none')}</dd>
+                    <dd>{item.approval_status ? statusText(item.approval_status) : t('none')}</dd>
                   </div>
                   <div>
                     <dt>{t('lines')}</dt>
                     <dd>{item.lines.length}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('postingReference')}</dt>
-                    <dd className="mono">{item.inventory_posting_id ?? t('none')}</dd>
                   </div>
                 </dl>
                 <Link

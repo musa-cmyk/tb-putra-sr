@@ -148,7 +148,7 @@ test('F2-A.7c1 stock adjustment list/detail is accessible and responsive', async
     ? page.locator('.adjustment-line-cards')
     : page.locator('.adjustment-lines-table');
   await expect(visibleLines).toBeVisible();
-  await expect(visibleLines.getByText('-1.2500').first()).toBeVisible();
+  await expect(visibleLines.getByTitle('-1.2500').first()).toBeVisible();
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,

@@ -22,6 +22,9 @@ import {
   type StockOpname,
   type StockOpnameCountRequest,
 } from '../../inventory-api';
+import { Quantity } from '../../../components/quantity';
+import { ItemName, Named, TechnicalData, useStockNames } from '../../stock-lookup';
+import { useStockStatus } from '../../stock-lookup-i18n';
 import { OpnameCountForm } from '../opname-form';
 import { useOpnameText } from '../opname-i18n';
 
@@ -38,6 +41,10 @@ function varianceKind(value: string | null) {
 
 function OpnameLines({ opname }: { opname: StockOpname }) {
   const t = useOpnameText();
+  const names = useStockNames({
+    warehouseIds: [opname.warehouse_id],
+    skuIds: opname.lines.map((line) => line.sku_id),
+  });
   return (
     <>
       <div className="table-wrap adjustment-lines-table" tabIndex={0}>
@@ -45,13 +52,12 @@ function OpnameLines({ opname }: { opname: StockOpname }) {
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">{t('skuId')}</th>
-              <th scope="col">{t('locationId')}</th>
+              <th scope="col">{t('sku')}</th>
+              <th scope="col">{t('location')}</th>
               <th scope="col">{t('baseUom')}</th>
               <th scope="col">{t('systemQuantity')}</th>
               <th scope="col">{t('countedQuantity')}</th>
               <th scope="col">{t('variance')}</th>
-              <th scope="col">{t('ledgerReference')}</th>
             </tr>
           </thead>
           <tbody>
@@ -60,11 +66,26 @@ function OpnameLines({ opname }: { opname: StockOpname }) {
               return (
                 <tr key={line.id}>
                   <td>{line.line_no}</td>
-                  <td className="mono">{line.sku_id}</td>
-                  <td className="mono">{line.stock_location_id}</td>
-                  <td className="mono">{line.sku_unit_id}</td>
-                  <td className="mono">{line.system_qty_base}</td>
-                  <td className="mono">{line.counted_qty_base ?? t('notCounted')}</td>
+                  <td>
+                    <ItemName item={names.item(line.sku_id)} id={line.sku_id} />
+                  </td>
+                  <td>
+                    <Named
+                      name={names.location(line.stock_location_id)}
+                      id={line.stock_location_id}
+                    />
+                  </td>
+                  <td>{names.item(line.sku_id)?.unit ?? t('none')}</td>
+                  <td>
+                    <Quantity value={line.system_qty_base} />
+                  </td>
+                  <td>
+                    {line.counted_qty_base === null ? (
+                      t('notCounted')
+                    ) : (
+                      <Quantity value={line.counted_qty_base} />
+                    )}
+                  </td>
                   <td>
                     <span className={`variance-indicator variance-${kind}`}>
                       {kind === 'positive'
@@ -74,10 +95,13 @@ function OpnameLines({ opname }: { opname: StockOpname }) {
                           : kind === 'zero'
                             ? t('varianceZero')
                             : t('notCounted')}
-                      {line.variance_qty_base === null ? '' : `: ${line.variance_qty_base}`}
+                      {line.variance_qty_base === null ? null : (
+                        <>
+                          : <Quantity value={line.variance_qty_base} />
+                        </>
+                      )}
                     </span>
                   </td>
-                  <td className="mono">{line.inventory_ledger_id ?? t('none')}</td>
                 </tr>
               );
             })}
@@ -90,28 +114,37 @@ function OpnameLines({ opname }: { opname: StockOpname }) {
           return (
             <li className="card" key={line.id}>
               <h3>
-                {t('line')} {line.line_no}
+                {line.line_no}. <ItemName item={names.item(line.sku_id)} id={line.sku_id} />
               </h3>
               <dl className="adjustment-metadata">
                 <div>
-                  <dt>{t('skuId')}</dt>
-                  <dd className="mono">{line.sku_id}</dd>
-                </div>
-                <div>
-                  <dt>{t('locationId')}</dt>
-                  <dd className="mono">{line.stock_location_id}</dd>
+                  <dt>{t('location')}</dt>
+                  <dd>
+                    <Named
+                      name={names.location(line.stock_location_id)}
+                      id={line.stock_location_id}
+                    />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('baseUom')}</dt>
-                  <dd className="mono">{line.sku_unit_id}</dd>
+                  <dd>{names.item(line.sku_id)?.unit ?? t('none')}</dd>
                 </div>
                 <div>
                   <dt>{t('systemQuantity')}</dt>
-                  <dd className="mono">{line.system_qty_base}</dd>
+                  <dd>
+                    <Quantity value={line.system_qty_base} />
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('countedQuantity')}</dt>
-                  <dd className="mono">{line.counted_qty_base ?? t('notCounted')}</dd>
+                  <dd>
+                    {line.counted_qty_base === null ? (
+                      t('notCounted')
+                    ) : (
+                      <Quantity value={line.counted_qty_base} />
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>{t('variance')}</dt>
@@ -124,27 +157,26 @@ function OpnameLines({ opname }: { opname: StockOpname }) {
                           : kind === 'zero'
                             ? t('varianceZero')
                             : t('notCounted')}
-                      {line.variance_qty_base === null ? '' : `: ${line.variance_qty_base}`}
+                      {line.variance_qty_base === null ? null : (
+                        <>
+                          : <Quantity value={line.variance_qty_base} />
+                        </>
+                      )}
                     </span>
                   </dd>
-                </div>
-                <div>
-                  <dt>{t('balanceVersion')}</dt>
-                  <dd>v{line.system_balance_version}</dd>
-                </div>
-                <div>
-                  <dt>{t('snapshotLedger')}</dt>
-                  <dd className="mono">{line.snapshot_last_ledger_id ?? t('none')}</dd>
-                </div>
-                <div>
-                  <dt>{t('ledgerReference')}</dt>
-                  <dd className="mono">{line.inventory_ledger_id ?? t('none')}</dd>
                 </div>
               </dl>
             </li>
           );
         })}
       </ul>
+      <TechnicalData
+        rows={opname.lines.flatMap((line): Array<[string, string]> => [
+          [`${t('balanceVersion')} ${line.line_no}`, `v${line.system_balance_version}`],
+          [`${t('snapshotLedger')} ${line.line_no}`, line.snapshot_last_ledger_id ?? t('none')],
+          [`${t('ledgerReference')} ${line.line_no}`, line.inventory_ledger_id ?? t('none')],
+        ])}
+      />
     </>
   );
 }
@@ -167,6 +199,8 @@ function WorkflowNotice({ opname }: { opname: StockOpname }) {
 export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
   const { accessToken, profile } = useSession();
   const t = useOpnameText();
+  const statusText = useStockStatus();
+  const names = useStockNames({});
   const errorMessage = useInventoryErrorMessage();
   const { formatDateTime } = useLocale();
   const queryClient = useQueryClient();
@@ -299,11 +333,8 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
           <WorkflowNotice opname={opname} />
           <section className="card" aria-labelledby="opname-overview-heading">
             <div className="adjustment-list-heading">
-              <div>
-                <p className="eyebrow">{opname.count_mode}</p>
-                <h2 id="opname-overview-heading">{t('document')}</h2>
-              </div>
-              <StatusBadge>{opname.effective_workflow_label}</StatusBadge>
+              <h2 id="opname-overview-heading">{t('document')}</h2>
+              <StatusBadge>{statusText(opname.effective_workflow_label)}</StatusBadge>
             </div>
             <p className={`opname-freeze ${opname.freeze_movement ? 'is-frozen' : ''}`}>
               {opname.freeze_movement ? t('frozen') : t('notFrozen')}
@@ -315,23 +346,17 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
               </div>
               <div>
                 <dt>{t('warehouse')}</dt>
-                <dd className="mono">{opname.warehouse_id}</dd>
+                <dd>
+                  <Named name={names.warehouse(opname.warehouse_id)} id={opname.warehouse_id} />
+                </dd>
               </div>
               <div>
                 <dt>{t('status')}</dt>
-                <dd>{opname.status}</dd>
-              </div>
-              <div>
-                <dt>{t('workflow')}</dt>
-                <dd>{opname.effective_workflow_label}</dd>
+                <dd>{statusText(opname.status)}</dd>
               </div>
               <div>
                 <dt>{t('approvalStatus')}</dt>
-                <dd>{opname.approval_status ?? t('none')}</dd>
-              </div>
-              <div>
-                <dt>{t('version')}</dt>
-                <dd>v{opname.version_no}</dd>
+                <dd>{opname.approval_status ? statusText(opname.approval_status) : t('none')}</dd>
               </div>
               <div>
                 <dt>{t('startedAt')}</dt>
@@ -342,18 +367,22 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
                 <dd>{formatDateTime(opname.snapshot_at, 'medium')}</dd>
               </div>
               <div>
-                <dt>{t('reasonCodeId')}</dt>
-                <dd className="mono">{opname.reason_code_id}</dd>
+                <dt>{t('reason')}</dt>
+                <dd>
+                  <Named name={names.reason(opname.reason_code_id)} id={opname.reason_code_id} />
+                </dd>
               </div>
               <div>
                 <dt>{t('notes')}</dt>
                 <dd>{opname.notes ?? t('none')}</dd>
               </div>
-              <div>
-                <dt>{t('postingReference')}</dt>
-                <dd className="mono">{opname.inventory_posting_id ?? t('none')}</dd>
-              </div>
             </dl>
+            <TechnicalData
+              rows={[
+                [t('version'), `v${opname.version_no}`],
+                [t('postingReference'), opname.inventory_posting_id ?? t('none')],
+              ]}
+            />
             {opname.approval_request_id ? (
               <Link
                 className="button-link secondary"
