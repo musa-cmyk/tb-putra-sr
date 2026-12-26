@@ -497,7 +497,7 @@ export class StockTransferService {
         throw new AppError(409, 'STATE_CONFLICT', 'Transfer cannot be dispatched');
       const all = await this.lines(trx, actor.companyId, id);
       const byId = new Map(all.map((line) => [line.id, line]));
-      const transit = await this.systemLocation(trx, actor.companyId, 'IN_TRANSIT');
+      const transit = await this.systemLocation(trx, actor, 'IN_TRANSIT');
       const pairs: TransferPostingPair[] = [];
       const eventLines: Array<{ id: string; line: TransferLineRow; qty: string }> = [];
       const occurred = new Date().toISOString();
@@ -654,8 +654,8 @@ export class StockTransferService {
         throw new AppError(409, 'STATE_CONFLICT', 'Transfer is not receivable');
       const all = await this.lines(trx, actor.companyId, id);
       const byId = new Map(all.map((line) => [line.id, line]));
-      const transit = await this.systemLocation(trx, actor.companyId, 'IN_TRANSIT');
-      const quarantine = await this.systemLocation(trx, actor.companyId, 'QUARANTINE');
+      const transit = await this.systemLocation(trx, actor, 'IN_TRANSIT');
+      const quarantine = await this.systemLocation(trx, actor, 'QUARANTINE');
       const pairs: TransferPostingPair[] = [];
       const evidence: Array<{
         id: string;
@@ -1323,19 +1323,50 @@ export class StockTransferService {
     if (!r.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Warehouse not found');
     return r.rows[0];
   }
+  /**
+   * TRF-LOC-01: the company's single system location for goods on the road or set aside. The
+   * stock-location API only manages WAREHOUSE rows and no setup path created these, so a store
+   * could never receive a transfer. Like DLV-07, the first use creates it once, under the same
+   * company lock, with an audit entry. More than one is still refused.
+   */
   private async systemLocation(
     trx: Transaction<DatabaseSchema>,
-    companyId: string,
+    actor: ActorContext,
     type: 'IN_TRANSIT' | 'QUARANTINE',
   ): Promise<string> {
-    const r = await sql<{
-      id: string;
-    }>`SELECT id FROM stock_locations WHERE company_id=${companyId} AND location_type=${type} AND active=true AND deleted_at IS NULL ORDER BY id`.execute(
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`stock-location:${type}:${actor.companyId}`},0))`.execute(
       trx,
     );
-    if (r.rows.length !== 1)
+    const r = await sql<{
+      id: string;
+    }>`SELECT id FROM stock_locations WHERE company_id=${actor.companyId} AND location_type=${type} AND active=true AND deleted_at IS NULL ORDER BY id`.execute(
+      trx,
+    );
+    if (r.rows.length > 1)
       throw new AppError(409, 'STATE_CONFLICT', `Exactly one active ${type} location is required`);
-    return r.rows[0]!.id;
+    if (r.rows[0]) return r.rows[0].id;
+    const id = randomUUID();
+    const place =
+      type === 'IN_TRANSIT'
+        ? { code: 'DALAM-PERJALANAN', name: 'Barang dalam perjalanan' }
+        : { code: 'KARANTINA', name: 'Barang karantina' };
+    await sql`INSERT INTO stock_locations(id,company_id,branch_id,warehouse_id,location_type,code,name,
+        sellable,created_by)
+      VALUES(${id},${actor.companyId},NULL,NULL,${type},${place.code},${place.name},false,${actor.userId})`.execute(
+      trx,
+    );
+    await this.audit.append(trx, {
+      companyId: actor.companyId,
+      actorUserId: actor.userId,
+      actorType: 'USER',
+      action: 'stock_location.system_created',
+      entityType: 'stock_location',
+      entityId: id,
+      requestId: actor.requestId,
+      before: null,
+      after: { location_type: type, code: place.code, reason: 'TRF-LOC-01' },
+    });
+    return id;
   }
   private async baseSkuUnit(
     trx: Transaction<DatabaseSchema>,

@@ -136,6 +136,22 @@ docker exec tbpsr-demo cat /tmp/tbpsr-demo-akun.txt
 - Katalog publik perlu diisi dan diterbitkan lagi oleh Pemilik.
 - Selama reset sampai seed selesai (± 5 menit) demo tidak bisa dipakai.
 
+## Isi 10 data contoh di semua bagian (DEMO-CONTOH-10, permintaan Owner 2026-12-26)
+
+Mengisi sekitar sepuluh data contoh di setiap bagian demo: pelanggan, pemasok, karyawan, zona ongkir,
+barang, pembelian, hutang, transfer gudang, opname, kas, penjualan tunai dan kredit, pengiriman,
+retur, deposit, dan piutang lama. Semua lewat API dan persetujuan yang sama dengan aplikasi; data yang
+sudah ada tidak diubah. **Hanya untuk demo**, skrip menolak jalan di luar `APP_ENV=staging`.
+
+```
+docker exec tbpsr-demo node infra/demo/seed/contoh-10.mjs
+```
+
+- Wadah harus dibangun dari `main` terbaru dan `DEMO_ACCOUNT_PASSWORD` sudah terisi (bagian di bawah).
+- Kalau terhenti, jalankan lagi perintah yang sama: ia melanjutkan, tidak membuat data ganda.
+- Setelah seed baru, tunggu tiga menit dulu supaya harga contoh sudah berlaku.
+- Untuk membuangnya, pakai **Reset demo** di atas (semua data demo ikut terhapus).
+
 ## Kata sandi akun demo yang tetap (DEMO-ACCOUNT-01)
 
 Supaya kasir, pemeriksa, gudang, dan kasir-smu memakai **satu kata sandi tetap** pilihan Owner
