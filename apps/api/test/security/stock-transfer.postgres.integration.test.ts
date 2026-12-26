@@ -731,6 +731,50 @@ describe.skipIf(!runNative)('F2-A.5 PostgreSQL-native warehouse transfer evidenc
     });
   });
 
+  it('TRF-LOC-01: creates the missing system locations once, so a new store can move goods', async () => {
+    const systemLocations = async () =>
+      (
+        await pool.query<{ id: string; location_type: string; sellable: boolean }>(
+          `SELECT id,location_type,sellable FROM stock_locations WHERE company_id=$1 AND active
+             AND location_type IN ('IN_TRANSIT','QUARANTINE') ORDER BY location_type`,
+          [companyId],
+        )
+      ).rows;
+    // A store set up through the app has neither location.
+    await pool.query(
+      `UPDATE stock_locations SET active=false WHERE company_id=$1 AND id IN ($2,$3)`,
+      [companyId, transitLocation, quarantineLocation],
+    );
+    try {
+      expect(await systemLocations()).toEqual([]);
+      const skus = [await createSku('4.0000'), await createSku('4.0000')];
+      const approved = [
+        await createApprovedTransfer(skus[0]!, aToB, '4.0000'),
+        await createApprovedTransfer(skus[1]!, aToB, '4.0000'),
+      ];
+      const sent = await Promise.all(approved.map((view) => dispatchAll(view)));
+      const received = await Promise.all(sent.map((view) => receiveAll(view)));
+      expect(received.map((view) => view.status)).toEqual(['RECEIVED', 'RECEIVED']);
+      const created = await systemLocations();
+      expect(created).toMatchObject([
+        { location_type: 'IN_TRANSIT', sellable: false },
+        { location_type: 'QUARANTINE', sellable: false },
+      ]);
+      const audits = await pool.query(
+        `SELECT 1 FROM audit_logs WHERE company_id=$1 AND action='stock_location.system_created'
+           AND entity_id = ANY($2::uuid[])`,
+        [companyId, created.map((row) => row.id)],
+      );
+      expect(audits.rowCount).toBe(2);
+    } finally {
+      await pool.query(
+        `UPDATE stock_locations SET active=(id IN ($2,$3)) WHERE company_id=$1
+           AND location_type IN ('IN_TRANSIT','QUARANTINE')`,
+        [companyId, transitLocation, quarantineLocation],
+      );
+    }
+  });
+
   it('rolls back reservation consumption and every paired-posting effect on failure', async () => {
     const sku = await createSku('8.0000');
     const approved = await createApprovedTransfer(sku, aToB, '8.0000');
