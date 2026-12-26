@@ -204,12 +204,13 @@ export const DEMO_ROLES = {
       'admin.reason_code.read',
     ],
   },
-  // Given to the bootstrap admin (Owner): configuration "maker" rights. Every change still needs
-  // the independent Pemeriksa through F0-B; the admin can never approve its own proposals.
+  // Given to the bootstrap admin (Owner). OWNER-DIRECT-01 (Owner 2026-12-26): the Owner puts own
+  // changes into effect with a written reason; everybody else still needs the Pemeriksa.
   DEMO_PEMILIK: {
     name: 'Pemilik: pengaturan (demo)',
     permissions: [
       ...READ_MASTER,
+      'approval.owner.direct',
       // ZONE-01: the Owner sets delivery fee zones.
       'master.delivery_zone.read',
       'master.delivery_zone.manage',
@@ -650,7 +651,7 @@ export async function seedAccounts({
     );
   // Owner decision 2026-12-05 (no. 4): the Owner may also approve whatever the Pemeriksa approves
   // (price below minimum included), so the admin holds DEMO_PEMERIKSA next to DEMO_PEMILIK. F0-B
-  // still refuses self-approval.
+  // accepts the Owner's own request only through approval.owner.direct (OWNER-DIRECT-01).
   for (const code of ['DEMO_PEMILIK', 'DEMO_PEMERIKSA']) {
     const roleId = roles.get(code).id;
     const held = await api.get(admin, `/api/v1/users/${env.adminUserId}/roles`);

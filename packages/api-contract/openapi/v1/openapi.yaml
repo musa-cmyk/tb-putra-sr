@@ -9036,7 +9036,7 @@ components:
         action: { enum: [APPROVE, REJECT, RETURN, CANCEL] }
         comment:
           type: [string, 'null']
-          description: Required and nonblank for REJECT and RETURN; otherwise optional.
+          description: Required and nonblank for REJECT, RETURN and for the Owner approving their own request (approval.owner.direct); otherwise optional.
         expected_version: { type: integer, minimum: 1 }
     ApprovalActionResult:
       type: object

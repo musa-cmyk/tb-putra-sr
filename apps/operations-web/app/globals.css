@@ -2302,3 +2302,23 @@ div:not([class]):has(> button + button):not(:has(> :not(button, .button-link, sp
     display: none;
   }
 }
+
+/* OWNER-DIRECT-01: the Owner writes a reason and the change takes effect. */
+.owner-direct {
+  width: min(32rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--red);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--paper);
+}
+.owner-direct::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+.owner-direct h2 {
+  margin-top: 0;
+}
+.owner-direct .page-actions {
+  margin-top: 1rem;
+}

@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { ApprovalRequestService } from '../approvals/approval-request.service.js';
+import { OWNER_DIRECT_PERMISSION } from '../approvals/approval-subject-adapter.js';
 import { formatted, scaled } from '../purchasing/purchasing-quantity.js';
 import { SalesReturnService } from './sales-return.service.js';
 import {
@@ -325,7 +326,11 @@ export class SalesReturnRefundService {
       if (!live || live.status !== 'APPROVED' || live.approval_status !== 'APPROVED')
         throw conflict('Transfer balik harus disetujui Pemeriksa dulu.');
       const transfer = await this.row(trx, actor.companyId, live.id, true);
-      if (transfer.requested_by === actor.userId)
+      // OWNER-DIRECT-01: the Owner may both request and pay; anyone else needs a second person.
+      if (
+        transfer.requested_by === actor.userId &&
+        !(await this.access.hasPermission(actor, OWNER_DIRECT_PERMISSION, trx))
+      )
         throw new AppError(
           403,
           'FORBIDDEN',

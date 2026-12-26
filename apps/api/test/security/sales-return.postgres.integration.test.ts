@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pricingPostgres } from '../helpers/pricing.fixture.js';
+import { asOwner } from '../helpers/owner-direct.fixture.js';
 import { salesConfirmFixture } from '../helpers/sales-confirm.fixture.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { InventoryPostingService } from '../../src/modules/inventory/inventory-posting.service.js';
@@ -1170,6 +1171,44 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
             f.db,
           ),
         ).rejects.toMatchObject({ code: '23514' });
+
+        // OWNER-DIRECT-01: the Owner asks, approves and pays a second return alone, with reasons.
+        await asOwner(
+          f.db,
+          {
+            company: f.company,
+            user: f.cashier.userId,
+            approverRole: f.checkerRole,
+            permissions: ['return.sales.refund_transfer'],
+          },
+          async () => {
+            const own = (approval: string) =>
+              f.actions.record(f.cashier, approval, randomUUID(), {
+                action: 'APPROVE',
+                comment: 'Saya tangani sendiri',
+                expectedVersion: 1,
+              });
+            const mine = (await returns.create(f.cashier, randomUUID(), {
+              sales_invoice_id: sale.invoice.id,
+              items: [{ sales_invoice_item_id: lineOf, qty: '1', reason_code_id: reason }],
+            })) as Created;
+            await own(mine.approval.id);
+            await receive([{ condition: 'SELLABLE', qty: '1' }], { id: mine.id });
+            const mineVersion = async () =>
+              ((await returns.get(f.cashier, mine.id)) as { version_no: number }).version_no;
+            const refund = (await refunds.request(f.cashier, randomUUID(), mine.id, {
+              expected_version: await mineVersion(),
+            })) as { approval: { id: string } };
+            await own(refund.approval.id);
+            expect(
+              await refunds.pay(f.cashier, randomUUID(), mine.id, {
+                expected_version: await mineVersion(),
+                bank_id: bank,
+                reference_no: 'BALIK 0002',
+              }),
+            ).toMatchObject({ status: 'SETTLED', refund_method: 'TRANSFER' });
+          },
+        );
       } finally {
         await revoke();
       }

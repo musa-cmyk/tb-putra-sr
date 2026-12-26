@@ -256,6 +256,20 @@ const messages = {
     approvalSubmitting: 'Mengirim…',
     approvalConfirmAction: 'Konfirmasi tindakan',
     approvalDismiss: 'Tutup tanpa bertindak',
+    approvalOwnerDirect: 'Berlakukan langsung',
+    approvalOwnerDirectHint:
+      'Ini pengajuan Anda sendiri. Sebagai Pemilik, Anda bisa memberlakukannya tanpa Pemeriksa. Alasannya tercatat di Audit.',
+    approvalOwnerDirectDone: 'Diberlakukan langsung oleh Pemilik',
+    approvalOwnerReason: 'Alasan',
+    approvalOwnerReasonRequired: 'Tulis alasannya dulu.',
+    approvalOwnerDialogTitle: 'Berlakukan sekarang?',
+    approvalOwnerDialogText:
+      'Perubahan Anda sudah tersimpan sebagai pengajuan. Sebagai Pemilik, Anda bisa langsung memberlakukannya. Alasannya tercatat di Audit.',
+    approvalOwnerApply: 'Berlakukan sekarang',
+    approvalOwnerLater: 'Nanti saja',
+    approvalOwnerApplied: 'Sudah berlaku.',
+    approvalOwnerFailed: 'Belum bisa diberlakukan. Pengajuannya tetap ada di menu Persetujuan.',
+    approvalOwnerClose: 'Tutup',
     approvalActionSucceeded: 'Tindakan persetujuan berhasil dicatat.',
     approvalVersionConflict:
       'Versi telah berubah. Detail terbaru dimuat; tinjau ulang sebelum mencoba lagi.',
@@ -513,6 +527,20 @@ const messages = {
     approvalSubmitting: 'Submitting…',
     approvalConfirmAction: 'Confirm action',
     approvalDismiss: 'Close without acting',
+    approvalOwnerDirect: 'Apply directly',
+    approvalOwnerDirectHint:
+      'This is your own request. As the Owner you can apply it without the checker. The reason is kept in the audit log.',
+    approvalOwnerDirectDone: 'Applied directly by the Owner',
+    approvalOwnerReason: 'Reason',
+    approvalOwnerReasonRequired: 'Write the reason first.',
+    approvalOwnerDialogTitle: 'Apply it now?',
+    approvalOwnerDialogText:
+      'Your change is saved as a request. As the Owner you can apply it right away. The reason is kept in the audit log.',
+    approvalOwnerApply: 'Apply now',
+    approvalOwnerLater: 'Later',
+    approvalOwnerApplied: 'It is in effect.',
+    approvalOwnerFailed: 'It could not be applied yet. The request stays in the Approvals menu.',
+    approvalOwnerClose: 'Close',
     approvalActionSucceeded: 'The approval action was recorded successfully.',
     approvalVersionConflict:
       'The version changed. Latest detail is loaded; review it before retrying.',

@@ -796,28 +796,39 @@ try {
       },
       { pos },
     );
-    // Versions come from the answers, which a rerun gets back unchanged.
-    const confirmed = await send(
-      seller,
-      ['jual-konfirmasi', ...step],
-      `/sales-orders/${draft.id}/confirm`,
-      { expected_version: draft.version_no },
-      { version: draft.version_no, pos },
-    );
-    const posted = await send(
-      seller,
-      ['jual-bukukan', ...step],
-      `/sales-orders/${draft.id}/post`,
-      { expected_version: confirmed.version_no },
-      { version: confirmed.version_no, pos },
-    );
-    const order = await as(seller, 'get', `/api/v1/sales-orders/${draft.id}`);
-    return { ...order, posted };
+    // Confirming and posting are bound to the signed-in session, so a rerun continues from the
+    // status the sale has now instead of repeating the command.
+    const current = () => as(seller, 'get', `/api/v1/sales-orders/${draft.id}`);
+    let order = await current();
+    if (order.status === 'DRAFT') {
+      await send(
+        seller,
+        ['jual-konfirmasi', ...step, order.version_no, Date.now()],
+        `/sales-orders/${draft.id}/confirm`,
+        { expected_version: order.version_no },
+        { version: order.version_no, pos },
+      );
+      order = await current();
+    }
+    if (order.status === 'CONFIRMED') {
+      const { invoice } = await send(
+        seller,
+        ['jual-bukukan', ...step, order.version_no, Date.now()],
+        `/sales-orders/${draft.id}/post`,
+        { expected_version: order.version_no },
+        { version: order.version_no, pos },
+      );
+      return { ...(await current()), invoiceNo: invoice.document_no };
+    }
+    const { invoice } = await as(seller, 'get', `/api/v1/sales-orders/${draft.id}/void-context`, {
+      headers: pos,
+    });
+    return { ...order, invoiceNo: invoice.document_no };
   }
-  async function payCash(step, invoice, amount) {
+  async function payCash(step, invoiceNo, amount) {
     const tendered = Math.ceil(amount / 50_000) * 50_000;
     const draft = await send(seller, ['tunai', ...step], '/payment-receipts', {
-      invoice_document_no: invoice.document_no,
+      invoice_document_no: invoiceNo,
       payment_method_code: cash.code,
       amount: money(amount),
       tendered_amount: money(tendered),
@@ -835,9 +846,9 @@ try {
         { version: receipt.version_no },
       );
   }
-  async function payTransfer(step, invoice, amount) {
+  async function payTransfer(step, invoiceNo, amount) {
     const draft = await send(seller, ['transfer-masuk', ...step], '/payment-receipts', {
-      invoice_document_no: invoice.document_no,
+      invoice_document_no: invoiceNo,
       payment_method_code: transfer.code,
       amount: money(amount),
       reference_no: `BCA-${TAG}-${step.join('-')}`,
@@ -891,7 +902,7 @@ try {
           [pick(stocked, i + 4), 1],
         ],
       });
-      await payCash(['jual', i], order.posted.invoice, Number(order.grand_total));
+      await payCash(['jual', i], order.invoiceNo, Number(order.grand_total));
       cashSales.push(order);
     }
     return `${cashSales.length} penjualan lunas`;
@@ -910,7 +921,7 @@ try {
       if (i < 4 && drawer) {
         await payCash(
           ['cicil', i],
-          order.posted.invoice,
+          order.invoiceNo,
           Math.floor(Number(order.grand_total) / 2000) * 1000,
         );
         paid += 1;
@@ -921,6 +932,7 @@ try {
 
   await section('Pengiriman', async () => {
     const photo = readFileSync(new URL('./photos/BTA-MRH.jpg', import.meta.url));
+    const slips = await all('gudang', '/delivery-orders', 'limit');
     for (const i of ten) {
       const customer = customers[i];
       const order = await sell(['antar', i], {
@@ -929,18 +941,21 @@ try {
         items: [[pick(stocked, i + 1), 2]],
       });
       if (transfer && bank)
-        await payTransfer(['antar', i], order.posted.invoice, Number(order.grand_total));
-      const slip = await send(seller, ['surat-jalan', i], '/delivery-orders', {
-        sales_order_id: order.id,
-        delivery_address_id: customer.address.id,
-        scheduled_date: day(i < 6 ? 0 : 1),
-        recipient_name: PEOPLE[i],
-        recipient_phone: `0800000001${two(i + 1)}`,
-        items: order.items.map((line) => ({
-          sales_order_item_id: line.id,
-          qty: String(Number(line.qty)),
-        })),
-      });
+        await payTransfer(['antar', i], order.invoiceNo, Number(order.grand_total));
+      // Also bound to the session: a rerun takes the slip that is already there.
+      const slip =
+        slips.find((row) => row.sales_order_id === order.id) ??
+        (await send(seller, ['surat-jalan', i, Date.now()], '/delivery-orders', {
+          sales_order_id: order.id,
+          delivery_address_id: customer.address.id,
+          scheduled_date: day(i < 6 ? 0 : 1),
+          recipient_name: PEOPLE[i],
+          recipient_phone: `0800000001${two(i + 1)}`,
+          items: order.items.map((line) => ({
+            sales_order_item_id: line.id,
+            qty: String(Number(line.qty)),
+          })),
+        }));
       if (i > 8 || !drivers.length) continue;
       // Every step runs only from its own status, so a rerun skips what is already done.
       const step = async (from, name, path, body) => {
@@ -995,18 +1010,15 @@ try {
     for (const [i, order] of cashSales.entries()) {
       const found = await read(
         seller,
-        `/sales-returns/eligibility?invoice_no=${encodeURIComponent(order.posted.invoice.document_no)}`,
+        `/sales-returns/eligibility?invoice_no=${encodeURIComponent(order.invoiceNo)}`,
       );
-      const line = (found.items ?? found.lines).find(
-        (row) => Number(row.returnable_qty ?? row.returnable) >= 1,
-      );
-      if (!line) continue;
+      const [line] = found.lines;
       const row = await send(seller, ['retur', i], '/sales-returns', {
-        sales_invoice_id: order.posted.invoice.id,
+        sales_invoice_id: found.invoice.id,
         notes: 'Data contoh',
         items: [
           {
-            sales_invoice_item_id: line.sales_invoice_item_id ?? line.id,
+            sales_invoice_item_id: line.sales_invoice_item_id,
             qty: '1',
             reason_code_id: reasons.get(
               i % 2 ? 'return.sales/BARANG_CACAT' : 'return.sales/SALAH_BELI',

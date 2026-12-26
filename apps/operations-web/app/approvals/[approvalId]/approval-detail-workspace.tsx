@@ -111,6 +111,8 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
   const actionName = detail.data ? words.action(detail.data.action_code) : undefined;
 
   const canCreateAction = Boolean(profile?.permissions.includes('approval.action.create'));
+  // OWNER-DIRECT-01: the server offers APPROVE on one's own request only to the Owner.
+  const ownRequest = Boolean(detail.data && detail.data.maker.id === profile?.user?.id);
   const actionable = Boolean(
     accessToken &&
     companyId &&
@@ -127,6 +129,10 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
     detail.data.permitted_actions.includes(choice.action)
       ? choice.action
       : null;
+  const needsReason =
+    selectedAction === 'REJECT' ||
+    selectedAction === 'RETURN' ||
+    (selectedAction === 'APPROVE' && ownRequest);
   const canReplay = Boolean(
     pendingIntent &&
     pendingIntent.authority === authority &&
@@ -149,9 +155,9 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
 
   useEffect(() => {
     if (!selectedAction) return;
-    if (selectedAction === 'REJECT' || selectedAction === 'RETURN') commentRef.current?.focus();
+    if (needsReason) commentRef.current?.focus();
     else confirmRef.current?.focus();
-  }, [selectedAction]);
+  }, [selectedAction, needsReason]);
 
   useEffect(() => {
     if (message) feedbackRef.current?.focus();
@@ -160,8 +166,7 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
   async function submitAction(replay = false) {
     if (inFlight.current || !accessToken || !companyId) return;
     if (replay ? !canReplay : decisionLocked || !selectedAction || !choice) return;
-    const requiresComment = selectedAction === 'REJECT' || selectedAction === 'RETURN';
-    if (!replay && requiresComment && !comment.trim()) {
+    if (!replay && needsReason && !comment.trim()) {
       setCommentError(t('approvalCommentRequired'));
       commentRef.current?.focus();
       return;
@@ -362,6 +367,9 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
             {canCreateAction && detail.data.permitted_actions.length === 0 ? (
               <Notice>{t('approvalNoPermittedActions')}</Notice>
             ) : null}
+            {ownRequest && detail.data.permitted_actions.includes('APPROVE') ? (
+              <Notice>{t('approvalOwnerDirectHint')}</Notice>
+            ) : null}
             {canCreateAction && detail.data.permitted_actions.length > 0 ? (
               <div className="page-actions">
                 {detail.data.permitted_actions.map((action) => (
@@ -385,7 +393,9 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                       setMessage(null);
                     }}
                   >
-                    {t(actionMessageKeys[action])}
+                    {action === 'APPROVE' && ownRequest
+                      ? t('approvalOwnerDirect')
+                      : t(actionMessageKeys[action])}
                   </button>
                 ))}
               </div>
@@ -399,9 +409,13 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
               >
                 <h3 id="approval-confirmation-heading">{t(actionMessageKeys[selectedAction])}</h3>
                 <p>{t(actionConsequenceKey(selectedAction))}</p>
-                {selectedAction === 'REJECT' || selectedAction === 'RETURN' ? (
+                {needsReason ? (
                   <div className="field">
-                    <label htmlFor="approval-comment">{t('approvalComment')}</label>
+                    <label htmlFor="approval-comment">
+                      {selectedAction === 'APPROVE'
+                        ? t('approvalOwnerReason')
+                        : t('approvalComment')}
+                    </label>
                     <textarea
                       ref={commentRef}
                       id="approval-comment"
@@ -523,7 +537,11 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
               <ol className="approval-timeline">
                 {detail.data.action_history.map((action) => (
                   <li key={action.id}>
-                    <strong>{t(actionMessageKeys[action.action])}</strong>
+                    <strong>
+                      {action.action === 'APPROVE' && action.actor.id === detail.data.maker.id
+                        ? t('approvalOwnerDirectDone')
+                        : t(actionMessageKeys[action.action])}
+                    </strong>
                     <span>{action.actor.full_name ?? action.actor.username}</span>
                     <span>{formatDateTime(action.occurred_at, 'medium')}</span>
                     {action.comment ? <blockquote>{action.comment}</blockquote> : null}

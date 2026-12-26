@@ -59,6 +59,7 @@ type Action = {
   step_no: number;
   request_version_before: number;
   request_version_after: number;
+  owner_direct: boolean;
 };
 const conflict = (text: string) => new AppError(409, 'VERSION_CONFLICT', text);
 
@@ -203,11 +204,7 @@ export class SalesManualConfirmAdapter {
         throw conflict('Bukti penerapan biasa tidak cocok.');
       return null;
     }
-    if (
-      !application.approval_request_id ||
-      !application.approval_action_id ||
-      application.applied_by === proposal.created_by
-    )
+    if (!application.approval_request_id || !application.approval_action_id)
       throw new AppError(
         409,
         'APPROVAL_REQUIRED',
@@ -240,7 +237,7 @@ export class SalesManualConfirmAdapter {
     )
       throw conflict('Persetujuan bawah minimum tidak lagi cocok dengan pengajuan dan policy.');
     const actions = (
-      await sql<Action>`SELECT id,actor_id,actor_role_id,step_no,request_version_before,request_version_after FROM approval_actions
+      await sql<Action>`SELECT id,actor_id,actor_role_id,step_no,request_version_before,request_version_after,owner_direct FROM approval_actions
       WHERE company_id=${company} AND approval_request_id=${request.id}::uuid AND action='APPROVE' ORDER BY step_no,actor_id FOR SHARE`.execute(
         trx,
       )
@@ -249,7 +246,7 @@ export class SalesManualConfirmAdapter {
     if (
       !final ||
       final.actor_id !== application.applied_by ||
-      final.actor_id === proposal.created_by ||
+      (final.actor_id === proposal.created_by && !final.owner_direct) ||
       !request.policy_snapshot_json.steps.length
     )
       throw conflict('Action independen yang menerapkan harga tidak cocok.');
@@ -267,7 +264,7 @@ export class SalesManualConfirmAdapter {
         throw conflict('Step persetujuan bawah minimum tidak lengkap.');
       for (const action of matching) {
         if (
-          action.actor_id === proposal.created_by ||
+          (action.actor_id === proposal.created_by && !action.owner_direct) ||
           action.request_version_after !== action.request_version_before + 1
         )
           throw conflict('Independensi atau versi action tidak sah.');

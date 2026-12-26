@@ -306,6 +306,8 @@ export class TemplateImportService {
         await this.actions.record(actor, r.id, `${key}:${r.id}`, {
           action: 'APPROVE',
           expectedVersion: r.version_no,
+          // OWNER-DIRECT-01: the Owner may have imported these prices; one reason covers the file.
+          comment: 'Harga dari impor data lama',
         });
       } catch (e) {
         failed.push(e instanceof AppError ? e.message : 'gagal');

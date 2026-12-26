@@ -7415,7 +7415,7 @@ export interface components {
         ApprovalActionRequest: {
             /** @enum {unknown} */
             action: "APPROVE" | "REJECT" | "RETURN" | "CANCEL";
-            /** @description Required and nonblank for REJECT and RETURN; otherwise optional. */
+            /** @description Required and nonblank for REJECT, RETURN and for the Owner approving their own request (approval.owner.direct); otherwise optional. */
             comment?: string | null;
             expected_version: number;
         };

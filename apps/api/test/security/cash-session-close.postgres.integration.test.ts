@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pricingPostgres } from '../helpers/pricing.fixture.js';
+import { asOwner } from '../helpers/owner-direct.fixture.js';
 import { salesOnlyFixture } from '../helpers/sales-only.fixture.js';
 import { DocumentNumberService } from '../../src/modules/purchasing/document-number.service.js';
 import { CashSessionOpenService } from '../../src/modules/cash-sessions/cash-session-open.service.js';
@@ -282,6 +283,20 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')('CMD-13 tutup k
       actual: '30500.00',
       variance: '500.00',
       closed_by: f.checker.userId,
+    });
+  }, 30000);
+
+  it('05b OWNER-DIRECT-01 Pemilik yang memegang laci memberlakukan selisihnya sendiri dengan alasan', async () => {
+    const s = await open('40000.00');
+    const r = await close(s.id, 1, '39000.00', { reason_code_id: variance });
+    const owner = { company: f.company, user: f.cashier.userId, approverRole: f.checkerRole };
+    await asOwner(f.db, owner, async () => {
+      await act(f.cashier, r.approval_request_id!, 'APPROVE', 'Uang receh hilang');
+    });
+    expect(await session(s.id)).toMatchObject({
+      status: 'CLOSED',
+      variance: '-1000.00',
+      closed_by: f.cashier.userId,
     });
   }, 30000);
 

@@ -226,7 +226,7 @@ export class PricingResolverService {
       await sql<Candidate>`SELECT i.id,i.price_list_id,i.version_no,l.version_no list_version_no,i.selling_price,i.minimum_price,l.priority,l.branch_id,l.customer_type_id,l.customer_id,l.contract_reference,
         greatest(i.effective_from,l.effective_from) effective_from,least(i.effective_to,l.effective_to) effective_to,
         r.id approval_request_id,r.approval_policy_id,r.approval_policy_version_no,
-        COALESCE(r.requested_by<>ALL(ARRAY(SELECT a.actor_id FROM approval_actions a WHERE a.company_id=r.company_id AND a.approval_request_id=r.id AND a.action='APPROVE'))
+        COALESCE(r.requested_by<>ALL(ARRAY(SELECT a.actor_id FROM approval_actions a WHERE a.company_id=r.company_id AND a.approval_request_id=r.id AND a.action='APPROVE' AND NOT a.owner_direct))
           AND (l.customer_id IS NULL OR (r.payload_schema_version=2
             AND (r.proposed_payload_json->>'contract_customer_id')::uuid=l.customer_id
             AND r.proposed_payload_json->>'contract_reference'=l.contract_reference

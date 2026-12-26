@@ -60,7 +60,7 @@ export function client({ base, host }) {
       company = id;
     },
     page: (token, path) => call(token, 'GET', path, undefined, { raw: true }),
-    get: (token, path) => call(token, 'GET', path),
+    get: (token, path, options) => call(token, 'GET', path, undefined, options),
     post: (token, path, body, options) => call(token, 'POST', path, body, options),
     put: (token, path, body, options) => call(token, 'PUT', path, body, options),
     /** PUT raw bytes (for example a product photo); never JSON-encoded. */

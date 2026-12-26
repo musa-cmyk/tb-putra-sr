@@ -277,6 +277,35 @@ describe('APR-01 approval UI', () => {
     );
   });
 
+  it('OWNER-DIRECT-01: one’s own request offers only a direct approval with a reason', async () => {
+    const own = {
+      ...listItem.maker,
+      id: sessionState.profile.user.id,
+    };
+    const bodies: unknown[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      if (requestUrl(input).endsWith('/actions')) {
+        bodies.push(requestBody(init));
+        return json(envelope({}));
+      }
+      return json(envelope(makeDetail({ maker: own, permitted_actions: ['APPROVE'] })));
+    });
+    render(<ApprovalDetailContent approvalId={approvalId} />, { wrapper: Wrapper });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Berlakukan langsung' }));
+    expect(screen.queryByRole('button', { name: 'Tolak' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(bodies).toEqual([]);
+    await user.type(screen.getByLabelText('Alasan'), 'Harga pabrik naik');
+    await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
+    await waitFor(() =>
+      expect(bodies).toEqual([
+        { action: 'APPROVE', comment: 'Harga pabrik naik', expected_version: 3 },
+      ]),
+    );
+  });
+
   it('reloads safely on VERSION_CONFLICT without silently retrying the decision', async () => {
     let reads = 0;
     const posts: unknown[] = [];

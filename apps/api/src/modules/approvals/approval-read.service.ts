@@ -16,7 +16,10 @@ import type {
   ApprovalSubjectAdapter,
   ApprovalSubjectState,
 } from './approval-subject-adapter.js';
-import { ApprovalSubjectAdapterRegistry } from './approval-subject-adapter.js';
+import {
+  ApprovalSubjectAdapterRegistry,
+  OWNER_DIRECT_PERMISSION,
+} from './approval-subject-adapter.js';
 import { canonicalApprovalSubjectScope, type ApprovalScopePath } from './approval-scope.js';
 
 const openStatuses = new Set<ApprovalRequestStatus>(['PENDING', 'IN_REVIEW']);
@@ -190,6 +193,11 @@ export class ApprovalReadService {
       const scopes = await this.access.scopes(actor, transaction);
       const roleIds = await this.effectiveRoleIds(actor, transaction);
       const canAct = await this.access.hasPermission(actor, 'approval.action.create', transaction);
+      const ownerDirect = await this.access.hasPermission(
+        actor,
+        OWNER_DIRECT_PERMISSION,
+        transaction,
+      );
       let scanCursor = decodeCursor(query.cursor, query.sort);
       const visible: Array<{ row: ApprovalRequestRow; item: Record<string, JsonValue> }> = [];
       let exhausted = false;
@@ -221,7 +229,7 @@ export class ApprovalReadService {
           if (!rendered) continue;
           visible.push({
             row,
-            item: this.listItem(rendered, actor, roleIds, canAct, status, now),
+            item: this.listItem(rendered, actor, roleIds, canAct, ownerDirect, status, now),
           });
           if (visible.length > query.pageSize) break;
         }
@@ -268,6 +276,11 @@ export class ApprovalReadService {
       if (!rendered) throw this.notFound();
       const roleIds = await this.effectiveRoleIds(actor, transaction);
       const canAct = await this.access.hasPermission(actor, 'approval.action.create', transaction);
+      const ownerDirect = await this.access.hasPermission(
+        actor,
+        OWNER_DIRECT_PERMISSION,
+        transaction,
+      );
       const status = effectiveStatus(row, now);
       const actions = await this.actions(transaction, actor.companyId, row.id);
       const safePolicy = this.safePolicySnapshot(row.policy_snapshot_json);
@@ -282,7 +295,7 @@ export class ApprovalReadService {
       return {
         versionNo: row.version_no,
         data: {
-          ...this.listItem(rendered, actor, roleIds, canAct, status, now),
+          ...this.listItem(rendered, actor, roleIds, canAct, ownerDirect, status, now),
           approval_policy: safePolicy.policy,
           steps: this.stepProgress(safePolicy.steps, actions, row.current_step_no, status),
           proposed_change: proposedChange,
@@ -467,6 +480,7 @@ export class ApprovalReadService {
     actor: ActorContext,
     roleIds: Set<string>,
     canAct: boolean,
+    ownerDirect: boolean,
     status: ApprovalRequestStatus,
     now: Date,
   ): Record<string, JsonValue> {
@@ -499,7 +513,7 @@ export class ApprovalReadService {
       expires_at: row.expires_at?.toISOString() ?? null,
       is_expired: isExpired,
       is_actionable: openStatuses.has(status) && !isExpired,
-      permitted_actions: this.permittedActions(row, actor, roleIds, canAct, status),
+      permitted_actions: this.permittedActions(row, actor, roleIds, canAct, ownerDirect, status),
     };
   }
 
@@ -508,6 +522,7 @@ export class ApprovalReadService {
     actor: ActorContext,
     roleIds: Set<string>,
     canAct: boolean,
+    ownerDirect: boolean,
     status: ApprovalRequestStatus,
   ): JsonValue[] {
     if (
@@ -520,7 +535,10 @@ export class ApprovalReadService {
     }
     const snapshot = this.safePolicySnapshot(row.policy_snapshot_json);
     const step = snapshot.steps.find((item) => item.step_no === row.current_step_no);
-    if (!step || (!step.allow_self_approval && row.requested_by === actor.userId)) return [];
+    if (!step) return [];
+    // OWNER-DIRECT-01: the Owner may put their own request into effect; other makers may not act.
+    if (!step.allow_self_approval && row.requested_by === actor.userId)
+      return ownerDirect ? ['APPROVE'] : [];
     return ['APPROVE', 'REJECT', 'RETURN', 'CANCEL'];
   }
 

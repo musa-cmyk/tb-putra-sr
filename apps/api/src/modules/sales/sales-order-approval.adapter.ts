@@ -114,7 +114,7 @@ export class SalesOrderApprovalAdapter implements ApprovalSubjectAdapter, OnModu
   }
   async checker(c: ApprovalAdapterContext) {
     const a = this.row(c);
-    if (c.actor.userId === a.maker_id)
+    if (c.actor.userId === a.maker_id && !c.ownerDirect)
       throw new AppError(403, 'FORBIDDEN', 'Checker harus berbeda dari maker.');
     await authorizeSalesPosContext(
       c.transaction,
