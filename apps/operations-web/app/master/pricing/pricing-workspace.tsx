@@ -10,6 +10,10 @@ import { useSession } from '../../providers';
 import { useLocale } from '../../lib/i18n';
 import { ApiError, apiRequest, type ApiEnvelope } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
+import { useApprovalNames } from '../../approvals/approval-data';
+import { statusMessageKeys } from '../../approvals/approval-ui';
+import { usePlaceNames } from '../../lib/place-names';
+import { shownPrice, tomorrowMorning, typedPrice } from './price-input';
 import styles from './pricing-workspace.module.css';
 type Row = Pick<
   components['schemas']['PriceList'],
@@ -30,9 +34,9 @@ const messages = {
   'id-ID': {
     title: 'Daftar Harga',
     create: 'Buat daftar harga',
-    item: 'Tambah item harga',
+    item: 'Tambah harga barang',
     edit: 'Ubah konsep',
-    replacement: 'Buat versi pengganti',
+    replacement: 'Ubah harga',
     save: 'Simpan',
     cancel: 'Batal',
     loading: 'Memuat…',
@@ -43,17 +47,33 @@ const messages = {
     validation: 'Periksa kembali isian yang ditandai.',
     duplicate: 'Kode atau identitas bisnis tersebut sudah digunakan. Periksa isian terkait.',
     conflict: 'Versi berubah. Muat ulang dan bandingkan sebelum mengirim kembali.',
-    state: 'Konfigurasi atau state tidak mengizinkan aksi ini.',
+    state: 'Harga ini belum bisa diproses. Muat ulang lalu periksa isiannya.',
     expired: 'Sesi berubah atau kedaluwarsa. Silakan masuk kembali.',
     retry: 'Muat ulang',
     draft: 'Belum aktif',
     active: 'Aktif',
-    scheduled: 'Disetujui; di luar periode efektif',
+    scheduled: 'Disetujui, belum mulai',
     notice:
-      'Harga jual dan harga minimum diaktifkan bersama lewat pengajuan dan persetujuan. Tanpa aturan persetujuan yang sah, aktivasi ditahan.',
-    submit: 'Ajukan approval',
+      'Harga baru berlaku setelah disetujui Pemeriksa dan waktunya tiba. Sampai saat itu harga lama tetap dipakai.',
+    submit: 'Ajukan persetujuan',
     reason: 'Alasan perubahan',
     pending: 'Pengajuan tersimpan; harga belum aktif.',
+    ended: 'Sudah berakhir',
+    since: 'Berlaku sejak',
+    replaces: 'Menggantikan harga',
+    starts: 'Mulai',
+    until: 'sampai',
+    search: 'Cari barang',
+    noMatch: 'Tidak ada barang yang cocok.',
+    drafts: 'Harga baru yang belum berlaku',
+    current: 'Harga barang',
+    showEnded: 'Tampilkan harga lama yang sudah berakhir',
+    priceHint: 'Tulis tanpa sen, misalnya 72.000',
+    badPrice: 'Tulis harga dengan angka, misalnya 72.000.',
+    startHint:
+      'Beri waktu untuk Pemeriksa. Bila waktu ini lewat sebelum disetujui, harga baru harus diajukan ulang.',
+    reasonHint: 'Isi alasan ini dulu, lalu tekan Ajukan persetujuan pada barangnya.',
+    openApproval: 'Lihat permintaan',
     code: 'Kode',
     name: 'Nama',
     branch: 'Cabang',
@@ -62,30 +82,28 @@ const messages = {
     contract: 'Kontrak pelanggan',
     contractRef: 'Referensi kontrak',
     source: 'Sumber harga',
-    standard: 'Daftar harga / segmen',
-    global: 'Semua / global',
+    standard: 'Harga umum toko',
+    global: 'Semua',
     from: 'Berlaku mulai',
     to: 'Berlaku sampai (opsional)',
-    priority: 'Priority konfigurasi (tidak memilih harga secara otomatis)',
-    selling: 'Harga jual (decimal 2 digit)',
-    minimum: 'Harga minimum (decimal 2 digit)',
+    priority: 'Urutan (angka)',
+    selling: 'Harga jual',
+    minimum: 'Harga minimum',
     product: 'Produk',
     sku: 'SKU',
     unit: 'Satuan penjualan',
     choose: 'Pilih',
     access: 'Pemilihan master memerlukan izin baca terkait.',
     back: 'Kembali ke daftar',
-    details: 'Lihat item',
-    editList: 'Ubah daftar kosong',
-    history:
-      'Versi aktif immutable. Versi pengganti mengakhiri periode lama hanya setelah approval akhir; SKU dan satuan tetap sama.',
+    details: 'Lihat harga barang',
+    editList: 'Ubah pengaturan daftar',
   },
   'en-US': {
     title: 'Price Lists',
     create: 'Create price list',
     item: 'Add price item',
     edit: 'Edit draft',
-    replacement: 'Create successor version',
+    replacement: 'Change price',
     save: 'Save',
     cancel: 'Cancel',
     loading: 'Loading…',
@@ -96,17 +114,33 @@ const messages = {
     validation: 'Review the marked fields.',
     duplicate: 'This code or business identifier is already in use. Review the related input.',
     conflict: 'Version changed. Reload and compare before resubmitting.',
-    state: 'Configuration or state does not permit this action.',
+    state: 'This price cannot be processed yet. Reload and check the entry.',
     expired: 'Session changed or expired. Please sign in again.',
     retry: 'Reload',
     draft: 'Inactive draft',
     active: 'Active',
-    scheduled: 'Approved; outside effective period',
+    scheduled: 'Approved, not started yet',
     notice:
-      'Selling and minimum prices activate together through F0-B maker-checker. Missing policy blocks activation.',
+      'A new price applies after the checker approves it and its start time arrives. Until then the old price stays.',
     submit: 'Request approval',
     reason: 'Change reason',
     pending: 'Proposal recorded; price remains inactive.',
+    ended: 'Ended',
+    since: 'Since',
+    replaces: 'Replaces price',
+    starts: 'Starts',
+    until: 'until',
+    search: 'Search goods',
+    noMatch: 'No goods match.',
+    drafts: 'New prices not in use yet',
+    current: 'Item prices',
+    showEnded: 'Show prices that ended',
+    priceHint: 'For example 72.000',
+    badPrice: 'Enter the price in digits, for example 72.000.',
+    startHint:
+      'Leave time for the checker. If this time passes before approval, the price must be submitted again.',
+    reasonHint: 'Fill this in first, then request approval on the item.',
+    openApproval: 'View request',
     code: 'Code',
     name: 'Name',
     branch: 'Branch',
@@ -115,23 +149,21 @@ const messages = {
     contract: 'Customer contract',
     contractRef: 'Contract reference',
     source: 'Price source',
-    standard: 'Price list / segment',
-    global: 'All / global',
+    standard: 'General store price',
+    global: 'All',
     from: 'Effective from',
     to: 'Effective until (optional)',
-    priority: 'Configured priority (does not automatically resolve prices)',
-    selling: 'Selling price (2 decimal digits)',
-    minimum: 'Minimum price (2 decimal digits)',
+    priority: 'Order (number)',
+    selling: 'Selling price',
+    minimum: 'Minimum price',
     product: 'Product',
     sku: 'SKU',
     unit: 'Sales unit',
     choose: 'Select',
     access: 'Master selection requires the corresponding read permissions.',
     back: 'Back to lists',
-    details: 'View items',
-    editList: 'Edit empty list',
-    history:
-      'Active prices are immutable. Approved successors end-date the predecessor atomically and retain SKU/unit lineage.',
+    details: 'View item prices',
+    editList: 'Edit list settings',
   },
 };
 function usePricing() {
@@ -214,6 +246,21 @@ async function all<T>(path: string, context: ReturnType<typeof usePricing>) {
   } while (cursor);
   return rows;
 }
+type Names = ReturnType<typeof useApprovalNames>;
+/** Goods and unit of a price; the ID only when the name is not available to this account. */
+function PriceItemName({ row, names }: { row: Row; names: Names }) {
+  const item = row.sku_id ? names.item(row.sku_id) : undefined;
+  const unit = row.unit_id ? (names.name('unit', row.unit_id) ?? row.unit_id) : '';
+  return (
+    <div className={styles.name}>
+      <strong>{item?.name ?? row.sku_id}</strong>
+      <span>
+        {item ? `${item.sku}, ` : ''}
+        {unit}
+      </span>
+    </div>
+  );
+}
 function PriceEditor({
   list,
   row,
@@ -230,6 +277,8 @@ function PriceEditor({
   const context = usePricing(),
     { locale } = useLocale(),
     m = messages[locale];
+  const names = useApprovalNames(row?.sku_id ? [{ sku_id: row.sku_id, unit_id: row.unit_id }] : []);
+  const [badPrice, setBadPrice] = useState(false);
   const [product, setProduct] = useState(''),
     [customer, setCustomer] = useState(row?.customer_id ?? ''),
     [sku, setSku] = useState(row?.sku_id ?? ''),
@@ -296,8 +345,12 @@ function PriceEditor({
       effective_to: text('effective_to') ? new Date(text('effective_to')).toISOString() : null,
     };
     if (item) {
-      body.selling_price = text('selling_price');
-      body.minimum_price = text('minimum_price');
+      const selling = typedPrice(text('selling_price')),
+        minimum = typedPrice(text('minimum_price'));
+      setBadPrice(!selling || !minimum);
+      if (!selling || !minimum) return;
+      body.selling_price = selling;
+      body.minimum_price = minimum;
       if (!row || replacement) {
         if (replacement) {
           body.supersedes_price_item_id = row!.id;
@@ -318,13 +371,25 @@ function PriceEditor({
     mutation.mutate(body);
   }
   const date = (key: 'effective_from' | 'effective_to') => {
-    if (!row?.[key] || (replacement && key === 'effective_from')) return '';
+    if (replacement && key === 'effective_from') return tomorrowMorning();
+    if (!row?.[key]) return '';
     const value = new Date(String(row[key]));
     return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
   };
   return (
     <section className={styles.stack}>
-      <h2>{row ? m.edit : item ? m.item : m.create}</h2>
+      <h2>
+        {replacement
+          ? m.replacement
+          : row
+            ? item
+              ? m.edit
+              : m.editList
+            : item
+              ? m.item
+              : m.create}
+      </h2>
+      {badPrice ? <Notice kind="error">{m.badPrice}</Notice> : null}
       <ErrorNotice
         error={
           mutation.error ??
@@ -475,27 +540,23 @@ function PriceEditor({
                 </label>
               </>
             ) : (
-              <p>
-                {row.sku_id} / {row.unit_id}
-              </p>
+              <PriceItemName row={row} names={names} />
             )}
             <Field
               id="price-selling"
               name="selling_price"
               label={m.selling}
               inputMode="decimal"
-              pattern="(?:0|[1-9][0-9]{0,16})\.[0-9]{2}"
               required
-              defaultValue={row?.selling_price}
+              defaultValue={shownPrice(row?.selling_price)}
             />
             <Field
               id="price-minimum"
               name="minimum_price"
               label={m.minimum}
               inputMode="decimal"
-              pattern="(?:0|[1-9][0-9]{0,16})\.[0-9]{2}"
               required
-              defaultValue={row?.minimum_price}
+              defaultValue={shownPrice(row?.minimum_price)}
             />
           </>
         )}
@@ -516,6 +577,11 @@ function PriceEditor({
           step="1"
           defaultValue={date('effective_to')}
         />
+        {item ? (
+          <p className={`field-hint ${styles.wide}`}>
+            {m.priceHint}. {m.startHint}
+          </p>
+        ) : null}
         <div className={styles.actions}>
           <Button disabled={mutation.isPending || (!item && !contexts.isSuccess)}>{m.save}</Button>
           <Button type="button" onClick={onDone}>
@@ -563,10 +629,113 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
     onSuccess: () =>
       void client.invalidateQueries({ queryKey: ['price-items', context.scope, list.id] }),
   });
+  const { t, formatDateTime } = useLocale();
+  const place = usePlaceNames(Boolean(list.branch_id));
+  const [search, setSearch] = useState(''),
+    [showEnded, setShowEnded] = useState(false);
+  const names = useApprovalNames(
+    (items.data ?? []).map(({ sku_id, unit_id }) => ({ sku_id, unit_id })),
+  );
+  const ended = (row: Row) =>
+    Boolean(row.effective_to && new Date(row.effective_to).getTime() <= Date.now());
+  const label = (row: Row) => {
+    const item = row.sku_id ? names.item(row.sku_id) : undefined;
+    return item ? `${item.name} ${item.sku}` : (row.sku_id ?? '');
+  };
+  const found = (items.data ?? [])
+    .filter((row) => label(row).toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((left, right) => label(left).localeCompare(label(right), locale));
+  const drafts = found.filter((row) => !row.active);
+  const listed = found.filter((row) => row.active && (showEnded || !ended(row)));
+  const hasEnded = items.data?.some((row) => row.active && ended(row));
+  const replaced = (id: string) => {
+    const prior = items.data?.find((row) => row.id === id);
+    return prior ? `Rp ${shownPrice(prior.selling_price)}` : id;
+  };
+  const card = (row: Row) => (
+    <article className={styles.item} key={row.id}>
+      <PriceItemName row={row} names={names} />
+      <dl>
+        <div>
+          <dt>{m.selling}</dt>
+          <dd>Rp {shownPrice(row.selling_price)}</dd>
+        </div>
+        <div>
+          <dt>{m.minimum}</dt>
+          <dd>Rp {shownPrice(row.minimum_price)}</dd>
+        </div>
+      </dl>
+      <div className={styles.name}>
+        <StatusBadge>
+          {row.active
+            ? row.currently_effective
+              ? m.active
+              : ended(row)
+                ? m.ended
+                : m.scheduled
+            : row.approval_status && row.approval_status in statusMessageKeys
+              ? `${m.draft}: ${t(statusMessageKeys[row.approval_status])}`
+              : m.draft}
+        </StatusBadge>
+        <span>
+          {row.currently_effective || ended(row) ? m.since : m.starts}{' '}
+          {formatDateTime(row.effective_from)}
+          {row.effective_to ? ` ${m.until} ${formatDateTime(row.effective_to)}` : ''}
+          {!row.active && row.supersedes_price_item_id
+            ? `. ${m.replaces} ${replaced(row.supersedes_price_item_id)}`
+            : ''}
+        </span>
+      </div>
+      {!row.active && context.can('master.price_list.update') ? (
+        <div className={styles.actions}>
+          <Button
+            type="button"
+            className="secondary"
+            disabled={row.approval_status === 'PENDING' || row.approval_status === 'IN_REVIEW'}
+            onClick={() => {
+              setReplacement(false);
+              setEditing(row);
+            }}
+          >
+            {m.edit}
+          </Button>
+          <Button
+            disabled={
+              !reason.trim() ||
+              request.isPending ||
+              row.approval_status === 'PENDING' ||
+              row.approval_status === 'IN_REVIEW'
+            }
+            onClick={() => request.mutate(row)}
+          >
+            {m.submit}
+          </Button>
+        </div>
+      ) : row.active && !ended(row) && context.can('master.price_list.create') ? (
+        <div className={styles.actions}>
+          <Button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setReplacement(true);
+              setEditing(row);
+              scrollTo({ top: 0 });
+            }}
+          >
+            {m.replacement}
+          </Button>
+        </div>
+      ) : (
+        <div />
+      )}
+    </article>
+  );
   return (
     <section className={styles.stack} key={context.scope}>
       <div className={styles.actions}>
-        <Button onClick={onBack}>{m.back}</Button>
+        <Button className="secondary" onClick={onBack}>
+          {m.back}
+        </Button>
         {context.can('master.price_list.create') ? (
           <Button
             onClick={() => {
@@ -578,14 +747,10 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
           </Button>
         ) : null}
       </div>
-      <h2>
-        {list.code} — {list.name}
-      </h2>
+      <h2>{list.name}</h2>
       <p>
-        {list.effective_from} — {list.effective_to ?? '∞'} / {list.branch_id ?? m.global}
-      </p>
-      <p>
-        {m.source}: {list.customer_id ? m.contract : m.standard}
+        {m.branch}: {list.branch_id ? (place.branch(list.branch_id) ?? list.branch_id) : m.global}.{' '}
+        {m.source}: {list.customer_id ? m.contract : m.standard}.
       </p>
       {list.customer_id ? (
         <p>
@@ -597,7 +762,7 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
       {request.isSuccess ? (
         <Notice>
           {m.pending}{' '}
-          <Link href={{ pathname: `/approvals/${request.data.data.id}` }}>Approval</Link>
+          <Link href={{ pathname: `/approvals/${request.data.data.id}` }}>{m.openApproval}</Link>
         </Notice>
       ) : null}
       {editing !== undefined ? (
@@ -619,83 +784,50 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
         <Notice>{m.emptyItems}</Notice>
       ) : null}
       {items.isError ? <Button onClick={() => void items.refetch()}>{m.retry}</Button> : null}
-      <label className="field">
-        {m.reason}
-        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
-      </label>
-      <div className={styles.cards}>
-        {items.data?.map((row) => (
-          <article className={styles.card} key={row.id}>
-            <StatusBadge>
-              {row.active ? (row.currently_effective ? m.active : m.scheduled) : m.draft}
-            </StatusBadge>
-            <dl>
-              <dt>
-                {m.sku} / {m.unit}
-              </dt>
-              <dd>
-                {row.sku_id} / {row.unit_id}
-              </dd>
-              <dt>{m.selling}</dt>
-              <dd>{row.selling_price}</dd>
-              <dt>{m.minimum}</dt>
-              <dd>{row.minimum_price}</dd>
-              <dt>{m.from}</dt>
-              <dd>
-                {row.effective_from} — {row.effective_to ?? '∞'}
-              </dd>
-            </dl>
-            <p>
-              v{row.version_no} {row.approval_status ?? ''}
-            </p>
-            {row.supersedes_price_item_id ? (
-              <p>
-                {m.replacement}: {row.supersedes_price_item_id}
-              </p>
-            ) : null}
-            {!row.active && context.can('master.price_list.update') ? (
-              <div className={styles.actions}>
-                <Button
-                  disabled={
-                    row.approval_status === 'PENDING' || row.approval_status === 'IN_REVIEW'
-                  }
-                  onClick={() => {
-                    setReplacement(false);
-                    setEditing(row);
-                  }}
-                >
-                  {m.edit}
-                </Button>
-                <Button
-                  disabled={
-                    !reason.trim() ||
-                    request.isPending ||
-                    row.approval_status === 'PENDING' ||
-                    row.approval_status === 'IN_REVIEW'
-                  }
-                  onClick={() => request.mutate(row)}
-                >
-                  {m.submit}
-                </Button>
-              </div>
-            ) : row.active ? (
-              <div>
-                <p>{m.history}</p>
-                {context.can('master.price_list.create') ? (
-                  <Button
-                    onClick={() => {
-                      setReplacement(true);
-                      setEditing(row);
-                    }}
-                  >
-                    {m.replacement}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </article>
-        ))}
-      </div>
+      {drafts.length ? (
+        <section className={styles.stack}>
+          <h3>{m.drafts}</h3>
+          {context.can('master.price_list.update') ? (
+            <label className="field">
+              {m.reason}
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={1000}
+                aria-describedby="price-reason-hint"
+              />
+              <span id="price-reason-hint" className="field-hint">
+                {m.reasonHint}
+              </span>
+            </label>
+          ) : null}
+          <div className={styles.list}>{drafts.map(card)}</div>
+        </section>
+      ) : null}
+      {items.data?.some((row) => row.active) ? (
+        <section className={styles.stack}>
+          <h3>{m.current}</h3>
+          <label className="field">
+            {m.search}
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+          {hasEnded ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={showEnded}
+                onChange={(e) => setShowEnded(e.target.checked)}
+              />{' '}
+              {m.showEnded}
+            </label>
+          ) : null}
+          {listed.length ? (
+            <div className={styles.list}>{listed.map(card)}</div>
+          ) : (
+            <Notice>{m.noMatch}</Notice>
+          )}
+        </section>
+      ) : null}
     </section>
   );
 }
@@ -705,6 +837,8 @@ function Content() {
     m = messages[locale],
     [selected, setSelected] = useState<Row | null>(null),
     [editing, setEditing] = useState<Row | null | undefined>();
+  const { formatDateTime } = useLocale();
+  const place = usePlaceNames();
   const rows = useQuery({
     queryKey: ['price-lists', context.scope],
     enabled: context.can('master.price_list.read'),
@@ -752,9 +886,12 @@ function Content() {
                     <article className={styles.card} key={row.id}>
                       <h2>{row.name}</h2>
                       <p>
-                        {row.code} / v{row.version_no}
+                        {m.code}: {row.code}
                       </p>
-                      <p>{row.branch_id ?? m.global}</p>
+                      <p>
+                        {m.branch}:{' '}
+                        {row.branch_id ? (place.branch(row.branch_id) ?? row.branch_id) : m.global}
+                      </p>
                       <p>
                         {m.source}: {row.customer_id ? m.contract : m.standard}
                       </p>
@@ -765,12 +902,15 @@ function Content() {
                         </p>
                       ) : null}
                       <p>
-                        {row.effective_from} — {row.effective_to ?? '∞'}
+                        {m.since} {formatDateTime(row.effective_from)}
+                        {row.effective_to ? ` ${m.until} ${formatDateTime(row.effective_to)}` : ''}
                       </p>
                       <div className={styles.actions}>
                         <Button onClick={() => setSelected(row)}>{m.details}</Button>
                         {context.can('master.price_list.update') ? (
-                          <Button onClick={() => setEditing(row)}>{m.editList}</Button>
+                          <Button className="secondary" onClick={() => setEditing(row)}>
+                            {m.editList}
+                          </Button>
                         ) : null}
                       </div>
                     </article>

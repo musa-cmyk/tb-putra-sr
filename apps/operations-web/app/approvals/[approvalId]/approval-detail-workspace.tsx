@@ -11,15 +11,17 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { SalesApprovalAttachments } from '../../sales/manual-pricing/approval-attachments';
+import { ApprovalData, ApprovalTechnical, PlaceName, useApprovalNames } from '../approval-data';
 import {
   actionMessageKeys,
-  SafeData,
   statusMessageKeys,
   type ApprovalAction,
   type ApprovalActionRecorded,
   type ApprovalActionRequest,
   type ApprovalDetail,
 } from '../approval-ui';
+import { priceRequest, readableEntries, splitRequest } from '../approval-view';
+import { useApprovalWords } from '../approval-words';
 
 function actionConsequenceKey(action: ApprovalAction) {
   return action === 'APPROVE'
@@ -87,6 +89,26 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
         })
       ).data,
   });
+
+  const words = useApprovalWords();
+  const priced = detail.data ? priceRequest(detail.data.proposed_change) : null;
+  const request = detail.data
+    ? splitRequest({
+        summary: detail.data.subject_summary,
+        change: priced ?? detail.data.proposed_change,
+        current: detail.data.current_subject,
+      })
+    : { requested: {}, current: {} };
+  const scopeKey =
+    detail.data && detail.data.scope.type !== 'COMPANY'
+      ? `${detail.data.scope.type.toLowerCase()}_id`
+      : null;
+  const names = useApprovalNames([
+    request.requested,
+    request.current,
+    ...(scopeKey ? [{ [scopeKey]: detail.data!.scope.id }] : []),
+  ]);
+  const actionName = detail.data ? words.action(detail.data.action_code) : undefined;
 
   const canCreateAction = Boolean(profile?.permissions.includes('approval.action.create'));
   const actionable = Boolean(
@@ -227,7 +249,7 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
   return (
     <PageShell
       eyebrow="CTL-02 / CTL-03 / APR-01"
-      title={detail.data?.document_no ?? t('approvalDetail')}
+      title={actionName ?? detail.data?.document_no ?? t('approvalDetail')}
       actions={
         <Link className="button-link" href={{ pathname: '/approvals' }}>
           {t('approvalBackToInbox')}
@@ -287,60 +309,21 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
 
       {detail.data ? (
         <div className="approval-detail-layout">
-          <section className="card stack" aria-labelledby="approval-overview-heading">
+          <section
+            className="card stack approval-request-data"
+            aria-labelledby="approval-change-heading"
+          >
             <div className="approval-list-heading">
               <div>
-                <p className="eyebrow">{detail.data.action_code}</p>
-                <h2 id="approval-overview-heading">{t('approvalRequestMetadata')}</h2>
+                {actionName ? null : <p className="eyebrow">{detail.data.action_code}</p>}
+                <h2 id="approval-change-heading">{t('approvalProposedChange')}</h2>
+                <p className="muted">
+                  {t('approvalMaker')}: {detail.data.maker.full_name ?? detail.data.maker.username},{' '}
+                  {formatDateTime(detail.data.requested_at, 'medium')}
+                </p>
               </div>
               <StatusBadge>{t(statusMessageKeys[detail.data.effective_status])}</StatusBadge>
             </div>
-            <dl className="approval-metadata">
-              <div>
-                <dt>{t('approvalDocumentNumber')}</dt>
-                <dd>{detail.data.document_no}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalMaker')}</dt>
-                <dd>{detail.data.maker.full_name ?? detail.data.maker.username}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalRequestedAt')}</dt>
-                <dd>{formatDateTime(detail.data.requested_at, 'medium')}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalCurrentStep')}</dt>
-                <dd>{detail.data.current_step_no}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalScope')}</dt>
-                <dd>
-                  {detail.data.scope.type} · <span className="mono">{detail.data.scope.id}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('approvalVersion')}</dt>
-                <dd>
-                  v{detail.data.version_no} · ETag <code>{`"v${detail.data.version_no}"`}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('approvalSlaDue')}</dt>
-                <dd>
-                  {detail.data.sla_due_at
-                    ? formatDateTime(detail.data.sla_due_at, 'medium')
-                    : t('approvalNoSla')}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('approvalExpiry')}</dt>
-                <dd>
-                  {detail.data.expires_at
-                    ? formatDateTime(detail.data.expires_at, 'medium')
-                    : t('approvalNoExpiry')}
-                </dd>
-              </div>
-            </dl>
             {detail.data.is_overdue ? (
               <p className="approval-warning" role="status">
                 <span aria-hidden="true">⚠</span> {t('approvalOverdueStillActionable')}
@@ -349,18 +332,17 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
             {detail.data.is_expired ? (
               <Notice kind="error">{t('approvalExpiredNonActionable')}</Notice>
             ) : null}
-          </section>
-
-          <section className="card stack" aria-labelledby="approval-subject-heading">
-            <h2 id="approval-subject-heading">{t('approvalSubjectSummary')}</h2>
-            <SafeData data={detail.data.subject_summary} empty={t('approvalSummaryUnavailable')} />
-            <h3>{t('approvalCurrentSubject')}</h3>
-            <SafeData data={detail.data.current_subject} empty={t('approvalSummaryUnavailable')} />
-          </section>
-
-          <section className="card stack" aria-labelledby="approval-change-heading">
-            <h2 id="approval-change-heading">{t('approvalProposedChange')}</h2>
-            <SafeData data={detail.data.proposed_change} empty={t('approvalNoProposedChange')} />
+            <ApprovalData
+              data={request.requested}
+              names={names}
+              empty={t('approvalNoProposedChange')}
+            />
+            {readableEntries(request.current).length ? (
+              <>
+                <h3>{t('approvalCurrentSubject')}</h3>
+                <ApprovalData data={request.current} names={names} />
+              </>
+            ) : null}
             {['sales.manual_price', 'sales.order_confirmation'].includes(
               detail.data.subject_type,
             ) ? (
@@ -369,71 +351,6 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                 approvalId={approvalId}
               />
             ) : null}
-          </section>
-
-          <section className="card stack" aria-labelledby="approval-policy-heading">
-            <h2 id="approval-policy-heading">{t('approvalPolicySnapshot')}</h2>
-            <dl className="approval-metadata">
-              <div>
-                <dt>{t('module')}</dt>
-                <dd>{detail.data.approval_policy.module}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalVersion')}</dt>
-                <dd>{detail.data.approval_policy.version_no}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalActionCode')}</dt>
-                <dd>{detail.data.approval_policy.action_code}</dd>
-              </div>
-              <div>
-                <dt>{t('approvalExpiryPolicy')}</dt>
-                <dd>{detail.data.approval_policy.expires_after_minutes ?? '—'}</dd>
-              </div>
-            </dl>
-            <h3>{t('approvalMatchedConditions')}</h3>
-            <SafeData data={detail.data.approval_policy.matched_conditions} />
-          </section>
-
-          <section className="card stack" aria-labelledby="approval-progress-heading">
-            <h2 id="approval-progress-heading">{t('approvalStepProgress')}</h2>
-            <ol className="approval-timeline">
-              {detail.data.steps.map((step) => (
-                <li key={step.step_no} aria-current={step.is_current ? 'step' : undefined}>
-                  <strong>
-                    {t('approvalStep')} {step.step_no}
-                  </strong>
-                  <span>
-                    {step.approval_count}/{step.min_approvals} {t('approvalApprovalsRecorded')}
-                  </span>
-                  <span>
-                    {step.is_complete
-                      ? t('approvalStepComplete')
-                      : step.is_current
-                        ? t('approvalStepCurrent')
-                        : t('approvalStepWaiting')}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="card stack" aria-labelledby="approval-history-heading">
-            <h2 id="approval-history-heading">{t('approvalActionHistory')}</h2>
-            {detail.data.action_history.length === 0 ? (
-              <p className="muted">{t('approvalHistoryEmpty')}</p>
-            ) : (
-              <ol className="approval-timeline">
-                {detail.data.action_history.map((action) => (
-                  <li key={action.id}>
-                    <strong>{t(actionMessageKeys[action.action])}</strong>
-                    <span>{action.actor.full_name ?? action.actor.username}</span>
-                    <span>{formatDateTime(action.occurred_at, 'medium')}</span>
-                    {action.comment ? <blockquote>{action.comment}</blockquote> : null}
-                  </li>
-                ))}
-              </ol>
-            )}
           </section>
 
           <section
@@ -532,6 +449,106 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
               </div>
             ) : null}
           </section>
+
+          <section className="card stack" aria-labelledby="approval-overview-heading">
+            <h2 id="approval-overview-heading">{t('approvalRequestMetadata')}</h2>
+            <dl className="approval-metadata">
+              <div>
+                <dt>{t('approvalDocumentNumber')}</dt>
+                <dd>{detail.data.document_no}</dd>
+              </div>
+              <div>
+                <dt>{t('approvalScope')}</dt>
+                <dd>
+                  {scopeKey ? (
+                    <PlaceName field={scopeKey} id={detail.data.scope.id} names={names} />
+                  ) : (
+                    words.value('scope_type', detail.data.scope.type)
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>{t('approvalVersion')}</dt>
+                <dd>v{detail.data.version_no}</dd>
+              </div>
+              {detail.data.sla_due_at ? (
+                <div>
+                  <dt>{t('approvalSlaDue')}</dt>
+                  <dd>{formatDateTime(detail.data.sla_due_at, 'medium')}</dd>
+                </div>
+              ) : null}
+              {detail.data.expires_at ? (
+                <div>
+                  <dt>{t('approvalExpiry')}</dt>
+                  <dd>{formatDateTime(detail.data.expires_at, 'medium')}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+
+          <section className="card stack" aria-labelledby="approval-policy-heading">
+            <h2 id="approval-policy-heading">{t('approvalPolicySnapshot')}</h2>
+            <p className="muted">
+              {t('approvalPolicyVersion')} v{detail.data.approval_policy.version_no}
+              {detail.data.approval_policy.expires_after_minutes
+                ? `. ${t('approvalExpiryPolicy')}: ${detail.data.approval_policy.expires_after_minutes}`
+                : ''}
+            </p>
+            <ol className="approval-timeline">
+              {detail.data.steps.map((step) => (
+                <li key={step.step_no} aria-current={step.is_current ? 'step' : undefined}>
+                  <strong>
+                    {t('approvalStep')} {step.step_no}
+                  </strong>
+                  <span>
+                    {step.approval_count}/{step.min_approvals} {t('approvalApprovalsRecorded')}
+                  </span>
+                  <span>
+                    {step.is_complete
+                      ? t('approvalStepComplete')
+                      : step.is_current
+                        ? t('approvalStepCurrent')
+                        : t('approvalStepWaiting')}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="card stack" aria-labelledby="approval-history-heading">
+            <h2 id="approval-history-heading">{t('approvalActionHistory')}</h2>
+            {detail.data.action_history.length === 0 ? (
+              <p className="muted">{t('approvalHistoryEmpty')}</p>
+            ) : (
+              <ol className="approval-timeline">
+                {detail.data.action_history.map((action) => (
+                  <li key={action.id}>
+                    <strong>{t(actionMessageKeys[action.action])}</strong>
+                    <span>{action.actor.full_name ?? action.actor.username}</span>
+                    <span>{formatDateTime(action.occurred_at, 'medium')}</span>
+                    {action.comment ? <blockquote>{action.comment}</blockquote> : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          <ApprovalTechnical
+            sections={[
+              [
+                t('approvalRequestMetadata'),
+                {
+                  document_no: detail.data.document_no,
+                  action_code: detail.data.action_code,
+                  scope: detail.data.scope,
+                  etag: `"v${detail.data.version_no}"`,
+                },
+              ],
+              [t('approvalSubjectSummary'), detail.data.subject_summary],
+              [t('approvalCurrentSubject'), detail.data.current_subject],
+              [t('approvalProposedChange'), detail.data.proposed_change],
+              [t('approvalPolicySnapshot'), { ...detail.data.approval_policy }],
+            ]}
+          />
         </div>
       ) : null}
     </PageShell>

@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { shownPrice, tomorrowMorning, typedPrice } from '../app/master/pricing/price-input';
 import { PricingWorkspace } from '../app/master/pricing/pricing-workspace';
 import { LocaleProvider } from '../app/lib/i18n';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
@@ -123,7 +124,7 @@ it('contract create uses canonical customer and reference, without a manual list
   fireEvent.change(screen.getByLabelText('Referensi kontrak'), {
     target: { value: 'SYNTHETIC-REF' },
   });
-  fireEvent.change(screen.getByLabelText(/Priority konfigurasi/), { target: { value: '100' } });
+  fireEvent.change(screen.getByLabelText('Urutan (angka)'), { target: { value: '100' } });
   fireEvent.change(screen.getByLabelText('Berlaku mulai'), {
     target: { value: '2099-01-01T00:00' },
   });
@@ -171,7 +172,7 @@ it('contract detail displays source/reference and server pending state', async (
   ];
   mount();
   expect(await screen.findByText(/Sumber harga: Kontrak pelanggan/)).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Lihat item' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Lihat harga barang' }));
   expect(await screen.findByText(/Referensi kontrak: SYNTHETIC-REF/)).toBeVisible();
 });
 afterEach(() => {
@@ -214,7 +215,7 @@ it('create submits explicit configuration with bound idempotency and no tenant/a
   for (const [name, value] of [
     ['Kode', 'NEW'],
     ['Nama', 'New list'],
-    ['Priority konfigurasi (tidak memilih harga secara otomatis)', '77'],
+    ['Urutan (angka)', '77'],
     ['Berlaku mulai', '2026-10-12T08:00:00'],
   ])
     fireEvent.change(screen.getByLabelText(name!), { target: { value } });
@@ -234,7 +235,7 @@ it.each(['VERSION_CONFLICT', 'STATE_CONFLICT'])(
   '%s preserves explicit recovery and current OCC',
   async (code) => {
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Ubah daftar kosong' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ubah pengaturan daftar' }));
     fireEvent.change(screen.getByLabelText('Nama'), { target: { value: 'Changed' } });
     error = code;
     await waitFor(() => expect(screen.getByRole('button', { name: 'Simpan' })).toBeEnabled());
@@ -257,18 +258,18 @@ it('minimum decimal and immutable active version render without floating-point c
     },
   ];
   mount();
-  fireEvent.click(await screen.findByRole('button', { name: 'Lihat item' }));
-  expect(await screen.findByText('12345678901234567.89')).toBeVisible();
-  expect(screen.getByText('10.00')).toBeVisible();
-  expect(screen.getByText('Disetujui; di luar periode efektif')).toBeVisible();
+  fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
+  expect(await screen.findByText('Rp 12.345.678.901.234.567,89')).toBeVisible();
+  expect(screen.getByText('Rp 10')).toBeVisible();
+  expect(screen.getByText('Disetujui, belum mulai')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Ubah konsep' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Ajukan approval' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Ajukan persetujuan' })).not.toBeInTheDocument();
 });
 it('permission/context change drops selected scoped data', async () => {
   items = [{ ...row, selling_price: '999.99', minimum_price: '888.88' }];
   const view = mount();
-  fireEvent.click(await screen.findByRole('button', { name: 'Lihat item' }));
-  expect(await screen.findByText('999.99')).toBeVisible();
+  fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
+  expect(await screen.findByText('Rp 999,99')).toBeVisible();
   state.profile.permissions = [];
   view.rerender(
     <QueryClientProvider client={client}>
@@ -277,7 +278,7 @@ it('permission/context change drops selected scoped data', async () => {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  expect(screen.queryByText('999.99')).not.toBeInTheDocument();
+  expect(screen.queryByText('Rp 999,99')).not.toBeInTheDocument();
 });
 it('successor draft uses POST and freezes predecessor identity/version without changing stock or active state', async () => {
   const prior = {
@@ -291,8 +292,8 @@ it('successor draft uses POST and freezes predecessor identity/version without c
   };
   items = [prior];
   mount();
-  fireEvent.click(await screen.findByRole('button', { name: 'Lihat item' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Buat versi pengganti' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ubah harga' }));
   expect(screen.queryByRole('combobox', { name: /^SKU$/ })).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Berlaku mulai'), {
     target: { value: '2026-10-12T10:00:00' },
@@ -329,10 +330,12 @@ it.each(['PENDING', 'IN_REVIEW'])(
       },
     ];
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Lihat item' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
     expect(await screen.findByRole('button', { name: 'Ubah konsep' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Test' } });
-    expect(screen.getByRole('button', { name: 'Ajukan approval' })).toBeDisabled();
+    fireEvent.change(await screen.findByLabelText(/Alasan perubahan/), {
+      target: { value: 'Test' },
+    });
+    expect(screen.getByRole('button', { name: 'Ajukan persetujuan' })).toBeDisabled();
     expect(commands).toHaveLength(0);
   },
 );
@@ -354,9 +357,11 @@ it.each(['RETURNED', 'REJECTED'])(
       },
     ];
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Lihat item' }));
-    fireEvent.change(screen.getByLabelText('Alasan perubahan'), { target: { value: 'Resubmit' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Ajukan approval' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
+    fireEvent.change(await screen.findByLabelText(/Alasan perubahan/), {
+      target: { value: 'Resubmit' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajukan persetujuan' }));
     await waitFor(() => expect(commands).toHaveLength(1));
     expect(commands[0]).toMatchObject({
       method: 'POST',
@@ -365,3 +370,73 @@ it.each(['RETURNED', 'REJECTED'])(
     });
   },
 );
+
+it('PRICE-NAME-01: shows goods, unit and rupiah instead of IDs, and finds goods by name', async () => {
+  const goods = (end: number) => `96000000-0000-4000-8000-0000000000${end}`;
+  state.profile.permissions.push(
+    'master.unit.read',
+    'master.sku.read',
+    'master.product.read',
+    'inventory.balance.read',
+  );
+  const price = (id: string, sku: string, currently: boolean, to: string | null) => ({
+    ...row,
+    id,
+    sku_id: sku,
+    unit_id: goods(40),
+    selling_price: '72000.00',
+    minimum_price: '68000.00',
+    currently_effective: currently,
+    effective_to: to,
+  });
+  items = [
+    price(goods(10), goods(20), true, null),
+    price(goods(11), goods(21), true, null),
+    price(goods(12), goods(20), false, '2026-10-13T00:00:00.000Z'),
+  ];
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation((input, init) => {
+    const path = input instanceof Request ? input.url : String(input);
+    const answers: Array<[string, unknown]> = [
+      [`/master/units/${goods(40)}`, { name: 'Sak' }],
+      [`/master/skus/${goods(20)}`, { sku: 'SMN-50', product_id: goods(30) }],
+      [`/master/skus/${goods(21)}`, { sku: 'PKU-05', product_id: goods(31) }],
+      [`/master/products/${goods(30)}`, { name: 'Semen PC 50 kg' }],
+      [`/master/products/${goods(31)}`, { name: 'Paku 5 cm' }],
+    ];
+    const found = answers.find(([part]) => path.includes(part));
+    return found
+      ? Promise.resolve(
+          new Response(
+            JSON.stringify({ data: found[1], meta: { request_id: row.id, next_cursor: null } }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+        )
+      : base(input, init);
+  });
+  mount();
+  fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
+  expect(await screen.findByText('Semen PC 50 kg')).toBeVisible();
+  expect(await screen.findByText('SMN-50, Sak')).toBeVisible();
+  expect(screen.getAllByText('Rp 72.000')).toHaveLength(2);
+  expect(document.body.textContent).not.toMatch(/96000000-0000-4000/);
+  fireEvent.click(screen.getByLabelText(/Tampilkan harga lama/));
+  expect(screen.getAllByText('Rp 72.000')).toHaveLength(3);
+  fireEvent.change(screen.getByLabelText('Cari barang'), { target: { value: 'paku' } });
+  expect(screen.queryByText('Semen PC 50 kg')).not.toBeInTheDocument();
+  expect(screen.getByText('Paku 5 cm')).toBeVisible();
+});
+
+it('PRICE-NAME-01: reads typed rupiah exactly and refuses other text', () => {
+  expect(typedPrice('72000')).toBe('72000.00');
+  expect(typedPrice('Rp 72.000')).toBe('72000.00');
+  expect(typedPrice('1.500,5')).toBe('1500.50');
+  expect(typedPrice('72000.00')).toBe('72000.00');
+  expect(typedPrice('12345678901234567.89')).toBe('12345678901234567.89');
+  for (const wrong of ['', '-5', '7.2', '72.0000', '1,234.00', 'abc'])
+    expect(typedPrice(wrong)).toBeNull();
+  expect(shownPrice('72000.00')).toBe('72.000');
+  expect(shownPrice('100.25')).toBe('100,25');
+  expect(typedPrice(shownPrice('100.25'))).toBe('100.25');
+  expect(tomorrowMorning(new Date(2026, 11, 31, 20))).toBe('2027-01-01T07:00:00');
+});

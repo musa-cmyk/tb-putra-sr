@@ -10,17 +10,18 @@ import { Protected } from '../components/protected';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { ApprovalData, useApprovalNames } from './approval-data';
 import {
   approvalStatuses,
   buildApprovalListPath,
   hasActiveApprovalFilters,
   initialApprovalFilters,
-  SafeData,
   statusMessageKeys,
   type ApprovalFilters,
   type ApprovalListItem,
   type ApprovalVisibility,
 } from './approval-ui';
+import { approvalActionCodes, useApprovalWords } from './approval-words';
 
 const visibilityModes: ApprovalVisibility[] = ['ASSIGNED', 'REQUESTED_BY_ME', 'ALL_VISIBLE'];
 
@@ -79,6 +80,11 @@ export function ApprovalInboxContent() {
     setCursorHistory([]);
   }
 
+  const words = useApprovalWords();
+  const names = useApprovalNames((inbox.data?.items ?? []).map((item) => item.subject_summary));
+  const actionOptions = approvalActionCodes
+    .map((code) => ({ code, label: words.action(code)! }))
+    .sort((left, right) => left.label.localeCompare(right.label));
   const apiError = inbox.error instanceof ApiError ? inbox.error : null;
   const forbidden = apiError?.code === 'FORBIDDEN' || apiError?.code === 'SCOPE_FORBIDDEN';
 
@@ -104,8 +110,8 @@ export function ApprovalInboxContent() {
         ))}
       </div>
 
-      <section className="card approval-filters" aria-labelledby="approval-filter-heading">
-        <h2 id="approval-filter-heading">{t('approvalFilters')}</h2>
+      <details className="card approval-filters">
+        <summary>{t('approvalFilters')}</summary>
         {filterError ? (
           <Notice kind="error">
             <span id="approval-filter-error">{filterError}</span>
@@ -133,24 +139,21 @@ export function ApprovalInboxContent() {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="approval-subject-filter">{t('approvalSubjectType')}</label>
-            <input
-              id="approval-subject-filter"
-              value={draft.subjectType}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, subjectType: event.target.value }))
-              }
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="approval-action-filter">{t('approvalActionCode')}</label>
-            <input
+            <label htmlFor="approval-action-filter">{t('approvalKind')}</label>
+            <select
               id="approval-action-filter"
               value={draft.actionCode}
               onChange={(event) =>
                 setDraft((current) => ({ ...current, actionCode: event.target.value }))
               }
-            />
+            >
+              <option value="">{t('approvalAllKinds')}</option>
+              {actionOptions.map(({ code, label }) => (
+                <option value={code} key={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="field">
             <label htmlFor="approval-from-filter">{t('approvalRequestedFrom')}</label>
@@ -177,6 +180,19 @@ export function ApprovalInboxContent() {
             />
           </div>
         </div>
+        <details className="stock-technical">
+          <summary>{t('approvalTechnicalFilter')}</summary>
+          <div className="field">
+            <label htmlFor="approval-subject-filter">{t('approvalSubjectType')}</label>
+            <input
+              id="approval-subject-filter"
+              value={draft.subjectType}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, subjectType: event.target.value }))
+              }
+            />
+          </div>
+        </details>
         <div className="page-actions">
           <button type="button" onClick={applyFilters}>
             {t('approvalApplyFilters')}
@@ -185,7 +201,7 @@ export function ApprovalInboxContent() {
             {t('approvalClearFilters')}
           </button>
         </div>
-      </section>
+      </details>
 
       <section className="approval-results" aria-live="polite" aria-busy={inbox.isLoading}>
         {inbox.isLoading ? (
@@ -219,35 +235,37 @@ export function ApprovalInboxContent() {
               <li className="card approval-list-item" key={item.id}>
                 <div className="approval-list-heading">
                   <div>
-                    <p className="eyebrow">{item.action_code}</p>
+                    {words.action(item.action_code) ? null : (
+                      <p className="eyebrow">{item.action_code}</p>
+                    )}
                     <h2>
-                      <Link href={`/approvals/${item.id}` as Route}>{item.document_no}</Link>
+                      <Link href={`/approvals/${item.id}` as Route}>
+                        {words.action(item.action_code) ?? item.document_no}
+                      </Link>
                     </h2>
                   </div>
                   <StatusBadge>{t(statusMessageKeys[item.effective_status])}</StatusBadge>
                 </div>
-                <SafeData data={item.subject_summary} empty={t('approvalSummaryUnavailable')} />
+                <ApprovalData
+                  data={{ ...item.subject_summary, status: undefined }}
+                  names={names}
+                  empty={<p className="muted">{t('approvalOpenForDetail')}</p>}
+                />
                 <dl className="approval-metadata">
                   <div>
                     <dt>{t('approvalMaker')}</dt>
                     <dd>{item.maker.full_name ?? item.maker.username}</dd>
                   </div>
                   <div>
-                    <dt>{t('approvalCurrentStep')}</dt>
-                    <dd>{item.current_step_no}</dd>
-                  </div>
-                  <div>
                     <dt>{t('approvalRequestedAt')}</dt>
                     <dd>{formatDateTime(item.requested_at, 'medium')}</dd>
                   </div>
-                  <div>
-                    <dt>{t('approvalExpiry')}</dt>
-                    <dd>
-                      {item.expires_at
-                        ? formatDateTime(item.expires_at, 'medium')
-                        : t('approvalNoExpiry')}
-                    </dd>
-                  </div>
+                  {item.expires_at ? (
+                    <div>
+                      <dt>{t('approvalExpiry')}</dt>
+                      <dd>{formatDateTime(item.expires_at, 'medium')}</dd>
+                    </div>
+                  ) : null}
                 </dl>
                 {item.is_overdue ? (
                   <p className="approval-warning" role="status">
