@@ -22,7 +22,10 @@ import type {
   ApprovalSubjectAdapter,
   ApprovalSubjectState,
 } from './approval-subject-adapter.js';
-import { ApprovalSubjectAdapterRegistry } from './approval-subject-adapter.js';
+import {
+  ApprovalSubjectAdapterRegistry,
+  OWNER_DIRECT_PERMISSION,
+} from './approval-subject-adapter.js';
 import { canonicalApprovalSubjectScope, type ApprovalScopePath } from './approval-scope.js';
 
 const IDEMPOTENCY_SCOPE = 'F0B.CTL-03';
@@ -267,8 +270,20 @@ export class ApprovalActionService {
           throw new AppError(409, 'STATE_CONFLICT', 'Approval request step is invalid');
         }
         await this.assertStepRole(transaction, actor, step.approver_role_id);
-        if (!step.allow_self_approval && row.requested_by === actor.userId) {
-          throw new AppError(403, 'FORBIDDEN', 'Maker cannot approve this request');
+        // OWNER-DIRECT-01: only the Owner may approve their own request, and only with a reason.
+        const ownerDirect = !step.allow_self_approval && row.requested_by === actor.userId;
+        if (ownerDirect) {
+          if (
+            command.action !== 'APPROVE' ||
+            !(await this.access.hasPermission(actor, OWNER_DIRECT_PERMISSION, transaction))
+          )
+            throw new AppError(403, 'FORBIDDEN', 'Maker cannot approve this request');
+          if (comment === null)
+            throw AppError.validation(
+              'comment',
+              'REQUIRED',
+              'Tulis alasan untuk memberlakukan pengajuan sendiri.',
+            );
         }
         await this.assertActorHasNotActed(transaction, actor, row);
 
@@ -299,14 +314,14 @@ export class ApprovalActionService {
         }
 
         let activation: ApprovalSubjectActivationResult | null = null;
-        let activationContext = authorized.context;
+        let activationContext = { ...authorized.context, ownerDirect };
         const projectReturn =
           command.action === 'RETURN' && adapter.projectReturnedOutcome !== undefined;
         if (finalApproval || projectReturn) {
           await this.acquireCanonicalSubjectLock(transaction, row);
           await adapter.acquireSubjectLock(activationContext);
           const refreshed = await this.authorizedSubject(transaction, actor, adapter, row);
-          activationContext = refreshed.context;
+          activationContext = { ...refreshed.context, ownerDirect };
           if (finalApproval)
             await adapter.validateProposal(
               activationContext,
@@ -321,11 +336,12 @@ export class ApprovalActionService {
           INSERT INTO approval_actions(
             id, company_id, occurred_at, approval_request_id, step_no, actor_id,
             actor_role_id, action, comment, scope_type, scope_id,
-            request_version_before, request_version_after, correlation_id
+            request_version_before, request_version_after, correlation_id, owner_direct
           ) VALUES (
             ${actionId}, ${actor.companyId}, ${now.toISOString()}, ${row.id}, ${row.current_step_no},
             ${actor.userId}, ${step.approver_role_id}, ${command.action}, ${comment},
-            ${row.scope_type}, ${row.scope_id}, ${row.version_no}, ${versionAfter}, ${actor.requestId}
+            ${row.scope_type}, ${row.scope_id}, ${row.version_no}, ${versionAfter}, ${actor.requestId},
+            ${ownerDirect}
           )
         `.execute(transaction);
 
@@ -400,6 +416,10 @@ export class ApprovalActionService {
           correlation_id: actor.requestId,
         };
         const evidence = this.actionEvidence(row, response);
+        if (ownerDirect) {
+          evidence.owner_direct = true;
+          evidence.reason = comment;
+        }
         if (
           staleOutcomeAllowed &&
           row.subject_version_no !== authorized.context.subject.versionNo

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { asOwner } from '../helpers/owner-direct.fixture.js';
 import { pricingFixture, pricingPostgres } from '../helpers/pricing.fixture.js';
 import { AccessPolicyService } from '../../src/modules/identity-access/access-policy.service.js';
 import { IdempotencyService } from '../../src/modules/idempotency/idempotency.service.js';
@@ -153,6 +154,23 @@ describe.skipIf(
     expect(await balance('DEP-B')).toBe('1500.50');
     const done = await service.reconcile(f.actor, randomUUID(), b.id, committed.version_no);
     expect(done.summary.reconciliation).toMatchObject({ matched: 2, result: 'MATCHED' });
+
+    // OWNER-DIRECT-01: the Owner approves their own import, with a reason.
+    const own = await start();
+    const ownChecked = await check(own.id, own.version_no, csv('DEP-A;250000'));
+    const owner = { company: f.company, user: f.actor.userId, approverRole: f.checkerRole };
+    await asOwner(f.db, owner, async () => {
+      await f.actions.record(f.actor, ownChecked.approval_request_id!, randomUUID(), {
+        action: 'APPROVE',
+        comment: 'Data lama sudah saya cek',
+        expectedVersion: 1,
+      });
+    });
+    const ownApproved = await service.read(f.actor, own.id);
+    expect(ownApproved.status).toBe('APPROVED');
+    expect(
+      (await service.commit(f.actor, randomUUID(), own.id, ownApproved.version_no)).summary,
+    ).toMatchObject({ created: 0, replayed: 1 });
 
     const again = await start();
     const replay = await check(again.id, again.version_no, csv('DEP-A;250000', 'DEP-B;1500.5'));

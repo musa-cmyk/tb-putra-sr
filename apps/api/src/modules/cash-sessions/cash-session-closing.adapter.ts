@@ -175,7 +175,7 @@ export class CashSessionClosingAdapter implements ApprovalSubjectAdapter, OnModu
   ): Promise<ApprovalSubjectActivationResult> {
     await this.validateProposal(context, input, version);
     const row = context.subject.data as Session;
-    if (row.cashier_id === context.actor.userId)
+    if (row.cashier_id === context.actor.userId && !context.ownerDirect)
       throw new AppError(403, 'FORBIDDEN', 'Kasir tidak dapat menyetujui selisih kasnya sendiri.');
     await this.request(context);
     await sql`UPDATE cash_sessions SET status='CLOSED',version_no=version_no+1,closed_at=clock_timestamp(),

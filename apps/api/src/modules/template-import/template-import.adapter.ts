@@ -164,7 +164,7 @@ export class TemplateImportApprovalAdapter implements ApprovalSubjectAdapter, On
   ): Promise<ApprovalSubjectActivationResult> {
     await this.validateProposal(ctx, raw, version);
     const b = ctx.subject.data as TemplateBatch;
-    if (ctx.actor.userId === b.created_by)
+    if (ctx.actor.userId === b.created_by && !ctx.ownerDirect)
       throw new AppError(403, 'FORBIDDEN', 'Pemeriksa harus orang lain');
     const request = (
       await sql<{

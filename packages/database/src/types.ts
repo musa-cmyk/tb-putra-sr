@@ -225,6 +225,8 @@ export interface ApprovalActionsTable {
   request_version_before: number;
   request_version_after: number;
   correlation_id: string;
+  /** OWNER-DIRECT-01: the Owner approved their own request, with the reason in `comment`. */
+  owner_direct: Generated<boolean>;
 }
 
 export interface CategoriesTable {

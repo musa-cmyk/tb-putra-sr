@@ -29,6 +29,7 @@ import {
 } from './lib/api';
 import { LocaleProvider } from './lib/i18n';
 import { ThemeInitializer } from './lib/theme';
+import { OwnerDirect } from './approvals/owner-direct';
 
 export interface SessionProfile {
   user: { id: string; username: string; account_status: string; mfa_enabled: boolean };
@@ -273,7 +274,12 @@ export function Providers({ children }: { children: ReactNode }) {
     <LocaleProvider>
       <ThemeInitializer />
       <QueryClientProvider client={queryClient}>
-        <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+        <SessionContext.Provider value={value}>
+          {children}
+          {status === 'authenticated' && profile?.permissions?.includes('approval.owner.direct') ? (
+            <OwnerDirect />
+          ) : null}
+        </SessionContext.Provider>
       </QueryClientProvider>
     </LocaleProvider>
   );

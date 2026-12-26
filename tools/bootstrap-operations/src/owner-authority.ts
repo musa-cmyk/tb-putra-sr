@@ -7,8 +7,9 @@ import { resolveOperationsBootstrapActor } from './bootstrap.js';
 
 // SETUP-03 (Owner decision 2026-11-19, DEMO-B3c): in a new store the Owner account holds every
 // work permission, so it can create the cashier, warehouse and checker roles itself without a
-// technician. F0-A stays intact: the Owner can still only grant what it holds, and maker-checker
-// still forbids approving its own requests (allow_self_approval=false on every policy step).
+// technician. F0-A stays intact: the Owner can still only grant what it holds. Policy steps keep
+// allow_self_approval=false; the Owner puts own requests into effect through the permission
+// approval.owner.direct, with a written reason (OWNER-DIRECT-01, Owner decision 2026-12-26).
 //
 // The Owner is the store's bootstrap SYSTEM_ADMIN. One system role BUSINESS_OWNER receives an ALLOW
 // row for every permission in the catalog that the role does not have yet; a row someone set for

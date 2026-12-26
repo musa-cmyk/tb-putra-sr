@@ -274,11 +274,35 @@ interface ApiRequestOptions {
   renewExpiredToken?: boolean;
 }
 
-export function apiRequest<T>(
+type CommandListener = (command: { companyId: string; since: string }) => void;
+const commandListeners = new Set<CommandListener>();
+
+/** Tells a listener about every saved change (not sign-in, not the approval decision itself). */
+export function onCommandSaved(listener: CommandListener): () => void {
+  commandListeners.add(listener);
+  return () => commandListeners.delete(listener);
+}
+
+export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
-  return executeApiRequest<T>(path, options);
+  const started = performance.now();
+  const response = await executeApiRequest<T>(path, options);
+  if (
+    commandListeners.size &&
+    options.companyId &&
+    (options.method ?? 'GET') !== 'GET' &&
+    // An import commit makes one price request per row; its own screen approves those together.
+    !/^\/api\/v1\/(auth|me|approval-requests)(\/|$)|\/migration-batches\/[^/]+\/commit$/.test(path)
+  ) {
+    // Server clock, because the requests made by this change carry server times.
+    const since = Date.parse(response.meta?.server_time) - (performance.now() - started) - 2_000;
+    if (Number.isFinite(since))
+      for (const listener of commandListeners)
+        listener({ companyId: options.companyId, since: new Date(since).toISOString() });
+  }
+  return response;
 }
 
 export interface OperationalContext {

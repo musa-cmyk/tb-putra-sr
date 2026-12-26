@@ -25,7 +25,15 @@ export interface ApprovalAdapterContext {
   actionCode: string;
   subjectId: string;
   subject: ApprovalSubjectState;
+  /**
+   * OWNER-DIRECT-01: set only by the approval engine, after it checked that the maker holds
+   * `approval.owner.direct`. Domain adapters refuse a maker as checker unless this is true.
+   */
+  ownerDirect?: boolean;
 }
+
+/** OWNER-DIRECT-01: the store Owner may put their own request into effect, with a reason. */
+export const OWNER_DIRECT_PERMISSION = 'approval.owner.direct';
 
 export interface ApprovalSubjectDomainEvent {
   aggregateType: string;

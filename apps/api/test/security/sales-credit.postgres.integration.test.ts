@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { local024Postgres } from '../helpers/local024-postgres.js';
+import { asOwner } from '../helpers/owner-direct.fixture.js';
 import { salesOrderApprovalFixture } from '../helpers/sales-order-approval.fixture.js';
 import { InventoryPostingService } from '../../src/modules/inventory/inventory-posting.service.js';
 import { DocumentNumberService } from '../../src/modules/purchasing/document-number.service.js';
@@ -318,6 +319,30 @@ describe.skipIf(!process.env.LOCAL024_RUN)('CRD-01b penjualan kredit di kasir', 
     const failed = results.find((x) => x.status === 'rejected') as PromiseRejectedResult;
     expect(failed.reason).toMatchObject({ code: 'CREDIT_LIMIT_EXCEEDED' });
   });
+
+  it('06b OWNER-DIRECT-01 Pemilik memberlakukan pengecualian kreditnya sendiri dengan alasan', async () => {
+    const c = await customer('Langganan Pemilik', { limit: '1', term: 14 });
+    const r = await override(await confirmed(c.id));
+    const mine = (comment?: string) =>
+      f.actions.record(f.cashier, r.approval.id, randomUUID(), {
+        action: 'APPROVE',
+        expectedVersion: 1,
+        ...(comment ? { comment } : {}),
+      });
+    await expect(mine('Coba')).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await asOwner(
+      f.db,
+      { company: f.company, user: f.cashier.userId, approverRole: f.checkerRole },
+      async () => {
+        await mine('Langganan lama, saya yang tanggung');
+      },
+    );
+    const row = (
+      await sql<{ status: string; approved_by: string }>`SELECT status,approved_by
+        FROM sales_credit_overrides WHERE id=${r.id}::uuid`.execute(f.db)
+    ).rows[0]!;
+    expect(row).toEqual({ status: 'APPROVED', approved_by: f.cashier.userId });
+  }, 30000);
 
   it('07 database menolak kredit tanpa saksi dan perubahan riwayat', async () => {
     const c = await customer('Jalan pintas', { limit: '100000000', term: 14 });

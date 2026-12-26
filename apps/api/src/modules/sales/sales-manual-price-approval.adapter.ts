@@ -150,7 +150,7 @@ export class SalesManualPriceApprovalAdapter implements ApprovalSubjectAdapter, 
       throw new AppError(409, 'VERSION_CONFLICT', 'Snapshot proposal berbeda.');
     if (!row.snapshot_json.approval_required)
       throw new AppError(409, 'STATE_CONFLICT', 'F0-B khusus ini hanya untuk harga bawah minimum.');
-    if (context.actor.userId !== row.created_by)
+    if (context.actor.userId !== row.created_by || context.ownerDirect)
       await authorizeSalesManualPosOperation(
         context.transaction,
         context.actor,
@@ -217,7 +217,7 @@ export class SalesManualPriceApprovalAdapter implements ApprovalSubjectAdapter, 
   ): Promise<ApprovalSubjectActivationResult> {
     await this.validateProposal(context, input, version);
     const row = this.row(context);
-    if (context.actor.userId === row.created_by)
+    if (context.actor.userId === row.created_by && !context.ownerDirect)
       throw new AppError(403, 'FORBIDDEN', 'Maker tidak boleh menjadi checker proposal harga.');
     const approval = (
       await sql<{
