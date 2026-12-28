@@ -155,7 +155,11 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
         </details>
       </form>
       {invalid ? <Notice kind="error">{t.invalid}</Notice> : null}
-      {visible && busy ? <p role="status">{t.loading}</p> : null}
+      {visible && busy ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {visible && query.isError ? (
         <Notice kind="error">
           {withErrorTrace(t.error, query.error instanceof ApiError ? query.error : {})}{' '}
@@ -211,7 +215,7 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
                       <td>{row.method_name}</td>
                       <td>{formatDateTime(row.received_at)}</td>
                       <td>
-                        <StatusBadge>{t.states[row.status]}</StatusBadge>
+                        <StatusBadge status={row.status}>{t.states[row.status]}</StatusBadge>
                       </td>
                       <td className="num">{rupiah(row.total_amount, locale)}</td>
                     </tr>

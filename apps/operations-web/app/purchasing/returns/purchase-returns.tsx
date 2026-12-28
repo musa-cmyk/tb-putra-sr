@@ -305,7 +305,13 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                   <td className="nowrap">{r.return_date}</td>
                   <td className="num">{rupiah(locale, r.return_value)}</td>
                   <td>
-                    <StatusBadge>
+                    <StatusBadge
+                      status={
+                        r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? '')
+                          ? 'REJECTED'
+                          : r.status
+                      }
+                    >
                       {r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? '')
                         ? t.rejected
                         : t.statuses[r.status]}

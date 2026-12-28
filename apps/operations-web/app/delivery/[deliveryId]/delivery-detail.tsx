@@ -60,7 +60,11 @@ export function DeliveryDetailView({ id }: { id: string }) {
       <AppHeader />
       <PageShell eyebrow="DLV-03" title={data?.document_no ?? text.detail}>
         <HeaderActions>
-          {data ? <StatusBadge>{deliveryStatusLabels[locale][data.status]}</StatusBadge> : null}
+          {data ? (
+            <StatusBadge status={data.status}>
+              {deliveryStatusLabels[locale][data.status]}
+            </StatusBadge>
+          ) : null}
           <IconLink icon="back" label={text.back} href={{ pathname: '/delivery' }} />
           {data ? (
             <IconLink
@@ -71,7 +75,11 @@ export function DeliveryDetailView({ id }: { id: string }) {
           ) : null}
         </HeaderActions>
         <PageHelp>{text.notice}</PageHelp>
-        {query.isFetching ? <p role="status">{text.loading}</p> : null}
+        {query.isFetching ? (
+          <p role="status" className="loading-text">
+            {text.loading}
+          </p>
+        ) : null}
         {missing ? (
           <Notice>{text.missing}</Notice>
         ) : query.isError ? (

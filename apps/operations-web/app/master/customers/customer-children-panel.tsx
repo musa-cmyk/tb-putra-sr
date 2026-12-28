@@ -54,7 +54,9 @@ export function CustomerChildrenPanel({ customer, kind }: { customer: Customer; 
       {!context.can(`${prefix}.read`) ? (
         <Notice>{t.childDenied}</Notice>
       ) : query.isPending ? (
-        <p role="status">{t.childLoading}</p>
+        <p role="status" className="loading-text">
+          {t.childLoading}
+        </p>
       ) : query.isError ? (
         <>
           <CommandError error={query.error} />
@@ -78,7 +80,9 @@ export function CustomerChildrenPanel({ customer, kind }: { customer: Customer; 
               <article key={row.id}>
                 <div className="row-title">
                   <h3>{'name' in row ? row.name : row.label}</h3>
-                  <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
+                  <StatusBadge status={row.active}>
+                    {row.active ? t.active : t.inactive}
+                  </StatusBadge>
                 </div>
                 <dl>
                   {('name' in row

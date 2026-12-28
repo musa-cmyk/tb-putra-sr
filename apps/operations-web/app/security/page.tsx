@@ -155,7 +155,7 @@ export default function SecurityPage() {
               <h2>{t('multiFactorAuthentication')}</h2>
               <p>
                 {t('status')}:{' '}
-                <StatusBadge>
+                <StatusBadge status={Boolean(profile?.user.mfa_enabled)}>
                   {profile?.user.mfa_enabled ? t('sessionActive') : t('notEnabled')}
                 </StatusBadge>
               </p>
@@ -195,7 +195,11 @@ export default function SecurityPage() {
             </section>
             <section className="card stack">
               <h2>{t('activeSessions')}</h2>
-              {sessions.isLoading ? <p role="status">{t('loadingSessions')}</p> : null}
+              {sessions.isLoading ? (
+                <p role="status" className="loading-text">
+                  {t('loadingSessions')}
+                </p>
+              ) : null}
               {sessions.isError ? <Notice kind="error">{t('sessionsUnavailable')}</Notice> : null}
               <div className="table-wrap">
                 <table>
@@ -223,7 +227,15 @@ export default function SecurityPage() {
                           ) : null}
                         </td>
                         <td>
-                          <StatusBadge>
+                          <StatusBadge
+                            tone={
+                              session.status === 'ACTIVE'
+                                ? 'good'
+                                : session.status === 'REVOKED'
+                                  ? 'bad'
+                                  : 'off'
+                            }
+                          >
                             {session.status === 'ACTIVE'
                               ? t('sessionActive')
                               : session.status === 'REVOKED'

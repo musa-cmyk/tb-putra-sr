@@ -84,7 +84,7 @@ export function NonCashReceiptView({
         <div>
           <dt>{t.status}</dt>
           <dd>
-            <StatusBadge>{t.states[data.status] ?? data.status}</StatusBadge>
+            <StatusBadge status={data.status}>{t.states[data.status] ?? data.status}</StatusBadge>
           </dd>
         </div>
         <div>
@@ -162,7 +162,11 @@ export function NonCashReceiptDetail({ id }: { id: string }) {
         <IconLink icon="back" label={t.back} href="/payments/receipts" />
       </HeaderActions>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
-      {!data && !problem ? <p role="status">{t.loading}</p> : null}
+      {!data && !problem ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {data ? (
         <NonCashReceiptView
           data={data}

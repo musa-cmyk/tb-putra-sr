@@ -242,7 +242,11 @@ export function InventoryOverviewContent() {
           <IconButton icon="search" tone="primary" label={t('apply')} type="submit" />
         </div>
       </form>
-      {summary.isLoading ? <p role="status">{t('loading')}</p> : null}
+      {summary.isLoading ? (
+        <p role="status" className="loading-text">
+          {t('loading')}
+        </p>
+      ) : null}
       {summary.isError ? (
         <Notice kind="error">
           {message(summary.error, t('failure'))}{' '}
@@ -334,7 +338,11 @@ export function InventoryOverviewContent() {
       {canReadEvidence ? (
         <section className="card stack">
           <h2>{t('reconciliation')}</h2>
-          {evidence.isLoading ? <p role="status">{t('loading')}</p> : null}
+          {evidence.isLoading ? (
+            <p role="status" className="loading-text">
+              {t('loading')}
+            </p>
+          ) : null}
           {evidence.isError ? (
             <Notice kind="error">
               {message(evidence.error, t('failure'))}
@@ -353,7 +361,7 @@ export function InventoryOverviewContent() {
                         <strong>
                           <DocumentNumber value={item.document_no} />
                         </strong>
-                        <StatusBadge>
+                        <StatusBadge status={item.reconciliation_status}>
                           {t(
                             item.reconciliation_status === 'RECONCILED'
                               ? 'matched'
@@ -457,7 +465,11 @@ export function StockReservationsContent() {
           <IconButton icon="search" tone="primary" label={t('apply')} type="submit" />
         </div>
       </form>
-      {reservations.isLoading ? <p role="status">{t('loading')}</p> : null}
+      {reservations.isLoading ? (
+        <p role="status" className="loading-text">
+          {t('loading')}
+        </p>
+      ) : null}
       {reservations.isError ? (
         <Notice kind="error">
           {message(reservations.error, t('failure'))}
@@ -514,7 +526,9 @@ export function StockReservationsContent() {
                         )}
                       </td>
                       <td>
-                        <StatusBadge>{t(`reservation_${item.status}`)}</StatusBadge>
+                        <StatusBadge status={item.status}>
+                          {t(`reservation_${item.status}`)}
+                        </StatusBadge>
                       </td>
                       <td>{item.location_code}</td>
                       <td className="num">

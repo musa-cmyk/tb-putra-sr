@@ -458,7 +458,11 @@ export function SalesSummaryReport() {
             </Button>
           </HeaderActions>
         ) : null}
-        {loading ? <p role="status">{t.loading}</p> : null}
+        {loading ? (
+          <p role="status" className="loading-text">
+            {t.loading}
+          </p>
+        ) : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {data ? <SalesSummaryView data={data} locale={locale} /> : null}
       </PageShell>

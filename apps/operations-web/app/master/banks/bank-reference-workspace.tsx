@@ -142,7 +142,11 @@ function List({ enabled }: { enabled: boolean }) {
         </div>
       </form>
       {invalid ? <Notice kind="error">{t.invalidFilter}</Notice> : null}
-      {enabled && b.allowed && busy ? <p role="status">{t.loading}</p> : null}
+      {enabled && b.allowed && busy ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {enabled && b.allowed && q.isError ? (
         <Notice kind="error">
           <span>{denied(q.error) ? t.forbidden : t.unavailable}</span>{' '}
@@ -189,7 +193,9 @@ function List({ enabled }: { enabled: boolean }) {
                         {row.branch_id ? `${row.branch_code} — ${row.branch_name}` : t.global}
                       </td>
                       <td>
-                        <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
+                        <StatusBadge status={row.active}>
+                          {row.active ? t.active : t.inactive}
+                        </StatusBadge>
                       </td>
                       <td>
                         <IconLink
@@ -272,7 +278,11 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
       {!enabled ? <Notice>{t.inactiveFeature}</Notice> : null}
       {!b.allowed ? <Notice kind="error">{t.forbidden}</Notice> : null}
       {!valid ? <Notice kind="error">{t.invalidLink}</Notice> : null}
-      {enabled && b.allowed && valid && q.isFetching ? <p role="status">{t.loading}</p> : null}
+      {enabled && b.allowed && valid && q.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {enabled && b.allowed && valid && q.isError ? (
         <Notice kind="error">
           <span>{message}</span> {withErrorTrace('', q.error instanceof ApiError ? q.error : {})}

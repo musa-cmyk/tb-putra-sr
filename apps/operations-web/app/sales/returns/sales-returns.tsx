@@ -516,7 +516,9 @@ export function SalesReturns({
                       <td>{r.customer_name ?? '—'}</td>
                       <td className="num">{rupiah(locale, r.return_value)}</td>
                       <td>
-                        <StatusBadge>{t.status[r.status] ?? r.status}</StatusBadge>
+                        <StatusBadge status={r.status}>
+                          {t.status[r.status] ?? r.status}
+                        </StatusBadge>
                       </td>
                       {canAct ? (
                         <td>

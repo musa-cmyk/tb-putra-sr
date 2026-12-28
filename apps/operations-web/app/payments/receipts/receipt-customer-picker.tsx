@@ -95,7 +95,11 @@ export function ReceiptCustomerPicker({
       </label>
       <IconButton icon="search" label={t.findCustomer} disabled={!can || busy} onClick={find} />
       {invalid ? <Notice kind="error">{t.customerInvalid}</Notice> : null}
-      {can && busy ? <p role="status">{t.customerLoading}</p> : null}
+      {can && busy ? (
+        <p role="status" className="loading-text">
+          {t.customerLoading}
+        </p>
+      ) : null}
       {can && query.isError ? (
         <Notice kind="error">
           {withErrorTrace(t.customerError, query.error instanceof ApiError ? query.error : {})}{' '}

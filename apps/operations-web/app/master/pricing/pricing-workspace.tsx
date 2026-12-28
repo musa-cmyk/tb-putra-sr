@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Field, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
+import { Button, Field, Notice, PageShell, StatusBadge, toneOf } from '@tbpsr/ui';
 import type { components } from '@tbpsr/api-client';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
@@ -667,7 +667,17 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
         </div>
       </dl>
       <div className={styles.name}>
-        <StatusBadge>
+        <StatusBadge
+          tone={
+            row.active
+              ? row.currently_effective
+                ? 'good'
+                : ended(row)
+                  ? 'off'
+                  : 'wait'
+              : toneOf(row.approval_status)
+          }
+        >
           {row.active
             ? row.currently_effective
               ? m.active

@@ -89,7 +89,9 @@ export function LedgerView({
                     <strong>{money(i.balance)}</strong>
                   </td>
                   <td>
-                    {i.bucket ? <StatusBadge>{t.buckets[i.bucket]}</StatusBadge> : null}
+                    {i.bucket ? (
+                      <StatusBadge status={i.bucket}>{t.buckets[i.bucket]}</StatusBadge>
+                    ) : null}
                     {i.days_past_due ? ` ${i.days_past_due} ${t.days}` : ''}
                   </td>
                 </tr>
@@ -191,7 +193,11 @@ export function CustomerReceivableLedger({ customerId }: { customerId: string })
             onClick={() => void load()}
           />
         </HeaderActions>
-        {loading ? <p role="status">{t.loading}</p> : null}
+        {loading ? (
+          <p role="status" className="loading-text">
+            {t.loading}
+          </p>
+        ) : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {data ? (
           <LedgerView

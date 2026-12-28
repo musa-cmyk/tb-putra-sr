@@ -437,7 +437,7 @@ function ConfirmSession() {
           <section className="card stack" aria-label="Ringkasan pesanan">
             <div className="section-head">
               <h2>{order.document_no}</h2>
-              <StatusBadge>{salesStateName(order.status)}</StatusBadge>
+              <StatusBadge status={order.status}>{salesStateName(order.status)}</StatusBadge>
             </div>
             <dl>
               <div>

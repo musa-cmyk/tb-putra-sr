@@ -4,6 +4,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { areaOf } from './areas';
 import { Icon, type IconName } from './icons';
 import { LanguageSwitch } from '../lib/i18n';
 import { ThemeSwitch } from '../lib/theme';
@@ -117,6 +118,7 @@ export function TopBar({
                 key={item.href}
                 href={item.href}
                 className="topbar-link"
+                data-area={areaOf(item.href)}
                 aria-label={(en ? 'Quick: ' : 'Cepat: ') + label}
                 aria-current={pathname === item.href ? 'page' : undefined}
               >

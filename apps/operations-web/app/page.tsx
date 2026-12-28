@@ -8,6 +8,7 @@ import { OwnerDashboard } from './owner-dashboard';
 import { Protected } from './components/protected';
 import { useLocale } from './lib/i18n';
 import { useSession } from './providers';
+import { areaOf } from './components/areas';
 import { Icon, type IconName } from './components/icons';
 import { IconLink } from './components/tidy';
 
@@ -171,7 +172,12 @@ export default function HomePage() {
                 const [title, body] = en ? item.en : item.id;
                 return (
                   <li key={item.href}>
-                    <Link className="shortcut" href={item.href} data-tip={body}>
+                    <Link
+                      className="shortcut"
+                      href={item.href}
+                      data-tip={body}
+                      data-area={areaOf(item.href)}
+                    >
                       <span className="shortcut-icon">
                         <Icon name={item.icon} size={22} />
                       </span>

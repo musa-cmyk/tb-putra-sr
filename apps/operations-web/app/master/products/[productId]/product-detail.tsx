@@ -172,7 +172,9 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                   <p className="eyebrow">{product.data.code}</p>
                   <h2 id="product-heading">{t('productDetail')}</h2>
                 </div>
-                <StatusBadge>{product.data.active ? t('active') : t('inactive')}</StatusBadge>
+                <StatusBadge status={product.data.active}>
+                  {product.data.active ? t('active') : t('inactive')}
+                </StatusBadge>
               </div>
               <ProductPhotoEditor
                 product={product.data}
@@ -531,7 +533,7 @@ function SkuWorkspace({
           <p className="eyebrow">{t('skuSelected')}</p>
           <h2 id="sku-workspace-heading">{sku.sku}</h2>
         </div>
-        <StatusBadge>{sku.active ? t('active') : t('inactive')}</StatusBadge>
+        <StatusBadge status={sku.active}>{sku.active ? t('active') : t('inactive')}</StatusBadge>
       </div>
       {error ? <Notice kind="error">{error}</Notice> : null}
       {proposalDocument ? (

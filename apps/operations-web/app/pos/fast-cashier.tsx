@@ -655,7 +655,8 @@ export function FastCashier({
 
         <div className={styles.totalBox} aria-live="polite">
           <span>Total</span>
-          <strong data-testid="fast-total">
+          {/* A new key plays the short pop again when the total changes. */}
+          <strong key={total ?? 'none'} data-testid="fast-total">
             {!cart.lines.length ? rp('0') : total ? rp(total) : 'Menghitung…'}
           </strong>
           {receipt && fresh ? <small>{receipt.document_no}</small> : null}
@@ -714,7 +715,7 @@ export function FastCashier({
             ) : null}
             <button
               type="button"
-              className={styles.payButton}
+              className={`go ${styles.payButton}`}
               disabled={!cart.lines.length || busy || !tenderOk}
               onClick={() => void pay()}
             >

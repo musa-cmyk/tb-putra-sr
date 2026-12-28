@@ -106,7 +106,11 @@ function MetadataPicker<T extends Choice>({
         onClick={find}
       />
       {invalid ? <Notice kind="error">{t.searchInvalid}</Notice> : null}
-      {enabled && busy ? <p role="status">{t.loading}</p> : null}
+      {enabled && busy ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {enabled && query.isError ? (
         <Notice kind="error">
           <span>{t.readError}</span>{' '}

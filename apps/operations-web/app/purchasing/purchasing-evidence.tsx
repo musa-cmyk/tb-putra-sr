@@ -174,7 +174,7 @@ export function CommercialEvidence({
                 <Link href={`/purchasing/invoices/${invoice.id}` as Route}>
                   {purchasingText(invoice.supplier_invoice_no)}
                 </Link>
-                <StatusBadge>
+                <StatusBadge status={purchasingText(invoice.match_status)}>
                   {invoice.match_status === 'MATCHED'
                     ? text.invoice.verified
                     : purchasingText(invoice.match_status)}

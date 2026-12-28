@@ -403,7 +403,11 @@ export function SalesCredit({ orderId }: { orderId: string }) {
             </Link>
           </Notice>
         ) : null}
-        {loading && !data ? <p role="status">{t.loading}</p> : null}
+        {loading && !data ? (
+          <p role="status" className="loading-text">
+            {t.loading}
+          </p>
+        ) : null}
         {data ? (
           <SalesCreditView
             data={data}

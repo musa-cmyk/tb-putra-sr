@@ -121,7 +121,11 @@ function EmployeeWorkspace({ boundary }: { boundary: string }) {
           />
         </div>
       </form>
-      {list.isFetching ? <p role="status">{t.loading}</p> : null}
+      {list.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {list.isError ? (
         <Notice kind="error">
           {feedback(list.error)}
@@ -136,7 +140,11 @@ function EmployeeWorkspace({ boundary }: { boundary: string }) {
         </Notice>
       ) : null}
       {rows?.length === 0 ? <Notice>{t.empty}</Notice> : null}
-      {selected && detail.isFetching ? <p role="status">{t.loading}</p> : null}
+      {selected && detail.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {selected && detail.isError ? (
         <Notice kind="error">
           {feedback(detail.error)}
@@ -207,7 +215,7 @@ function EmployeeWorkspace({ boundary }: { boundary: string }) {
                   <td>{e.branch_name ?? e.branch_code ?? t.unassigned}</td>
                   <td>{t.statuses[e.employment_status] ?? e.employment_status}</td>
                   <td>
-                    <StatusBadge>{e.active ? t.active : t.inactive}</StatusBadge>
+                    <StatusBadge status={e.active}>{e.active ? t.active : t.inactive}</StatusBadge>
                   </td>
                   <td>
                     <IconButton

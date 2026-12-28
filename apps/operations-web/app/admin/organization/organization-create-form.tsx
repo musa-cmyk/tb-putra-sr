@@ -111,7 +111,11 @@ function ParentPicker({
             ))
           : null}
       </select>
-      {page.isFetching ? <p role="status">{t.loading}</p> : null}
+      {page.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {page.isError ? (
         <p role="alert">
           {t.parentError}

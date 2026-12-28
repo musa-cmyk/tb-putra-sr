@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocale } from '../lib/i18n';
+import { areaOf } from './areas';
 import { Icon, type IconName } from './icons';
 import { MakerCredit } from './maker-credit';
 import { TopBar } from './top-bar';
@@ -411,6 +412,7 @@ export function AppHeader() {
       key={item.href}
       href={item.href}
       className="sidebar-link"
+      data-area={item.href === '/' ? undefined : areaOf(item.href)}
       aria-current={active === item.href ? 'page' : undefined}
       data-tip={menuHelp[item.href]?.[en ? 1 : 0]}
       data-tip-side="right"
