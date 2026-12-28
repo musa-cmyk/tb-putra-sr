@@ -133,7 +133,7 @@ export function CustomerCreditView({
       {profile ? (
         <>
           <p>
-            <StatusBadge>
+            <StatusBadge tone={stopped ? 'bad' : profile.credit_allowed ? 'good' : 'off'}>
               {stopped ? t.stopped : profile.credit_allowed ? t.allowed : t.notAllowed}
             </StatusBadge>
           </p>

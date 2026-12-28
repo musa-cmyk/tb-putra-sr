@@ -6,7 +6,10 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from './lib/api';
 import { useLocale } from './lib/i18n';
 import { useSession } from './providers';
+import { areaOf } from './components/areas';
+import { Icon, type IconName } from './components/icons';
 import { LineChart, fillDays } from './components/line-chart';
+import type { Tone } from '@tbpsr/ui';
 
 // DASH-01: a short "today" overview on the home page. Every card is read only, shown only when
 // the account holds the permission behind it (the server enforces it again) and links to the full
@@ -59,6 +62,8 @@ const text = {
       n ? `${n}${more ? '+' : ''} permintaan` : 'Tidak ada yang menunggu',
     open: 'Lihat',
     trend: 'Penjualan bersih 14 hari terakhir',
+    up: (v: string) => `Naik ${v} dari kemarin`,
+    down: (v: string) => `Turun ${v} dari kemarin`,
   },
   'en-US': {
     heading: "Today's overview",
@@ -76,6 +81,8 @@ const text = {
       n ? `${n}${more ? '+' : ''} requests` : 'Nothing waiting',
     open: 'Open',
     trend: 'Net sales, last 14 days',
+    up: (v: string) => `Up ${v} from yesterday`,
+    down: (v: string) => `Down ${v} from yesterday`,
   },
 } as const;
 
@@ -158,7 +165,23 @@ export function OwnerDashboard() {
       )
     : [];
 
-  const cards: { key: string; title: string; value: string; note: string; href: Route }[] = [];
+  // Today against yesterday, from the same 14 days the chart draws.
+  const yesterday = trendPoints.at(-2)?.value;
+  const difference =
+    sales.data && yesterday !== undefined
+      ? Number(sales.data.totals.net_sales) - yesterday
+      : undefined;
+  const cards: {
+    key: string;
+    title: string;
+    value: string;
+    note: string;
+    href: Route;
+    icon: IconName;
+    /** Colours the note when it needs attention. */
+    tone?: Tone | undefined;
+    change?: number | undefined;
+  }[] = [];
   if (sales.data)
     cards.push({
       key: 'sales',
@@ -166,6 +189,8 @@ export function OwnerDashboard() {
       value: rupiah(sales.data.totals.net_sales),
       note: `${t.invoices(sales.data.totals.invoices)} · ${t.returns(sales.data.totals.returns_settled)}`,
       href: '/reports/sales',
+      icon: 'chart',
+      change: difference || undefined,
     });
   if (cash.data) {
     const open = cash.data.filter((s) => s.status === 'OPEN');
@@ -175,6 +200,7 @@ export function OwnerDashboard() {
       value: rupiah(open.reduce((sum, s) => sum + cents(s.expected_amount_cache), 0n)),
       note: t.drawers(open.length),
       href: '/cash/sessions',
+      icon: 'cash',
     });
   }
   if (receivables.data) {
@@ -186,6 +212,8 @@ export function OwnerDashboard() {
       value: rupiah(tt.outstanding),
       note: t.overdue(rupiah(overdue)),
       href: '/finance/receivables',
+      icon: 'clock',
+      tone: overdue > 0n ? 'bad' : undefined,
     });
   }
   if (lowStock.data)
@@ -195,6 +223,8 @@ export function OwnerDashboard() {
       value: String(lowStock.data.total),
       note: t.lowStockCount(lowStock.data.total),
       href: '/inventory',
+      icon: 'boxes',
+      tone: lowStock.data.total ? 'bad' : 'good',
     });
   if (approvals.data)
     cards.push({
@@ -203,6 +233,8 @@ export function OwnerDashboard() {
       value: String(approvals.data.length),
       note: t.approvalCount(approvals.data.length, approvals.data.length >= 100),
       href: '/approvals',
+      icon: 'approve',
+      tone: approvals.data.length ? 'wait' : 'good',
     });
   if (!cards.length && !trendPoints.length) return null;
 
@@ -216,12 +248,25 @@ export function OwnerDashboard() {
           <li key={card.key}>
             <Link
               className="stat-card"
+              data-area={card.key === 'sales' ? 'sales' : areaOf(card.href)}
               href={card.href}
               aria-label={`${card.title}: ${card.value}`}
             >
-              <span>{card.title}</span>
+              <span className="stat-title">
+                <span className="stat-icon">
+                  <Icon name={card.icon} size={18} />
+                </span>
+                {card.title}
+              </span>
               <strong>{card.value}</strong>
-              <span>{card.note}</span>
+              {card.change ? (
+                <span className="change" data-change={card.change > 0 ? 'up' : 'down'}>
+                  {(card.change > 0 ? t.up : t.down)(rupiah(String(Math.abs(card.change))))}
+                </span>
+              ) : null}
+              <span className="stat-note" data-tone={card.tone}>
+                {card.note}
+              </span>
             </Link>
           </li>
         ))}

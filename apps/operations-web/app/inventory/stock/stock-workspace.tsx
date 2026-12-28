@@ -48,7 +48,7 @@ function StockState({ item }: { item: StockBalance }) {
       <span aria-hidden="true">⚠</span> {t('negativeAnomaly')}
     </span>
   ) : (
-    <StatusBadge>{t('normal')}</StatusBadge>
+    <StatusBadge tone="good">{t('normal')}</StatusBadge>
   );
 }
 

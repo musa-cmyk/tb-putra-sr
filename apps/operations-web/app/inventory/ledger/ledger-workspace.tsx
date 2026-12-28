@@ -134,9 +134,14 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
               </td>
               <td>{item.location_name}</td>
               <td>
-                <StatusBadge>{movement(item.movement_type)}</StatusBadge>
+                <StatusBadge status={item.movement_type}>
+                  {movement(item.movement_type)}
+                </StatusBadge>
               </td>
-              <td className="num">
+              <td
+                className="num change"
+                data-change={item.qty_delta_base.startsWith('-') ? 'out' : 'up'}
+              >
                 <Quantity value={item.qty_delta_base} />
               </td>
               <td className="num">
@@ -171,7 +176,7 @@ function LedgerCards({ items }: { items: InventoryLedgerEntry[] }) {
                 {formatDateTime(item.occurred_at, 'medium')}
               </span>
             </div>
-            <StatusBadge>{movement(item.movement_type)}</StatusBadge>
+            <StatusBadge status={item.movement_type}>{movement(item.movement_type)}</StatusBadge>
           </div>
           <dl className="inventory-card-grid">
             <div>

@@ -261,7 +261,9 @@ export function ApprovalInboxContent() {
                       </Link>
                     </h2>
                   </div>
-                  <StatusBadge>{t(statusMessageKeys[item.effective_status])}</StatusBadge>
+                  <StatusBadge status={item.effective_status}>
+                    {t(statusMessageKeys[item.effective_status])}
+                  </StatusBadge>
                 </div>
                 <ApprovalData data={shortFacts(item.subject_summary)} names={names} empty={null} />
                 <dl className="approval-who">

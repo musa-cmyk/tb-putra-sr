@@ -326,7 +326,9 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                   {formatDateTime(detail.data.requested_at, 'medium')}
                 </p>
               </div>
-              <StatusBadge>{t(statusMessageKeys[detail.data.effective_status])}</StatusBadge>
+              <StatusBadge status={detail.data.effective_status}>
+                {t(statusMessageKeys[detail.data.effective_status])}
+              </StatusBadge>
             </div>
             {detail.data.is_overdue ? (
               <p className="approval-warning" role="status">
@@ -378,10 +380,12 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                     disabled={decisionLocked || !actionable}
                     className={
                       action === 'APPROVE'
-                        ? undefined
+                        ? 'go'
                         : action === 'CANCEL'
                           ? 'danger'
-                          : 'secondary'
+                          : action === 'REJECT'
+                            ? 'secondary refuse'
+                            : 'secondary'
                     }
                     onClick={() => {
                       if (decisionLocked || !actionable) return;
@@ -436,7 +440,13 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                   <button
                     ref={confirmRef}
                     type="button"
-                    className={selectedAction === 'CANCEL' ? 'danger' : undefined}
+                    className={
+                      selectedAction === 'APPROVE'
+                        ? 'go'
+                        : selectedAction === 'CANCEL' || selectedAction === 'REJECT'
+                          ? 'danger'
+                          : undefined
+                    }
                     disabled={decisionLocked}
                     onClick={() => void submitAction()}
                   >

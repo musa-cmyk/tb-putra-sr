@@ -254,7 +254,11 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
               <IconButton icon="refresh" label={text.reload} type="submit" />
             </div>
           </form>
-          {list.isLoading ? <p role="status">{text.loading}</p> : null}
+          {list.isLoading ? (
+            <p role="status" className="loading-text">
+              {text.loading}
+            </p>
+          ) : null}
           {list.isError ? (
             <Notice kind="error">{purchasingError(list.error, pageLocale)}</Notice>
           ) : null}
@@ -300,7 +304,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                     row.status === 'PARTIAL_RECEIVED' ? purchase.remainingNotice : undefined
                   }
                 >
-                  <StatusBadge>
+                  <StatusBadge status={row.status ?? row.active !== false}>
                     {statusLabels[row.status ?? ''] ??
                       (row.active === false ? text.inactive : text.active)}
                   </StatusBadge>
@@ -484,7 +488,11 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               </button>
             ) : null}
           </HeaderActions>
-          {detail.isLoading ? <p role="status">{text.loading}</p> : null}
+          {detail.isLoading ? (
+            <p role="status" className="loading-text">
+              {text.loading}
+            </p>
+          ) : null}
           {detail.isError ? (
             <Notice kind="error">{purchasingError(detail.error, pageLocale)}</Notice>
           ) : null}
@@ -495,7 +503,14 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
           {row ? (
             <>
               <div className="status-line">
-                <StatusBadge>
+                <StatusBadge
+                  status={
+                    (row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
+                    (row.approval_status === 'EXPIRED' || row.approval_status === 'CANCELLED')
+                      ? row.approval_status
+                      : (row.status ?? row.active !== false)
+                  }
+                >
                   {(row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
                   row.approval_status === 'EXPIRED'
                     ? purchase.expired

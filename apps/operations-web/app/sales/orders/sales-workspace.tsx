@@ -223,7 +223,11 @@ function SalesListContent({ context }: { context: ReturnType<typeof useContext> 
             </div>
           </details>
         </form>
-        {query.isFetching && <p role="status">{m.loading}</p>}
+        {query.isFetching && (
+          <p role="status" className="loading-text">
+            {m.loading}
+          </p>
+        )}
         {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
         {data && !data.items.length && <p role="status">{m.empty}</p>}
         {data?.items.length ? (
@@ -284,7 +288,9 @@ function SalesListContent({ context }: { context: ReturnType<typeof useContext> 
                     <td>{row.customer_name ?? m.walkIn}</td>
                     <td>{row.branch_name}</td>
                     <td>
-                      <StatusBadge>{m.states[row.status]}</StatusBadge>
+                      <StatusBadge status={row.status === 'LOCKED' ? 'CLOSED' : row.status}>
+                        {m.states[row.status]}
+                      </StatusBadge>
                     </td>
                     <td className="num">
                       {row.currency_code} {formatSalesDecimal(row.grand_total, locale)}
@@ -381,7 +387,11 @@ export function SalesDetail({ id }: { id: string }) {
           </Link>
         ) : null}
       </HeaderActions>
-      {query.isFetching && <p role="status">{m.loading}</p>}
+      {query.isFetching && (
+        <p role="status" className="loading-text">
+          {m.loading}
+        </p>
+      )}
       {query.isError && <Notice kind="error">{error(query.error, m)}</Notice>}
       {data && (
         <section className="card stack">
@@ -389,7 +399,9 @@ export function SalesDetail({ id }: { id: string }) {
             <div>
               <dt>{m.status}</dt>
               <dd>
-                <StatusBadge>{m.states[data.status]}</StatusBadge>
+                <StatusBadge status={data.status === 'LOCKED' ? 'CLOSED' : data.status}>
+                  {m.states[data.status]}
+                </StatusBadge>
               </dd>
             </div>
             <div>

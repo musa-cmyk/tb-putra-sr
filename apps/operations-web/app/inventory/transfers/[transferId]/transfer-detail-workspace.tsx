@@ -232,7 +232,9 @@ function DiscrepancyList({
         <li className="card" key={item.id}>
           <div className="adjustment-list-heading">
             <h3>{statusText(item.category)}</h3>
-            <StatusBadge>{statusText(item.status)}</StatusBadge>
+            <StatusBadge tone={item.status === 'OPEN' ? 'bad' : 'good'}>
+              {statusText(item.status)}
+            </StatusBadge>
           </div>
           <dl>
             <div>
@@ -645,7 +647,9 @@ export function StockTransferDetailContent({
               <section className="card" aria-labelledby="transfer-overview-heading">
                 <div className="adjustment-list-heading">
                   <h2 id="transfer-overview-heading">{t('detail')}</h2>
-                  <StatusBadge>{statusText(transfer.effective_workflow_status)}</StatusBadge>
+                  <StatusBadge status={transfer.effective_workflow_status}>
+                    {statusText(transfer.effective_workflow_status)}
+                  </StatusBadge>
                 </div>
                 <dl>
                   <div>

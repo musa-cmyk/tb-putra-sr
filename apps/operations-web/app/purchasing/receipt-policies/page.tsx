@@ -130,7 +130,11 @@ function PolicyWorkspace() {
               onClick={() => void policies.refetch()}
             />
           </HeaderActions>
-          {policies.isLoading ? <p role="status">{purchase.loadingPolicy}</p> : null}
+          {policies.isLoading ? (
+            <p role="status" className="loading-text">
+              {purchase.loadingPolicy}
+            </p>
+          ) : null}
           {policies.isError ? (
             <Notice kind="error">{purchasingError(policies.error, locale)}</Notice>
           ) : null}
@@ -163,7 +167,9 @@ function PolicyWorkspace() {
                         </dd>
                       </div>
                     </dl>
-                    <StatusBadge>
+                    <StatusBadge
+                      tone={policy.currently_effective ? 'good' : policy.active ? 'wait' : 'off'}
+                    >
                       {policy.currently_effective
                         ? purchase.effective
                         : policy.active

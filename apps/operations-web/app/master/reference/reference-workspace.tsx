@@ -272,7 +272,9 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
                       </>
                     ) : null}
                     <td>
-                      <StatusBadge>{item.active ? t('active') : t('inactive')}</StatusBadge>
+                      <StatusBadge status={item.active}>
+                        {item.active ? t('active') : t('inactive')}
+                      </StatusBadge>
                     </td>
                     <td>
                       <div className="compact-actions">

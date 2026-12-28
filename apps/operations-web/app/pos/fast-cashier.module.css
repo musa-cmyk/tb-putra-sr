@@ -97,6 +97,10 @@
   border-color: var(--strong);
   background: var(--wash);
 }
+.card:active:not(:disabled) {
+  border-color: var(--good);
+  background: var(--good-paper);
+}
 .card:disabled {
   opacity: 0.55;
 }
@@ -119,7 +123,7 @@
   gap: 0.6rem;
   padding: 1rem;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--black);
+  border-top: 4px solid var(--area-sales);
   border-radius: var(--radius);
   background: var(--paper);
   max-height: calc(100dvh - 2rem);
@@ -145,6 +149,7 @@
   padding: 0;
 }
 .line {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -198,7 +203,43 @@
 .totalBox small {
   color: var(--muted);
 }
+/* A new line glows green for a moment, so the cashier sees that the item went in. */
+.line {
+  animation: line-in 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+.line::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.4rem;
+  border-radius: var(--radius);
+  background: var(--good-paper);
+  opacity: 0;
+  pointer-events: none;
+  animation: line-glow 700ms ease-out;
+}
+.line > * {
+  position: relative;
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+@keyframes line-glow {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes total-pop {
+  40% {
+    transform: scale(1.045);
+  }
+}
 .totalBox strong {
+  justify-self: start;
+  transform-origin: 0 60%;
+  animation: total-pop 240ms cubic-bezier(0.23, 1, 0.32, 1);
   font-size: 2rem;
   line-height: 1.1;
 }
@@ -228,6 +269,11 @@
 .done {
   display: grid;
   gap: 0.5rem;
+  padding: 0.8rem;
+  border-left: 4px solid var(--good);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--good-paper);
+  animation: line-in 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .change {
   margin: 0;
@@ -235,6 +281,7 @@
   font-size: 1rem;
 }
 .change strong {
+  color: var(--good);
   font-size: 2.2rem;
 }
 .doneActions {
@@ -262,5 +309,13 @@
   .till {
     position: static;
     max-height: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .line::before,
+  .totalBox strong,
+  .done {
+    animation: none;
   }
 }

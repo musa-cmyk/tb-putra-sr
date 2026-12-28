@@ -163,10 +163,18 @@ function Workspace({ boundary }: { boundary: string }) {
           />
         </div>
       </form>
-      {list.isFetching ? <p role="status">{t.loading}</p> : null}
+      {list.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {list.isError ? feedback(list.error, () => void list.refetch(), list.isFetching) : null}
       {rows?.length === 0 ? <Notice>{t.empty}</Notice> : null}
-      {selected && detail.isFetching ? <p role="status">{t.loading}</p> : null}
+      {selected && detail.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {selected && detail.isError
         ? feedback(detail.error, () => void detail.refetch(), detail.isFetching)
         : null}
@@ -215,7 +223,7 @@ function Workspace({ boundary }: { boundary: string }) {
                   <td>{r.code}</td>
                   <td>{r.name}</td>
                   <td>
-                    <StatusBadge>{r.active ? t.active : t.inactive}</StatusBadge>
+                    <StatusBadge status={r.active}>{r.active ? t.active : t.inactive}</StatusBadge>
                   </td>
                   <td>
                     <IconButton

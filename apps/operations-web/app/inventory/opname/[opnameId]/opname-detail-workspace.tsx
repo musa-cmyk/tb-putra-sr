@@ -331,7 +331,9 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
           <section className="card" aria-labelledby="opname-overview-heading">
             <div className="adjustment-list-heading">
               <h2 id="opname-overview-heading">{t('detail')}</h2>
-              <StatusBadge>{statusText(opname.effective_workflow_label)}</StatusBadge>
+              <StatusBadge status={opname.effective_workflow_label}>
+                {statusText(opname.effective_workflow_label)}
+              </StatusBadge>
             </div>
             {opname.freeze_movement ? (
               <p className="opname-freeze is-frozen">{t('frozen')}</p>

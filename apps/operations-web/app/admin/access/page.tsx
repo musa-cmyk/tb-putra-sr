@@ -417,7 +417,11 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
 
         <section className="card stack">
           <h2>{t('users')}</h2>
-          {users.isFetching ? <p role="status">{t('loadingUsers')}</p> : null}
+          {users.isFetching ? (
+            <p role="status" className="loading-text">
+              {t('loadingUsers')}
+            </p>
+          ) : null}
           {users.isError ? (
             <Notice kind="error">
               <span>{t('usersUnavailable')}</span>{' '}
@@ -450,7 +454,9 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                   <tr key={user.id}>
                     <td>{user.username}</td>
                     <td>
-                      <StatusBadge>{accountStatus(user.account_status)}</StatusBadge>
+                      <StatusBadge status={user.account_status}>
+                        {accountStatus(user.account_status)}
+                      </StatusBadge>
                     </td>
                     <td>{user.email ?? '—'}</td>
                     <td>
@@ -820,7 +826,11 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
             {canReadAudit ? (
               <div className="stack">
                 <h3>{a('auditHistory')}</h3>
-                {audit.isLoading ? <p role="status">{t('loadingAudit')}</p> : null}
+                {audit.isLoading ? (
+                  <p role="status" className="loading-text">
+                    {t('loadingAudit')}
+                  </p>
+                ) : null}
                 {audit.isError ? <Notice kind="error">{t('auditUnavailable')}</Notice> : null}
                 {audit.data?.length === 0 ? <Notice>{t('auditEmpty')}</Notice> : null}
                 {audit.data?.length ? (
@@ -895,7 +905,11 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
         {canReadRoles ? (
           <section className="card stack">
             <h2>{t('roles')}</h2>
-            {roles.isFetching ? <p role="status">{t('accessLoadingRoles')}</p> : null}
+            {roles.isFetching ? (
+              <p role="status" className="loading-text">
+                {t('accessLoadingRoles')}
+              </p>
+            ) : null}
             {roles.isError ? (
               <Notice kind="error">
                 {t('accessRolesUnavailable')}{' '}
@@ -944,7 +958,9 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
               }}
             />
             {selectedRole && roleDetail.isFetching ? (
-              <p role="status">{t('accessLoadingRoles')}</p>
+              <p role="status" className="loading-text">
+                {t('accessLoadingRoles')}
+              </p>
             ) : null}
             {selectedRole && roleDetail.isError ? (
               <Notice kind="error">

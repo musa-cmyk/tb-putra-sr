@@ -187,7 +187,11 @@ export function TransferAuditTimeline({ transferId }: { transferId: string }) {
       <h2 id="transfer-audit-heading">{t('auditTimeline')}</h2>
       <p className={styles.caption}>{t('auditScope')}</p>
       {!allowed ? <Notice>{t('auditPermission')}</Notice> : null}
-      {allowed && audit.isLoading ? <p role="status">{t('loading')}</p> : null}
+      {allowed && audit.isLoading ? (
+        <p role="status" className="loading-text">
+          {t('loading')}
+        </p>
+      ) : null}
       {allowed && audit.isError ? (
         <Notice kind="error">
           {errorMessage(audit.error, t('unavailable'))}{' '}

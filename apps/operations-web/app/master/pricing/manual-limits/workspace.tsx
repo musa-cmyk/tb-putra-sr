@@ -157,7 +157,9 @@ function LimitSession() {
           {query.fetchStatus === 'paused' ? (
             <Notice kind="error">{m.offline}</Notice>
           ) : query.isFetching ? (
-            <p role="status">{m.loading}</p>
+            <p role="status" className="loading-text">
+              {m.loading}
+            </p>
           ) : limitsNotEnabled(query.error) ? (
             <Notice>{m.notEnabled}</Notice>
           ) : query.isError ? (

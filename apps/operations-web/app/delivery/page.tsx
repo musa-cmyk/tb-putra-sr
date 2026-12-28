@@ -153,7 +153,11 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
           />
         </div>
       </form>
-      {query.isFetching ? <p role="status">{text.loading}</p> : null}
+      {query.isFetching ? (
+        <p role="status" className="loading-text">
+          {text.loading}
+        </p>
+      ) : null}
       {query.isError ? (
         <Notice kind="error">
           {denied ? text.forbidden : text.error}
@@ -187,7 +191,9 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
                 <tr key={row.id}>
                   <td>{row.document_no}</td>
                   <td>
-                    <StatusBadge>{deliveryStatusLabels[locale][row.status]}</StatusBadge>
+                    <StatusBadge status={row.status}>
+                      {deliveryStatusLabels[locale][row.status]}
+                    </StatusBadge>
                   </td>
                   <td>{row.scheduled_date ?? text.unscheduled}</td>
                   <td>

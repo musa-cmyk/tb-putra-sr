@@ -408,7 +408,9 @@ export function DeliveryCreateView({ orderId }: { orderId: string }) {
             {t.pickSale} <Link href={{ pathname: '/sales/orders' }}>{t.openSales}</Link>
           </Notice>
         ) : !plan && !problem ? (
-          <p role="status">{t.loading}</p>
+          <p role="status" className="loading-text">
+            {t.loading}
+          </p>
         ) : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {plan ? (

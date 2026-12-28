@@ -187,7 +187,9 @@ export function StockTransferListContent() {
                         <h2>
                           <DocumentNumber value={item.document_no} />
                         </h2>
-                        <StatusBadge>{statusText(item.effective_workflow_status)}</StatusBadge>
+                        <StatusBadge status={item.effective_workflow_status}>
+                          {statusText(item.effective_workflow_status)}
+                        </StatusBadge>
                       </div>
                       <dl>
                         <div>

@@ -181,9 +181,11 @@ export function StockOpnameListContent() {
                   <h2>
                     <DocumentNumber value={item.document_no} />
                   </h2>
-                  <StatusBadge>{statusText(item.effective_workflow_label)}</StatusBadge>
+                  <StatusBadge status={item.effective_workflow_label}>
+                    {statusText(item.effective_workflow_label)}
+                  </StatusBadge>
                 </div>
-                {item.freeze_movement ? <StatusBadge>{t('frozen')}</StatusBadge> : null}
+                {item.freeze_movement ? <StatusBadge tone="move">{t('frozen')}</StatusBadge> : null}
                 <dl>
                   <div>
                     <dt>{t('warehouse')}</dt>

@@ -412,7 +412,11 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
       {!canRead ? <Notice kind="error">{t.forbidden}</Notice> : null}
       <PageHelp>{t.coverage}</PageHelp>
-      {active && query.isFetching ? <p role="status">{t.loading}</p> : null}
+      {active && query.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {active && (query.isError || (!query.isFetching && query.data && !data)) ? (
         <Notice kind="error">
           <p>
@@ -448,7 +452,7 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
             <div>
               <dt>{t.status}</dt>
               <dd>
-                <StatusBadge>{status}</StatusBadge>
+                <StatusBadge status={data.status}>{status}</StatusBadge>
               </dd>
             </div>
             <div>

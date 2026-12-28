@@ -182,7 +182,9 @@ export function StockAdjustmentListContent() {
                       <DocumentNumber value={item.document_no} />
                     </h2>
                   </div>
-                  <StatusBadge>{statusText(item.effective_workflow_label)}</StatusBadge>
+                  <StatusBadge status={item.effective_workflow_label}>
+                    {statusText(item.effective_workflow_label)}
+                  </StatusBadge>
                 </div>
                 <dl>
                   <div>

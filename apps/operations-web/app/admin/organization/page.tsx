@@ -167,7 +167,11 @@ export function OrganizationDirectory({
         />
       </form>
       {saved ? <p role="status">{text.nameSaved}</p> : null}
-      {page.isFetching ? <p role="status">{text.loading}</p> : null}
+      {page.isFetching ? (
+        <p role="status" className="loading-text">
+          {text.loading}
+        </p>
+      ) : null}
       {page.isError ? (
         <Failure
           error={page.error}
@@ -188,7 +192,11 @@ export function OrganizationDirectory({
               onClick={() => setSelected(null)}
             />
           </div>
-          {detail.isFetching ? <p role="status">{text.loading}</p> : null}
+          {detail.isFetching ? (
+            <p role="status" className="loading-text">
+              {text.loading}
+            </p>
+          ) : null}
           {detail.isError ? (
             <Failure
               error={detail.error}
@@ -303,7 +311,9 @@ export function OrganizationDirectory({
                       <td>{row.name}</td>
                       <td>{row.branch_name ?? text.none}</td>
                       <td>
-                        <StatusBadge>{row.active ? text.active : text.inactive}</StatusBadge>
+                        <StatusBadge status={row.active}>
+                          {row.active ? text.active : text.inactive}
+                        </StatusBadge>
                       </td>
                       <td>
                         <IconButton

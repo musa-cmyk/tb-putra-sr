@@ -260,7 +260,9 @@ function ProductListWorkspace() {
                       {item.brand_id ? (brandNames.get(item.brand_id) ?? item.brand_id) : '—'}
                     </td>
                     <td>
-                      <StatusBadge>{item.active ? t('active') : t('inactive')}</StatusBadge>
+                      <StatusBadge status={item.active}>
+                        {item.active ? t('active') : t('inactive')}
+                      </StatusBadge>
                     </td>
                     <td>
                       {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(

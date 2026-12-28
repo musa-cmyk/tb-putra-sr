@@ -262,7 +262,9 @@ export function StockAdjustmentDetailContent({ adjustmentId }: { adjustmentId: s
               <div>
                 <h2 id="adjustment-overview-heading">{t('detail')}</h2>
               </div>
-              <StatusBadge>{statusText(adjustment.effective_workflow_label)}</StatusBadge>
+              <StatusBadge status={adjustment.effective_workflow_label}>
+                {statusText(adjustment.effective_workflow_label)}
+              </StatusBadge>
             </div>
             <dl>
               <div>

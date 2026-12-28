@@ -404,9 +404,17 @@ function Content({ supersedes }: { supersedes?: string }) {
     <>
       <AppHeader />
       <PageShell eyebrow={t('catalog')} title={t('site')} help={t('sitePreviewHint')}>
-        {state.isPending && <p role="status">{t('loadingSite')}</p>}
+        {state.isPending && (
+          <p role="status" className="loading-text">
+            {t('loadingSite')}
+          </p>
+        )}
         {state.isError && <Notice kind="error">{errorMessage(state.error, t)}</Notice>}
-        {reloading && <p role="status">{t('reloadingSite')}</p>}
+        {reloading && (
+          <p role="status" className="loading-text">
+            {t('reloadingSite')}
+          </p>
+        )}
         {state.data && !state.isError && !reloading && (
           <>
             <p>{state.data.data.publication.enabled ? t('sitePublished') : t('siteHidden')}</p>

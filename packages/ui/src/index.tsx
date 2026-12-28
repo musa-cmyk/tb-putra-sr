@@ -47,10 +47,89 @@ export function Notice({
   );
 }
 
-export function StatusBadge({ children }: { children: ReactNode }) {
+/**
+ * UI-COLOR-01 (Owner 2026-12-28): every status speaks one of six colours, the same on every page.
+ * good = active, approved, done; wait = somebody still has to act; move = being worked on or on the
+ * road; out = goods have left; bad = failed or refused; off = draft, closed, not in use.
+ */
+export type Tone = 'good' | 'wait' | 'move' | 'out' | 'bad' | 'off';
+
+const tones: Record<Tone, readonly string[]> = {
+  good: [
+    ...['ACTIVE', 'OPEN', 'REOPENED', 'APPROVED', 'CONFIRMED', 'VERIFIED', 'POSTED', 'SETTLED'],
+    ...['PAID', 'USED', 'RECEIVED', 'FULLY_RECEIVED', 'DELIVERED', 'COMPLETED', 'RESOLVED'],
+    ...['MATCHED', 'RECONCILED', 'NO_RECEIVABLE', 'CURRENT', 'OPENING_BALANCE', 'ADJUSTMENT_IN'],
+    ...['TRANSFER_IN', 'PURCHASE_RECEIPT', 'SALES_RETURN_SELLABLE'],
+  ],
+  wait: [
+    ...['PENDING', 'PENDING_APPROVAL', 'PENDING_VERIFICATION', 'REQUESTED', 'SUBMITTED'],
+    ...['IN_REVIEW', 'REVIEW', 'WAITING', 'INVITED', 'RETURNED', 'D1_30', 'OPNAME_VARIANCE'],
+    ...['OVERDUE', 'PARTIALLY_REVERSED'],
+  ],
+  move: [
+    ...['COUNTING', 'PICKING', 'PREPARING', 'READY', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'],
+    ...['RETURNING', 'RECEIVING', 'PARTIAL', 'PARTIAL_RECEIVED', 'PARTIALLY_RECEIVED', 'CLOSING'],
+    ...['PARTIAL_DELIVERED', 'SENT', 'ORDERED', 'PROCESSING', 'RUNNING', 'QUEUED'],
+  ],
+  out: [
+    ...['CONSUMED', 'PARTIALLY_CONSUMED', 'DISPATCHED', 'ADJUSTMENT_OUT', 'TRANSFER_OUT'],
+    ...['PURCHASE_RETURN', 'SALE_ISSUE'],
+  ],
+  bad: [
+    ...['FAILED', 'REJECTED', 'EXPIRED', 'LOCKED', 'MISMATCH', 'COMPROMISED', 'CREDIT_HOLD'],
+    ...['FULLY_REVERSED', 'LAPSED', 'QUARANTINED'],
+    ...['VOID', 'REVERSED', 'D31_60', 'D61_90', 'D90_PLUS', 'SALES_RETURN_DAMAGED', 'WRITE_OFF'],
+  ],
+  off: [
+    'DRAFT',
+    'INACTIVE',
+    'CLOSED',
+    'CANCELLED',
+    'REVOKED',
+    'RELEASED',
+    'REVERSAL',
+    'SUPERSEDED',
+  ],
+};
+const toneByStatus = new Map(
+  (Object.keys(tones) as Tone[]).flatMap((tone) =>
+    tones[tone].map((code) => [code, tone] as const),
+  ),
+);
+
+/** The colour of a server status, or of a plain yes/no "is it in use"; unknown codes stay grey. */
+export function toneOf(status: string | boolean | null | undefined): Tone {
+  if (typeof status === 'boolean') return status ? 'good' : 'off';
+  return toneByStatus.get((status ?? '').toUpperCase()) ?? 'off';
+}
+
+// A shape of its own for each colour, so the badge also reads without seeing colour.
+const marks: Record<Tone, ReactNode> = {
+  good: <path d="M2.5 6.4 5 8.8l4.6-5.4" />,
+  wait: <path d="M6 1.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4M6 3.8V6l1.5 1" />,
+  move: <path d="M1.8 6h8M6.8 3l3 3-3 3" />,
+  out: <path d="M3 9l6-6M4.4 3H9v4.6" />,
+  bad: <path d="m3 3 6 6M9 3 3 9" />,
+  off: <path d="M3 6h6" />,
+};
+
+export function StatusBadge({
+  status,
+  tone = toneOf(status),
+  children,
+}: {
+  /** The status code (or active yes/no) behind the words; it decides the colour. */
+  status?: string | boolean | null | undefined;
+  /** Only when one code means something else on this page. */
+  tone?: Tone | undefined;
+  children: ReactNode;
+}) {
   return (
-    <span className="status-badge">
-      <span aria-hidden="true">●</span> {children}
+    <span className="status-badge" data-tone={tone}>
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+        {marks[tone]}
+      </svg>{' '}
+      {children}
     </span>
   );
 }

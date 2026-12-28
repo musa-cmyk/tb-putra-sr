@@ -189,7 +189,9 @@ function ManualSession() {
         <p>Belum ada konsep pada cabang ini.</p>
       ) : null}
       {detail.isFetching ? (
-        <p role="status">Memuat harga konsep...</p>
+        <p role="status" className="loading-text">
+          Memuat harga konsep...
+        </p>
       ) : detail.isError ? (
         <Notice kind="error">{message(detail.error)}</Notice>
       ) : detail.data ? (

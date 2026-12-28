@@ -269,7 +269,9 @@ function CustomerTypeSetup() {
                   <span>
                     {item.code} — {item.name}
                   </span>
-                  <StatusBadge>{item.active ? t.active : t.inactive}</StatusBadge>
+                  <StatusBadge status={item.active}>
+                    {item.active ? t.active : t.inactive}
+                  </StatusBadge>
                   {context.can('master.customer_type.update') ? (
                     <IconButton
                       icon="edit"
@@ -396,7 +398,9 @@ function CustomerContent({ id }: { id?: string | undefined }) {
       <div className={styles.stack}>
         <PageHelp>{`${t.finance} ${t.deferred}`}</PageHelp>
         {query.isPending ? (
-          <p role="status">{t.loading}</p>
+          <p role="status" className="loading-text">
+            {t.loading}
+          </p>
         ) : query.isError ? (
           <>
             <CommandError error={query.error} />
@@ -450,7 +454,9 @@ function CustomerContent({ id }: { id?: string | undefined }) {
                   <div>
                     <dt>{t.status}</dt>
                     <dd>
-                      <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
+                      <StatusBadge status={row.active}>
+                        {row.active ? t.active : t.inactive}
+                      </StatusBadge>
                     </dd>
                   </div>
                 </dl>
@@ -503,7 +509,9 @@ function CustomerContent({ id }: { id?: string | undefined }) {
                 <li key={item.id}>
                   <Link href={{ pathname: `/master/customers/${item.id}` }}>{item.name}</Link>
                   <span className="muted">{item.customer_no}</span>
-                  <StatusBadge>{item.active ? t.active : t.inactive}</StatusBadge>
+                  <StatusBadge status={item.active}>
+                    {item.active ? t.active : t.inactive}
+                  </StatusBadge>
                 </li>
               ))}
             </ul>

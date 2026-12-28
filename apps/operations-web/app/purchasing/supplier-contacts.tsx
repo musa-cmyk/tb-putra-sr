@@ -87,8 +87,8 @@ export function SupplierContacts({
           <li key={row.id}>
             <div className="row-title">
               <strong>{row.name}</strong>
-              {row.is_primary ? <StatusBadge>{text.primaryStatus}</StatusBadge> : null}
-              {row.active === false ? <StatusBadge>{text.inactive}</StatusBadge> : null}
+              {row.is_primary ? <StatusBadge tone="good">{text.primaryStatus}</StatusBadge> : null}
+              {row.active === false ? <StatusBadge tone="off">{text.inactive}</StatusBadge> : null}
             </div>
             <span className="muted">
               {[row.role_title, row.phone, row.email]

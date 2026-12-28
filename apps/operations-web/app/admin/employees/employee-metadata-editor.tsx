@@ -88,7 +88,11 @@ function EmployeeMetadataEntry({ id, boundary }: { id: string; boundary: string 
     <PageShell eyebrow="ADM-02 / Employees" title={t.editTitle}>
       {!enabled ? <Notice kind="error">{t.forbidden}</Notice> : null}
       {!valid ? <Notice>{t.missing}</Notice> : null}
-      {query.isFetching ? <p role="status">{t.loading}</p> : null}
+      {query.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {query.isError ? (
         <Notice kind="error">
           {forbidden

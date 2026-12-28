@@ -132,7 +132,7 @@ export function AgingView({
                       ) : null}
                     </td>
                     <td>
-                      <StatusBadge>{t.states[row.state]}</StatusBadge>
+                      <StatusBadge status={row.state}>{t.states[row.state]}</StatusBadge>
                     </td>
                     <td>{detail(row)}</td>
                   </tr>
@@ -162,7 +162,7 @@ export function AgingView({
                     <strong>{row.name}</strong>
                     <span className="inventory-secondary">{row.customer_no}</span>
                   </div>
-                  <StatusBadge>{t.states[row.state]}</StatusBadge>
+                  <StatusBadge status={row.state}>{t.states[row.state]}</StatusBadge>
                 </div>
                 <dl className="card fact-row">
                   <div>
@@ -281,7 +281,11 @@ export function ReceivableAging() {
             />
           </div>
         </form>
-        {loading ? <p role="status">{t.loading}</p> : null}
+        {loading ? (
+          <p role="status" className="loading-text">
+            {t.loading}
+          </p>
+        ) : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {data ? (
           <AgingView data={data} locale={locale} onDownload={() => downloadCsv(data, locale)} />

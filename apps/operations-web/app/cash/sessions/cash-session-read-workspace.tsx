@@ -260,7 +260,11 @@ function CashList({ enabled }: { enabled: boolean }) {
         </div>
         {invalid ? <Notice kind="error">{t.invalidFilter}</Notice> : null}
       </form>
-      {active && list.isFetching ? <p role="status">{t.loading}</p> : null}
+      {active && list.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {active && list.isError ? (
         <ErrorFeedback
           error={list.error}
@@ -293,7 +297,7 @@ function CashList({ enabled }: { enabled: boolean }) {
                 <tr key={row.id}>
                   <td className="nowrap">{row.document_no}</td>
                   <td>
-                    <StatusBadge>{t.statuses[row.status]}</StatusBadge>
+                    <StatusBadge status={row.status}>{t.statuses[row.status]}</StatusBadge>
                   </td>
                   <td>
                     <KnownName
@@ -396,7 +400,11 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
         />
       </HeaderActions>
       {!valid ? <Notice kind="error">{t.invalidId}</Notice> : null}
-      {active && valid && detail.isFetching ? <p role="status">{t.loading}</p> : null}
+      {active && valid && detail.isFetching ? (
+        <p role="status" className="loading-text">
+          {t.loading}
+        </p>
+      ) : null}
       {active && valid && detail.isError ? (
         <ErrorFeedback error={detail.error} retry={() => void detail.refetch()} />
       ) : null}
