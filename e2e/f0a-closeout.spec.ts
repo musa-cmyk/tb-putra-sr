@@ -146,7 +146,7 @@ test('AC-CTX-01-01/06 exercises allowed context selection, recovery, keyboard, a
   await expect(contextChoices.nth(1)).toBeChecked();
   await page.getByRole('button', { name: 'Lanjutkan' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByLabel('Konteks')).toContainText('Cabang terpilih');
+  await expect(page.getByLabel('Konteks', { exact: true })).toContainText('Cabang terpilih');
   await expectNoDocumentOverflow(page);
   const violations = await new AxeBuilder({ page }).analyze();
   expect(violations.violations).toEqual([]);

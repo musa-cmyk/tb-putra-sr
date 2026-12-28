@@ -18,6 +18,8 @@ import {
   type Preset,
   type SalesSummary,
 } from './sales-summary-model';
+import { Icon } from '../../components/icons';
+import { HeaderActions, IconButton } from '../../components/tidy';
 
 // RPT-SALES-01 (RPT-01 preview; PRD-RPT-001/002, BR-12.01..12.08). Read only.
 // COST-01: net sales after settled returns; gross profit with `report.margin.read`.
@@ -28,7 +30,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
   const totals = data.totals;
   return (
     <section className="stack" aria-label={t.title}>
-      <dl className="master-definition-grid" aria-label={t.total}>
+      <dl className="card fact-row" aria-label={t.total}>
         <div>
           <dt>{t.sales}</dt>
           <dd>
@@ -118,7 +120,9 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                 <tr>
                   <th scope="col">{t.date}</th>
                   <th scope="col">{t.invoices}</th>
-                  <th scope="col">{t.sales}</th>
+                  <th scope="col" className="num">
+                    {t.sales}
+                  </th>
                   <th scope="col">{t.voided}</th>
                   <th scope="col">{t.returns}</th>
                   {totals.collected !== null ? <th scope="col">{t.collected}</th> : null}
@@ -134,7 +138,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                     </td>
                     <td>{d.voided_amount === '0.00' ? '–' : money(d.voided_amount)}</td>
                     <td>{d.returns_value === '0.00' ? '–' : money(d.returns_value)}</td>
-                    {d.collected !== null ? <td>{money(d.collected)}</td> : null}
+                    {d.collected !== null ? <td className="num">{money(d.collected)}</td> : null}
                   </tr>
                 ))}
               </tbody>
@@ -161,7 +165,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                 <tr key={m.code}>
                   <td>{m.name}</td>
                   <td>{m.receipts}</td>
-                  <td>{money(m.amount)}</td>
+                  <td className="num">{money(m.amount)}</td>
                 </tr>
               ))}
             </tbody>
@@ -180,7 +184,9 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                 <tr>
                   <th scope="col">{t.branch}</th>
                   <th scope="col">{t.invoices}</th>
-                  <th scope="col">{t.sales}</th>
+                  <th scope="col" className="num">
+                    {t.sales}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -188,7 +194,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                   <tr key={b.branch_id}>
                     <td>{b.name}</td>
                     <td>{b.invoices}</td>
-                    <td>{money(b.booked_sales)}</td>
+                    <td className="num">{money(b.booked_sales)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -205,9 +211,15 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
               <thead>
                 <tr>
                   <th scope="col">{t.product}</th>
-                  <th scope="col">{t.qty}</th>
-                  <th scope="col">{t.orders}</th>
-                  <th scope="col">{t.sales}</th>
+                  <th scope="col" className="num">
+                    {t.qty}
+                  </th>
+                  <th scope="col" className="num">
+                    {t.orders}
+                  </th>
+                  <th scope="col" className="num">
+                    {t.sales}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +233,7 @@ export function SalesSummaryView({ data, locale }: { data: SalesSummary; locale:
                       {quantity(p.qty_base, locale)} {p.unit}
                     </td>
                     <td>{p.orders}</td>
-                    <td>{money(p.amount)}</td>
+                    <td className="num">{money(p.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -242,8 +254,8 @@ function ProfitView({ data, locale }: { data: SalesSummary; locale: Locale }) {
   return (
     <>
       <h2 className="section-title">{t.profitTitle}</h2>
-      <p>{t.profitIntro}</p>
-      <dl className="master-definition-grid" aria-label={t.profitTitle}>
+      <p className="tip-text">{t.profitIntro}</p>
+      <dl className="card fact-row" aria-label={t.profitTitle}>
         <div>
           <dt>{t.goodsSales}</dt>
           <dd>{money(p.goods_sales)}</dd>
@@ -365,10 +377,9 @@ export function SalesSummaryReport() {
   return (
     <Protected permission="report.read">
       <AppHeader />
-      <PageShell eyebrow="RPT-01" title={t.title}>
-        <p>{t.intro}</p>
+      <PageShell eyebrow="RPT-01" title={t.title} help={t.intro}>
         <form
-          className="filter-line"
+          className="card filter-form"
           aria-label={t.filterForm}
           onSubmit={(event) => {
             event.preventDefault();
@@ -430,16 +441,23 @@ export function SalesSummaryReport() {
             </label>
           ) : null}
           <div className="filter-actions">
-            <Button type="submit" disabled={loading}>
-              {t.show}
-            </Button>
-            {data ? (
-              <Button type="button" onClick={download}>
-                {t.csv}
-              </Button>
-            ) : null}
+            <IconButton
+              icon="search"
+              tone="primary"
+              label={t.show}
+              type="submit"
+              disabled={loading}
+            />
           </div>
         </form>
+        {data ? (
+          <HeaderActions>
+            <Button type="button" className="secondary" onClick={download}>
+              <Icon name="download" size={18} />
+              {t.csv}
+            </Button>
+          </HeaderActions>
+        ) : null}
         {loading ? <p role="status">{t.loading}</p> : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {data ? <SalesSummaryView data={data} locale={locale} /> : null}

@@ -67,8 +67,8 @@ describe('PRD-ADM-008 / AC-GEN-035: bahasa panel kontak pemasok', () => {
     ]);
     english();
     expect(screen.getByRole('heading', { name: 'Supplier contacts' })).toBeInTheDocument();
-    expect(screen.getByText('Kontak sintetis', { exact: false })).toHaveTextContent('Primary');
-    expect(screen.getByText('Arsip contoh', { exact: false })).toHaveTextContent('Inactive');
+    expect(screen.getByText('Kontak sintetis').closest('li')).toHaveTextContent('Primary');
+    expect(screen.getByText('Arsip contoh').closest('li')).toHaveTextContent('Inactive');
     expect(screen.getAllByRole('button', { name: 'Edit contact' })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Deactivate contact' })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Add contact' })).toBeInTheDocument();

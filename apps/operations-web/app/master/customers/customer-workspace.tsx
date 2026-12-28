@@ -13,6 +13,7 @@ import { CustomerChildrenPanel } from './customer-children-panel';
 import { CustomerCreditPanel } from './customer-credit-panel';
 import { CustomerDepositPanel } from './customer-deposit-panel';
 import { useCustomerContext, CommandError, errorMessage } from './customer-context';
+import { Fold, HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
 type Customer = components['schemas']['Customer'];
 type CustomerType = components['schemas']['CustomerType'];
 function formText(data: FormData, key: string) {
@@ -90,7 +91,7 @@ function CustomerForm({
   }
   const activeTypes = types.isSuccess ? types.data.filter((item) => item.active) : [];
   return (
-    <section className={styles.stack} aria-label={row ? t.edit : t.create}>
+    <section className={`card ${styles.stack}`} aria-label={row ? t.edit : t.create}>
       <h2>{row ? t.edit : t.create}</h2>
       <CommandError error={mutation.error} />
       {!context.can('master.customer_type.read') ? (
@@ -160,9 +161,10 @@ function CustomerForm({
           maxLength={160}
           type="email"
         />
-        <fieldset>
+        <fieldset className="form-grid">
           <legend>{t.identity}</legend>
-          <p>{row?.identity_number ? t.masked : t.replace}</p>
+          <p className="tip-text">{t.replace}</p>
+          {row?.identity_number ? <p className="muted">{t.masked}</p> : null}
           <Field
             id="customer_identity"
             name="identity_number"
@@ -195,7 +197,6 @@ function CustomerForm({
             />
             {t.clear} — {t.tax}
           </label>
-          <p>{t.replace}</p>
         </fieldset>
         <div className={styles.actions}>
           <Button disabled={mutation.isPending || !types.isSuccess || !activeTypes.length}>
@@ -219,6 +220,7 @@ function CustomerForm({
           ) : null}
           <Button
             type="button"
+            className="secondary"
             onClick={() => {
               command.current = {};
               onCancel();
@@ -256,89 +258,90 @@ function CustomerTypeSetup() {
   });
   if (!context.can('master.customer_type.read')) return null;
   return (
-    <section className={styles.stack}>
-      <h2>{t.types}</h2>
-      <CommandError error={query.error ?? mutation.error} />
-      {mutation.isSuccess ? <Notice kind="success">{t.saved}</Notice> : null}
-      <div className={styles.cards}>
-        {query.isSuccess
-          ? query.data.map((item) => (
-              <div key={item.id} className={`${styles.card} ${styles.typeRow}`}>
-                <span>
-                  {item.code} — {item.name}
-                </span>
-                <StatusBadge>{item.active ? t.active : t.inactive}</StatusBadge>
-                {context.can('master.customer_type.update') ? (
-                  <Button
-                    onClick={() => {
-                      mutation.reset();
-                      setEditing(item);
-                    }}
-                  >
-                    {t.editType}
-                  </Button>
-                ) : null}
-              </div>
-            ))
-          : null}
-      </div>
-      {(
-        editing
-          ? context.can('master.customer_type.update')
-          : context.can('master.customer_type.create')
-      ) ? (
-        <form
-          key={`${editing?.id ?? 'new'}-${editing?.version_no ?? 0}`}
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            mutation.mutate({ code: formText(data, 'code'), name: formText(data, 'name') });
-          }}
-        >
-          <Field
-            id="type_code"
-            name="code"
-            label={t.code}
-            required
-            maxLength={32}
-            defaultValue={editing?.code}
-          />
-          <Field
-            id="type_name"
-            name="name"
-            label={t.name}
-            required
-            maxLength={96}
-            defaultValue={editing?.name}
-          />
-          <div className={styles.actions}>
-            <Button disabled={mutation.isPending}>{editing ? t.save : t.createType}</Button>
-            {editing ? (
+    <Fold key={editing?.id ?? 'types'} title={t.types} open={Boolean(editing)}>
+      <div className={styles.stack}>
+        <CommandError error={query.error ?? mutation.error} />
+        {mutation.isSuccess ? <Notice kind="success">{t.saved}</Notice> : null}
+        <ul className="row-list">
+          {query.isSuccess
+            ? query.data.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    {item.code} — {item.name}
+                  </span>
+                  <StatusBadge>{item.active ? t.active : t.inactive}</StatusBadge>
+                  {context.can('master.customer_type.update') ? (
+                    <IconButton
+                      icon="edit"
+                      label={`${t.editType} ${item.name}`}
+                      onClick={() => {
+                        mutation.reset();
+                        setEditing(item);
+                      }}
+                    />
+                  ) : null}
+                </li>
+              ))
+            : null}
+        </ul>
+        {(
+          editing
+            ? context.can('master.customer_type.update')
+            : context.can('master.customer_type.create')
+        ) ? (
+          <form
+            key={`${editing?.id ?? 'new'}-${editing?.version_no ?? 0}`}
+            className={styles.form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              mutation.mutate({ code: formText(data, 'code'), name: formText(data, 'name') });
+            }}
+          >
+            <Field
+              id="type_code"
+              name="code"
+              label={t.code}
+              required
+              maxLength={32}
+              defaultValue={editing?.code}
+            />
+            <Field
+              id="type_name"
+              name="name"
+              label={t.name}
+              required
+              maxLength={96}
+              defaultValue={editing?.name}
+            />
+            <div className={styles.actions}>
+              <Button disabled={mutation.isPending}>{editing ? t.save : t.createType}</Button>
+              {editing ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setEditing(undefined);
+                    mutation.reset();
+                  }}
+                >
+                  {t.cancel}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 onClick={() => {
                   setEditing(undefined);
                   mutation.reset();
+                  void query.refetch();
                 }}
               >
-                {t.cancel}
+                {t.retry}
               </Button>
-            ) : null}
-            <Button
-              type="button"
-              onClick={() => {
-                setEditing(undefined);
-                mutation.reset();
-                void query.refetch();
-              }}
-            >
-              {t.retry}
-            </Button>
-          </div>
-        </form>
-      ) : null}
-    </section>
+            </div>
+          </form>
+        ) : null}
+      </div>
+    </Fold>
   );
 }
 export function CustomerWorkspace({ id }: { id?: string }) {
@@ -380,7 +383,7 @@ function CustomerContent({ id }: { id?: string | undefined }) {
   }
   return (
     <PageShell
-      title={id ? t.profile : t.title}
+      title={id ? (row?.name ?? t.profile) : t.title}
       eyebrow={t.title}
       actions={
         !id && context.can('master.customer.create') ? (
@@ -391,8 +394,7 @@ function CustomerContent({ id }: { id?: string | undefined }) {
       }
     >
       <div className={styles.stack}>
-        <Notice>{t.finance}</Notice>
-        <p>{t.deferred}</p>
+        <PageHelp>{`${t.finance} ${t.deferred}`}</PageHelp>
         {query.isPending ? (
           <p role="status">{t.loading}</p>
         ) : query.isError ? (
@@ -418,41 +420,41 @@ function CustomerContent({ id }: { id?: string | undefined }) {
         ) : null}
         {id ? (
           <>
-            <Link className="button-link secondary-link" href={{ pathname: '/master/customers' }}>
-              {t.back}
-            </Link>
+            <HeaderActions>
+              <IconLink icon="back" label={t.back} href={{ pathname: '/master/customers' }} />
+            </HeaderActions>
             {row ? (
-              <dl className={styles.summary}>
-                {(
-                  [
-                    [t.number, row.customer_no],
+              <section className="card">
+                <dl>
+                  {(
                     [
-                      t.type,
-                      (types.isSuccess
-                        ? types.data.find((item) => item.id === row.customer_type_id)?.name
-                        : null) ?? row.customer_type_id,
-                    ],
-                    [t.name, row.name],
-                    [t.alias, row.alias],
-                    [t.phone, row.phone],
-                    [t.email, row.email],
-                    [t.tax, row.tax_number ? t.masked : null],
-                    [t.identity, row.identity_number ? t.masked : null],
-                    [t.version, String(row.version_no)],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value ?? '—'}</dd>
+                      [t.number, row.customer_no],
+                      [
+                        t.type,
+                        (types.isSuccess
+                          ? types.data.find((item) => item.id === row.customer_type_id)?.name
+                          : null) ?? row.customer_type_id,
+                      ],
+                      [t.alias, row.alias],
+                      [t.phone, row.phone],
+                      [t.email, row.email],
+                      [t.tax, row.tax_number ? t.masked : null],
+                      [t.identity, row.identity_number ? t.masked : null],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value ?? '—'}</dd>
+                    </div>
+                  ))}
+                  <div>
+                    <dt>{t.status}</dt>
+                    <dd>
+                      <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
+                    </dd>
                   </div>
-                ))}
-                <div>
-                  <dt>{t.status}</dt>
-                  <dd>
-                    <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
-                  </dd>
-                </div>
-              </dl>
+                </dl>
+              </section>
             ) : null}
             {row ? (
               <>
@@ -466,7 +468,7 @@ function CustomerContent({ id }: { id?: string | undefined }) {
         ) : (
           <>
             <form
-              className={styles.form}
+              className="card filter-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 setCursors([null]);
@@ -491,32 +493,33 @@ function CustomerContent({ id }: { id?: string | undefined }) {
                   <option value="false">{t.inactive}</option>
                 </select>
               </div>
-              <Button>{t.apply}</Button>
+              <div className="filter-actions">
+                <IconButton icon="search" tone="primary" label={t.apply} type="submit" />
+              </div>
             </form>
             {query.isSuccess && !rows.length ? <Notice>{t.empty}</Notice> : null}
-            <div className={styles.cards}>
+            <ul className="row-list">
               {rows.map((item) => (
-                <article key={item.id} className={styles.card}>
-                  <Link href={{ pathname: `/master/customers/${item.id}` }}>
-                    {item.customer_no} — {item.name}
-                  </Link>{' '}
+                <li key={item.id}>
+                  <Link href={{ pathname: `/master/customers/${item.id}` }}>{item.name}</Link>
+                  <span className="muted">{item.customer_no}</span>
                   <StatusBadge>{item.active ? t.active : t.inactive}</StatusBadge>
-                </article>
+                </li>
               ))}
-            </div>
-            <div className={styles.actions}>
-              <Button
+            </ul>
+            <div className="pager">
+              <IconButton
+                icon="back"
+                label={t.previous}
                 disabled={cursors.length === 1 || query.isPending}
                 onClick={() => setCursors((v) => v.slice(0, -1))}
-              >
-                {t.previous}
-              </Button>
-              <Button
+              />
+              <IconButton
+                icon="next"
+                label={t.next}
                 disabled={!query.isSuccess || !query.data.meta.next_cursor}
                 onClick={() => setCursors((v) => [...v, query.data?.meta.next_cursor ?? null])}
-              >
-                {t.next}
-              </Button>
+              />
             </div>
             <CustomerTypeSetup />
           </>

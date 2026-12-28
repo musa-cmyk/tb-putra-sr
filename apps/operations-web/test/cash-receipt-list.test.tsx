@@ -127,7 +127,7 @@ describe('PAY-01 list UI — mocked HTTP only', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok());
     mount();
     await screen.findByText('PAY-01');
-    expect(screen.getByText('9007199254740993.00')).toBeInTheDocument();
+    expect(screen.getByText('Rp 9.007.199.254.740.993')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'PAY-01' })).toHaveAttribute(
       'href',
       '/payments/receipts/' + ids.receipt,
@@ -243,7 +243,7 @@ describe('PAY-01 list UI — mocked HTTP only', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([]));
     mount();
     await screen.findByText(t.empty);
-    expect(screen.getByText(t.coverage)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.coverage)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.next })).toBeDisabled();
   });
   it('invalid filter blocks request; UTC interval is exact and exclusive', async () => {

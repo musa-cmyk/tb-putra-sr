@@ -40,6 +40,7 @@ import {
   useProductReferenceScope,
   useReferenceOptions,
 } from '../../reference-select';
+import { HeaderActions, IconLink } from '../../../components/tidy';
 
 export function ProductDetailContent({ productId }: { productId: string }) {
   const scope = useProductReferenceScope();
@@ -144,9 +145,7 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
         eyebrow="F1-A.7 / MST-01"
         title={product.data?.name ?? t('productDetail')}
         actions={
-          <Link className="button-link secondary" href={{ pathname: '/master/products' }}>
-            {t('products')}
-          </Link>
+          <IconLink icon="back" label={t('products')} href={{ pathname: '/master/products' }} />
         }
       >
         <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
@@ -192,24 +191,16 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                 <>
                   <dl className="master-definition-grid">
                     <div>
-                      <dt>{t('name')}</dt>
-                      <dd>{product.data.name}</dd>
-                    </div>
-                    <div>
                       <dt>{t('alias')}</dt>
                       <dd>{product.data.alias || '—'}</dd>
                     </div>
                     <div>
                       <dt>{t('category')}</dt>
-                      <dd>
-                        {category
-                          ? `${category.code} — ${category.name}`
-                          : product.data.category_id}
-                      </dd>
+                      <dd>{category ? category.name : product.data.category_id}</dd>
                     </div>
                     <div>
                       <dt>{t('brand')}</dt>
-                      <dd>{brand ? `${brand.code} — ${brand.name}` : '—'}</dd>
+                      <dd>{brand ? brand.name : '—'}</dd>
                     </div>
                     <div>
                       <dt>{t('description')}</dt>
@@ -221,12 +212,8 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                         {product.data.returnable === false ? t('returnableNo') : t('returnableYes')}
                       </dd>
                     </div>
-                    <div>
-                      <dt>{t('etag')}</dt>
-                      <dd className="mono">&quot;v{product.data.version_no}&quot;</dd>
-                    </div>
                   </dl>
-                  <div className="page-actions">
+                  <HeaderActions>
                     {permissions.includes('master.product.update') ? (
                       <button type="button" onClick={() => setEditing(true)}>
                         {t('editProduct')}
@@ -244,7 +231,7 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                         {product.data.active ? t('deactivate') : t('activate')}
                       </button>
                     ) : null}
-                  </div>
+                  </HeaderActions>
                 </>
               )}
             </section>
@@ -281,7 +268,6 @@ function ProductDetailWorkspace({ productId }: { productId: string }) {
                       <strong>{sku.sku}</strong>
                       <span>{sku.barcode ?? t('noBarcode')}</span>
                       <span>{sku.active ? t('active') : t('inactive')}</span>
-                      <span>v{sku.version_no}</span>
                     </button>
                   ))}
                 </div>
@@ -337,7 +323,7 @@ function ProductEditForm({
         onSubmit(new FormData(event.currentTarget));
       }}
     >
-      <p className="muted">{t('normalizeHint')}</p>
+      <p className="tip-text">{t('normalizeHint')}</p>
       <div className="grid">
         <label className="field">
           {t('code')}
@@ -380,7 +366,9 @@ function ProductEditForm({
             />{' '}
             {t('returnableYes')}
           </label>
-          <small id="product-returnable-hint">{t('returnableHint')}</small>
+          <small className="tip-text" id="product-returnable-hint">
+            {t('returnableHint')}
+          </small>
         </div>
       </div>
       <div className="page-actions">
@@ -415,7 +403,7 @@ function SkuCreateForm({
         onSubmit(new FormData(event.currentTarget));
       }}
     >
-      <p className="muted">{t('baseUnitImmutable')}</p>
+      <p className="tip-text">{t('baseUnitImmutable')}</p>
       <div className="grid">
         <label className="field">
           {t('skuCode')}
@@ -681,11 +669,11 @@ function BarcodeLookup({ context }: { context: MasterContext }) {
       <div className="master-section-heading">
         <div>
           <h2 id="barcode-lookup-heading">{t('barcodeLookup')}</h2>
-          <p className="muted">{t('barcodeLookupHint')}</p>
+          <p className="tip-text">{t('barcodeLookupHint')}</p>
         </div>
       </div>
       <form
-        className="master-subform"
+        className="filter-form"
         onSubmit={(event) => {
           event.preventDefault();
           setResult(undefined);
@@ -696,9 +684,11 @@ function BarcodeLookup({ context }: { context: MasterContext }) {
           {t('barcode')}
           <input name="barcode" required maxLength={64} />
         </label>
-        <button type="submit" disabled={mutation.isPending}>
-          {t('barcodeLookup')}
-        </button>
+        <div className="filter-actions">
+          <button type="submit" disabled={mutation.isPending}>
+            {t('barcodeLookup')}
+          </button>
+        </div>
       </form>
       {error ? <Notice kind="error">{error}</Notice> : null}
       {result ? (

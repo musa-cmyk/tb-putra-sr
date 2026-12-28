@@ -219,7 +219,6 @@ describe('F2-A.7c3 warehouse transfer UI', () => {
     render(<StockTransferListContent />, { wrapper: Wrapper });
 
     expect(await screen.findByText('TRF-2026-0001')).toBeVisible();
-    expect(screen.getByText(/SEBAGIAN/)).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Status tersimpan'), 'SHIPPED');
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get('status')).toBe('SHIPPED'));

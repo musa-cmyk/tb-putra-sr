@@ -58,7 +58,8 @@ function mount() {
   };
 }
 async function fill(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Modul (kode canonical)'), 'SYNTHETIC_MODULE');
+  await user.click(screen.getByText('Tambah kode alasan baru', { selector: 'summary *' }));
+  await user.type(screen.getByLabelText('Dipakai untuk (modul)'), 'SYNTHETIC_MODULE');
   await user.type(screen.getByLabelText('Kode'), 'SYNTHETIC_CODE');
   await user.type(screen.getByLabelText('Nama'), 'Synthetic reason');
   await user.selectOptions(screen.getByLabelText('Catatan wajib'), 'yes');
@@ -124,12 +125,12 @@ describe('F0-B reason creation proposal UI, synthetic fetch', () => {
     mount();
     await fill(user);
     await user.type(
-      screen.getByLabelText('Request lama RETURNED/REJECTED (opsional)'),
+      screen.getByLabelText('ID pengajuan lama (opsional)'),
       queued.approval_request_id,
     );
     await user.click(screen.getByRole('button', { name: 'Ajukan persetujuan' }));
     await screen.findByText(/Hasil belum diketahui/);
-    expect(screen.getByLabelText('Request lama RETURNED/REJECTED (opsional)')).toBeDisabled();
+    expect(screen.getByLabelText('ID pengajuan lama (opsional)')).toBeDisabled();
     fireEvent.submit(screen.getByRole('form', { name: 'Pendaftaran kode alasan' }));
     await screen.findByText(/Pengajuan diterima:/);
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -173,7 +174,7 @@ describe('F0-B reason creation proposal UI, synthetic fetch', () => {
     mount();
     await fill(user);
     await user.type(
-      screen.getByLabelText('Request lama RETURNED/REJECTED (opsional)'),
+      screen.getByLabelText('ID pengajuan lama (opsional)'),
       queued.approval_request_id,
     );
     await user.click(screen.getByRole('button', { name: 'Simpan kode alasan' }));

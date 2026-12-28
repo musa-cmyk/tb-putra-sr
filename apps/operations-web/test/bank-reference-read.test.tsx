@@ -178,7 +178,7 @@ describe('Bank reference list/detail UI — jsdom/fetch mock only', () => {
       'href',
       '/master/banks/' + ids.method,
     );
-    expect(screen.getByText(t.boundary)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.boundary)).toBeInTheDocument();
     expect(fetch.mock.calls.every((c) => c[1]?.method === 'GET' && c[1]?.body === undefined)).toBe(
       true,
     );
@@ -191,7 +191,7 @@ describe('Bank reference list/detail UI — jsdom/fetch mock only', () => {
     await screen.findByRole('heading', { name: 'BANK-1 — Bank Referensi' });
     expect(screen.getByText(t.global)).toBeInTheDocument();
     expect(screen.getByText(t.inactive)).toBeInTheDocument();
-    expect(screen.getByText(t.boundary)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.boundary)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save|simpan|aktifkan/i })).not.toBeInTheDocument();
   });
   it('keeps filters across next/previous and resets cursor on new search/clear', async () => {

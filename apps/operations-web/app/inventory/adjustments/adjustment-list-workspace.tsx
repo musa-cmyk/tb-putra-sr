@@ -4,7 +4,6 @@ import { useInventoryErrorMessage } from '../inventory-errors';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Route } from 'next';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
@@ -22,6 +21,7 @@ import {
 } from '../inventory-api';
 import { AdjustmentForm, type AdjustmentDraft } from './adjustment-form';
 import { useAdjustmentText } from './adjustment-i18n';
+import { DocumentNumber, IconButton, IconLink } from '../../components/tidy';
 
 const statuses: StockAdjustmentStatus[] = [
   'DRAFT',
@@ -110,9 +110,8 @@ export function StockAdjustmentListContent() {
         </section>
       ) : null}
 
-      <section className="card inventory-filters" aria-labelledby="adjustment-filter-heading">
-        <h2 id="adjustment-filter-heading">{t('filters')}</h2>
-        <form onSubmit={applyFilters}>
+      <section className="card inventory-filters" aria-label={t('filters')}>
+        <form className="filter-form" onSubmit={applyFilters}>
           <div className="grid">
             <label className="field">
               {t('status')}
@@ -137,11 +136,11 @@ export function StockAdjustmentListContent() {
               onChange={setDraftWarehouse}
             />
           </div>
-          <div className="page-actions">
-            <button type="submit">{t('applyFilters')}</button>
-            <button
-              type="button"
-              className="secondary"
+          <div className="filter-actions">
+            <IconButton icon="search" tone="primary" label={t('applyFilters')} type="submit" />
+            <IconButton
+              icon="close"
+              label={t('clearFilters')}
               onClick={() => {
                 setDraftStatus('');
                 setDraftWarehouse('');
@@ -150,9 +149,7 @@ export function StockAdjustmentListContent() {
                 setCursor(undefined);
                 setHistory([]);
               }}
-            >
-              {t('clearFilters')}
-            </button>
+            />
           </div>
         </form>
       </section>
@@ -176,17 +173,18 @@ export function StockAdjustmentListContent() {
           <Notice>{hasFilters ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
         {adjustments.isSuccess && adjustments.data?.items.length ? (
-          <ul className="adjustment-list" aria-label={t('title')}>
+          <ul className="row-list" aria-label={t('title')}>
             {adjustments.data.items.map((item) => (
-              <li className="card adjustment-list-item" key={item.id}>
-                <div className="adjustment-list-heading">
+              <li key={item.id}>
+                <div className="row-title">
                   <div>
-                    <p className="eyebrow">{item.adjustment_type}</p>
-                    <h2>{item.document_no}</h2>
+                    <h2>
+                      <DocumentNumber value={item.document_no} />
+                    </h2>
                   </div>
                   <StatusBadge>{statusText(item.effective_workflow_label)}</StatusBadge>
                 </div>
-                <dl className="adjustment-metadata">
+                <dl>
                   <div>
                     <dt>{t('warehouse')}</dt>
                     <dd>
@@ -194,20 +192,15 @@ export function StockAdjustmentListContent() {
                     </dd>
                   </div>
                   <div>
-                    <dt>{t('approvalStatus')}</dt>
-                    <dd>{item.approval_status ? statusText(item.approval_status) : t('none')}</dd>
-                  </div>
-                  <div>
                     <dt>{t('lines')}</dt>
                     <dd>{item.lines.length}</dd>
                   </div>
                 </dl>
-                <Link
-                  className="button-link secondary"
+                <IconLink
+                  icon="open"
+                  label={t('viewDetail')}
                   href={`/inventory/adjustments/${item.id}` as Route}
-                >
-                  {t('viewDetail')}
-                </Link>
+                />
               </li>
             ))}
           </ul>
@@ -216,30 +209,26 @@ export function StockAdjustmentListContent() {
 
       {adjustments.isSuccess && adjustments.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="back"
+            label={t('previousPage')}
             disabled={history.length === 0}
             onClick={() => {
               const previous = history.at(-1);
               setHistory((current) => current.slice(0, -1));
               setCursor(previous || undefined);
             }}
-          >
-            {t('previousPage')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="next"
+            label={t('nextPage')}
             disabled={!adjustments.data.nextCursor}
             onClick={() => {
               if (!adjustments.data?.nextCursor) return;
               setHistory((current) => [...current, cursor ?? '']);
               setCursor(adjustments.data.nextCursor);
             }}
-          >
-            {t('nextPage')}
-          </button>
+          />
         </nav>
       ) : null}
     </PageShell>

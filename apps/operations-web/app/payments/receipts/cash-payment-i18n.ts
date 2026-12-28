@@ -1,5 +1,6 @@
 export const cashPaymentMessages = {
   'id-ID': {
+    list: 'Kembali ke daftar',
     title: 'Pembayaran tunai pelanggan',
     newTitle: 'Buat konsep pembayaran tunai',
     form: 'Konsep pembayaran tunai',
@@ -42,6 +43,7 @@ export const cashPaymentMessages = {
     notReady: 'Pembukuan ditahan sampai izin, versi, sumber dan konfigurasi yang sah tersedia.',
   },
   'en-US': {
+    list: 'Back to the list',
     title: 'Customer cash payment',
     newTitle: 'Create cash payment draft',
     form: 'Cash payment draft',

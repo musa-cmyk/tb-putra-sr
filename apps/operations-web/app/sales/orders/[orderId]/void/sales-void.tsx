@@ -9,6 +9,7 @@ import { ApiError, apiRequest } from '../../../../lib/api';
 import { useLocale, type Locale } from '../../../../lib/i18n';
 import { useSession } from '../../../../providers';
 import { formatSalesDecimal } from '../../sales-decimal';
+import { HeaderActions, IconLink } from '../../../../components/tidy';
 
 // VOID-01 (Owner decisions 2026-11-22; Lock API SAL-09). The cashier asks to void a sale posted
 // today; nothing changes until the Pemeriksa approves it under Persetujuan. Then stock comes
@@ -332,16 +333,10 @@ export function SalesVoid({ orderId }: { orderId: string }) {
   return (
     <Protected permission="sales.order.void">
       <AppHeader />
-      <PageShell eyebrow="VOID-01" title={t.title}>
-        <p>
-          <Link
-            className="button-link secondary-link"
-            href={{ pathname: `/sales/orders/${orderId}` }}
-          >
-            {t.back}
-          </Link>
-        </p>
-        <p>{t.intro}</p>
+      <PageShell eyebrow="VOID-01" title={t.title} help={t.intro}>
+        <HeaderActions>
+          <IconLink icon="back" label={t.back} href={{ pathname: `/sales/orders/${orderId}` }} />
+        </HeaderActions>
         {!ready ? (
           <Notice kind="error">
             {t.context}{' '}

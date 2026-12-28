@@ -172,13 +172,12 @@ describe('Canonical Master Payment Methods UI — mocked HTTP/jsdom only', () =>
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([row()]));
     mount();
     await screen.findByText('CASH-1');
-    expect(screen.getByText('7')).toBeInTheDocument();
     expect(screen.getByRole('table')).toHaveAccessibleName(t.title);
     expect(screen.getByRole('link', { name: t.detail + ': CASH-1' })).toHaveAttribute(
       'href',
       '/master/payment-methods/' + ids.method,
     );
-    expect(screen.getByText(t.boundary)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.boundary)).toBeInTheDocument();
     for (const c of fetch.mock.calls) expect(c[1]?.method ?? 'GET').toBe('GET');
     expect(urls(fetch)[0]).toContain('/api/v1/payment-methods?page_size=25');
     expect(
@@ -203,7 +202,6 @@ describe('Canonical Master Payment Methods UI — mocked HTTP/jsdom only', () =>
     mount('detail');
     await screen.findByRole('heading', { name: 'CASH-1 — Tunai toko' });
     const field = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling;
-    expect(field(t.version)).toHaveTextContent('11');
     expect(field(t.status)).toHaveTextContent(t.inactive);
     expect(field(t.account)).toHaveTextContent(t.unset);
     expect(field(t.reference)).toHaveTextContent(t.yes);

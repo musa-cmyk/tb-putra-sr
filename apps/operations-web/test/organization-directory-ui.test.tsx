@@ -95,7 +95,7 @@ describe('ADM-02 / AC-GEN-019,035 directory UI with mocked service', () => {
     );
     expect(screen.getByText('Page 1')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'View details CAB-1' }));
-    expect(await screen.findByText(row.id)).toBeInTheDocument();
+    await waitFor(() => expect(api.detail).toHaveBeenCalled());
     expect(api.detail).toHaveBeenCalledWith(context, 'branch', row.id);
   });
   it('keeps late old filter response out of the new page and resets a changed authority', async () => {

@@ -3,7 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import Link from 'next/link';
-import type { Route } from 'next';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useLocale } from '../lib/i18n';
 import { Quantity } from '../components/quantity';
@@ -16,6 +15,8 @@ import {
   type StockReservation,
 } from './inventory-api';
 import { useInventoryErrorMessage } from './inventory-errors';
+import { DocumentNumber, HeaderActions, IconButton, PageHelp } from '../components/tidy';
+import { WarehouseSelect } from './stock-lookup';
 
 export function useWorkspaceText() {
   const { locale } = useLocale();
@@ -28,13 +29,23 @@ export function useWorkspaceText() {
     failure: 'Persediaan tidak dapat dimuat.',
     retry: 'Coba lagi',
     search: 'Cari SKU atau dokumen',
-    warehouse: 'ID gudang',
+    warehouse: 'Gudang',
+    otherPlace: 'Tempat lain',
+    matched: 'Cocok',
+    waiting: 'Menunggu',
+    notMatched: 'Belum cocok',
+    reservation_ACTIVE: 'Aktif',
+    reservation_PARTIAL: 'Sebagian keluar',
+    reservation_CONSUMED: 'Sudah keluar',
+    reservation_RELEASED: 'Dilepas',
+    reservation_CANCELLED: 'Dibatalkan',
+    reservation_EXPIRED: 'Kedaluwarsa',
     sku: 'SKU',
     location: 'Lokasi',
     document: 'Dokumen sumber',
-    reserved: 'Dicadangkan (satuan dasar)',
-    consumed: 'Dikonsumsi',
-    remaining: 'Cadangan aktif tersisa',
+    reserved: 'Dicadangkan',
+    consumed: 'Sudah keluar',
+    remaining: 'Sisa cadangan',
     status: 'Status',
     all: 'Semua status',
     apply: 'Terapkan filter',
@@ -47,7 +58,8 @@ export function useWorkspaceText() {
     available: 'Tersedia',
     transit: 'Dalam perjalanan',
     anomaly: 'Peringatan: stok negatif',
-    discrepancy: 'Selisih belum selesai',
+    discrepancy: 'Selisih',
+    goods: 'Barang',
     stock: 'Stok per lokasi',
     ledger: 'Buku stok',
     adjustments: 'Penyesuaian',
@@ -69,11 +81,21 @@ export function useWorkspaceText() {
     failure: 'Inventory could not be loaded.',
     retry: 'Retry',
     search: 'Search SKU or document',
-    warehouse: 'Warehouse ID',
+    warehouse: 'Warehouse',
+    otherPlace: 'Other place',
+    matched: 'Matched',
+    waiting: 'Waiting',
+    notMatched: 'Not matched',
+    reservation_ACTIVE: 'Active',
+    reservation_PARTIAL: 'Partly out',
+    reservation_CONSUMED: 'Out',
+    reservation_RELEASED: 'Released',
+    reservation_CANCELLED: 'Cancelled',
+    reservation_EXPIRED: 'Expired',
     sku: 'SKU',
     location: 'Location',
     document: 'Source document',
-    reserved: 'Reserved (base UOM)',
+    reserved: 'Reserved',
     consumed: 'Consumed',
     remaining: 'Active reservation remaining',
     status: 'Status',
@@ -88,7 +110,8 @@ export function useWorkspaceText() {
     available: 'Available',
     transit: 'In transit',
     anomaly: 'Warning: negative stock',
-    discrepancy: 'Unresolved discrepancies',
+    discrepancy: 'Differences',
+    goods: 'Goods',
     stock: 'Stock by location',
     ledger: 'Stock ledger',
     adjustments: 'Adjustments',
@@ -115,11 +138,13 @@ function useInventoryContext() {
 }
 
 function Pagination({
+  label,
   next,
   previous,
   onNext,
   onPrevious,
 }: {
+  label: string;
   next: boolean;
   previous: boolean;
   onNext: () => void;
@@ -127,13 +152,9 @@ function Pagination({
 }) {
   const t = useWorkspaceText();
   return (
-    <nav className="inventory-pagination" aria-label={t('next')}>
-      <button type="button" className="secondary" disabled={!previous} onClick={onPrevious}>
-        {t('previous')}
-      </button>
-      <button type="button" className="secondary" disabled={!next} onClick={onNext}>
-        {t('next')}
-      </button>
+    <nav className="inventory-pagination" aria-label={label}>
+      <IconButton icon="back" label={t('previous')} disabled={!previous} onClick={onPrevious} />
+      <IconButton icon="next" label={t('next')} disabled={!next} onClick={onNext} />
     </nav>
   );
 }
@@ -186,29 +207,16 @@ export function InventoryOverviewContent() {
     enabled: Boolean(context && canReadEvidence),
     queryFn: () => listInventoryReconciliation(context!, evidencePages.cursor),
   });
-  const navigation = [
-    ['inventory.balance.read', '/inventory/stock', 'stock'],
-    ['inventory.ledger.read', '/inventory/ledger', 'ledger'],
-    ['inventory.reservation.read', '/inventory/reservations', 'reservations'],
-    ['inventory.adjustment.read', '/inventory/adjustments', 'adjustments'],
-    ['inventory.opname.read', '/inventory/opname', 'opname'],
-    ['transfer.read', '/inventory/transfers', 'transfers'],
-  ] as const;
   return (
     <PageShell eyebrow="F2-A / INV-01" title={t('overview')}>
-      <nav className="page-actions" aria-label={t('overview')}>
-        {navigation
-          .filter(([permission]) => profile?.permissions.includes(permission))
-          .map(([, href, label]) => (
-            <Link className="button-link secondary" key={href} href={href as Route}>
-              {t(label)}
-            </Link>
-          ))}
-      </nav>
-      <Notice>{t('custody')}</Notice>
-      <p>{t('freshness')}</p>
+      <PageHelp>{`${t('custody')} ${t('freshness')}`}</PageHelp>
+      <HeaderActions>
+        <Link className="button-link secondary-link" href="/inventory/stock">
+          {t('stock')}
+        </Link>
+      </HeaderActions>
       <form
-        className="card inventory-filters"
+        className="card inventory-filters filter-form"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           setFilters({ search: draft.search.trim(), warehouseId: draft.warehouseId.trim() });
@@ -223,15 +231,16 @@ export function InventoryOverviewContent() {
               onChange={(e) => setDraft({ ...draft, search: e.target.value })}
             />
           </label>
-          <label className="field">
-            {t('warehouse')}
-            <input
-              value={draft.warehouseId}
-              onChange={(e) => setDraft({ ...draft, warehouseId: e.target.value })}
-            />
-          </label>
+          <WarehouseSelect
+            any
+            label={t('warehouse')}
+            value={draft.warehouseId}
+            onChange={(warehouseId) => setDraft((current) => ({ ...current, warehouseId }))}
+          />
         </div>
-        <button type="submit">{t('apply')}</button>
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" label={t('apply')} type="submit" />
+        </div>
       </form>
       {summary.isLoading ? <p role="status">{t('loading')}</p> : null}
       {summary.isError ? (
@@ -242,67 +251,79 @@ export function InventoryOverviewContent() {
       ) : null}
       {summary.isSuccess ? (
         <>
-          <p>
+          <p className="as-of">
             {t('asOf')} {formatDateTime(summary.data.dataAsOf, 'medium')} ·{' '}
             {summary.data.freshnessStatus === 'CURRENT' ? t('current') : t('stale')}
           </p>
           {summary.data.items.length === 0 ? (
             <Notice>{t('empty')}</Notice>
           ) : (
-            <ul className="adjustment-list">
-              {summary.data.items.map((item) => (
-                <li
-                  className="card"
-                  key={`${item.sku_id}:${item.warehouse_id ?? item.location_type}`}
-                >
-                  <h2>
-                    {item.sku} — {item.product_name}
-                  </h2>
-                  <p>
-                    {item.warehouse_name ?? item.location_type} · {item.base_unit_code}
-                  </p>
-                  <dl className="adjustment-metadata">
-                    <div>
-                      <dt>{t('onHand')}</dt>
-                      <dd>
+            <div className="table-wrap" tabIndex={0}>
+              <table aria-label={t('overview')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('goods')}</th>
+                    <th scope="col">{t('warehouse')}</th>
+                    <th scope="col" className="num">
+                      {t('onHand')}
+                    </th>
+                    <th scope="col" className="num">
+                      {t('reserved')}
+                    </th>
+                    <th scope="col" className="num">
+                      {t('available')}
+                    </th>
+                    <th scope="col" className="num">
+                      {t('transit')}
+                    </th>
+                    <th scope="col" className="num">
+                      {t('discrepancy')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.data.items.map((item) => (
+                    <tr key={`${item.sku_id}:${item.warehouse_id ?? item.location_type}`}>
+                      <td>
+                        <strong>{item.product_name}</strong>
+                        <span className="inventory-secondary">
+                          {item.sku} · {item.base_unit_code}
+                        </span>
+                        {item.negative_stock_anomaly ? (
+                          <span className="stock-anomaly" role="status">
+                            {t('anomaly')}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td>
+                        {item.warehouse_name ??
+                          t(item.location_type === 'IN_TRANSIT' ? 'transit' : 'otherPlace')}
+                      </td>
+                      <td className="num">
                         <Quantity value={item.on_hand} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('reserved')}</dt>
-                      <dd>
+                      </td>
+                      <td className="num">
                         <Quantity value={item.reserved} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('available')}</dt>
-                      <dd>
+                      </td>
+                      <td className="num">
                         {item.location_type === 'WAREHOUSE' ? (
                           <Quantity value={item.available} />
                         ) : (
                           '—'
                         )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('transit')}</dt>
-                      <dd>
+                      </td>
+                      <td className="num">
                         <Quantity value={item.in_transit} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('discrepancy')}</dt>
-                      <dd>{item.open_discrepancy_count}</dd>
-                    </div>
-                  </dl>
-                  {item.negative_stock_anomaly ? (
-                    <Notice kind="error">{t('anomaly')}</Notice>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+                      </td>
+                      <td className="num">{item.open_discrepancy_count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <Pagination
+            label={t('overview')}
             next={Boolean(summary.data.nextCursor)}
             previous={pages.previous}
             onNext={() => pages.next(summary.data.nextCursor)}
@@ -311,7 +332,7 @@ export function InventoryOverviewContent() {
         </>
       ) : null}
       {canReadEvidence ? (
-        <section className="card">
+        <section className="card stack">
           <h2>{t('reconciliation')}</h2>
           {evidence.isLoading ? <p role="status">{t('loading')}</p> : null}
           {evidence.isError ? (
@@ -325,22 +346,30 @@ export function InventoryOverviewContent() {
               {evidence.data.items.length === 0 ? (
                 <Notice>{t('empty')}</Notice>
               ) : (
-                <ul className="adjustment-list">
+                <ul className="row-list">
                   {evidence.data.items.map((item) => (
                     <li key={`${item.source_type}:${item.source_id}`}>
-                      <strong>{item.document_no}</strong>{' '}
-                      <StatusBadge>
-                        {item.workflow_status} / {item.reconciliation_status}
-                      </StatusBadge>
-                      <p>
-                        {item.source_type} · {formatDateTime(item.updated_at, 'medium')}
-                      </p>
-                      <p className="mono">{item.posting_ids.join(', ')}</p>
+                      <div className="row-title">
+                        <strong>
+                          <DocumentNumber value={item.document_no} />
+                        </strong>
+                        <StatusBadge>
+                          {t(
+                            item.reconciliation_status === 'RECONCILED'
+                              ? 'matched'
+                              : item.reconciliation_status === 'PENDING'
+                                ? 'waiting'
+                                : 'notMatched',
+                          )}
+                        </StatusBadge>
+                      </div>
+                      <span className="muted">{formatDateTime(item.updated_at, 'medium')}</span>
                     </li>
                   ))}
                 </ul>
               )}
               <Pagination
+                label={t('reconciliation')}
                 next={Boolean(evidence.data.nextCursor)}
                 previous={evidencePages.previous}
                 onNext={() => evidencePages.next(evidence.data.nextCursor)}
@@ -378,10 +407,9 @@ export function StockReservationsContent() {
       }),
   });
   return (
-    <PageShell eyebrow="F2-A / INV-03" title={t('reservations')}>
-      <Notice>{t('mutation')}</Notice>
+    <PageShell eyebrow="F2-A / INV-03" title={t('reservations')} help={t('mutation')}>
       <form
-        className="card inventory-filters"
+        className="card inventory-filters filter-form"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           setFilters({
@@ -400,13 +428,12 @@ export function StockReservationsContent() {
               onChange={(e) => setDraft({ ...draft, search: e.target.value })}
             />
           </label>
-          <label className="field">
-            {t('warehouse')}
-            <input
-              value={draft.warehouseId}
-              onChange={(e) => setDraft({ ...draft, warehouseId: e.target.value })}
-            />
-          </label>
+          <WarehouseSelect
+            any
+            label={t('warehouse')}
+            value={draft.warehouseId}
+            onChange={(warehouseId) => setDraft((current) => ({ ...current, warehouseId }))}
+          />
           <label className="field">
             {t('status')}
             <select
@@ -418,13 +445,17 @@ export function StockReservationsContent() {
               <option value="">{t('all')}</option>
               {(['ACTIVE', 'PARTIAL', 'CONSUMED', 'RELEASED', 'CANCELLED'] as const).map(
                 (status) => (
-                  <option key={status}>{status}</option>
+                  <option key={status} value={status}>
+                    {t(`reservation_${status}`)}
+                  </option>
                 ),
               )}
             </select>
           </label>
         </div>
-        <button type="submit">{t('apply')}</button>
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" label={t('apply')} type="submit" />
+        </div>
       </form>
       {reservations.isLoading ? <p role="status">{t('loading')}</p> : null}
       {reservations.isError ? (
@@ -435,76 +466,74 @@ export function StockReservationsContent() {
       ) : null}
       {reservations.isSuccess ? (
         <>
-          <p>
+          <p className="as-of">
             {t('asOf')} {formatDateTime(reservations.data.dataAsOf, 'medium')} ·{' '}
             {reservations.data.freshnessStatus === 'CURRENT' ? t('current') : t('stale')}
           </p>
           {reservations.data.items.length === 0 ? (
             <Notice>{t('empty')}</Notice>
           ) : (
-            <ul className="adjustment-list">
-              {reservations.data.items.map((item) => (
-                <li className="card" key={item.id}>
-                  <h2>
-                    {item.sku} · {item.base_unit_code}
-                  </h2>
-                  <StatusBadge>{item.status}</StatusBadge>
-                  <p>
-                    {item.source_type === 'SALES_ORDER' ? 'Pesanan penjualan' : 'Transfer gudang'}
-                  </p>
-                  <dl className="adjustment-metadata">
-                    <div>
-                      <dt>{t('location')}</dt>
-                      <dd>{item.location_code}</dd>
-                    </div>
-                    <div>
-                      <dt>{t('reserved')}</dt>
-                      <dd>
-                        <Quantity value={item.quantity_reserved_base} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('consumed')}</dt>
-                      <dd>
-                        <Quantity value={item.quantity_consumed_base} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('remaining')}</dt>
-                      <dd>
-                        <Quantity value={item.quantity_remaining_base} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('document')}</dt>
-                      <dd>
+            <div className="table-wrap" tabIndex={0}>
+              <table aria-label={t('reservations')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('sku')}</th>
+                    <th scope="col">{t('document')}</th>
+                    <th scope="col">{t('status')}</th>
+                    <th scope="col">{t('location')}</th>
+                    <th scope="col" className="num">
+                      {t('reserved')}
+                    </th>
+                    <th scope="col" className="num">
+                      {t('consumed')}
+                    </th>
+                    <th scope="col" className="num">
+                      {t('remaining')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reservations.data.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        {item.sku} · {item.base_unit_code}
+                      </td>
+                      <td className="nowrap">
                         {item.stock_transfer_id &&
                         profile?.permissions.includes('transfer.read') ? (
                           <Link href={`/inventory/transfers/${item.stock_transfer_id}`}>
-                            {item.document_no}
+                            <DocumentNumber value={item.document_no} />
                           </Link>
                         ) : item.sales_order_id &&
                           profile?.permissions.includes('sales.order.read') ? (
                           <Link href={`/sales/orders/${item.sales_order_id}`}>
-                            {item.document_no}
+                            <DocumentNumber value={item.document_no} />
                           </Link>
                         ) : (
-                          item.document_no
+                          <DocumentNumber value={item.document_no} />
                         )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t('asOf')}</dt>
-                      <dd>
-                        {formatDateTime(item.updated_at, 'medium')} · v{item.version_no}
-                      </dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
+                      </td>
+                      <td>
+                        <StatusBadge>{t(`reservation_${item.status}`)}</StatusBadge>
+                      </td>
+                      <td>{item.location_code}</td>
+                      <td className="num">
+                        <Quantity value={item.quantity_reserved_base} />
+                      </td>
+                      <td className="num">
+                        <Quantity value={item.quantity_consumed_base} />
+                      </td>
+                      <td className="num">
+                        <Quantity value={item.quantity_remaining_base} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <Pagination
+            label={t('reservations')}
             next={Boolean(reservations.data.nextCursor)}
             previous={pages.previous}
             onNext={() => pages.next(reservations.data.nextCursor)}

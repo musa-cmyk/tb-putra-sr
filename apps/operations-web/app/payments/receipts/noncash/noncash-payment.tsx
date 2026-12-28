@@ -11,6 +11,7 @@ import { useLocale, type Locale } from '../../../lib/i18n';
 import { useSession } from '../../../providers';
 import { invoiceFromLink, type LinkedInvoice } from '../invoice-from-link';
 import { formatSalesDecimal } from '../../../sales/orders/sales-decimal';
+import { HeaderActions, IconLink } from '../../../components/tidy';
 
 // PAY-NC-01b (Owner decision 2026-11-22, NC-01 "kasir langsung lunas"): the cashier records a
 // bank transfer or static QRIS payment for a posted invoice with its reference; it is posted at
@@ -216,7 +217,7 @@ export function NonCashPaymentForm({
           value={draft.reference}
           onChange={(e) => setDraft({ ...draft, reference: e.target.value })}
         />
-        <small id="nc-reference-hint" className="muted">
+        <small id="nc-reference-hint" className="tip-text">
           {t.referenceHint}
         </small>
       </div>
@@ -324,14 +325,11 @@ export function NonCashPayment() {
   return (
     <Protected permission="payment.receipt.create">
       <AppHeader />
-      <PageShell eyebrow="PAY-NC-01" title={t.title}>
-        <p>
-          <Link className="button-link secondary-link" href={{ pathname: '/payments/receipts' }}>
-            {t.back}
-          </Link>
-        </p>
+      <PageShell eyebrow="PAY-NC-01" title={t.title} help={t.intro}>
+        <HeaderActions>
+          <IconLink icon="back" label={t.back} href={{ pathname: '/payments/receipts' }} />
+        </HeaderActions>
         <section className="card stack">
-          <p>{t.intro}</p>
           {!ready ? (
             <Notice kind="error">
               {t.context}{' '}

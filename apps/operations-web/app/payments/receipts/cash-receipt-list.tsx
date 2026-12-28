@@ -4,14 +4,16 @@ import { ReceiptCustomerPicker } from './receipt-customer-picker';
 import type { ReceiptCustomer } from './receipt-customer-api';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Notice } from '@tbpsr/ui';
+import { Notice, StatusBadge } from '@tbpsr/ui';
 import { useSession } from '../../providers';
 import { useLocale } from '../../lib/i18n';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { ApiError } from '../../lib/api';
 import { paymentScope } from './cash-payment-api';
 import { listCashReceipts, receiptFilters, emptyFilters } from './cash-receipt-list-api';
+import { rupiah } from '../../finance/receivables/receivables-model';
 import { receiptListMessages } from './cash-receipt-list-i18n';
+import { HeaderActions, IconButton, PageHelp } from '../../components/tidy';
 export function CashReceiptList({ enabled = false }: { enabled?: boolean }) {
   const s = useSession();
   const frame = JSON.stringify([
@@ -26,7 +28,7 @@ export function CashReceiptList({ enabled = false }: { enabled?: boolean }) {
 }
 function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
   const s = useSession(),
-    { locale } = useLocale(),
+    { locale, formatDateTime } = useLocale(),
     t = receiptListMessages[locale],
     context = s.profile?.session.context;
   const can = Boolean(
@@ -73,19 +75,34 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
   });
   const busy = query.isFetching,
     visible = enabled && can;
+  const field = (
+    key: 'document_no' | 'invoice_document_no' | 'method_code' | 'received_from' | 'received_to',
+  ) => (
+    <label key={key}>
+      {t[key]}
+      <input
+        value={draft[key]}
+        type={key.startsWith('received_') ? 'datetime-local' : 'text'}
+        disabled={!visible}
+        onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+      />
+    </label>
+  );
   return (
     <section className="card stack" aria-busy={visible && busy}>
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
       {!can ? <Notice kind="error">{t.forbidden}</Notice> : null}
-      <p>{t.coverage}</p>
+      <PageHelp>{t.coverage}</PageHelp>
       {enabled && can && s.profile?.permissions.includes('payment.receipt.create') ? (
-        <Link className="button-link" href={{ pathname: '/payments/receipts/new' }}>
-          {t.new}
-        </Link>
+        <HeaderActions>
+          <Link className="button-link" href={{ pathname: '/payments/receipts/new' }}>
+            {t.new}
+          </Link>
+        </HeaderActions>
       ) : null}
       <form
         aria-label={t.filter}
-        className="stack"
+        className="card filter-form"
         onSubmit={(e) => {
           e.preventDefault();
           const p = receiptFilters(draft);
@@ -96,25 +113,7 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
           }
         }}
       >
-        {(
-          [
-            'document_no',
-            'invoice_document_no',
-            'method_code',
-            'received_from',
-            'received_to',
-          ] as const
-        ).map((key) => (
-          <label key={key}>
-            {t[key]}
-            <input
-              value={draft[key]}
-              type={key.startsWith('received_') ? 'datetime-local' : 'text'}
-              disabled={!visible}
-              onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-            />
-          </label>
-        ))}
+        {(['document_no', 'invoice_document_no'] as const).map(field)}
         <label>
           {t.status}
           <select
@@ -130,16 +129,30 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
             ))}
           </select>
         </label>
-        <ReceiptCustomerPicker
-          enabled={visible}
-          frame={frame}
-          selected={customer}
-          onChange={(value) => {
-            setCustomer(value);
-            setDraft({ ...draft, customer_id: value?.id ?? '' });
-          }}
-        />
-        <button disabled={!visible}>{t.apply}</button>
+        <div className="filter-actions">
+          <IconButton
+            icon="search"
+            tone="primary"
+            label={t.apply}
+            type="submit"
+            disabled={!visible}
+          />
+        </div>
+        <details className="filter-more">
+          <summary>{t.moreFilters}</summary>
+          <div className="filter-form">
+            {(['method_code', 'received_from', 'received_to'] as const).map(field)}
+          </div>
+          <ReceiptCustomerPicker
+            enabled={visible}
+            frame={frame}
+            selected={customer}
+            onChange={(value) => {
+              setCustomer(value);
+              setDraft({ ...draft, customer_id: value?.id ?? '' });
+            }}
+          />
+        </details>
       </form>
       {invalid ? <Notice kind="error">{t.invalid}</Notice> : null}
       {visible && busy ? <p role="status">{t.loading}</p> : null}
@@ -163,22 +176,20 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
       ) : null}
       {visible && !busy && query.isSuccess ? (
         <>
-          <p>
-            {t.asOf}: {query.data.dataAsOf}
-          </p>
           {query.data.items.length ? (
-            <div className="table-scroll">
+            <div className="table-wrap">
               <table>
                 <caption>{t.title}</caption>
                 <thead>
                   <tr>
-                    {[t.document_no, t.invoice, t.method, t.received, t.status, t.amount].map(
-                      (v) => (
-                        <th key={v} scope="col">
-                          {v}
-                        </th>
-                      ),
-                    )}
+                    {[t.document_no, t.invoice, t.method, t.received, t.status].map((v) => (
+                      <th key={v} scope="col">
+                        {v}
+                      </th>
+                    ))}
+                    <th scope="col" className="num">
+                      {t.amount}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -197,12 +208,12 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
                         </Link>
                       </td>
                       <td>{row.invoice_document_no}</td>
+                      <td>{row.method_name}</td>
+                      <td>{formatDateTime(row.received_at)}</td>
                       <td>
-                        {row.method_code} — {row.method_name}
+                        <StatusBadge>{t.states[row.status]}</StatusBadge>
                       </td>
-                      <td>{row.received_at}</td>
-                      <td>{t.states[row.status]}</td>
-                      <td>{row.total_amount}</td>
+                      <td className="num">{rupiah(row.total_amount, locale)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -214,22 +225,20 @@ function ReceiptList({ enabled, frame }: { enabled: boolean; frame: string }) {
         </>
       ) : null}
       <nav aria-label={t.title}>
-        <button
-          type="button"
+        <IconButton
+          icon="back"
+          label={t.previous}
           disabled={!visible || busy || cursors.length < 2}
           onClick={() => setCursors(cursors.slice(0, -1))}
-        >
-          {t.previous}
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          icon="next"
+          label={t.next}
           disabled={!visible || busy || !query.isSuccess || !query.data.next}
           onClick={() => {
             if (query.data?.next) setCursors([...cursors, query.data.next]);
           }}
-        >
-          {t.next}
-        </button>
+        />
       </nav>
     </section>
   );

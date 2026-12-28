@@ -14,6 +14,7 @@ import {
   type PurchasingKind,
   type PurchasingRow,
 } from './purchasing-api';
+import { IconButton } from '../components/tidy';
 
 interface Field {
   key: string;
@@ -161,26 +162,29 @@ export function SkuUnitSelector({
   });
   return (
     <>
-      <label className="field">
-        {text.scanBarcode}
-        <input
-          value={barcode}
-          onChange={(event) => setBarcode(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              if (barcode.trim() && can('master.sku.read')) scan.mutate();
-            }
-          }}
-        />
-      </label>
-      <button
-        type="button"
-        disabled={!barcode.trim() || scan.isPending || !can('master.sku.read')}
-        onClick={() => scan.mutate()}
-      >
-        {text.findBarcode}
-      </button>
+      <div className="lookup">
+        <label className="field">
+          {text.scanBarcode}
+          <span className="lookup-search">
+            <input
+              value={barcode}
+              onChange={(event) => setBarcode(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (barcode.trim() && can('master.sku.read')) scan.mutate();
+                }
+              }}
+            />
+            <IconButton
+              icon="search"
+              label={text.findBarcode}
+              disabled={!barcode.trim() || scan.isPending || !can('master.sku.read')}
+              onClick={() => scan.mutate()}
+            />
+          </span>
+        </label>
+      </div>
       {scan.isError ? <Notice kind="error">{purchasingError(scan.error, locale)}</Notice> : null}
       {scan.data?.association_state === 'HISTORICAL' ? (
         <Notice kind="error">{text.historicalBarcode}</Notice>
@@ -391,8 +395,8 @@ export function PurchasingEditor({
   }
   return (
     <form onSubmit={submit} aria-label={text.form}>
-      <fieldset disabled={pending}>
-        <div className="grid">
+      <fieldset className="stack" disabled={pending}>
+        <div className="form-grid">
           {kind !== 'suppliers' ? (
             <>
               <PurchasingLookup
@@ -428,7 +432,7 @@ export function PurchasingEditor({
             </>
           ) : null}
           {kind === 'suppliers' && initial ? (
-            <label className="field">
+            <label className="inline-check">
               <input
                 type="checkbox"
                 checked={replaceTax}
@@ -468,20 +472,20 @@ export function PurchasingEditor({
             ))}
         </div>
         {kind !== 'suppliers' ? (
-          <section aria-label={purchase.lines}>
+          <section className="stack" aria-label={purchase.lines}>
             {lines.map((line, index) => (
-              <fieldset key={line._editorKey}>
+              <fieldset className="line-card" key={line._editorKey}>
                 <legend>
                   {purchase.line} {index + 1}
                 </legend>
                 {kind === 'receipts' && line.purchase_order_item_id ? (
-                  <p>
+                  <p className="muted">
                     {purchase.snapshotPO}: {line.description_snapshot ?? line.sku_id} |{' '}
                     {purchase.baseFactor} {line.conversion_to_base ?? '-'} |{' '}
                     {purchase.baseRemaining} {line.remaining_qty_base ?? '-'}
                   </p>
                 ) : null}
-                <div className="grid">
+                <div className="form-grid">
                   {kind !== 'invoices' ? (
                     <SkuUnitSelector
                       context={context}
@@ -544,19 +548,19 @@ export function PurchasingEditor({
                     </label>
                   ) : null}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon="trash"
+                  label={purchase.removeLine}
                   disabled={lines.length === 1}
                   onClick={() =>
                     setLines((previous) => previous.filter((_, current) => current !== index))
                   }
-                >
-                  {purchase.removeLine}
-                </button>
+                />
               </fieldset>
             ))}
             <button
               type="button"
+              className="secondary"
               onClick={() =>
                 setLines((previous) => [...previous, { _editorKey: crypto.randomUUID() }])
               }

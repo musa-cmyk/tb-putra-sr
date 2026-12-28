@@ -11,6 +11,7 @@ import { apiRequest, ApiError } from '../../../lib/api';
 import { withErrorTrace } from '../../../lib/error-feedback';
 import { useSession } from '../../../providers';
 import { usePublicationText } from '../publication-i18n';
+import { IconButton } from '../../../components/tidy';
 
 type Candidate = components['schemas']['SitePublicationCandidate'];
 type State = components['schemas']['SitePublicationRead'];
@@ -264,27 +265,29 @@ function Editor({
           }
         />
       ))}
-      <p>{t('siteWhatsappHint')}</p>
-      <label htmlFor="site-price-mode">{t('priceInfo')}</label>
-      <select
-        id="site-price-mode"
-        value={draft.price_policy.mode ?? 'CONTACT_FOR_PRICE'}
-        onChange={(event) =>
-          change({
-            ...draftRef.current,
-            price_policy: {
-              ...draftRef.current.price_policy,
-              mode: event.target.value as 'CONTACT_FOR_PRICE' | 'HIDDEN',
-            },
-          })
-        }
-      >
-        <option value="CONTACT_FOR_PRICE">{t('contactPrice')}</option>
-        <option value="HIDDEN">{t('hidePrices')}</option>
-        <option value="SHOW_PRICE" disabled>
-          {t('numericPriceUnavailable')}
-        </option>
-      </select>
+      <p className="tip-text">{t('siteWhatsappHint')}</p>
+      <div className="field">
+        <label htmlFor="site-price-mode">{t('priceInfo')}</label>
+        <select
+          id="site-price-mode"
+          value={draft.price_policy.mode ?? 'CONTACT_FOR_PRICE'}
+          onChange={(event) =>
+            change({
+              ...draftRef.current,
+              price_policy: {
+                ...draftRef.current.price_policy,
+                mode: event.target.value as 'CONTACT_FOR_PRICE' | 'HIDDEN',
+              },
+            })
+          }
+        >
+          <option value="CONTACT_FOR_PRICE">{t('contactPrice')}</option>
+          <option value="HIDDEN">{t('hidePrices')}</option>
+          <option value="SHOW_PRICE" disabled>
+            {t('numericPriceUnavailable')}
+          </option>
+        </select>
+      </div>
       <p>{t('unavailableFeatures')}</p>
       <div className="page-actions">
         {context.canPreview && (
@@ -326,8 +329,9 @@ function Editor({
             )}
           </>
         )}
-        <Button
-          className="secondary"
+        <IconButton
+          icon="refresh"
+          label={t('reload')}
           disabled={execute.isPending}
           onClick={() => {
             revision.current += 1;
@@ -335,9 +339,7 @@ function Editor({
             execute.reset();
             void onReload();
           }}
-        >
-          {t('reload')}
-        </Button>
+        />
       </div>
       {!context.canPreview && <Notice>{t('previewReadOnly')}</Notice>}
       {context.canPublish && <p>{t('approvalHint')}</p>}
@@ -401,8 +403,7 @@ function Content({ supersedes }: { supersedes?: string }) {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow={t('catalog')} title={t('site')}>
-        <Notice>{t('sitePreviewHint')}</Notice>
+      <PageShell eyebrow={t('catalog')} title={t('site')} help={t('sitePreviewHint')}>
         {state.isPending && <p role="status">{t('loadingSite')}</p>}
         {state.isError && <Notice kind="error">{errorMessage(state.error, t)}</Notice>}
         {reloading && <p role="status">{t('reloadingSite')}</p>}

@@ -38,6 +38,10 @@ export function PosLookupCatalog({
   return (
     <section aria-label="Harga dan stok pilihan barang" className={styles.catalog}>
       <h2>Barang dan kategori</h2>
+      <p className="tip-text">
+        Harga dan satuan diperiksa saat simpan. Stok acuan bukan reservasi; tampil dalam satuan
+        dasar.
+      </p>
       <label htmlFor={id}>Kategori barang</label>
       <select id={id} value={active} onChange={(event) => setCategory(event.target.value)}>
         <option value="">Semua kategori hasil pencarian</option>
@@ -47,10 +51,6 @@ export function PosLookupCatalog({
           </option>
         ))}
       </select>
-      <p>
-        Harga dan satuan diperiksa saat simpan. Stok acuan bukan reservasi; tampil dalam satuan
-        dasar.
-      </p>
       {!visible.length ? (
         <p role="status">Tidak ada barang pada hasil pencarian atau kategori ini.</p>
       ) : null}

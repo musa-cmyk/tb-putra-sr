@@ -411,7 +411,7 @@ export function StockItemPicker({
           }}
         />
       </label>
-      <p className="field-hint">{t('searchHint')}</p>
+      <p className="tip-text">{t('searchHint')}</p>
       {busy ? <p role="status">{t('searching')}</p> : null}
       {failed ? (
         <Notice kind="error">

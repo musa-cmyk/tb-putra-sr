@@ -5,7 +5,6 @@ import { useInventoryErrorMessage } from '../inventory-errors';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import type { Route } from 'next';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
@@ -23,9 +22,8 @@ import {
 } from '../inventory-api';
 import { TransferDraftForm } from './transfer-forms';
 import { useTransferText } from './transfer-i18n';
-import { reservationState } from './transfer-state';
-import { TransferMetrics } from './transfer-workspace';
 import styles from './transfer-workspace.module.css';
+import { DocumentNumber, IconButton, IconLink } from '../../components/tidy';
 
 const statuses: StockTransferStatus[] = [
   'DRAFT',
@@ -39,19 +37,6 @@ const statuses: StockTransferStatus[] = [
   'COMPLETED',
   'CANCELLED',
 ];
-
-function reservationKey(status: StockTransferStatus) {
-  const state = reservationState(status);
-  return state === 'none'
-    ? 'reservationNone'
-    : state === 'active'
-      ? 'reservationActive'
-      : state === 'partial'
-        ? 'reservationPartial'
-        : state === 'consumed'
-          ? 'reservationConsumed'
-          : 'reservationInactive';
-}
 
 export function StockTransferListContent() {
   const { accessToken, profile } = useSession();
@@ -117,41 +102,11 @@ export function StockTransferListContent() {
       </div>
 
       <div className={styles.workspace}>
-        <TransferMetrics
-          items={[
-            {
-              label: t('pageDocuments'),
-              value: transfers.isSuccess ? transfers.data.items.length : t('none'),
-            },
-            {
-              label: t('pagePending'),
-              value: transfers.isSuccess
-                ? transfers.data.items.filter((item) => item.approval_status === 'PENDING').length
-                : t('none'),
-            },
-            {
-              label: t('pageTransit'),
-              value: transfers.isSuccess
-                ? transfers.data.items.filter((item) =>
-                    ['IN_TRANSIT', 'PARTIAL_RECEIVED'].includes(item.status),
-                  ).length
-                : t('none'),
-            },
-            {
-              label: t('pageCompleted'),
-              value: transfers.isSuccess
-                ? transfers.data.items.filter((item) => item.status === 'COMPLETED').length
-                : t('none'),
-            },
-          ]}
-        />
-        <p className={styles.caption}>{t('pageMetrics')}</p>
         <div className={styles.column}>
           {creating && canCreate ? (
             <section className="card adjustment-editor" aria-labelledby="transfer-create-heading">
               <h2 id="transfer-create-heading">{t('createDraft')}</h2>
-              <Notice>{t('draftGuide')}</Notice>
-              <p className={styles.caption}>{t('canonicalIds')}</p>
+              <p className="tip-text">{t('draftGuide')}</p>
               <TransferDraftForm
                 pending={createMutation.isPending}
                 onCancel={() => setCreating(false)}
@@ -160,9 +115,8 @@ export function StockTransferListContent() {
             </section>
           ) : null}
           <div className={styles.column}>
-            <section className="card inventory-filters" aria-labelledby="transfer-filter-heading">
-              <h2 id="transfer-filter-heading">{t('filters')}</h2>
-              <form onSubmit={applyFilters}>
+            <section className="card inventory-filters" aria-label={t('filters')}>
+              <form className="filter-form" onSubmit={applyFilters}>
                 <label className="field">
                   {t('status')}
                   <select
@@ -179,20 +133,23 @@ export function StockTransferListContent() {
                     ))}
                   </select>
                 </label>
-                <div className="page-actions">
-                  <button type="submit">{t('applyFilters')}</button>
-                  <button
-                    type="button"
-                    className="secondary"
+                <div className="filter-actions">
+                  <IconButton
+                    icon="search"
+                    tone="primary"
+                    label={t('applyFilters')}
+                    type="submit"
+                  />
+                  <IconButton
+                    icon="close"
+                    label={t('clearFilters')}
                     onClick={() => {
                       setDraftStatus('');
                       setStatus('');
                       setCursor(undefined);
                       setHistory([]);
                     }}
-                  >
-                    {t('clearFilters')}
-                  </button>
+                  />
                 </div>
               </form>
             </section>
@@ -223,14 +180,16 @@ export function StockTransferListContent() {
                 <Notice>{status ? t('filteredEmpty') : t('empty')}</Notice>
               ) : null}
               {transfers.isSuccess && transfers.data?.items.length ? (
-                <ul className={styles.list} aria-label={t('title')}>
+                <ul className="row-list" aria-label={t('title')}>
                   {transfers.data.items.map((item) => (
                     <li key={item.id}>
-                      <div className="adjustment-list-heading">
-                        <h2>{item.document_no}</h2>
+                      <div className="row-title">
+                        <h2>
+                          <DocumentNumber value={item.document_no} />
+                        </h2>
                         <StatusBadge>{statusText(item.effective_workflow_status)}</StatusBadge>
                       </div>
-                      <dl className="adjustment-metadata">
+                      <dl>
                         <div>
                           <dt>{t('sourceWarehouse')}</dt>
                           <dd>
@@ -250,26 +209,15 @@ export function StockTransferListContent() {
                           </dd>
                         </div>
                         <div>
-                          <dt>{t('approvalStatus')}</dt>
-                          <dd>
-                            {item.approval_status ? statusText(item.approval_status) : t('none')}
-                          </dd>
-                        </div>
-                        <div>
                           <dt>{t('lines')}</dt>
                           <dd>{item.lines.length}</dd>
                         </div>
-                        <div>
-                          <dt>{t('reservation')}</dt>
-                          <dd>{t(reservationKey(item.status))}</dd>
-                        </div>
                       </dl>
-                      <Link
-                        className="button-link secondary"
+                      <IconLink
+                        icon="open"
+                        label={t('viewDetail')}
                         href={`/inventory/transfers/${item.id}` as Route}
-                      >
-                        {t('viewDetail')}
-                      </Link>
+                      />
                     </li>
                   ))}
                 </ul>
@@ -278,30 +226,26 @@ export function StockTransferListContent() {
 
             {transfers.isSuccess && transfers.data?.items.length ? (
               <nav className="inventory-pagination" aria-label={t('pagination')}>
-                <button
-                  type="button"
-                  className="secondary"
+                <IconButton
+                  icon="back"
+                  label={t('previousPage')}
                   disabled={history.length === 0}
                   onClick={() => {
                     const previous = history.at(-1);
                     setHistory((current) => current.slice(0, -1));
                     setCursor(previous || undefined);
                   }}
-                >
-                  {t('previousPage')}
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
+                />
+                <IconButton
+                  icon="next"
+                  label={t('nextPage')}
                   disabled={!transfers.data.nextCursor}
                   onClick={() => {
                     if (!transfers.data?.nextCursor) return;
                     setHistory((current) => [...current, cursor ?? '']);
                     setCursor(transfers.data.nextCursor);
                   }}
-                >
-                  {t('nextPage')}
-                </button>
+                />
               </nav>
             ) : null}
           </div>

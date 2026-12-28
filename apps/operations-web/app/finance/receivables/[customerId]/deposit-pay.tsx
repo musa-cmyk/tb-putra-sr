@@ -120,8 +120,8 @@ export function DepositPay({
   }
 
   return (
-    <form className="card stack" aria-label={t.title} onSubmit={(e) => void submit(e)}>
-      <h2 className="section-title">{t.title}</h2>
+    <form className="card form-grid" aria-label={t.title} onSubmit={(e) => void submit(e)}>
+      <h2 className="wide">{t.title}</h2>
       <p>
         {t.balance}: <strong>{rupiah(deposit.data.balance)}</strong>
       </p>

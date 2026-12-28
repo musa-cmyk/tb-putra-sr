@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Notice, PageShell } from '@tbpsr/ui';
+import { PageShell } from '@tbpsr/ui';
 import { useRef, useState } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
@@ -17,6 +17,7 @@ import {
 } from './stock-location-api';
 import { Feedback, outcomeFor, type Messages, type Outcome } from './stock-location-feedback';
 import { stockLocationMessages } from './stock-location-i18n';
+import { Fold, IconButton, PageHelp } from '../../components/tidy';
 
 // LOC-01 (Owner decision 2026-11-17): manage warehouse stock locations ("rak") from a menu.
 export default function StockLocationsPage() {
@@ -76,7 +77,7 @@ function StockLocationWorkspace({ boundary }: { boundary: string }) {
   return (
     <PageShell eyebrow={t.eyebrow} title={t.title}>
       <div className="stack">
-        <Notice>{t.intro}</Notice>
+        <PageHelp>{t.intro}</PageHelp>
         {permissions.includes(P.create) ? (
           canReadWarehouses && activeWarehouses.length ? (
             <CreateLocationForm warehouses={activeWarehouses} t={t} onCreated={refresh} />
@@ -97,9 +98,11 @@ function StockLocationWorkspace({ boundary }: { boundary: string }) {
           {locations.isError ? (
             <div role="alert" className="notice notice-error">
               <p>{t.unavailable}</p>
-              <button type="button" className="secondary" onClick={() => void locations.refetch()}>
-                {t.reload}
-              </button>
+              <IconButton
+                icon="refresh"
+                label={t.reload}
+                onClick={() => void locations.refetch()}
+              />
             </div>
           ) : null}
           {[...groups.entries()].map(([warehouseId, group]) => (
@@ -163,11 +166,10 @@ function CreateLocationForm({
     }
   }
   return (
-    <section className="card stack">
-      <h2>{t.newLocation}</h2>
+    <Fold title={t.newLocation}>
       <form
         aria-label={t.newLocation}
-        className="filter-form"
+        className="form-grid"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -200,7 +202,7 @@ function CreateLocationForm({
             value={draft.code}
             onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })}
           />
-          <small id="location-code-hint" className="muted">
+          <small id="location-code-hint" className="tip-text">
             {t.codeHint}
           </small>
         </div>
@@ -222,14 +224,14 @@ function CreateLocationForm({
           />{' '}
           {t.sellable}
         </label>
-        <div className="filter-actions">
+        <div className="page-actions">
           <button type="submit" disabled={outcome.kind === 'pending'}>
             {t.create}
           </button>
         </div>
       </form>
       <Feedback outcome={outcome} success={t.created} />
-    </section>
+    </Fold>
   );
 }
 

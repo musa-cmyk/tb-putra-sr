@@ -10,6 +10,7 @@ import { MakerCredit } from './maker-credit';
 import { TopBar } from './top-bar';
 import { NotificationBell } from './notification-bell';
 import { useSession } from '../providers';
+import { menuHelp } from '../menu-help';
 import { useCustomerMessages } from '../master/customers/customer-i18n';
 import { organizationMessages } from '../admin/organization/organization-i18n';
 
@@ -411,6 +412,8 @@ export function AppHeader() {
       href={item.href}
       className="sidebar-link"
       aria-current={active === item.href ? 'page' : undefined}
+      data-tip={menuHelp[item.href]?.[en ? 1 : 0]}
+      data-tip-side="right"
     >
       <Icon name={item.icon} size={18} />
       <span>{item.label}</span>

@@ -159,26 +159,30 @@ export function OrganizationNameEditor({
       }}
       aria-label={text.editName}
     >
-      <p>{text.nameHelp}</p>
+      <p className="tip-text">{text.nameHelp}</p>
       {kind === 'branch' ? <p>{text.publicNameHint}</p> : null}
-      <label htmlFor="organization-edit-name">{text.name}</label>
-      <input
-        id="organization-edit-name"
-        required
-        maxLength={kind === 'counter' ? 96 : 160}
-        value={name}
-        disabled={locked || status === 'approval' || status === 'blocked'}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <label htmlFor="organization-edit-comment">{text.changeReason}</label>
-      <textarea
-        id="organization-edit-comment"
-        required
-        maxLength={2000}
-        value={comment}
-        disabled={locked || status === 'approval' || status === 'blocked'}
-        onChange={(event) => setComment(event.target.value)}
-      />
+      <div className="field">
+        <label htmlFor="organization-edit-name">{text.name}</label>
+        <input
+          id="organization-edit-name"
+          required
+          maxLength={kind === 'counter' ? 96 : 160}
+          value={name}
+          disabled={locked || status === 'approval' || status === 'blocked'}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="organization-edit-comment">{text.changeReason}</label>
+        <textarea
+          id="organization-edit-comment"
+          required
+          maxLength={2000}
+          value={comment}
+          disabled={locked || status === 'approval' || status === 'blocked'}
+          onChange={(event) => setComment(event.target.value)}
+        />
+      </div>
       {status === 'saving' ? <p role="status">{text.savingName}</p> : null}
       {status === 'uncertain' ? <Notice kind="error">{text.unknownName}</Notice> : null}
       {status === 'conflict' || (stale && !locked) ? (

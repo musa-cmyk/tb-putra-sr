@@ -1,5 +1,5 @@
 .editor {
-  margin-top: 1.5rem;
+  margin-top: 0;
 }
 .editor fieldset {
   border: 0;
@@ -19,10 +19,12 @@
 }
 .line {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem 0.75rem;
 }
 .line h3,
 .line p {
+  grid-column: 1 / -1;
   margin: 0.25rem 0;
 }
 .line input,

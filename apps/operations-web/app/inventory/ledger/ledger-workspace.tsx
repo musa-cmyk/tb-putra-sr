@@ -26,6 +26,7 @@ import {
 } from '../stock-lookup';
 import { stockSourceTypes, useStockMovement, useStockSource } from '../stock-lookup-i18n';
 import { useLedgerText } from './ledger-i18n';
+import { IconButton } from '../../components/tidy';
 
 interface LedgerFilters {
   search: string;
@@ -107,13 +108,16 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
         <thead>
           <tr>
             <th scope="col">{t('occurredAt')}</th>
-            <th scope="col">{t('sku')}</th>
             <th scope="col">{t('product')}</th>
             <th scope="col">{t('warehouse')}</th>
             <th scope="col">{t('location')}</th>
             <th scope="col">{t('movement')}</th>
-            <th scope="col">{t('quantity')}</th>
-            <th scope="col">{t('runningBalance')}</th>
+            <th scope="col" className="num">
+              {t('quantity')}
+            </th>
+            <th scope="col" className="num">
+              {t('runningBalance')}
+            </th>
             <th scope="col">{t('sourceDocument')}</th>
           </tr>
         </thead>
@@ -122,25 +126,20 @@ function LedgerTable({ items }: { items: InventoryLedgerEntry[] }) {
             <tr key={item.id}>
               <td>{formatDateTime(item.occurred_at, 'medium')}</td>
               <td>
-                <strong>{item.sku}</strong>
-              </td>
-              <td>
-                {item.product_name}
-                <span className="inventory-secondary">{item.product_code}</span>
+                <strong>{item.product_name}</strong>
+                <span className="inventory-secondary">{item.sku}</span>
               </td>
               <td>
                 <WarehouseName item={item} />
               </td>
-              <td>
-                {item.location_code} — {item.location_name}
-              </td>
+              <td>{item.location_name}</td>
               <td>
                 <StatusBadge>{movement(item.movement_type)}</StatusBadge>
               </td>
-              <td>
+              <td className="num">
                 <Quantity value={item.qty_delta_base} />
               </td>
-              <td>
+              <td className="num">
                 <Quantity value={item.balance_after_base} />
               </td>
               <td>
@@ -285,9 +284,8 @@ export function StockLedgerContent({
 
   return (
     <PageShell eyebrow={t('eyebrow')} title={t('title')}>
-      <section className="card inventory-filters" aria-labelledby="ledger-filter-heading">
-        <h2 id="ledger-filter-heading">{t('filters')}</h2>
-        <form onSubmit={applyFilters}>
+      <section className="card inventory-filters" aria-label={t('filters')}>
+        <form className="filter-form" onSubmit={applyFilters}>
           <div className="inventory-filter-grid">
             <div className="field inventory-search-field">
               <label htmlFor="ledger-search">{t('search')}</label>
@@ -335,45 +333,6 @@ export function StockLedgerContent({
                 ))}
               </select>
             </div>
-            <div className="field">
-              <label htmlFor="ledger-reference-type">{t('sourceType')}</label>
-              <select
-                id="ledger-reference-type"
-                value={draft.referenceType}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, referenceType: event.target.value }))
-                }
-              >
-                <option value="">{t('allSourceTypes')}</option>
-                {stockSourceTypes.map((type) => (
-                  <option value={type} key={type}>
-                    {source(type)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="ledger-occurred-from">{t('occurredFrom')}</label>
-              <input
-                id="ledger-occurred-from"
-                type="datetime-local"
-                value={draft.occurredFrom}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, occurredFrom: event.target.value }))
-                }
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="ledger-occurred-to">{t('occurredTo')}</label>
-              <input
-                id="ledger-occurred-to"
-                type="datetime-local"
-                value={draft.occurredTo}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, occurredTo: event.target.value }))
-                }
-              />
-            </div>
           </div>
           {draft.skuId ? (
             <p>
@@ -393,12 +352,54 @@ export function StockLedgerContent({
               </button>
             </p>
           ) : null}
-          <div className="page-actions">
-            <button type="submit">{t('applyFilters')}</button>
-            <button type="button" className="secondary" onClick={clearFilters}>
-              {t('clearFilters')}
-            </button>
+          <div className="filter-actions">
+            <IconButton icon="search" tone="primary" label={t('applyFilters')} type="submit" />
+            <IconButton icon="close" label={t('clearFilters')} onClick={clearFilters} />
           </div>
+          <details className="filter-more">
+            <summary>{t('moreFilters')}</summary>
+            <div className="filter-form">
+              <div className="field">
+                <label htmlFor="ledger-reference-type">{t('sourceType')}</label>
+                <select
+                  id="ledger-reference-type"
+                  value={draft.referenceType}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, referenceType: event.target.value }))
+                  }
+                >
+                  <option value="">{t('allSourceTypes')}</option>
+                  {stockSourceTypes.map((type) => (
+                    <option value={type} key={type}>
+                      {source(type)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="ledger-occurred-from">{t('occurredFrom')}</label>
+                <input
+                  id="ledger-occurred-from"
+                  type="datetime-local"
+                  value={draft.occurredFrom}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, occurredFrom: event.target.value }))
+                  }
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="ledger-occurred-to">{t('occurredTo')}</label>
+                <input
+                  id="ledger-occurred-to"
+                  type="datetime-local"
+                  value={draft.occurredTo}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, occurredTo: event.target.value }))
+                  }
+                />
+              </div>
+            </div>
+          </details>
         </form>
       </section>
 
@@ -441,30 +442,26 @@ export function StockLedgerContent({
 
       {ledger.isSuccess && ledger.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="back"
+            label={t('previousPage')}
             disabled={history.length === 0}
             onClick={() => {
               const previous = history.at(-1);
               setHistory((current) => current.slice(0, -1));
               setCursor(previous || undefined);
             }}
-          >
-            {t('previousPage')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="next"
+            label={t('nextPage')}
             disabled={!ledger.data.nextCursor}
             onClick={() => {
               if (!ledger.data?.nextCursor) return;
               setHistory((current) => [...current, cursor ?? '']);
               setCursor(ledger.data.nextCursor);
             }}
-          >
-            {t('nextPage')}
-          </button>
+          />
         </nav>
       ) : null}
     </PageShell>

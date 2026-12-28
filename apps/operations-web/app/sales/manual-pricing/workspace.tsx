@@ -10,6 +10,7 @@ import { apiRequest, ApiError } from '../../lib/api';
 import { formatSalesDecimal } from '../orders/sales-decimal';
 import styles from './workspace.module.css';
 import { PriceAttachmentPanel, type SalesFileRequest } from './price-attachment-panel';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
 
 interface ContextData {
   attachment_selection_available: boolean;
@@ -68,7 +69,10 @@ export function ManualPricingWorkspace() {
     <Protected permission="sales.price.override">
       <AppHeader />
       <PageShell title="Harga dan diskon konsep" eyebrow="Penjualan">
-        <Notice>Perubahan disimpan pada konsep. Stok dan pembayaran belum diproses.</Notice>
+        <PageHelp>
+          Perubahan disimpan pada konsep. Stok dan pembayaran belum diproses. Tulis angka tanpa
+          pemisah ribuan; koma atau titik untuk desimal.
+        </PageHelp>
         <ManualSession
           key={JSON.stringify([
             profile?.user.id,
@@ -146,24 +150,40 @@ function ManualSession() {
       </Notice>
     );
   return (
-    <section className="card">
-      <h2>Pilih konsep tersimpan</h2>
-      <label htmlFor="manual-order">Nomor konsep</label>
-      <select
-        id="manual-order"
-        disabled={listing.isFetching}
-        value={orderId}
-        onChange={(event) => setOrderId(event.target.value)}
-      >
-        <option value="">Pilih konsep</option>
-        {listing.data?.items
-          .filter((row) => row.counter_id === context.counter_id)
-          .map((row) => (
-            <option value={row.id} key={row.id}>
-              {row.document_no}
-            </option>
-          ))}
-      </select>
+    <section className="card stack">
+      <HeaderActions>
+        <IconLink
+          icon="back"
+          label="Kembali ke daftar penjualan"
+          href={{ pathname: '/sales/orders' }}
+        />
+        {orderId ? (
+          <IconButton
+            icon="refresh"
+            label="Muat ulang konsep"
+            disabled={detail.isFetching}
+            onClick={() => setGeneration((value) => value + 1)}
+          />
+        ) : null}
+      </HeaderActions>
+      <div className="field">
+        <label htmlFor="manual-order">Nomor konsep</label>
+        <select
+          id="manual-order"
+          disabled={listing.isFetching}
+          value={orderId}
+          onChange={(event) => setOrderId(event.target.value)}
+        >
+          <option value="">Pilih konsep</option>
+          {listing.data?.items
+            .filter((row) => row.counter_id === context.counter_id)
+            .map((row) => (
+              <option value={row.id} key={row.id}>
+                {row.document_no}
+              </option>
+            ))}
+        </select>
+      </div>
       {listing.isError ? <Notice kind="error">{message(listing.error)}</Notice> : null}
       {listing.isSuccess && !listing.data.items.length ? (
         <p>Belum ada konsep pada cabang ini.</p>
@@ -180,20 +200,6 @@ function ManualSession() {
           reload={() => setGeneration((value) => value + 1)}
         />
       ) : null}
-      {orderId ? (
-        <Button
-          type="button"
-          disabled={detail.isFetching}
-          onClick={() => setGeneration((value) => value + 1)}
-        >
-          Muat ulang konsep
-        </Button>
-      ) : null}
-      <p>
-        <Link className="button-link secondary-link" href={{ pathname: '/sales/orders' }}>
-          Kembali ke daftar penjualan
-        </Link>
-      </p>
     </section>
   );
 }
@@ -259,7 +265,6 @@ function ManualEditor({
   return (
     <div className={styles.editor}>
       <h2>{data.document_no}</h2>
-      <p>Versi konsep {data.version_no}. Jumlah barang dibaca dari konsep tersimpan.</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -298,65 +303,74 @@ function ManualEditor({
                   {formatSalesDecimal(source.qty, 'id-ID')} {source.unit_code} · Harga saat ini Rp
                   {formatSalesDecimal(source.selling_price, 'id-ID')}
                 </p>
-                <label htmlFor={`price-${source.id}`}>Harga usulan baris {index + 1}</label>
-                <input
-                  id={`price-${source.id}`}
-                  inputMode="decimal"
-                  required
-                  value={line.price_override}
-                  onChange={(event) => change(index, 'price_override', event.target.value)}
-                />
-                <label htmlFor={`discount-${source.id}`}>Diskon nominal baris {index + 1}</label>
-                <input
-                  id={`discount-${source.id}`}
-                  inputMode="decimal"
-                  required
-                  value={line.line_discount_amount}
-                  onChange={(event) => change(index, 'line_discount_amount', event.target.value)}
-                />
-                <label htmlFor={`reason-${source.id}`}>Alasan baris {index + 1}</label>
-                <select
-                  id={`reason-${source.id}`}
-                  value={line.reason_code_id}
-                  onChange={(event) => change(index, 'reason_code_id', event.target.value)}
-                >
-                  <option value="">Pilih alasan jika mengubah harga/diskon</option>
-                  {data.reasons.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
-                <label htmlFor={`note-${source.id}`}>
-                  Catatan baris {index + 1}
-                  {reason?.requires_note ? ' (wajib)' : ''}
-                </label>
-                <textarea
-                  id={`note-${source.id}`}
-                  maxLength={1000}
-                  required={reason?.requires_note}
-                  value={line.note}
-                  onChange={(event) => change(index, 'note', event.target.value)}
-                />
+                <div className="field">
+                  <label htmlFor={`price-${source.id}`}>Harga usulan baris {index + 1}</label>
+                  <input
+                    id={`price-${source.id}`}
+                    inputMode="decimal"
+                    required
+                    value={line.price_override}
+                    onChange={(event) => change(index, 'price_override', event.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`discount-${source.id}`}>Diskon nominal baris {index + 1}</label>
+                  <input
+                    id={`discount-${source.id}`}
+                    inputMode="decimal"
+                    required
+                    value={line.line_discount_amount}
+                    onChange={(event) => change(index, 'line_discount_amount', event.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`reason-${source.id}`}>Alasan baris {index + 1}</label>
+                  <select
+                    id={`reason-${source.id}`}
+                    value={line.reason_code_id}
+                    onChange={(event) => change(index, 'reason_code_id', event.target.value)}
+                  >
+                    <option value="">Pilih alasan jika mengubah harga/diskon</option>
+                    {data.reasons.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor={`note-${source.id}`}>
+                    Catatan baris {index + 1}
+                    {reason?.requires_note ? ' (wajib)' : ''}
+                  </label>
+                  <textarea
+                    id={`note-${source.id}`}
+                    maxLength={1000}
+                    required={reason?.requires_note}
+                    value={line.note}
+                    onChange={(event) => change(index, 'note', event.target.value)}
+                  />
+                </div>
               </section>
             );
           })}
-          <label htmlFor="manual-invoice">Diskon nominal seluruh konsep</label>
-          <input
-            id="manual-invoice"
-            inputMode="decimal"
-            required
-            value={invoice}
-            onChange={(event) => {
-              setInvoice(event.target.value);
-              setProposal(null);
-              setError('');
-            }}
-          />
-          <p>
-            Gunakan koma atau titik untuk desimal, tanpa pemisah ribuan. Diskon seluruh konsep
-            dibagi proporsional oleh server.
-          </p>
+          <div className="field">
+            <label htmlFor="manual-invoice">Diskon nominal seluruh konsep</label>
+            <input
+              id="manual-invoice"
+              inputMode="decimal"
+              required
+              value={invoice}
+              onChange={(event) => {
+                setInvoice(event.target.value);
+                setProposal(null);
+                setError('');
+              }}
+            />
+            <small className="tip-text">
+              Diskon seluruh konsep dibagi proporsional ke tiap barang.
+            </small>
+          </div>
           {data.attachment_selection_available ? (
             <PriceAttachmentPanel
               orderId={data.id}

@@ -60,28 +60,51 @@ export function isRequirementCode(label: string): boolean {
   return /[A-Z]{2,}[-_ ]?\d|^[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9.]+)?\s*\//.test(label.trim());
 }
 
+/**
+ * UI-TIDY-01 (Owner 2026-12-28): explanations no longer take room on the page. A small "?" carries
+ * the text; pointing at it, tapping it or tabbing to it shows a bubble (see `data-tip` in the app).
+ */
+export function Hint({ children }: { children: string }) {
+  return (
+    <button type="button" className="hint" aria-label={children} data-tip={children}>
+      ?
+    </button>
+  );
+}
+
+/** The header slot that `HeaderActions` of the app fills from inside a page. */
+export const HEADER_ACTIONS_ID = 'page-header-actions';
+/** The slot next to the title that `PageHelp` of the app fills. */
+export const HEADER_HELP_ID = 'page-header-help';
+
 export function PageShell({
   title,
   eyebrow,
+  help,
   actions,
   children,
 }: {
   title: string;
+  /** Section or requirement name. Kept for the team as a data attribute, never shown. */
   eyebrow: string;
+  /** What this page is for, shown on demand behind the "?" next to the title. */
+  help?: string | undefined;
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  // UI-POLISH-1 (Owner 2026-11-18): requirement codes such as "F2-A / INV-01" are for the team,
-  // not for people at the store; they stay on the page as a data attribute only.
-  const technical = isRequirementCode(eyebrow);
   return (
-    <main className="page-shell" data-requirement={technical ? eyebrow : undefined}>
+    <main className="page-shell" data-requirement={eyebrow}>
       <header className="page-header">
-        <div>
-          {technical ? null : <p className="eyebrow">{eyebrow}</p>}
+        <div className="page-title">
           <h1>{title}</h1>
+          <span className="page-help-slot" id={HEADER_HELP_ID}>
+            {help ? <Hint>{help}</Hint> : null}
+          </span>
         </div>
-        {actions ? <div className="page-actions">{actions}</div> : null}
+        <div className="page-actions">
+          <div className="page-actions-slot" id={HEADER_ACTIONS_ID} />
+          {actions}
+        </div>
       </header>
       {children}
     </main>

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { PageHelp } from '../../components/tidy';
 
 // FEE-01 (Owner 2026-12-07, provisional): the restocking fee taken from a sales return, by the
 // condition the goods come back in. 0% = no fee. The settle screen shows the fee before saving.
@@ -94,9 +95,9 @@ export function ReturnFeeForm() {
 
   return (
     <form className="card stack" onSubmit={(e) => void save(e)}>
-      <p>{t.intro}</p>
+      <PageHelp>{t.intro}</PageHelp>
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-      <fieldset disabled={!canManage || busy} className="stack">
+      <fieldset disabled={!canManage || busy} className="form-grid">
         <div className="field">
           <label htmlFor="fee-sellable">{t.sellable}</label>
           <input

@@ -7,17 +7,14 @@ import { useMemo, useRef, useState } from 'react';
 import { AppHeader } from '../components/app-header';
 import { Protected } from '../components/protected';
 import { useSession } from '../providers';
+import { useStockNames } from '../inventory/stock-lookup';
 import { PurchaseReturnRequest } from './returns/purchase-returns';
 import { PurchasingEditor } from './purchasing-editor';
 import { SupplierContacts } from './supplier-contacts';
 import { ApiError } from '../lib/api';
-import { useLocale, type Locale } from '../lib/i18n';
+import { useLocale } from '../lib/i18n';
 import { supplierMessages } from './supplier-messages';
-import {
-  PurchasingNavigation,
-  PurchasingMetrics,
-  purchasingWorkspaces,
-} from './purchasing-workspace';
+import { PurchasingNavigation, purchasingWorkspaces } from './purchasing-workspace';
 import styles from './purchasing-workspace.module.css';
 import {
   purchasingCommand,
@@ -29,6 +26,12 @@ import {
   type PurchasingKind,
   type PurchasingRow,
 } from './purchasing-api';
+import { Icon } from '../components/icons';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../components/tidy';
+import { rupiah } from '../finance/receivables/receivables-model';
+import { formatQuantity } from '../components/quantity';
+import { CommercialEvidence, EvidenceTable } from './purchasing-evidence';
+import { usePlaceNames } from '../lib/place-names';
 const routes = {
   suppliers: '/purchasing/suppliers',
   orders: '/purchasing/orders',
@@ -55,21 +58,27 @@ export function PurchasingOverview() {
   return (
     <Protected>
       <AppHeader />
-      <PageShell eyebrow={overview.eyebrow} title={overview.title}>
+      <PageShell
+        eyebrow={overview.eyebrow}
+        title={overview.title}
+        help={`${overview.notice} ${overview.immutableNotice}`}
+      >
         <div className={styles.workspace}>
-          <Notice>{overview.notice}</Notice>
-          <nav className={styles.cards} aria-label={overview.title}>
+          <nav className="shortcut-grid" aria-label={overview.title}>
             {purchasingWorkspaces
               .filter((item) => profile?.permissions.includes(item.permission))
               .map((item) => (
                 <Link
                   key={item.href}
-                  className="card"
+                  className="shortcut"
                   href={item.href as Route}
                   aria-label={text.navigationTitles[item.href]}
+                  data-tip={overview.descriptions[item.href]}
                 >
+                  <span className="shortcut-icon">
+                    <Icon name={item.icon} size={22} />
+                  </span>
                   <strong>{text.navigationTitles[item.href]}</strong>
-                  <p>{overview.descriptions[item.href]}</p>
                 </Link>
               ))}
           </nav>
@@ -78,13 +87,12 @@ export function PurchasingOverview() {
           ) : null}
           <section className="card">
             <h2>{overview.workflow}</h2>
-            <ol>
+            <ol className="step-row">
               <li>{overview.steps[0]}</li>
               <li>{overview.steps[1]}</li>
               <li>{overview.steps[2]}</li>
               <li>{overview.steps[3]}</li>
             </ol>
-            <p>{overview.immutableNotice}</p>
           </section>
         </div>
       </PageShell>
@@ -129,6 +137,23 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
         `${purchasingPaths[kind]}?${new URLSearchParams({ page_size: '25', ...(queue ? { receiving_queue: 'true' } : {}), ...(search ? { search } : {}), ...(filter ? { status: filter } : {}), ...(cursor ? { cursor } : {}) })}`,
       ),
   });
+  // The list carries the supplier's ID only; its name comes from the supplier master.
+  const suppliers = useQuery({
+    queryKey: ['purchasing', context?.cacheScope, 'supplier-names'],
+    enabled:
+      Boolean(context) &&
+      ['orders', 'receipts'].includes(kind) &&
+      Boolean(profile?.permissions.includes('master.supplier.read')),
+    staleTime: 60_000,
+    retry: false,
+    queryFn: () =>
+      purchasingRead<{ items: PurchasingRow[] }>(
+        context!,
+        `${purchasingPaths.suppliers}?page_size=100`,
+      ),
+  });
+  const supplierName = (row: PurchasingRow) =>
+    suppliers.data?.items?.find((supplier) => supplier.id === row.supplier_id)?.name;
   const create = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
       purchasingCommand(context!, purchasingPaths[kind], body, getKey(body)),
@@ -176,7 +201,7 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
       >
         <div className={styles.workspace}>
           <PurchasingNavigation locale={pageLocale} />
-          <Notice>
+          <PageHelp>
             {queue
               ? purchase.queueNotice
               : kind === 'invoices'
@@ -184,24 +209,9 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                 : kind === 'receipts'
                   ? purchase.receiptNotice
                   : text.scopeNotice}
-          </Notice>
-          {items ? (
-            <PurchasingMetrics
-              items={[
-                {
-                  label: text.pageCount,
-                  value: items.length,
-                  hint: text.pageCountHint,
-                },
-                {
-                  label: text.statusFilter,
-                  value: filter ? (statusLabels[filter] ?? filter) : text.accessible,
-                },
-              ]}
-            />
-          ) : null}
+          </PageHelp>
           <form
-            className={`card ${styles.toolbar}`}
+            className="card filter-form"
             onSubmit={(event) => {
               event.preventDefault();
               setCursor(undefined);
@@ -240,9 +250,9 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
                 </select>
               </label>
             ) : null}
-            <button type="submit" className="secondary">
-              {text.reload}
-            </button>
+            <div className="filter-actions">
+              <IconButton icon="refresh" label={text.reload} type="submit" />
+            </div>
           </form>
           {list.isLoading ? <p role="status">{text.loading}</p> : null}
           {list.isError ? (
@@ -270,229 +280,64 @@ function PurchasingListContent({ kind, queue = false }: { kind: PurchasingKind; 
             </section>
           ) : null}
           {list.isSuccess && !items?.length ? <Notice>{text.empty}</Notice> : null}
-          <ul className={styles.records}>
+          <ul className="row-list">
             {items?.map((row) => (
-              <li className="card" key={row.id}>
+              <li key={row.id}>
                 <Link href={`${routes[kind]}/${row.id}` as Route}>
                   {row.document_no ?? row.name ?? purchasingText(row.supplier_invoice_no ?? row.id)}
                 </Link>
-                <StatusBadge>
-                  {statusLabels[row.status ?? ''] ??
-                    (row.active === false ? text.inactive : text.active)}
-                </StatusBadge>
-                {row.status === 'PARTIAL_RECEIVED' ? <p>{purchase.remainingNotice}</p> : null}
+                {supplierName(row) ? <span className="row-extra">{supplierName(row)}</span> : null}
+                {row.supplier_no ? (
+                  <span className="row-extra muted">{purchasingText(row.supplier_no)}</span>
+                ) : null}
+                {row.original_amount ? (
+                  <span className="num">
+                    {rupiah(purchasingText(row.original_amount), pageLocale)}
+                  </span>
+                ) : null}
+                <span
+                  data-tip={
+                    row.status === 'PARTIAL_RECEIVED' ? purchase.remainingNotice : undefined
+                  }
+                >
+                  <StatusBadge>
+                    {statusLabels[row.status ?? ''] ??
+                      (row.active === false ? text.inactive : text.active)}
+                  </StatusBadge>
+                </span>
               </li>
             ))}
           </ul>
-          {previousCursors.length ? (
-            <button
-              className="secondary"
-              onClick={() => {
-                setCursor(previousCursors.at(-1));
-                setPreviousCursors((previous) => previous.slice(0, -1));
-              }}
-            >
-              {text.previous}
-            </button>
-          ) : null}
-          {list.isSuccess && list.data.next_cursor ? (
-            <button
-              className="secondary"
-              onClick={() => {
-                setPreviousCursors((previous) => [...previous, cursor]);
-                setCursor(list.data.next_cursor!);
-              }}
-            >
-              {text.next}
-            </button>
-          ) : null}
+          <div className="pager">
+            {previousCursors.length ? (
+              <IconButton
+                icon="back"
+                label={text.previous}
+                onClick={() => {
+                  setCursor(previousCursors.at(-1));
+                  setPreviousCursors((previous) => previous.slice(0, -1));
+                }}
+              />
+            ) : null}
+            {list.isSuccess && list.data.next_cursor ? (
+              <IconButton
+                icon="next"
+                label={text.next}
+                onClick={() => {
+                  setPreviousCursors((previous) => [...previous, cursor]);
+                  setCursor(list.data.next_cursor!);
+                }}
+              />
+            ) : null}
+          </div>
         </div>
       </PageShell>
     </Protected>
   );
 }
-const purchasingLabels: Record<string, string> = {
-  supplier_snapshot_json: 'Snapshot pemasok',
-  supplier_no: 'Kode pemasok',
-  phone: 'Telepon',
-  email: 'Email',
-  address_json: 'Alamat',
-  tax_number: 'Nomor pajak',
-  default_payment_term_days: 'Termin pembayaran (hari)',
-  purchase_order_id: 'PO asal',
-  purchase_order_item_id: 'Baris PO asal',
-  goods_receipt_item_id: '{purchase.grLine} asal',
-  sku_unit_id: 'Revisi satuan pembelian',
-  warehouse_id: 'Gudang',
-  branch_id: 'Cabang',
-  currency_code: 'Mata uang',
-  payment_term_days: 'Termin (hari)',
-  subtotal: 'Subtotal',
-  discount_total: 'Total diskon',
-  tax_total: 'Total pajak',
-  grand_total: 'Total dokumen',
-  original_amount: 'Nilai invoice',
-  match_status: 'Hasil matching',
-  inventory_posting_id: 'Referensi pembukuan stok',
-  posted_at: 'Waktu pembukuan',
-  description_snapshot: 'Deskripsi snapshot',
-  sku_id: 'SKU',
-  qty: 'Kuantitas satuan PO',
-  unit_id: 'Satuan',
-  conversion_to_base: 'Faktor ke dasar',
-  qty_base: 'Kuantitas dasar',
-  unit_price: 'Harga satuan',
-  discount_amount: 'Diskon baris',
-  tax_amount: 'Pajak baris',
-  line_total: 'Total baris',
-  received_qty_base: 'Diterima fisik (dasar)',
-  received_qty_base_cache: 'Net diterima (dasar)',
-  remaining_qty_base: 'Sisa PO (dasar)',
-  accepted_qty_base: 'Disetujui masuk (dasar)',
-  rejected_qty_base: 'Ditolak (dasar)',
-  remaining_reversible_qty: 'Sisa reversible (dasar)',
-  stock_location_id: 'Lokasi stok',
-  condition: 'Kondisi',
-  batch_no: 'Batch',
-  expiry_date: 'Kedaluwarsa',
-};
-function CommercialEvidence({ row, locale = 'id-ID' }: { row: PurchasingRow; locale?: Locale }) {
-  const text = supplierMessages(locale);
-  const purchase = text.purchase;
-  const supplierFields: Record<string, string> = {
-    ...text.profileFields,
-    ...text.purchase.evidenceFields,
-    ...text.invoice.evidenceFields,
-  };
-  const fields = [
-    'supplier_no',
-    'phone',
-    'email',
-    'address_json',
-    'tax_number',
-    'default_payment_term_days',
-    'supplier_snapshot_json',
-    'purchase_order_id',
-    'warehouse_id',
-    'branch_id',
-    'currency_code',
-    'payment_term_days',
-    'subtotal',
-    'discount_total',
-    'tax_total',
-    'grand_total',
-    'original_amount',
-    'match_status',
-    'inventory_posting_id',
-    'posted_at',
-  ];
-  return (
-    <section className="card" aria-label={text.evidence}>
-      <h2>{text.evidenceTitle}</h2>
-      <dl>
-        {fields
-          .filter((field) => row[field] != null)
-          .map((field) => (
-            <div key={field}>
-              <dt>{supplierFields[field] ?? purchasingLabels[field] ?? field}</dt>
-              <dd>
-                {typeof row[field] === 'object'
-                  ? JSON.stringify(row[field])
-                  : purchasingText(row[field])}
-              </dd>
-            </div>
-          ))}
-      </dl>
-      {Array.isArray(row.match_facts_json) ? (
-        <>
-          <h3>{text.invoice.facts}</h3>
-          <ul>
-            {(row.match_facts_json as Array<Record<string, unknown>>).map((fact) => (
-              <li key={purchasingText(fact.goods_receipt_item_id)}>
-                {purchase.grLine} {purchasingText(fact.goods_receipt_item_id)} |{' '}
-                {text.invoice.remainingBillable} {purchasingText(fact.net_receivable_qty_base)} |{' '}
-                {text.invoice.priorInvoiced} {purchasingText(fact.prior_invoiced_qty_base)} |{' '}
-                {text.invoice.commercialVerification}{' '}
-                {fact.commercial_verified ? text.invoice.verified : text.invoice.unverified} |{' '}
-                {text.invoice.variance} {purchasingText(fact.match_variance_amount)}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {Array.isArray(row.invoice_history) ? (
-        <>
-          <h3>{purchase.invoiceProgress}</h3>
-          <ul>
-            {(row.invoice_history as PurchasingRow[]).map((invoice) => (
-              <li key={invoice.id}>
-                <Link href={`/purchasing/invoices/${invoice.id}` as Route}>
-                  {purchasingText(invoice.supplier_invoice_no)}
-                </Link>{' '}
-                | {purchasingText(invoice.match_status)} | {purchasingText(invoice.original_amount)}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-    </section>
-  );
-}
-function EvidenceTable({ rows, locale = 'id-ID' }: { rows: PurchasingRow[]; locale?: Locale }) {
-  const purchase = supplierMessages(locale).purchase;
-  const labels: Record<string, string> = { ...purchasingLabels, ...purchase.evidenceFields };
-  const fields = [
-    'purchase_order_item_id',
-    'goods_receipt_item_id',
-    'sku_unit_id',
-    'description_snapshot',
-    'sku_id',
-    'qty',
-    'unit_id',
-    'conversion_to_base',
-    'qty_base',
-    'unit_price',
-    'discount_amount',
-    'tax_amount',
-    'line_total',
-    'received_qty_base',
-    'received_qty_base_cache',
-    'remaining_qty_base',
-    'accepted_qty_base',
-    'rejected_qty_base',
-    'remaining_reversible_qty',
-    'stock_location_id',
-    'condition',
-    'batch_no',
-    'expiry_date',
-  ].filter((field) => rows.some((row) => row[field] != null));
-  return (
-    <div className={styles.table} role="region" aria-label={purchase.lines} tabIndex={0}>
-      <table>
-        <caption>{purchase.lineCaption}</caption>
-        <thead>
-          <tr>
-            {fields.map((field) => (
-              <th key={field}>{labels[field] ?? field}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              {fields.map((field) => (
-                <td key={field}>{purchasingText(row[field] ?? '-')}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: string }) {
   const { context, profile } = usePurchasingContext();
-  const { locale } = useLocale();
+  const { locale, formatDateTime } = useLocale();
   const pageLocale = locale;
   const text = supplierMessages(pageLocale);
   const purchase = text.purchase;
@@ -558,6 +403,12 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
     },
   });
   const row = detail.isSuccess && canRead ? detail.data : undefined;
+  // The same query as the evidence tables below, so the return form can name each item.
+  const itemNames = useStockNames({
+    skuIds:
+      kind === 'receipts' ? (row?.lines ?? []).map((line) => purchasingText(line.sku_id)) : [],
+    warehouseIds: row?.warehouse_id ? [purchasingText(row.warehouse_id)] : [],
+  });
   const options = useQuery({
     queryKey: ['purchase-options', context?.cacheScope, row?.warehouse_id],
     enabled: Boolean(context && kind === 'receipts' && row?.warehouse_id),
@@ -567,6 +418,12 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
         `/api/v1/goods-receipts/options?warehouse_id=${purchasingText(row!.warehouse_id)}`,
       ),
   });
+  const names = useStockNames({
+    warehouseIds: row?.warehouse_id ? [purchasingText(row.warehouse_id)] : [],
+    skuIds:
+      kind === 'receipts' ? (row?.lines ?? []).map((line) => purchasingText(line.sku_id)) : [],
+  });
+  const places = usePlaceNames();
   const can = (permission: string) => Boolean(profile?.permissions.includes(permission));
   const act = (action: string, extra: Record<string, unknown> = {}) =>
     command.mutate({
@@ -603,13 +460,30 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
       <AppHeader />
       <PageShell
         eyebrow="Purchasing"
-        title={row?.document_no ?? row?.name ?? purchase.titles[kind]}
+        title={
+          row?.document_no ??
+          row?.name ??
+          (row?.supplier_invoice_no
+            ? purchasingText(row.supplier_invoice_no)
+            : purchase.titles[kind])
+        }
       >
         <div className={styles.workspace}>
           <PurchasingNavigation locale={pageLocale} />
-          <Link className="button-link secondary-link" href={routes[kind]}>
-            {text.back}
-          </Link>
+          <HeaderActions>
+            <IconLink icon="back" label={text.back} href={routes[kind]} />
+            <IconButton
+              icon="refresh"
+              label={text.reloadVersion}
+              disabled={command.isPending}
+              onClick={() => void detail.refetch()}
+            />
+            {row && canEdit ? (
+              <button type="button" disabled={command.isPending} onClick={() => setEditing(true)}>
+                {text.edit}
+              </button>
+            ) : null}
+          </HeaderActions>
           {detail.isLoading ? <p role="status">{text.loading}</p> : null}
           {detail.isError ? (
             <Notice kind="error">{purchasingError(detail.error, pageLocale)}</Notice>
@@ -618,16 +492,9 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
             <Notice kind="error">{purchasingError(command.error, pageLocale)}</Notice>
           ) : null}
           {command.isSuccess ? <Notice>{text.saved}</Notice> : null}
-          <button
-            className="secondary"
-            disabled={command.isPending}
-            onClick={() => void detail.refetch()}
-          >
-            {text.reloadVersion}
-          </button>
           {row ? (
             <>
-              <div className="card">
+              <div className="status-line">
                 <StatusBadge>
                   {(row.status === 'REQUESTED' || row.status === 'PENDING_APPROVAL') &&
                   row.approval_status === 'EXPIRED'
@@ -638,16 +505,10 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                       : (statusLabels[row.status ?? ''] ??
                         (row.active === false ? text.inactive : text.active))}
                 </StatusBadge>
-                <p>
-                  {text.version} {row.version_no}
-                </p>
                 {row.approval_request_id ? (
-                  <p>
-                    {purchase.approval}:{' '}
-                    <Link href={`/approvals/${purchasingText(row.approval_request_id)}` as Route}>
-                      {purchasingText(row.approval_request_id)}
-                    </Link>
-                  </p>
+                  <Link href={`/approvals/${purchasingText(row.approval_request_id)}` as Route}>
+                    {purchase.openApproval}
+                  </Link>
                 ) : null}
                 {row.reversal_condition ? (
                   <p>{statusLabels[purchasingText(row.reversal_condition)]}</p>
@@ -671,7 +532,9 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                 {kind === 'invoices' ? (
                   <Notice>
                     {row.status === 'POSTED'
-                      ? text.invoice.postedNotice(purchasingText(row.remaining_amount_cache))
+                      ? text.invoice.postedNotice(
+                          rupiah(purchasingText(row.remaining_amount_cache), pageLocale),
+                        )
                       : row.match_status === 'MISMATCH' && row.status === 'DRAFT'
                         ? text.invoice.mismatchNotice
                         : text.invoice.detailNotice}
@@ -679,22 +542,42 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                 ) : null}
               </div>
               {row ? <CommercialEvidence row={row} locale={pageLocale} /> : null}
-              {row.lines ? <EvidenceTable rows={row.lines} locale={pageLocale} /> : null}
+              {row.lines ? (
+                <EvidenceTable
+                  rows={row.lines}
+                  warehouseId={row.warehouse_id ? purchasingText(row.warehouse_id) : undefined}
+                  locale={pageLocale}
+                />
+              ) : null}
               {Array.isArray(row.receipt_policy_evidence) && row.receipt_policy_evidence.length ? (
                 <section className="card">
                   <h2>{purchase.postingPolicy}</h2>
-                  <p>{purchase.policySnapshot}</p>
-                  <ul>
-                    {(row.receipt_policy_evidence as PurchasingRow[]).map((evidence) => (
-                      <li key={evidence.id}>
-                        {purchase.grLine} {purchasingText(evidence.goods_receipt_item_id)} ·{' '}
-                        {purchase.policy} {purchasingText(evidence.policy_id)} v
-                        {purchasingText(evidence.policy_version_no)} · {purchase.batchRequired}{' '}
-                        {purchasingText(evidence.batch_required)} · {purchase.expiryRequired}{' '}
-                        {purchasingText(evidence.expiry_required)} · {purchase.evaluated}{' '}
-                        {purchasingText(evidence.evaluated_at)}
-                      </li>
-                    ))}
+                  <p className="tip-text">{purchase.policySnapshot}</p>
+                  <ul className="row-list">
+                    {(row.receipt_policy_evidence as PurchasingRow[]).map((evidence) => {
+                      const line = row.lines?.find(
+                        (entry) => entry.id === evidence.goods_receipt_item_id,
+                      );
+                      const item = line ? names.item(purchasingText(line.sku_id)) : undefined;
+                      const yesNo = (value: unknown) => (value ? purchase.yes : purchase.no);
+                      return (
+                        <li key={evidence.id}>
+                          <strong>{item?.name ?? purchasingText(line?.sku_id)}</strong>
+                          <span>
+                            {purchase.batchRequired}: {yesNo(evidence.batch_required)}
+                          </span>
+                          <span>
+                            {purchase.expiryRequired}: {yesNo(evidence.expiry_required)}
+                          </span>
+                          <span
+                            className="muted"
+                            data-tip={`${purchase.policy} ${purchasingText(evidence.policy_id)}`}
+                          >
+                            {purchase.policy} v{purchasingText(evidence.policy_version_no)}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               ) : null}
@@ -724,11 +607,6 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                   }
                 />
               ) : null}
-              {canEdit ? (
-                <button disabled={command.isPending} onClick={() => setEditing(true)}>
-                  {text.edit}
-                </button>
-              ) : null}
               {editing && context && canEdit ? (
                 <PurchasingEditor
                   key={`${id}:${row.version_no}`}
@@ -746,8 +624,8 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                   }
                 />
               ) : null}
-              <fieldset disabled={command.isPending}>
-                <legend>{text.actions}</legend>
+              <fieldset className="action-row" disabled={command.isPending}>
+                <legend className="sr-only">{text.actions}</legend>
                 {kind === 'orders' &&
                 ['DRAFT', 'RETURNED'].includes(row.status ?? '') &&
                 can('purchase.order.submit') ? (
@@ -851,6 +729,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                     sku_id: purchasingText(line.sku_id),
                     accepted_qty_base: purchasingText(line.accepted_qty_base),
                     line_no: Number(line.line_no) || undefined,
+                    name: itemNames.item(purchasingText(line.sku_id))?.name,
                   }))}
                   reasons={(options.data?.reasons ?? []).map((reason) => ({
                     id: reason.id,
@@ -906,8 +785,14 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
                       ?.filter((line) => purchasingText(line.remaining_reversible_qty) !== '0.0000')
                       .map((line) => (
                         <label className="field" key={line.id}>
-                          {purchase.reverseQty} · {purchasingText(line.sku_id)} ·{' '}
-                          {purchase.remaining} {purchasingText(line.remaining_reversible_qty)}
+                          {purchase.reverseQty} ·{' '}
+                          {names.item(purchasingText(line.sku_id))?.name ??
+                            purchasingText(line.sku_id)}{' '}
+                          · {purchase.remaining}{' '}
+                          {formatQuantity(
+                            purchasingText(line.remaining_reversible_qty),
+                            pageLocale,
+                          )}
                           <input
                             inputMode="decimal"
                             value={quantities[line.id] ?? ''}
@@ -932,11 +817,12 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               {Array.isArray(row.sent_evidence) ? (
                 <section className="card">
                   <h2>{purchase.sentHistory}</h2>
-                  <ul>
+                  <ul className="row-list">
                     {(row.sent_evidence as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
-                        {purchasingText(item.sent_at)} · {purchasingText(item.reference ?? '—')} ·{' '}
-                        {purchasingText(item.sent_by)}
+                        {formatDateTime(purchasingText(item.sent_at), 'medium')} ·{' '}
+                        {purchasingText(item.reference ?? '—')} ·{' '}
+                        {places.person(purchasingText(item.sent_by)) ?? ''}
                       </li>
                     ))}
                   </ul>
@@ -945,7 +831,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               {Array.isArray(row.discrepancies) ? (
                 <section className="card">
                   <h2>{purchase.discrepancy}</h2>
-                  <ul>
+                  <ul className="row-list">
                     {(row.discrepancies as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
                         {purchasingText(item.category)} · {purchasingText(item.quantity_base)} ·{' '}
@@ -958,7 +844,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               {Array.isArray(row.receipt_history) ? (
                 <section className="card">
                   <h2>{purchase.receiptHistory}</h2>
-                  <ul>
+                  <ul className="row-list">
                     {(row.receipt_history as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
                         <Link href={`/purchasing/goods-receipts/${item.id}` as Route}>
@@ -973,7 +859,7 @@ function PurchasingDetailContent({ kind, id }: { kind: PurchasingKind; id: strin
               {Array.isArray(row.reversal_history) ? (
                 <section className="card">
                   <h2>{purchase.reversalHistory}</h2>
-                  <ul>
+                  <ul className="row-list">
                     {(row.reversal_history as PurchasingRow[]).map((item) => (
                       <li key={item.id}>
                         {item.document_no} · {statusLabels[item.status ?? ''] ?? item.status} ·{' '}

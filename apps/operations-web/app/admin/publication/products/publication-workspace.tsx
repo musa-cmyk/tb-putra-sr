@@ -7,6 +7,7 @@ import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
 import { usePublicationText } from '../publication-i18n';
 import { ApiError, apiRequest } from '../../../lib/api';
+import { IconButton } from '../../../components/tidy';
 
 interface Candidate {
   public_slug: string;
@@ -141,7 +142,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
         disabled={state.public_enabled || state.ever_published}
         onChange={(e) => change({ public_slug: e.target.value })}
       />
-      <p>{t('slugHint')}</p>
+      <p className="tip-text">{t('slugHint')}</p>
       <Field
         id="publication-name"
         label={t('productName')}
@@ -202,7 +203,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
           </li>
         ))}
       </ul>
-      <p>{t('variantHint')}</p>
+      <p className="tip-text">{t('variantHint')}</p>
       <div className="page-actions">
         {context.can('public.product.preview') && (
           <Button
@@ -229,16 +230,15 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             </Button>
           </>
         )}
-        <Button
-          className="secondary"
+        <IconButton
+          icon="refresh"
+          label={t('reload')}
           disabled={execute.isPending}
           onClick={() => {
             setPreview(null);
             void onReload();
           }}
-        >
-          {t('reload')}
-        </Button>
+        />
       </div>
       {execute.isError && <Notice kind="error">{errorMessage(execute.error, t)}</Notice>}
       {notice && <Notice kind="success">{t('productSaved')}</Notice>}
@@ -291,12 +291,11 @@ function Content() {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow={t('catalog')} title={t('products')}>
-        <Notice>{t('productPreviewHint')}</Notice>
+      <PageShell eyebrow={t('catalog')} title={t('products')} help={t('productPreviewHint')}>
         {!context.can('master.product.read') ? (
           <Notice kind="error">{t('masterReadRequired')}</Notice>
         ) : (
-          <div className="field">
+          <div className="card field">
             <label htmlFor="publication-product">{t('chooseProduct')}</label>
             <select
               id="publication-product"

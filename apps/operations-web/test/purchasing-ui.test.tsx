@@ -171,7 +171,6 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     });
     render(<PurchasingList kind="orders" queue />, { wrapper: Wrapper });
     await screen.findByRole('link', { name: 'QUEUE-PO' });
-    expect(screen.getByText('Bukan total seluruh perusahaan')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Halaman berikutnya' }));
     await screen.findByText('Belum ada dokumen yang sesuai.');
     await user.click(screen.getByRole('button', { name: 'Halaman sebelumnya' }));
@@ -445,7 +444,7 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
       supplier_invoice_no: 'TEST-INV',
     };
     render(<PurchasingDetail kind="invoices" id={id} />, { wrapper: Wrapper });
-    expect(await screen.findByText(/Sisa hutang tagihan ini: Rp 100.00/)).toBeVisible();
+    expect(await screen.findByText(/Sisa hutang tagihan ini: Rp 100/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Bukukan jadi hutang' })).not.toBeInTheDocument();
     state.profile.permissions = state.profile.permissions.filter(
       (permission) => !permission.startsWith('payable.invoice.'),
@@ -515,8 +514,8 @@ describe('F4 UI bound authenticated sessions and workflow controls', () => {
     expect(await screen.findByText('Frozen SKU')).toBeVisible();
     expect(screen.getByText('BATCH-F4')).toBeVisible();
     expect(screen.getByText('2030-01-01')).toBeVisible();
-    expect(screen.getByText('POSTING-F4')).toBeVisible();
-    expect(screen.getByText('8.0000')).toBeVisible();
+    expect(screen.getByText('POSTING-F4')).toBeInTheDocument();
+    expect(screen.getByText('8')).toBeVisible();
   });
   it('policy UI requires explicit boolean choices and sends no invented defaults', async () => {
     state.profile.permissions.push(

@@ -8,6 +8,7 @@ import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
 import { usePublicationText } from '../publication-i18n';
 import { apiRequest, ApiError } from '../../../lib/api';
+import { HeaderActions, IconButton, PageHelp } from '../../../components/tidy';
 const days = {
   MONDAY: 'monday',
   TUESDAY: 'tuesday',
@@ -154,14 +155,14 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     <section className="card">
       <h2>{state.name}</h2>
       <p>{state.public_enabled ? t('branchPublished') : t('branchHidden')}</p>
-      <p>{t('branchMasterHint')}</p>
+      <p className="tip-text">{t('branchMasterHint')}</p>
       <Field
         id="branch-whatsapp"
         label={t('visitorWhatsapp')}
         value={draft.public_whatsapp ?? ''}
         onChange={(e) => change({ public_whatsapp: e.target.value || null })}
       />
-      <p>{t('whatsappHint')}</p>
+      <p className="tip-text">{t('whatsappHint')}</p>
       <Field
         id="branch-map"
         label={t('map')}
@@ -188,7 +189,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
               change({ business_hours_json: { ...hours, timezone: e.target.value } })
             }
           />
-          <p>{t('hoursHint')}</p>
+          <p className="tip-text">{t('hoursHint')}</p>
           {(Object.keys(days) as Day[]).map((day) => (
             <fieldset key={day}>
               <legend>{t(days[day])}</legend>
@@ -245,7 +246,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             </fieldset>
           ))}
           <h3>{t('exceptions')}</h3>
-          <p>{t('exceptionHint')}</p>
+          <p className="tip-text">{t('exceptionHint')}</p>
           {hours.holiday_overrides.map((holiday, index) => (
             <div key={index}>
               <Field
@@ -415,16 +416,15 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
             </Button>
           </>
         )}
-        <Button
-          className="secondary"
+        <IconButton
+          icon="refresh"
+          label={t('reload')}
           disabled={execute.isPending}
           onClick={() => {
             setPreview(null);
             void onReload();
           }}
-        >
-          {t('reload')}
-        </Button>
+        />
       </div>
       {execute.isError && <Notice kind="error">{errorMessage(execute.error, t)}</Notice>}
       {preview && (
@@ -471,16 +471,16 @@ function Content() {
     <>
       <AppHeader />
       <PageShell eyebrow={t('catalog')} title={t('branches')}>
-        <p>
+        <HeaderActions>
           <Link
             className="button-link secondary-link"
             href={{ pathname: '/admin/publication/products' }}
           >
             {t('products')}
           </Link>
-        </p>
-        <Notice>{t('branchPreviewHint')}</Notice>
-        <div className="field">
+        </HeaderActions>
+        <PageHelp>{t('branchPreviewHint')}</PageHelp>
+        <div className="card field">
           <label htmlFor="publication-branch">{t('chooseBranch')}</label>
           <select
             id="publication-branch"

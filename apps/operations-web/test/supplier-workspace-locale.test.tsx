@@ -127,8 +127,6 @@ describe('PRD-ADM-008 / AC-GEN-035: daftar dan profil pemasok bilingual', () => 
       '/purchasing/suppliers',
     );
     expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/purchasing');
-    expect(screen.getByText('Documents on this page')).toBeInTheDocument();
-    expect(screen.getByText('Not the company-wide total')).toBeInTheDocument();
     expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create draft' })).toBeInTheDocument();
     expect(state.read).toHaveBeenCalledTimes(count);

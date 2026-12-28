@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Notice } from '@tbpsr/ui';
+import { Button, Notice, StatusBadge } from '@tbpsr/ui';
 import { useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import type { Locale } from '../../lib/i18n';
@@ -16,6 +16,7 @@ type ReceiptLine = {
   sku_id: string;
   accepted_qty_base?: string | undefined;
   line_no?: number | undefined;
+  name?: string | undefined;
 };
 type Reason = { id: string; name: string; requires_note?: boolean };
 export type PurchaseReturnSummary = {
@@ -38,6 +39,7 @@ const text = {
     intro:
       'Isi jumlah yang dikembalikan per baris. Stok baru berkurang saat barang dikirim ke pemasok.',
     qty: (line: number | string) => `Jumlah retur baris ${line}`,
+    qtyOf: (name: string) => `Jumlah retur: ${name}`,
     reason: 'Alasan',
     chooseReason: 'Pilih alasan',
     notes: 'Catatan',
@@ -71,6 +73,7 @@ const text = {
     title: 'Return to supplier',
     intro: 'Enter the quantity returned per line. Stock only goes down when goods are sent.',
     qty: (line: number | string) => `Return quantity line ${line}`,
+    qtyOf: (name: string) => `Return quantity: ${name}`,
     reason: 'Reason',
     chooseReason: 'Choose reason',
     notes: 'Notes',
@@ -173,7 +176,9 @@ export function PurchaseReturnRequest({
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       {lines.map((line, index) => (
         <div className="field" key={line.id}>
-          <label htmlFor={`ret-${line.id}`}>{t.qty(line.line_no ?? index + 1)}</label>
+          <label htmlFor={`ret-${line.id}`}>
+            {line.name ? t.qtyOf(line.name) : t.qty(line.line_no ?? index + 1)}
+          </label>
           <input
             id={`ret-${line.id}`}
             inputMode="decimal"
@@ -285,7 +290,9 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                 <th scope="col">{t.supplier}</th>
                 <th scope="col">{t.receipt}</th>
                 <th scope="col">{t.date}</th>
-                <th scope="col">{t.value}</th>
+                <th scope="col" className="num">
+                  {t.value}
+                </th>
                 <th scope="col">{t.status}</th>
                 {canDispatch || canCancel ? <th scope="col">{t.dispatch}</th> : null}
               </tr>
@@ -295,12 +302,14 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                 <tr key={r.id}>
                   <td>{r.supplier_name}</td>
                   <td>{r.goods_receipt_no}</td>
-                  <td>{r.return_date}</td>
-                  <td>{rupiah(locale, r.return_value)}</td>
+                  <td className="nowrap">{r.return_date}</td>
+                  <td className="num">{rupiah(locale, r.return_value)}</td>
                   <td>
-                    {r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? '')
-                      ? t.rejected
-                      : t.statuses[r.status]}
+                    <StatusBadge>
+                      {r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? '')
+                        ? t.rejected
+                        : t.statuses[r.status]}
+                    </StatusBadge>
                     {r.settlement_type && t.settled[r.settlement_type] ? (
                       <>
                         <br />
@@ -309,30 +318,32 @@ export function PurchaseReturns({ locale }: { locale: Locale }) {
                     ) : null}
                   </td>
                   {canDispatch || canCancel ? (
-                    <td className="compact-actions">
-                      {canDispatch && r.status === 'APPROVED' ? (
-                        <Button
-                          type="button"
-                          disabled={busy !== null}
-                          aria-label={`${t.dispatch} ${r.goods_receipt_no}`}
-                          onClick={() => void run(r, 'dispatch')}
-                        >
-                          {t.dispatch}
-                        </Button>
-                      ) : null}
-                      {canCancel &&
-                      (r.status === 'APPROVED' ||
-                        (r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? ''))) ? (
-                        <Button
-                          type="button"
-                          className="secondary"
-                          disabled={busy !== null}
-                          aria-label={`${t.cancel} ${r.goods_receipt_no}`}
-                          onClick={() => void run(r, 'cancel')}
-                        >
-                          {t.cancel}
-                        </Button>
-                      ) : null}
+                    <td>
+                      <div className="compact-actions">
+                        {canDispatch && r.status === 'APPROVED' ? (
+                          <Button
+                            type="button"
+                            disabled={busy !== null}
+                            aria-label={`${t.dispatch} ${r.goods_receipt_no}`}
+                            onClick={() => void run(r, 'dispatch')}
+                          >
+                            {t.dispatch}
+                          </Button>
+                        ) : null}
+                        {canCancel &&
+                        (r.status === 'APPROVED' ||
+                          (r.status === 'REQUESTED' && ENDED.includes(r.approval_status ?? ''))) ? (
+                          <Button
+                            type="button"
+                            className="secondary"
+                            disabled={busy !== null}
+                            aria-label={`${t.cancel} ${r.goods_receipt_no}`}
+                            onClick={() => void run(r, 'cancel')}
+                          >
+                            {t.cancel}
+                          </Button>
+                        ) : null}
+                      </div>
                     </td>
                   ) : null}
                 </tr>

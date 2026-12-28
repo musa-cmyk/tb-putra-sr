@@ -144,7 +144,7 @@ test('PRINT-01 struk 80 mm dicetak hanya setelah tombol ditekan dan dapat diakse
   await expect(page.getByRole('heading', { name: 'Cetak struk' })).toBeVisible();
   expect(prints).toBe(0);
 
-  await page.getByRole('button', { name: 'Cetak struk' }).click();
+  await page.getByRole('button', { name: 'Cetak struk', exact: true }).click();
   const paper = page.getByTestId('receipt-80mm');
   await expect(paper).toBeVisible();
   await expect(paper.getByText('ASLI')).toBeVisible();

@@ -201,17 +201,21 @@ function OpeningForm({ enabled }: { enabled: boolean }) {
       <form
         aria-label={t.form}
         aria-busy={phase === 'pending'}
-        className="stack"
+        className="form-grid"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        <dl>
-          <dt>{t.branch}</dt>
-          <dd>{names.branch(context?.branch_id) ?? '—'}</dd>
-          <dt>{t.counter}</dt>
-          <dd>{names.counter(context?.counter_id) ?? '—'}</dd>
+        <dl className="wide">
+          <div>
+            <dt>{t.branch}</dt>
+            <dd>{names.branch(context?.branch_id) ?? '—'}</dd>
+          </div>
+          <div>
+            <dt>{t.counter}</dt>
+            <dd>{names.counter(context?.counter_id) ?? '—'}</dd>
+          </div>
         </dl>
         <div className="field">
           <label htmlFor="cash-opening-amount">{t.amount}</label>
@@ -231,7 +235,7 @@ function OpeningForm({ enabled }: { enabled: boolean }) {
               setTrace('');
             }}
           />
-          <p id="cash-opening-help" className="muted">
+          <p id="cash-opening-help" className="tip-text">
             {t.help}
           </p>
         </div>
@@ -265,7 +269,6 @@ function OpeningForm({ enabled }: { enabled: boolean }) {
             <p>{t.receiptHelp}</p>
           </Notice>
         ) : null}
-        <p className="muted">{t.memory}</p>
       </form>
     </section>
   );

@@ -289,7 +289,7 @@ it.each(['VERSION_CONFLICT', 'STATE_CONFLICT'])(
 );
 async function createForm() {
   show();
-  await screen.findByText('TEST-CUS — Test Customer');
+  await screen.findByText('Test Customer');
   fireEvent.click(screen.getByRole('button', { name: 'Buat pelanggan' }));
   await waitFor(() =>
     expect(screen.getByLabelText('Tipe pelanggan')).toHaveTextContent('Test Type'),
@@ -302,8 +302,8 @@ async function createForm() {
 }
 it('lists customers and shows Finance dependency without fake balances', async () => {
   show();
-  await screen.findByText('TEST-CUS — Test Customer');
-  expect(screen.getByText(/Piutang ada di menu Umur piutang/)).toBeVisible();
+  await screen.findByText('Test Customer');
+  expect(screen.getByLabelText(/Piutang ada di menu Umur piutang/)).toBeVisible();
   expect(screen.queryByText(/Rp/)).not.toBeInTheDocument();
 });
 it('create uses session-bound canonical command and never sends credit fields', async () => {
@@ -320,7 +320,7 @@ it('create uses session-bound canonical command and never sends credit fields', 
 it('type configuration is a real command; no-type customer form fails closed', async () => {
   types = [];
   show();
-  await screen.findByText('TEST-CUS — Test Customer');
+  await screen.findByText('Test Customer');
   fireEvent.click(screen.getByRole('button', { name: 'Buat pelanggan' }));
   await screen.findByText(/Belum ada tipe aktif/);
   expect(screen.getByRole('button', { name: 'Simpan' })).toBeDisabled();
@@ -405,18 +405,18 @@ it('missing permission exposes no customer data or command', async () => {
   state.profile.permissions = [];
   show();
   await screen.findByText('Anda tidak memiliki izin untuk membuka halaman ini.');
-  expect(screen.queryByText('TEST-CUS — Test Customer')).not.toBeInTheDocument();
+  expect(screen.queryByText('Test Customer')).not.toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
 });
 it('context switch cannot retain old company rows or pending forms', async () => {
   const view = show();
-  await screen.findByText('TEST-CUS — Test Customer');
+  await screen.findByText('Test Customer');
   rows = [];
   state.profile.session.context.company_id = '91000000-0000-4000-8000-000000000009';
   dispose();
   ({ dispose } = bindAuthenticatedApiSession(state));
   view.rerender(<CustomerWorkspace />);
-  expect(screen.queryByText('TEST-CUS — Test Customer')).not.toBeInTheDocument();
+  expect(screen.queryByText('Test Customer')).not.toBeInTheDocument();
   await screen.findByText('Belum ada pelanggan yang sesuai.');
   state.profile.session.context.company_id = '91000000-0000-4000-8000-000000000002';
 });

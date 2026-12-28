@@ -109,10 +109,12 @@ describe('F2-A overview and reservation workspaces', () => {
       'title',
       '900719925474099.1234',
     );
-    expect(screen.getByText(/Stok yang sedang dikirim antar gudang tidak dihitung/)).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Stok dicadangkan' })).toHaveAttribute(
+    expect(
+      screen.getByLabelText(/Stok yang sedang dikirim antar gudang tidak dihitung/),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Stok per lokasi' })).toHaveAttribute(
       'href',
-      '/inventory/reservations',
+      '/inventory/stock',
     );
     expect(screen.getByText(/Data per/)).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Penyesuaian' })).not.toBeInTheDocument();
@@ -124,7 +126,7 @@ describe('F2-A overview and reservation workspaces', () => {
       `/inventory/transfers/${reservation.stock_transfer_id}`,
     );
     expect(screen.getByText('4')).toHaveAttribute('title', '4.0000');
-    expect(screen.getByText('PARTIAL', { selector: 'span' })).toBeVisible();
+    expect(screen.getByText('Sebagian keluar', { selector: 'span' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /release|lepaskan|post/i }),
     ).not.toBeInTheDocument();

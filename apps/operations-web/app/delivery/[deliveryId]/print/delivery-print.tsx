@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, Notice, PageShell } from '@tbpsr/ui';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -11,6 +10,7 @@ import { useLocale, type Locale } from '../../../lib/i18n';
 import { printDocument } from '../../../lib/print-document';
 import { useSession } from '../../../providers';
 import styles from './delivery-print.module.css';
+import { HeaderActions, IconLink } from '../../../components/tidy';
 
 // DLV-02c (workflow 03-E §13, DLV-BR-14): the warehouse presses "Cetak surat jalan"; the server
 // records the copy (asli/salinan) and returns the content from the delivery order and its
@@ -297,14 +297,11 @@ export function DeliveryPrintView({ id }: { id: string }) {
   return (
     <Protected permission="delivery.order.print">
       <AppHeader />
-      <PageShell eyebrow="DLV-02" title={t.title}>
-        <p>
-          <Link className="button-link secondary-link" href={{ pathname: `/delivery/${id}` }}>
-            {t.back}
-          </Link>
-        </p>
+      <PageShell eyebrow="DLV-02" title={t.title} help={t.intro}>
+        <HeaderActions>
+          <IconLink icon="back" label={t.back} href={{ pathname: `/delivery/${id}` }} />
+        </HeaderActions>
         <section className="card stack">
-          <p>{t.intro}</p>
           {problem ? <Notice kind="error">{t[problem]}</Notice> : null}
           <div className="field">
             <label htmlFor="delivery-reprint-reason">{t.reason}</label>

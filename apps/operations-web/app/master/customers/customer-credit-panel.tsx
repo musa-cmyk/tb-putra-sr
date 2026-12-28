@@ -194,7 +194,7 @@ export function CustomerCreditView({
               value={term}
               onChange={(e) => setTerm(e.target.value)}
             />
-            <small id="credit-term-hint" className="muted">
+            <small id="credit-term-hint" className="tip-text">
               {t.zeroTerm}
             </small>
           </div>

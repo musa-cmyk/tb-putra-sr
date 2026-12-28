@@ -191,7 +191,7 @@ test('DLV-02b gudang membuat surat jalan sebagian lalu membatalkannya', async ({
 
   await page.getByLabel('Kirim kali ini Semen PC 50 kg').fill('40');
   await page.getByLabel('Tanggal kirim').fill(tomorrow);
-  await page.getByRole('button', { name: 'Buat surat jalan' }).click();
+  await page.getByRole('button', { name: 'Buat surat jalan', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/delivery/${deliveryId}$`));
   expect(created).toEqual([
     expect.objectContaining({
@@ -291,12 +291,12 @@ test('DLV-02c gudang mencetak surat jalan A5; cetakan tercatat', async ({ page }
   });
   await signIn(page);
   await page.goto(`/delivery/${deliveryId}`);
-  await page.getByRole('link', { name: 'Cetak surat jalan' }).click();
+  await page.getByRole('link', { name: 'Cetak surat jalan', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/delivery/${deliveryId}/print$`));
   await expect(page.getByRole('heading', { name: 'Cetak surat jalan' })).toBeVisible();
   expect(keys).toHaveLength(0);
 
-  await page.getByRole('button', { name: 'Cetak surat jalan' }).click();
+  await page.getByRole('button', { name: 'Cetak surat jalan', exact: true }).click();
   const paper = page.getByTestId('delivery-note-a5');
   await expect(paper.getByText('ASLI')).toBeVisible();
   await expect(paper.getByText('SJ/PST/202611/0001')).toBeVisible();
@@ -310,7 +310,7 @@ test('DLV-02c gudang mencetak surat jalan A5; cetakan tercatat', async ({ page }
   expect(results.violations).toEqual([]);
 
   await page.getByLabel('Alasan cetak ulang (boleh kosong)').fill('kertas sobek');
-  await page.getByRole('button', { name: 'Cetak surat jalan' }).click();
+  await page.getByRole('button', { name: 'Cetak surat jalan', exact: true }).click();
   await expect(paper.getByText('SALINAN KE-2')).toBeVisible();
   expect(keys).toHaveLength(2);
   expect(new Set(keys).size).toBe(2);

@@ -104,7 +104,7 @@ describe('PRD-ADM-007/008 organization proposal UI with mocked API only', () => 
       `/approvals/${id(2)}`,
     );
     expect(api.post).toHaveBeenCalledWith(
-      '/branches',
+      '/api/v1/branches',
       expect.objectContaining({
         companyId: id(1),
         method: 'POST',

@@ -14,6 +14,7 @@ import {
   type EmployeeMetadataIntent,
 } from './employee-api';
 import { employeeMessages } from './employee-i18n';
+import { IconButton, PageHelp } from '../../components/tidy';
 
 function draftOf(r: EmployeeRecord) {
   return {
@@ -288,7 +289,7 @@ export function EmployeeMetadataEditor({
               : null;
   return (
     <section className="card stack">
-      <Notice>{t.editNotice}</Notice>
+      <PageHelp>{t.editNotice}</PageHelp>
       <p>
         {t.reference}: {base.version_no} — {base.employee_no} — {base.full_name}
       </p>
@@ -365,14 +366,12 @@ export function EmployeeMetadataEditor({
       ) : null}
       {requestId ? <p className="mono">Request ID: {requestId}</p> : null}
       <div className="page-actions">
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="refresh"
+          label={t.reload}
           disabled={locked}
           onClick={() => void refresh()}
-        >
-          {t.reload}
-        </button>
+        />
         <button
           type="button"
           className="secondary"

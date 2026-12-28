@@ -9,6 +9,9 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { auditEntityMessages, auditEntityTarget } from './audit-entity-target';
+import { IconButton, ShortId } from '../../components/tidy';
+import { usePlaceNames } from '../../lib/place-names';
+import { Icon } from '../../components/icons';
 
 interface AuditRow {
   id: string;
@@ -50,6 +53,7 @@ export default function AuditPage() {
 function AuditWorkspace({ scope }: { scope: string }) {
   const { accessToken, profile } = useSession();
   const { t, formatDateTime, locale } = useLocale();
+  const places = usePlaceNames(true, { places: false });
   const entityText = auditEntityMessages(locale);
   const companyId = profile?.session.context.company_id;
   const canRead = Boolean(profile?.permissions.includes('audit.read'));
@@ -78,10 +82,9 @@ function AuditWorkspace({ scope }: { scope: string }) {
   const pagingDisabled = !canRead || audit.isFetching || audit.isError;
   const filtered = Object.values(view.filters).some(Boolean);
   return (
-    <PageShell eyebrow="CTL-07 / AUD-01" title={t('auditTrail')}>
-      <p className="muted">{t('auditImmutable')}</p>
+    <PageShell eyebrow="CTL-07 / AUD-01" title={t('auditTrail')} help={t('auditImmutable')}>
       <form
-        className="card stack"
+        className="card filter-form"
         aria-label={t('auditFilters')}
         onSubmit={(event) => {
           event.preventDefault();
@@ -117,18 +120,16 @@ function AuditWorkspace({ scope }: { scope: string }) {
             </div>
           ))}
         </div>
-        <div className="page-actions">
-          <button type="submit">{t('auditApply')}</button>
-          <button
-            type="button"
-            className="secondary"
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" label={t('auditApply')} type="submit" />
+          <IconButton
+            icon="close"
+            label={t('auditClear')}
             onClick={() => {
               setDraft({ ...emptyFilters });
               setView({ filters: { ...emptyFilters }, cursors: [] });
             }}
-          >
-            {t('auditClear')}
-          </button>
+          />
         </div>
       </form>
       {audit.isFetching ? (
@@ -170,12 +171,10 @@ function AuditWorkspace({ scope }: { scope: string }) {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td>{formatDateTime(row.occurred_at, 'medium')}</td>
-                  <td className="mono">{row.action}</td>
+                  <td className="nowrap">{formatDateTime(row.occurred_at, 'medium')}</td>
+                  <td>{row.action}</td>
                   <td>
-                    {row.entity_type}
-                    <br />
-                    <span className="mono muted">{row.entity_id}</span>
+                    {row.entity_type} {row.entity_id ? <ShortId value={row.entity_id} /> : null}
                   </td>
                   <td>
                     <AuditEntityLink
@@ -185,9 +184,9 @@ function AuditWorkspace({ scope }: { scope: string }) {
                     />
                   </td>
                   <td>
-                    {row.actor_type}
-                    <br />
-                    <span className="mono muted">{row.actor_user_id ?? 'SYSTEM'}</span>
+                    {row.actor_user_id
+                      ? (places.person(row.actor_user_id) ?? <ShortId value={row.actor_user_id} />)
+                      : 'SYSTEM'}
                   </td>
                   <td className="mono">
                     <AuditRequestId key={row.request_id ?? ''} requestId={row.request_id} />
@@ -199,30 +198,26 @@ function AuditWorkspace({ scope }: { scope: string }) {
         </div>
       ) : null}
       <nav className="page-actions" aria-label={t('auditPagination')}>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="back"
+          label={t('auditPrevious')}
           disabled={pagingDisabled || view.cursors.length === 0}
           onClick={() =>
             setView((current) => ({ ...current, cursors: current.cursors.slice(0, -1) }))
           }
-        >
-          {t('auditPrevious')}
-        </button>
+        />
         <span>
           {t('auditPage')} {view.cursors.length + 1}
         </span>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="next"
+          label={t('auditNext')}
           disabled={pagingDisabled || !nextCursor || nextCursor === cursor}
           onClick={() => {
             if (!pagingDisabled && nextCursor && nextCursor !== cursor)
               setView((current) => ({ ...current, cursors: [...current.cursors, nextCursor] }));
           }}
-        >
-          {t('auditNext')}
-        </button>
+        />
       </nav>
     </PageShell>
   );
@@ -244,10 +239,11 @@ function AuditEntityLink({
       href={target}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-action"
+      className="icon-button secondary"
       aria-label={`${text.open}: ${row.entity_type} ${row.entity_id}`}
+      data-tip={text.open}
     >
-      {text.open}
+      <Icon name="open" size={18} />
     </a>
   ) : (
     <span className="muted">{text.unavailable}</span>
@@ -298,17 +294,16 @@ function AuditRequestId({ requestId }: { requestId: AuditRow['request_id'] }) {
   } as const;
   return (
     <>
-      <span>{typeof requestId === 'string' && requestId.length ? requestId : '-'}</span>{' '}
-      <button
-        type="button"
-        className="secondary inline-action"
-        aria-label={copyable ? `${t('auditCopy')} ${requestId}` : t('auditCopy')}
-        title={copyable ? undefined : t('auditCopyInvalid')}
-        disabled={!copyable || state === 'pending'}
-        onClick={() => void copy()}
-      >
-        {t('auditCopy')}
-      </button>
+      <span className="compact-actions">
+        {typeof requestId === 'string' && requestId.length ? <ShortId value={requestId} /> : '-'}
+        <IconButton
+          icon="copy"
+          label={copyable ? `${t('auditCopy')} ${requestId}` : t('auditCopy')}
+          title={copyable ? undefined : t('auditCopyInvalid')}
+          disabled={!copyable || state === 'pending'}
+          onClick={() => void copy()}
+        />
+      </span>
       {state !== 'idle' ? (
         <span role="status" aria-live="polite" aria-atomic="true">
           {t(feedback[state])}

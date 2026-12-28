@@ -6,15 +6,17 @@ const id = {
   boundary:
     'Daftar penjualan yang sudah tersimpan. Penjualan baru dibuat di menu Kasir. Buka satu penjualan untuk melihat rincian dan langkah berikutnya.',
   documents: 'Dokumen penjualan',
-  search: 'Cari nomor, pelanggan atau cabang',
-  branchFilter: 'Filter cabang',
-  customerFilter: 'Filter pelanggan',
-  allBranches: 'Semua cabang terlihat',
-  allCustomers: 'Semua pelanggan termasuk umum',
+  search: 'Cari nomor atau nama',
+  branchFilter: 'Cabang',
+  customerFilter: 'Pelanggan',
+  allBranches: 'Semua cabang',
+  allCustomers: 'Semua pelanggan',
   selectionPreserved: 'Pilihan sebelumnya (tersimpan)',
   from: 'Mulai tanggal/waktu (UTC)',
   to: 'Sampai tanggal/waktu (UTC)',
   clearFilters: 'Hapus filter',
+  moreFilters: 'Filter tanggal',
+  feeTotal: 'Ongkir (termasuk total)',
   filterHelp:
     'Tanggal memakai UTC. Pilihan cabang/pelanggan berasal dari dokumen yang boleh Anda baca dan mengikuti pencarian.',
   optionsLimited:
@@ -88,6 +90,8 @@ const en = {
   from: 'From date/time (UTC)',
   to: 'To date/time (UTC)',
   clearFilters: 'Clear filters',
+  moreFilters: 'Date filters',
+  feeTotal: 'Delivery fee (included)',
   filterHelp:
     'Dates use UTC. Branch/customer choices come from documents you may read and follow the search.',
   optionsLimited:

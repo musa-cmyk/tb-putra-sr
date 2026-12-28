@@ -15,6 +15,7 @@ import { LimitCreateForm } from './limit-create-form';
 import { LimitRequestForm } from './limit-request-form';
 import type { LimitList, LimitRecord, LimitRequest, LimitScope, LimitView } from './limit-types';
 import styles from './limit-workspace.module.css';
+import { HeaderActions, IconButton, PageHelp } from '../../../components/tidy';
 
 export function ManualLimitWorkspace() {
   const { profile } = useSession(),
@@ -25,7 +26,7 @@ export function ManualLimitWorkspace() {
       <PageShell eyebrow={m.section} title={m.title}>
         {profile?.permissions.includes('pricing.manual_limit.manage') ? (
           <>
-            <Notice>{m.rule}</Notice>
+            <PageHelp>{m.rule}</PageHelp>
             <LimitSession
               key={JSON.stringify([
                 profile?.user.id,
@@ -107,6 +108,14 @@ function LimitSession() {
           onSaved={() => void query.refetch()}
         />
       ) : null}
+      <HeaderActions>
+        <IconButton
+          icon="refresh"
+          label={m.reload}
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        />
+      </HeaderActions>
       <div className={styles.columns}>
         {data ? (
           <LimitCreateForm
@@ -122,30 +131,27 @@ function LimitSession() {
         ) : null}
         <section className="card">
           <h2>{m.list}</h2>
-          <label htmlFor="limit-filter">{m.filter}</label>
-          <select
-            id="limit-filter"
-            value={scope}
-            onChange={(event) => {
-              setScope(event.target.value as LimitScope | '');
-              setCursor(null);
-            }}
-          >
-            <option value="">{m.all}</option>
-            {(data?.allowed_scope_types ?? []).map((type) => (
-              <option key={type} value={type}>
-                {m.scopeNames[type]}
-              </option>
-            ))}
-          </select>
+          <div className="field">
+            <label htmlFor="limit-filter">{m.filter}</label>
+            <select
+              id="limit-filter"
+              value={scope}
+              onChange={(event) => {
+                setScope(event.target.value as LimitScope | '');
+                setCursor(null);
+              }}
+            >
+              <option value="">{m.all}</option>
+              {(data?.allowed_scope_types ?? []).map((type) => (
+                <option key={type} value={type}>
+                  {m.scopeNames[type]}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className={styles.actions}>
-            <Button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>
-              {m.reload}
-            </Button>
             {cursor ? (
-              <Button type="button" onClick={() => setCursor(null)}>
-                {m.previous}
-              </Button>
+              <IconButton icon="back" label={m.previous} onClick={() => setCursor(null)} />
             ) : null}
           </div>
           {query.fetchStatus === 'paused' ? (
@@ -180,16 +186,28 @@ function LimitSession() {
                         : m.inactive}
                 </p>
                 <dl className={styles.facts}>
-                  <dt>{m.amount}</dt>
-                  <dd>{formatSalesDecimal(row.allowance_amount, locale)}</dd>
-                  <dt>{m.from}</dt>
-                  <dd>{formatDateTime(row.effective_from, 'medium')}</dd>
-                  <dt>{m.to}</dt>
-                  <dd>{row.effective_to ? formatDateTime(row.effective_to, 'medium') : m.noEnd}</dd>
-                  <dt>{m.reason}</dt>
-                  <dd>{row.reason}</dd>
-                  <dt>{m.version}</dt>
-                  <dd>{row.version_no}</dd>
+                  <div>
+                    <dt>{m.amount}</dt>
+                    <dd>{formatSalesDecimal(row.allowance_amount, locale)}</dd>
+                  </div>
+                  <div>
+                    <dt>{m.from}</dt>
+                    <dd>{formatDateTime(row.effective_from, 'medium')}</dd>
+                  </div>
+                  <div>
+                    <dt>{m.to}</dt>
+                    <dd>
+                      {row.effective_to ? formatDateTime(row.effective_to, 'medium') : m.noEnd}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{m.reason}</dt>
+                    <dd>{row.reason}</dd>
+                  </div>
+                  <div>
+                    <dt>{m.version}</dt>
+                    <dd>{row.version_no}</dd>
+                  </div>
                 </dl>
                 {row.approval_request ? (
                   <p>
@@ -221,9 +239,7 @@ function LimitSession() {
             ))}
           </div>
           {data?.next_cursor ? (
-            <Button type="button" onClick={() => setCursor(data.next_cursor)}>
-              {m.next}
-            </Button>
+            <IconButton icon="next" label={m.next} onClick={() => setCursor(data.next_cursor)} />
           ) : null}
         </section>
       </div>

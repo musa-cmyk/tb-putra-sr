@@ -70,7 +70,10 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
       'href',
       '/purchasing/suppliers',
     );
-    expect(screen.getByText('Profil, termin dan kontak pemasok.')).toBeInTheDocument();
+    expect(overviewNav().getByRole('link', { name: 'Pemasok' })).toHaveAttribute(
+      'data-tip',
+      'Profil, termin dan kontak pemasok.',
+    );
     english();
     expect(overviewNav().getAllByRole('link')).toHaveLength(6);
     for (const [, title, path] of cards)
@@ -83,18 +86,10 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
       'Supplier invoices, PO matching and payable posting.',
       'Explicit requirements per SKU and effective interval.',
     ])
-      expect(overviewNav().getByText(description)).toBeInTheDocument();
+      expect(document.querySelector(`[data-tip="${description}"]`)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Purchasing workflow' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Approval and posting are separate steps. All statuses and quantities come from the server.',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Posted GRs are immutable. Corrections use linked reversals; stock changes through canonical Inventory commands.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Approval and posting are separate steps\./)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Posted GRs are immutable\./)).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
     expect(
       screen.getByText('Submit the PO for an independent checker decision.'),
@@ -105,7 +100,7 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: overview Purchasing bilingual', () =
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Post|Create receipt|Approve/ }),
+      screen.queryByRole('button', { name: /^(Post|Create receipt|Approve)\b/ }),
     ).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), {
       target: { value: 'id-ID' },

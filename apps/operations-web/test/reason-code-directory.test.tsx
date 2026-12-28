@@ -96,7 +96,7 @@ describe('PRD-ADM-001/007/008 reason directory product UI (synthetic)', () => {
     mount();
     await screen.findByText(row.name);
     fireEvent.change(screen.getByLabelText('Cari kode atau nama'), { target: { value: 'needle' } });
-    fireEvent.change(screen.getByLabelText('Modul (kode canonical)'), {
+    fireEvent.change(screen.getByLabelText('Dipakai untuk (modul)'), {
       target: { value: row.module },
     });
     await user.selectOptions(screen.getByLabelText('Aktif'), 'true');
@@ -107,7 +107,7 @@ describe('PRD-ADM-001/007/008 reason directory product UI (synthetic)', () => {
     const count = fetch.mock.calls.length;
     await user.selectOptions(screen.getByRole('combobox', { name: 'Bahasa' }), 'en-US');
     expect(screen.getByLabelText('Search code or name')).toHaveValue('needle');
-    expect(screen.getByLabelText('Module (canonical code)')).toHaveValue(row.module);
+    expect(screen.getByLabelText('Used for (module)')).toHaveValue(row.module);
     expect(fetch).toHaveBeenCalledTimes(count);
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByText('Second reason');
@@ -123,7 +123,7 @@ describe('PRD-ADM-001/007/008 reason directory product UI (synthetic)', () => {
     await user.click(
       screen.getByRole('button', { name: `View details: ${row.module}/${row.code}` }),
     );
-    await screen.findByRole('heading', { name: `${row.module}/${row.code} — ${row.name}` });
+    await screen.findByRole('heading', { name: row.name });
     expect(screen.getByText('Note required')).toBeVisible();
     expect(screen.getByText('Attachment required')).toBeVisible();
     expect(screen.getByText('Yes')).toBeVisible();
@@ -132,9 +132,7 @@ describe('PRD-ADM-001/007/008 reason directory product UI (synthetic)', () => {
     for (const [, init] of fetch.mock.calls) expect(init?.method ?? 'GET').toBe('GET');
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.getByLabelText('Search code or name')).toHaveValue('');
-    expect(
-      screen.queryByRole('heading', { name: `${row.module}/${row.code} — ${row.name}` }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: row.name })).not.toBeInTheDocument();
   });
   it('ignores an old-filter response and hides cached data when current authority is lost', async () => {
     let finishOld: ((r: Response) => void) | undefined;
@@ -151,10 +149,10 @@ describe('PRD-ADM-001/007/008 reason directory product UI (synthetic)', () => {
     const user = userEvent.setup();
     const view = mount();
     await screen.findByText(row.name);
-    fireEvent.change(screen.getByLabelText('Modul (kode canonical)'), { target: { value: 'OLD' } });
+    fireEvent.change(screen.getByLabelText('Dipakai untuk (modul)'), { target: { value: 'OLD' } });
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await waitFor(() => expect(finishOld).toBeTypeOf('function'));
-    fireEvent.change(screen.getByLabelText('Modul (kode canonical)'), { target: { value: 'NEW' } });
+    fireEvent.change(screen.getByLabelText('Dipakai untuk (modul)'), { target: { value: 'NEW' } });
     await user.click(screen.getByRole('button', { name: 'Terapkan filter' }));
     await screen.findByText('New filter reason');
     await act(async () => {

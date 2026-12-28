@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Notice } from '@tbpsr/ui';
+import { Notice, StatusBadge } from '@tbpsr/ui';
 import { ApiError } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useLocale } from '../../lib/i18n';
@@ -25,6 +25,8 @@ import {
   type PostBody,
   type Intent,
 } from './cash-payment-api';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
+import { rupiah } from '../../finance/receivables/receivables-model';
 type Command<T> = { intent: Intent<T>; context: string; uncertain: boolean };
 function useFrame(enabled: boolean) {
   const s = useSession(),
@@ -206,7 +208,7 @@ function CreateForm({ enabled, linked }: { enabled: boolean; linked: LinkedInvoi
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
       {!can ? <Notice kind="error">{t.forbidden}</Notice> : null}
       {held ? <Notice>{t.held}</Notice> : null}
-      <p>{t.coverage}</p>
+      <PageHelp>{t.coverage}</PageHelp>
       <form
         aria-label={t.form}
         aria-busy={phase === 'pending'}
@@ -214,7 +216,7 @@ function CreateForm({ enabled, linked }: { enabled: boolean; linked: LinkedInvoi
           e.preventDefault();
           void submit();
         }}
-        className="stack"
+        className="form-grid"
       >
         {(['invoice', 'method', 'amount', 'tender', 'reference'] as const).map((field) => (
           <div className="field" key={field}>
@@ -244,7 +246,9 @@ function CreateForm({ enabled, linked }: { enabled: boolean; linked: LinkedInvoi
             />
           </div>
         ))}
-        <p id="cash-payment-help">{t.help}</p>
+        <p id="cash-payment-help" className="sr-only">
+          {t.help}
+        </p>
         <p>
           {t.change}:{' '}
           <output aria-label={t.change}>
@@ -407,7 +411,7 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
     <section className="stack">
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
       {!canRead ? <Notice kind="error">{t.forbidden}</Notice> : null}
-      <p>{t.coverage}</p>
+      <PageHelp>{t.coverage}</PageHelp>
       {active && query.isFetching ? <p role="status">{t.loading}</p> : null}
       {active && (query.isError || (!query.isFetching && query.data && !data)) ? (
         <Notice kind="error">
@@ -416,63 +420,83 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
           </p>
         </Notice>
       ) : null}
-      <button
-        type="button"
-        className="secondary"
-        disabled={!active || query.isFetching || phase === 'pending'}
-        onClick={() => void query.refetch()}
-      >
-        {t.refresh}
-      </button>
+      <HeaderActions>
+        <IconLink icon="back" label={t.list} href={{ pathname: '/payments/receipts' }} />
+        <IconButton
+          icon="refresh"
+          label={t.refresh}
+          disabled={!active || query.isFetching || phase === 'pending'}
+          onClick={() => void query.refetch()}
+        />
+      </HeaderActions>
       {held ? <Notice>{t.held}</Notice> : null}
       {data ? (
         <div className="card stack">
           <dl>
-            <dt>{t.number}</dt>
-            <dd>{data.document_no}</dd>
-            <dt>{t.invoice}</dt>
-            <dd>{data.invoice.document_no}</dd>
-            <dt>{t.method}</dt>
-            <dd>{data.method.name}</dd>
-            <dt>{t.status}</dt>
-            <dd>{status}</dd>
-            <dt>{t.amount}</dt>
-            <dd>{data.total_amount}</dd>
-            <dt>{t.tender}</dt>
-            <dd>{data.draft_post_intent.cash_tenders[0]!.tendered_amount}</dd>
-            <dt>{t.change}</dt>
-            <dd>{data.draft_post_intent.cash_tenders[0]!.change_amount}</dd>
-            <dt>{t.reference}</dt>
-            <dd>{data.reference_no ?? '—'}</dd>
+            <div>
+              <dt>{t.number}</dt>
+              <dd>{data.document_no}</dd>
+            </div>
+            <div>
+              <dt>{t.invoice}</dt>
+              <dd>{data.invoice.document_no}</dd>
+            </div>
+            <div>
+              <dt>{t.method}</dt>
+              <dd>{data.method.name}</dd>
+            </div>
+            <div>
+              <dt>{t.status}</dt>
+              <dd>
+                <StatusBadge>{status}</StatusBadge>
+              </dd>
+            </div>
+            <div>
+              <dt>{t.amount}</dt>
+              <dd>{rupiah(data.total_amount, locale)}</dd>
+            </div>
+            <div>
+              <dt>{t.tender}</dt>
+              <dd>{rupiah(data.draft_post_intent.cash_tenders[0]!.tendered_amount, locale)}</dd>
+            </div>
+            <div>
+              <dt>{t.change}</dt>
+              <dd>{rupiah(data.draft_post_intent.cash_tenders[0]!.change_amount, locale)}</dd>
+            </div>
+            <div>
+              <dt>{t.reference}</dt>
+              <dd>{data.reference_no ?? '—'}</dd>
+            </div>
           </dl>
-          <p>{t.verification}</p>
-          <p>{withErrorTrace('', { requestId: query.data!.meta.request_id })}</p>
-          <form
-            aria-label={t.post}
-            aria-busy={phase === 'pending'}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                disabled={!canPost || held || phase === 'pending' || phase === 'success'}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />
-              {t.check}
-            </label>
-            <button
-              type="submit"
-              disabled={
-                !canPost || !confirmed || held || phase === 'pending' || phase === 'success'
-              }
+          {data.status === 'POSTED' || data.status === 'REVERSED' ? null : (
+            <form
+              className="action-row"
+              aria-label={t.post}
+              aria-busy={phase === 'pending'}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
             >
-              {command?.uncertain ? t.retry : t.post}
-            </button>
-          </form>
+              <label className="inline-check" data-tip={t.verification}>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={!canPost || held || phase === 'pending' || phase === 'success'}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                {t.check}
+              </label>
+              <button
+                type="submit"
+                disabled={
+                  !canPost || !confirmed || held || phase === 'pending' || phase === 'success'
+                }
+              >
+                {command?.uncertain ? t.retry : t.post}
+              </button>
+            </form>
+          )}
           {!canPost && data.status === 'DRAFT' ? <Notice>{t.notReady}</Notice> : null}
           {phase !== 'pending' && phase !== 'success' && !command?.uncertain ? (
             <CancelDraftPanel receipt={data} onCancelled={() => void query.refetch()} />

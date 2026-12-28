@@ -13,6 +13,7 @@ import {
   type NameCorrection,
 } from './payment-method-name-api';
 import { nameCorrectionMessages } from './payment-method-name-i18n';
+import { IconButton } from '../../components/tidy';
 type Status =
   | 'idle'
   | 'saving'
@@ -320,8 +321,9 @@ export function PaymentMethodNameEditor({
         </p>
       ) : null}
       {(status === 'conflict' || stale) && !held && !intent ? (
-        <button
-          type="button"
+        <IconButton
+          icon="refresh"
+          label={t.refresh}
           disabled={busy}
           onClick={() => {
             if (inFlight.current) return;
@@ -338,9 +340,7 @@ export function PaymentMethodNameEditor({
               }
             })();
           }}
-        >
-          {t.refresh}
-        </button>
+        />
       ) : null}
       {needsApproval && !held ? (
         <button type="button" disabled={busy || stale} onClick={() => void submit(true)}>

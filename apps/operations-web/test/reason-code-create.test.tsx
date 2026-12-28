@@ -70,8 +70,9 @@ function mount(onCreated = vi.fn()) {
   };
 }
 async function fill(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByText('Tambah kode alasan baru', { selector: 'summary *' }));
   const form = within(screen.getByRole('form', { name: 'Pendaftaran kode alasan' }));
-  await user.type(form.getByLabelText('Modul (kode canonical)'), body.module);
+  await user.type(form.getByLabelText('Dipakai untuk (modul)'), body.module);
   await user.type(form.getByLabelText('Kode'), body.code);
   await user.type(form.getByLabelText('Nama'), body.name);
   await user.selectOptions(form.getByLabelText('Catatan wajib'), 'yes');
@@ -149,7 +150,7 @@ describe('PRD-ADM canonical new reason definition UI (synthetic)', () => {
     ).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Ulangi intent yang sama' }));
     await screen.findByText(/Kode alasan tersimpan:/);
-    await screen.findByRole('heading', { name: `${body.module}/${body.code} — ${body.name}` });
+    await screen.findByRole('heading', { name: `${body.name}` });
     const requests = fetch.mock.calls.filter(([, init]) => init?.method === 'POST');
     expect(requests).toHaveLength(2);
     expect(requests[0]![1]!.body).toBe(requests[1]![1]!.body);

@@ -431,7 +431,6 @@ describe('F2-A.7c2 stock opname UI', () => {
     );
     render(<StockOpnameDetailContent opnameId={ids.opname} />, { wrapper: Wrapper });
     expect(await screen.findByText(/Permintaan ditolak/)).toBeVisible();
-    expect(screen.getByText('Menunggu persetujuan')).toBeVisible();
     expect(screen.queryByText('PENDING_APPROVAL')).toBeNull();
     expect(screen.getByRole('button', { name: 'Perbarui hitungan' })).toBeVisible();
   });

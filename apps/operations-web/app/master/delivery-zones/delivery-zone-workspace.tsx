@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { Fold, IconButton, PageHelp } from '../../components/tidy';
 
 // ZONE-01 (Owner 2026-12-07, provisional): the Owner sets each zone once - name, the villages or
 // districts it covers, and one fee. The cashier picks the zone on a delivery sale and the fee is
@@ -120,97 +121,99 @@ export function DeliveryZoneWorkspace() {
   const list = zones.data ?? [];
   return (
     <div className="stack">
-      <p>{t.intro}</p>
+      <PageHelp>{t.intro}</PageHelp>
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       {canManage ? (
-        <form
-          className="card stack"
-          onSubmit={(e) => void save(e)}
-          aria-label={editing ? t.edit : t.add}
+        <Fold
+          key={editing?.id ?? 'new'}
+          title={editing ? `${t.edit}: ${editing.name}` : t.add}
+          open={Boolean(editing)}
         >
-          <h2>{editing ? `${t.edit}: ${editing.name}` : t.add}</h2>
-          <div className="field">
-            <label htmlFor="zone-name">{t.name}</label>
-            <input
-              id="zone-name"
-              maxLength={80}
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="zone-areas">{t.areas}</label>
-            <textarea
-              id="zone-areas"
-              maxLength={1000}
-              value={draft.areas}
-              onChange={(e) => setDraft({ ...draft, areas: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="zone-fee">{t.fee}</label>
-            <input
-              id="zone-fee"
-              inputMode="numeric"
-              maxLength={10}
-              value={draft.fee}
-              onChange={(e) => setDraft({ ...draft, fee: e.target.value.replace(/\D/gu, '') })}
-            />
-          </div>
-          <label>
-            <input
-              type="checkbox"
-              checked={draft.active}
-              onChange={(e) => setDraft({ ...draft, active: e.target.checked })}
-            />{' '}
-            {t.active}
-          </label>
-          <div className="page-actions">
-            <Button type="submit" disabled={busy || !ready}>
-              {t.save}
-            </Button>
-            {editing ? (
-              <Button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  setEditing(null);
-                  setDraft(empty);
-                }}
-              >
-                {t.cancel}
+          <form
+            className="form-grid"
+            onSubmit={(e) => void save(e)}
+            aria-label={editing ? t.edit : t.add}
+          >
+            <div className="field">
+              <label htmlFor="zone-name">{t.name}</label>
+              <input
+                id="zone-name"
+                maxLength={80}
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="zone-areas">{t.areas}</label>
+              <textarea
+                id="zone-areas"
+                maxLength={1000}
+                value={draft.areas}
+                onChange={(e) => setDraft({ ...draft, areas: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="zone-fee">{t.fee}</label>
+              <input
+                id="zone-fee"
+                inputMode="numeric"
+                maxLength={10}
+                value={draft.fee}
+                onChange={(e) => setDraft({ ...draft, fee: e.target.value.replace(/\D/gu, '') })}
+              />
+            </div>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.active}
+                onChange={(e) => setDraft({ ...draft, active: e.target.checked })}
+              />{' '}
+              {t.active}
+            </label>
+            <div className="page-actions">
+              <Button type="submit" disabled={busy || !ready}>
+                {t.save}
               </Button>
-            ) : null}
-          </div>
-        </form>
+              {editing ? (
+                <Button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setEditing(null);
+                    setDraft(empty);
+                  }}
+                >
+                  {t.cancel}
+                </Button>
+              ) : null}
+            </div>
+          </form>
+        </Fold>
       ) : null}
       {list.length ? (
-        <ul className="stack" aria-label={locale === 'en-US' ? 'Zones' : 'Daftar zona'}>
+        <ul className="row-list" aria-label={locale === 'en-US' ? 'Zones' : 'Daftar zona'}>
           {list.map((zone) => (
-            <li key={zone.id} className="card stack">
-              <strong>
-                {zone.name} · {rupiah(zone.fee)}
+            <li key={zone.id}>
+              <strong>{zone.name}</strong>
+              <span className="muted">
+                {zone.areas}
                 {zone.active ? '' : ` · ${t.off}`}
-              </strong>
-              {zone.areas ? <span>{zone.areas}</span> : null}
+              </span>
+              <span className="num">{rupiah(zone.fee)}</span>
               {canManage ? (
-                <div className="compact-actions">
-                  <Button
-                    type="button"
-                    className="secondary"
-                    onClick={() => {
-                      setEditing(zone);
-                      setDraft({
-                        name: zone.name,
-                        areas: zone.areas,
-                        fee: zone.fee.replace(/\.00$/u, ''),
-                        active: zone.active,
-                      });
-                    }}
-                  >
-                    {t.edit} {zone.name}
-                  </Button>
-                </div>
+                <IconButton
+                  icon="edit"
+                  label={`${t.edit} ${zone.name}`}
+                  onClick={() => {
+                    setEditing(zone);
+                    setDraft({
+                      name: zone.name,
+                      areas: zone.areas,
+                      fee: zone.fee.replace(/\.00$/u, ''),
+                      active: zone.active,
+                    });
+                  }}
+                />
               ) : null}
             </li>
           ))}

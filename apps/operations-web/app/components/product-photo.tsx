@@ -255,7 +255,7 @@ export function ProductPhotoEditor({
               {t('remove')}
             </button>
           ) : null}
-          <p className="field-hint">{t('hint')}</p>
+          <p className="tip-text">{t('hint')}</p>
         </div>
       ) : null}
       {message ? (

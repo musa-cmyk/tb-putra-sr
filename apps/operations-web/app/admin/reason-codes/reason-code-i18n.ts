@@ -3,7 +3,7 @@ const id = {
   notice:
     'Daftar ini hanya membaca definisi alasan. Tidak mengubah aturan, persetujuan, stok, atau uang.',
   search: 'Cari kode atau nama',
-  module: 'Modul (kode canonical)',
+  module: 'Dipakai untuk (modul)',
   active: 'Aktif',
   inactive: 'Nonaktif',
   all: 'Semua',
@@ -55,7 +55,7 @@ const id = {
   queuedHelp:
     'Ini tanda terima pengajuan, bukan bukti kode sudah aktif atau sudah diputuskan. Buka Persetujuan untuk melihat hasilnya.',
   openApproval: 'Buka persetujuan',
-  predecessor: 'Request lama RETURNED/REJECTED (opsional)',
+  predecessor: 'ID pengajuan lama (opsional)',
   predecessorHelp:
     'Pakai untuk pengajuan ulang; pengajuan lama tidak ditimpa. Permintaan harus dari perusahaan dan kode yang sama.',
 };
@@ -66,7 +66,7 @@ export const reasonMessages: Record<'id-ID' | 'en-US', typeof id> = {
     notice:
       'This directory only reads reason definitions. It does not change rules, approvals, stock, or money.',
     search: 'Search code or name',
-    module: 'Module (canonical code)',
+    module: 'Used for (module)',
     active: 'Active',
     inactive: 'Inactive',
     all: 'All',
@@ -118,8 +118,25 @@ export const reasonMessages: Record<'id-ID' | 'en-US', typeof id> = {
     queuedHelp:
       'This is the original request receipt, not proof of an active code or the current decision. Open the approval to review its outcome.',
     openApproval: 'Open approval',
-    predecessor: 'Previous RETURNED/REJECTED request (optional)',
+    predecessor: 'Previous request ID (optional)',
     predecessorHelp:
       'Use for resubmission; the old proposal is not overwritten. The request must belong to the same company and reason lineage.',
   },
 };
+
+// The stored group stays the technical value; people read what it is for.
+const groups: Record<string, [string, string]> = {
+  INVENTORY: ['Stok', 'Stock'],
+  PURCHASING: ['Pembelian', 'Purchasing'],
+  'cash.variance': ['Selisih kas', 'Cash difference'],
+  'delivery.cancel': ['Batal kirim', 'Delivery cancelled'],
+  'delivery.fail': ['Gagal kirim', 'Delivery failed'],
+  'delivery.return': ['Barang kembali', 'Goods returned'],
+  'payment.cancel': ['Batal bayar', 'Payment cancelled'],
+  'return.sales': ['Retur penjualan', 'Sales return'],
+  'sales.void': ['Batal faktur', 'Invoice void'],
+  'sales.credit_override': ['Izin kredit', 'Credit approval'],
+  'sales.price.override': ['Harga manual', 'Manual price'],
+};
+export const reasonGroup = (module: string, locale: string) =>
+  groups[module]?.[locale === 'en-US' ? 1 : 0] ?? module;

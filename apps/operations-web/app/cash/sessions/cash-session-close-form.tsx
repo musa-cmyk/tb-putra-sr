@@ -143,12 +143,15 @@ export function CashSessionCloseForm({
       }}
     >
       <h2>Tutup kas</h2>
+      <p className="tip-text">
+        Hitung uang fisik di laci, lalu masukkan jumlahnya. Jika ada selisih, pilih alasan;
+        penutupan akan menunggu persetujuan orang lain.
+      </p>
       <p>
-        Hitung uang fisik di laci, lalu masukkan jumlahnya. Saldo yang diharapkan:{' '}
+        Saldo yang diharapkan:{' '}
         <strong>
           Rp <Quantity value={session.expected_amount_cache} />
         </strong>
-        . Jika ada selisih, pilih alasan; penutupan akan menunggu persetujuan orang lain.
       </p>
       {session.status === 'PENDING_APPROVAL' ? (
         <Notice>
@@ -208,7 +211,7 @@ export function CashSessionCloseForm({
         </Notice>
       ) : null}
       <button type="submit" disabled={busy || !ready}>
-        {balanced ? 'Tutup kas' : 'Ajukan tutup kas dengan selisih'}
+        {difference && !balanced ? 'Ajukan tutup kas dengan selisih' : 'Tutup kas'}
       </button>
     </form>
   );

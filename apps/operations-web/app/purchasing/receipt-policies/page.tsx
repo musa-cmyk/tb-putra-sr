@@ -1,6 +1,6 @@
 'use client';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Notice, PageShell } from '@tbpsr/ui';
+import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useState } from 'react';
 import { useLocale } from '../../lib/i18n';
 import { supplierMessages } from '../supplier-messages';
@@ -9,7 +9,7 @@ import { Protected } from '../../components/protected';
 import { useSession } from '../../providers';
 import { SkuUnitSelector } from '../purchasing-editor';
 import { ApiError } from '../../lib/api';
-import { PurchasingNavigation, PurchasingMetrics } from '../purchasing-workspace';
+import { PurchasingNavigation } from '../purchasing-workspace';
 import styles from '../purchasing-workspace.module.css';
 import {
   purchasingRead,
@@ -18,10 +18,11 @@ import {
   purchasingError,
   type PurchasingRow,
 } from '../purchasing-api';
+import { HeaderActions, IconButton, PageHelp } from '../../components/tidy';
 
 function PolicyWorkspace() {
   const { profile, accessToken } = useSession();
-  const { locale } = useLocale();
+  const { locale, formatDateTime } = useLocale();
   const text = supplierMessages(locale);
   const purchase = text.purchase;
   const context = {
@@ -105,39 +106,30 @@ function PolicyWorkspace() {
       <PageShell eyebrow="Master" title={purchase.policyTitle}>
         <div className={styles.workspace}>
           <PurchasingNavigation locale={locale} />
-          <Notice>{purchase.policyNotice}</Notice>
-          <p>{purchase.policyScope}</p>
-          <SkuUnitSelector
-            context={context}
-            skuOnly
-            value={sku}
-            onChange={(field, value) => {
-              setSku((previous) => ({ ...previous, [field]: value }));
-              setEditing(undefined);
-              setBatch('');
-              setExpiry('');
-              setFrom('');
-              setTo('');
-            }}
-          />
-          <button
-            className="secondary"
-            disabled={!sku.sku_id || policies.isFetching || command.isPending}
-            onClick={() => void policies.refetch()}
-          >
-            {purchase.reloadPolicy}
-          </button>
-          {policies.isSuccess ? (
-            <PurchasingMetrics
-              items={[
-                { label: purchase.selectedPolicies, value: policies.data.items.length },
-                {
-                  label: purchase.serverEffective,
-                  value: policies.data.items.filter((policy) => policy.currently_effective).length,
-                },
-              ]}
+          <PageHelp>{`${purchase.policyNotice} ${purchase.policyScope}`}</PageHelp>
+          <div className="card form-grid">
+            <SkuUnitSelector
+              context={context}
+              skuOnly
+              value={sku}
+              onChange={(field, value) => {
+                setSku((previous) => ({ ...previous, [field]: value }));
+                setEditing(undefined);
+                setBatch('');
+                setExpiry('');
+                setFrom('');
+                setTo('');
+              }}
             />
-          ) : null}
+          </div>
+          <HeaderActions>
+            <IconButton
+              icon="refresh"
+              label={purchase.reloadPolicy}
+              disabled={!sku.sku_id || policies.isFetching || command.isPending}
+              onClick={() => void policies.refetch()}
+            />
+          </HeaderActions>
           {policies.isLoading ? <p role="status">{purchase.loadingPolicy}</p> : null}
           {policies.isError ? (
             <Notice kind="error">{purchasingError(policies.error, locale)}</Notice>
@@ -148,20 +140,36 @@ function PolicyWorkspace() {
           {policies.isSuccess && !policies.data.items.length ? (
             <Notice>{purchase.emptyPolicy}</Notice>
           ) : null}
-          <ul className={styles.records}>
+          <ul className="row-list">
             {policies.isSuccess
               ? policies.data.items.map((policy) => (
-                  <li className="card" key={policy.id}>
-                    v{policy.version_no} · {purchase.batchRequired}{' '}
-                    {purchasingText(policy.batch_required)} · {purchase.expiryRequired}{' '}
-                    {purchasingText(policy.expiry_required)} ·{' '}
-                    {purchasingText(policy.effective_from)} —{' '}
-                    {purchasingText(policy.effective_to ?? purchase.noEnd)} ·{' '}
-                    {policy.currently_effective
-                      ? purchase.effective
-                      : policy.active
-                        ? purchase.notEffective
-                        : text.inactive}
+                  <li key={policy.id}>
+                    <dl>
+                      <div>
+                        <dt>{purchase.batchRequired}</dt>
+                        <dd>{policy.batch_required ? purchase.yes : purchase.no}</dd>
+                      </div>
+                      <div>
+                        <dt>{purchase.expiryRequired}</dt>
+                        <dd>{policy.expiry_required ? purchase.yes : purchase.no}</dd>
+                      </div>
+                      <div>
+                        <dt>{purchase.effective}</dt>
+                        <dd>
+                          {formatDateTime(purchasingText(policy.effective_from))} —{' '}
+                          {policy.effective_to
+                            ? formatDateTime(purchasingText(policy.effective_to))
+                            : purchase.noEnd}
+                        </dd>
+                      </div>
+                    </dl>
+                    <StatusBadge>
+                      {policy.currently_effective
+                        ? purchase.effective
+                        : policy.active
+                          ? purchase.notEffective
+                          : text.inactive}
+                    </StatusBadge>
                     {policy.active && can('update') ? (
                       <button
                         type="button"
@@ -215,7 +223,7 @@ function PolicyWorkspace() {
                 });
               }}
             >
-              <fieldset disabled={command.isPending}>
+              <fieldset className="form-grid" disabled={command.isPending}>
                 <legend>
                   {editing ? purchase.editExplicitPolicy : purchase.createExplicitPolicy}
                 </legend>

@@ -197,6 +197,7 @@ for (const width of [360, 390, 820, 1280])
     await page.getByRole('button', { name: 'Buat pelanggan', exact: true }).click();
     await expect(page.getByText(/Belum ada tipe aktif/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Simpan', exact: true })).toBeDisabled();
+    await page.locator('summary', { hasText: 'Tipe pelanggan' }).click();
     await page.getByLabel('Kode tipe').fill('TEST');
     await page.locator('#type_name').fill('Tipe pengujian');
     await page.getByRole('button', { name: 'Buat tipe', exact: true }).click();
@@ -214,16 +215,14 @@ for (const width of [360, 390, 820, 1280])
     );
     await page.screenshot({ path: info.outputPath(`customer-form-${width}.png`), fullPage: true });
     await page.getByRole('button', { name: 'Simpan', exact: true }).click();
-    await page
-      .getByRole('link', { name: 'TEST-CUSTOMER — Pelanggan pengujian', exact: true })
-      .click();
+    await page.getByRole('link', { name: 'Pelanggan pengujian', exact: true }).click();
     // Cold dev compilation can exceed the locator's five-second default.
     // Wait for the actual route without retrying a business command.
     await expect(page).toHaveURL(new RegExp(`/master/customers/${id}$`), { timeout: 15_000 });
     await expect(
-      page.getByRole('heading', { name: 'Profil pelanggan', exact: true }),
+      page.getByRole('heading', { name: 'Pelanggan pengujian', exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(/Piutang ada di menu Umur piutang/)).toBeVisible();
+    await expect(page.getByLabel(/Piutang ada di menu Umur piutang/)).toBeVisible();
     await page.getByRole('button', { name: 'Ubah profil', exact: true }).click();
     await page.getByLabel('Alias', { exact: true }).fill('Alias pengujian');
     await page.getByRole('button', { name: 'Simpan', exact: true }).click();
@@ -255,7 +254,7 @@ for (const width of [360, 390, 820, 1280])
       const state = await fixture(page, true, true);
       await page.goto(`/master/customers/${id}`);
       await expect(
-        page.getByRole('heading', { name: 'Profil pelanggan', exact: true }),
+        page.getByRole('heading', { name: 'Synthetic parent', exact: true }),
       ).toBeVisible();
       const panel = page.getByRole('region', {
         name: kind === 'contact' ? 'Kontak' : 'Alamat',
@@ -318,7 +317,7 @@ test('Batch 1A.2 exact two-permission reviewer never fetches child data or offer
   });
   const state = await fixture(page, true, 'readonly');
   await page.goto(`/master/customers/${id}`);
-  await expect(page.getByRole('heading', { name: 'Profil pelanggan', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Synthetic parent', exact: true })).toBeVisible();
   await expect(
     page.getByRole('button', { name: /Tambah kontak|Tambah alamat|Ubah profil/ }),
   ).toHaveCount(0);

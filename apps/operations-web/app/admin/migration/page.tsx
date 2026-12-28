@@ -11,6 +11,7 @@ import { apiRequest, ApiError } from '../../lib/api';
 import { useSession } from '../../providers';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useMigrationText } from './migration-i18n';
+import { IconButton } from '../../components/tidy';
 
 interface Batch {
   id: string;
@@ -157,8 +158,7 @@ function Workspace({ identity }: { identity: string }) {
   return (
     <>
       <AppHeader />
-      <PageShell eyebrow={t('eyebrow')} title={t('title')}>
-        <Notice>{t('guidance')}</Notice>
+      <PageShell eyebrow={t('eyebrow')} title={t('title')} help={t('guidance')}>
         {(failure || batches.isError || preview.isError) && (
           <Notice kind="error">
             {failure ? migrationError(failure.error, t) : t('unavailable')}
@@ -181,7 +181,9 @@ function Workspace({ identity }: { identity: string }) {
           >
             {t('create')}
           </Button>
-          <Button
+          <IconButton
+            icon="refresh"
+            label={t('reload')}
             disabled={busy}
             onClick={() =>
               void action(async () => {
@@ -189,29 +191,29 @@ function Workspace({ identity }: { identity: string }) {
                 if (selected) await preview.refetch();
               })
             }
-          >
-            {t('reload')}
-          </Button>
+          />
         </div>
-        <label htmlFor="demo-batch">{t('batch')}</label>
-        <select
-          id="demo-batch"
-          value={selected ?? ''}
-          disabled={busy}
-          onChange={(event) => {
-            setSelected(event.target.value || null);
-            setJob(null);
-            setSource(null);
-          }}
-        >
-          <option value="">{t('selectBatch')}</option>
-          {batches.data?.data.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.id.slice(0, 8)} -{' '}
-              {labels[item.id === batch?.id ? batch.status : item.status] ?? item.status}
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor="demo-batch">{t('batch')}</label>
+          <select
+            id="demo-batch"
+            value={selected ?? ''}
+            disabled={busy}
+            onChange={(event) => {
+              setSelected(event.target.value || null);
+              setJob(null);
+              setSource(null);
+            }}
+          >
+            <option value="">{t('selectBatch')}</option>
+            {batches.data?.data.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.id.slice(0, 8)} -{' '}
+                {labels[item.id === batch?.id ? batch.status : item.status] ?? item.status}
+              </option>
+            ))}
+          </select>
+        </div>
         {batch && !preview.isError && (
           <section aria-label={t('detail')} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <h2>{labels[batch.status] ?? batch.status}</h2>

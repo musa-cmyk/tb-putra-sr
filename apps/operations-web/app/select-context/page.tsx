@@ -97,18 +97,14 @@ export default function SelectContextPage() {
         {contexts.isError ? <Notice kind="error">{t('contextsUnavailable')}</Notice> : null}
         {contexts.data?.combinations.length === 0 ? <Notice>{t('noContexts')}</Notice> : null}
         {contexts.data?.combinations.length ? (
-          <fieldset className="stack card">
-            <legend>
-              <strong>{t('allowedCombinations')}</strong>
-            </legend>
+          <fieldset className="choice-list">
+            <legend className="sr-only">{t('allowedCombinations')}</legend>
             {contexts.data.combinations.map((item, index) => (
               <label
                 key={`${item.company_id}:${item.branch_id ?? ''}:${item.warehouse_id ?? ''}:${item.counter_id ?? ''}`}
-                className="card"
-                style={{ display: 'flex', gap: '.75rem', alignItems: 'start' }}
+                className="card choice"
               >
                 <input
-                  style={{ width: 22, minHeight: 22 }}
                   type="radio"
                   name="context"
                   checked={selectedIndex === index}

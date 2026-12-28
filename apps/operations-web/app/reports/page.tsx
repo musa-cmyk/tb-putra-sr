@@ -9,6 +9,7 @@ import { useSession } from '../providers';
 import { apiRequest, ApiError } from '../lib/api';
 import { withErrorTrace } from '../lib/error-feedback';
 import { useStockReportText } from './report-i18n';
+import { useLocale } from '../lib/i18n';
 interface Definition {
   code: string;
   name: string;
@@ -25,6 +26,7 @@ interface Job {
 }
 function Workspace() {
   const t = useStockReportText();
+  const { formatDateTime } = useLocale();
   const { profile, accessToken } = useSession();
   const context = {
     ...(accessToken ? { accessToken } : {}),
@@ -119,8 +121,7 @@ function Workspace() {
     });
   }
   return (
-    <PageShell title={t('title')} eyebrow={t('summary')}>
-      <Notice>{t('limits')}</Notice>
+    <PageShell title={t('title')} eyebrow={t('summary')} help={t('limits')}>
       {catalog.isPending ? (
         <p>{t('loadingCatalog')}</p>
       ) : catalog.isError ? (
@@ -133,7 +134,7 @@ function Workspace() {
       ) : null}
       {failure ? <Notice>{reportError(failure.error, t)}</Notice> : null}
       <form
-        className="card form-stack"
+        className="card form-grid"
         onSubmit={(e) => {
           e.preventDefault();
           void generate();
@@ -147,7 +148,7 @@ function Workspace() {
           onChange={(e) => setQ(e.target.value)}
         />
         <WarehouseSelect any label={t('warehouse')} value={warehouse} onChange={setWarehouse} />
-        <div className="check-row">
+        <div className="check-row wide">
           <label>
             <input
               type="checkbox"
@@ -173,7 +174,7 @@ function Workspace() {
         </Button>
       </form>
       {id ? (
-        <section aria-label={t('result')}>
+        <section className="card stack" aria-label={t('result')}>
           {job.isError ? (
             <Notice>
               {t('jobUnavailable')}{' '}
@@ -183,11 +184,11 @@ function Workspace() {
             <>
               <p role="status">{labels[report.status] ?? t('unknownStatus')}</p>
               <p>
-                {t('asOf')} {report.as_of_at}
+                {t('asOf')} {formatDateTime(report.as_of_at)}
               </p>
               {report.generated_at ? (
                 <p>
-                  {t('generatedAt')} {report.generated_at}
+                  {t('generatedAt')} {formatDateTime(report.generated_at)}
                 </p>
               ) : null}
               <p>{t('postingSnapshot')}</p>

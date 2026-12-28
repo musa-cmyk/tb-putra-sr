@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { AppHeader } from '../../components/app-header';
@@ -17,6 +16,8 @@ import {
   type AgingCustomer,
   type AgingFilter,
 } from './receivables-model';
+import { Icon } from '../../components/icons';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
 
 // CRD-01c (REC-01 /finance/receivables, Lock API PAY-07). Read only: who owes what and how late.
 
@@ -54,16 +55,15 @@ export function AgingView({
   const t = receivableMessages(locale);
   const money = (v: string) => rupiah(v, locale);
   const detail = (row: AgingCustomer) => (
-    <Link
-      className="button-link secondary-link compact"
+    <IconLink
+      icon="open"
+      label={`${t.detail} ${row.name}`}
       href={{ pathname: `/finance/receivables/${row.customer_id}` }}
-    >
-      {t.detail}
-    </Link>
+    />
   );
   return (
     <section className="stack" aria-label={t.title}>
-      <dl className="master-definition-grid" aria-label={t.total}>
+      <dl className="card fact-row">
         <div>
           <dt>{t.outstanding}</dt>
           <dd>
@@ -77,15 +77,14 @@ export function AgingView({
           </div>
         ))}
       </dl>
-      <p className="muted">
-        {t.asOf} {data.as_of_date}. {t.holdNote.replace('{days}', String(data.grace_days))}
-      </p>
+      <PageHelp>{`${t.intro} ${t.holdNote.replace('{days}', String(data.grace_days))}`}</PageHelp>
       {onDownload && data.customers.length ? (
-        <div className="page-actions">
-          <Button type="button" onClick={onDownload}>
+        <HeaderActions>
+          <Button type="button" className="secondary" onClick={onDownload}>
+            <Icon name="download" size={18} />
             {t.csv}
           </Button>
-        </div>
+        </HeaderActions>
       ) : null}
       {!data.customers.length ? <p>{t.empty}</p> : null}
       {data.customers.length ? (
@@ -96,12 +95,13 @@ export function AgingView({
                 <tr>
                   <th scope="col">{t.customer}</th>
                   {BUCKETS.map((b) => (
-                    <th scope="col" key={b}>
+                    <th scope="col" className="num" key={b}>
                       {t.buckets[b]}
                     </th>
                   ))}
-                  <th scope="col">{t.outstanding}</th>
-                  <th scope="col">{t.invoices}</th>
+                  <th scope="col" className="num">
+                    {t.outstanding}
+                  </th>
                   <th scope="col">{t.status}</th>
                   <th scope="col">
                     <span className="sr-only">{t.detail}</span>
@@ -116,18 +116,20 @@ export function AgingView({
                       <span className="inventory-secondary">{row.customer_no}</span>
                     </td>
                     {BUCKETS.map((b) => (
-                      <td key={b}>{row.buckets[b] === '0.00' ? '–' : money(row.buckets[b])}</td>
+                      <td className="num" key={b}>
+                        {row.buckets[b] === '0.00' ? '–' : money(row.buckets[b])}
+                      </td>
                     ))}
-                    <td>
+                    <td className="num">
                       <strong>{money(row.outstanding)}</strong>
+                      <span className="inventory-secondary">
+                        <Late row={row} locale={locale} /> {t.invoiceUnit}
+                      </span>
                       {row.credit_balance !== '0.00' ? (
                         <span className="inventory-secondary">
                           {t.overpaid} {money(row.credit_balance)}
                         </span>
                       ) : null}
-                    </td>
-                    <td>
-                      <Late row={row} locale={locale} />
                     </td>
                     <td>
                       <StatusBadge>{t.states[row.state]}</StatusBadge>
@@ -140,12 +142,14 @@ export function AgingView({
                 <tr>
                   <th scope="row">{t.total}</th>
                   {BUCKETS.map((b) => (
-                    <td key={b}>{money(data.totals[b])}</td>
+                    <td className="num" key={b}>
+                      {money(data.totals[b])}
+                    </td>
                   ))}
-                  <td>
+                  <td className="num">
                     <strong>{money(data.totals.outstanding)}</strong>
                   </td>
-                  <td colSpan={3} />
+                  <td colSpan={2} />
                 </tr>
               </tfoot>
             </table>
@@ -160,7 +164,7 @@ export function AgingView({
                   </div>
                   <StatusBadge>{t.states[row.state]}</StatusBadge>
                 </div>
-                <dl className="inventory-card-grid">
+                <dl className="card fact-row">
                   <div>
                     <dt>{t.outstanding}</dt>
                     <dd>
@@ -186,7 +190,7 @@ export function AgingView({
                     </div>
                   ) : null}
                 </dl>
-                <p>{detail(row)}</p>
+                {detail(row)}
               </li>
             ))}
           </ul>
@@ -239,9 +243,8 @@ export function ReceivableAging() {
     <Protected permission="finance.receivable.read">
       <AppHeader />
       <PageShell eyebrow="REC-01" title={t.title}>
-        <p>{t.intro}</p>
         <form
-          className="filter-line"
+          className="card filter-form"
           aria-label={t.filterForm}
           onSubmit={(event) => {
             event.preventDefault();
@@ -263,12 +266,19 @@ export function ReceivableAging() {
             <input type="search" value={draft} onChange={(e) => setDraft(e.target.value)} />
           </label>
           <div className="filter-actions">
-            <Button type="submit" disabled={loading}>
-              {t.apply}
-            </Button>
-            <Button type="button" disabled={loading} onClick={() => void load()}>
-              {t.refresh}
-            </Button>
+            <IconButton
+              icon="search"
+              tone="primary"
+              label={t.apply}
+              type="submit"
+              disabled={loading}
+            />
+            <IconButton
+              icon="refresh"
+              label={t.refresh}
+              disabled={loading}
+              onClick={() => void load()}
+            />
           </div>
         </form>
         {loading ? <p role="status">{t.loading}</p> : null}

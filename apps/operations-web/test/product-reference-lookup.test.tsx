@@ -300,9 +300,10 @@ describe('AC-GEN-019 bounded reference picker state', () => {
     view.rerender(lookup());
     expect(screen.queryByRole('option', { name: 'FIRST - FIRST' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Kategori')).toHaveValue('');
-    await user.type(screen.getByLabelText('Cari Kategori'), 'A');
+    // Without a page to go to there is nothing to search or page through.
+    expect(screen.queryByLabelText('Cari Kategori')).not.toBeInTheDocument();
     expect(requests).toHaveLength(count);
-    expect(screen.getByRole('button', { name: 'Berikutnya Kategori' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Berikutnya Kategori' })).not.toBeInTheDocument();
   });
 
   it('loads only one page per action, supports previous, and retains selection during search', async () => {
@@ -382,7 +383,7 @@ describe('AC-GEN-019 bounded reference picker state', () => {
         ? new Promise<Response>((done) => {
             resolve = done;
           })
-        : response([row(ids.first, url.searchParams.get('search') ?? 'FIRST')]);
+        : response([row(ids.first, url.searchParams.get('search') ?? 'FIRST')], 'more');
     render(lookup(ids.second), { wrapper: Wrapper });
     await screen.findByRole('option', { name: 'FIRST - FIRST' });
     await user.type(screen.getByLabelText('Cari Kategori'), 'A');
@@ -392,7 +393,6 @@ describe('AC-GEN-019 bounded reference picker state', () => {
     await act(async () => resolve(await response([row(ids.first, 'LATE')], 'wrong-cursor')));
     expect(screen.queryByRole('option', { name: 'LATE - LATE' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Kategori')).toHaveValue(ids.second);
-    expect(screen.getByRole('button', { name: 'Berikutnya Kategori' })).toBeDisabled();
   });
 
   it('retries a failed page without dropping the selected value or changing cursor/search', async () => {

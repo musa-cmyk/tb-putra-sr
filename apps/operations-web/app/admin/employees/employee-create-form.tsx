@@ -6,6 +6,8 @@ import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { createEmployee, type EmployeeCreated, type EmployeeIntent } from './employee-api';
 import { employeeMessages } from './employee-i18n';
+import { Fold } from '../../components/tidy';
+import { usePlaceNames } from '../../lib/place-names';
 
 const empty = {
   employee_no: '',
@@ -23,6 +25,7 @@ export function EmployeeCreateForm({
   const { accessToken, profile } = useSession();
   const { locale } = useLocale();
   const t = employeeMessages[locale];
+  const places = usePlaceNames();
   const [draft, setDraft] = useState(empty);
   const [intent, setIntent] = useState<EmployeeIntent | null>(null);
   const [state, setState] = useState<
@@ -90,8 +93,7 @@ export function EmployeeCreateForm({
   }
   if (!canCreate) return null;
   return (
-    <section className="card stack">
-      <h2>{t.newProfile}</h2>
+    <Fold title={t.newProfile}>
       <form
         aria-label={t.createForm}
         className="stack"
@@ -100,7 +102,7 @@ export function EmployeeCreateForm({
           void submit();
         }}
       >
-        <fieldset disabled={locked} className="approval-filter-grid">
+        <fieldset disabled={locked} className="form-grid">
           {(
             [
               ['employee_no', t.number, 32, true],
@@ -116,31 +118,43 @@ export function EmployeeCreateForm({
                 {label}
                 {required ? '' : ` (${t.optional})`}
               </label>
-              <input
-                id={`employee-create-${key}`}
-                required={required}
-                maxLength={max}
-                value={draft[key]}
-                {...(key === 'branch_id'
-                  ? {
-                      pattern:
-                        '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
-                      'aria-describedby': 'employee-branch-help',
-                    }
-                  : key === 'employment_status'
+              {key === 'branch_id' ? (
+                <select
+                  id="employee-create-branch_id"
+                  aria-describedby="employee-branch-help"
+                  value={draft.branch_id}
+                  onChange={(e) => setDraft({ ...draft, branch_id: e.target.value })}
+                >
+                  <option value="">{t.unassigned}</option>
+                  {places.branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={`employee-create-${key}`}
+                  required={required}
+                  maxLength={max}
+                  value={draft[key]}
+                  {...(key === 'employment_status'
                     ? { 'aria-describedby': 'employee-status-help' }
                     : {})}
-                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-              />
+                  onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                />
+              )}
+              {key === 'branch_id' || key === 'employment_status' ? (
+                <small
+                  className="tip-text"
+                  id={key === 'branch_id' ? 'employee-branch-help' : 'employee-status-help'}
+                >
+                  {key === 'branch_id' ? t.branchHelp : t.statusHelp}
+                </small>
+              ) : null}
             </div>
           ))}
         </fieldset>
-        <p id="employee-branch-help" className="muted">
-          {t.branchHelp}
-        </p>
-        <p id="employee-status-help" className="muted">
-          {t.statusHelp}
-        </p>
         {state !== 'success' ? (
           <button type="submit" disabled={state === 'pending'}>
             {state === 'pending' ? t.pending : state === 'unknown' ? t.retrySame : t.create}
@@ -177,6 +191,6 @@ export function EmployeeCreateForm({
           </Notice>
         ) : null}
       </form>
-    </section>
+    </Fold>
   );
 }

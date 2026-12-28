@@ -12,6 +12,8 @@ import { useSession } from '../providers';
 import { DeliveryDispatchSteps, type DispatchState } from './delivery-dispatch-steps';
 import { DeliveryPod, type PodDoc } from './delivery-pod';
 import { DeliveryReturnSteps, type ReturnState } from './delivery-return-steps';
+import { HeaderActions, IconLink } from '../components/tidy';
+import { Icon } from '../components/icons';
 
 // DLV-02b: surat jalan from a posted delivery sale (partial allowed) and cancel while WAITING.
 // The server checks permission, branch/warehouse scope, remaining quantity and the address.
@@ -96,6 +98,9 @@ export type DeliveryDocument = {
 const text = {
   'id-ID': {
     title: 'Buat surat jalan',
+    pickSale: 'Surat jalan dibuat dari penjualan antar yang sudah dibukukan.',
+    openSales: 'Pilih penjualan',
+
     intro:
       'Surat jalan dibuat dari faktur penjualan antar. Boleh kirim sebagian: isi jumlah yang berangkat kali ini, sisanya bisa dibuat surat jalan lagi nanti. Stok tetap ditahan di gudang sampai barang diberangkatkan.',
     sale: 'Penjualan',
@@ -141,6 +146,9 @@ const text = {
   },
   'en-US': {
     title: 'Create delivery note',
+    pickSale: 'A delivery note is made from a posted delivery sale.',
+    openSales: 'Choose a sale',
+
     intro:
       'A delivery note is cut from a delivery sale invoice. Partial deliveries are allowed: enter what leaves this time; the rest can get another delivery note later. Stock stays reserved until the goods leave.',
     sale: 'Sale',
@@ -267,15 +275,17 @@ export function DeliveryPlanForm({
                   <strong>{qtyText(l.remaining_qty_base)}</strong>
                 </td>
                 <td>
-                  <label className="sr-only" htmlFor={`qty-${l.sales_order_item_id}`}>
-                    {t.send} {l.name}
-                  </label>
-                  <input
-                    id={`qty-${l.sales_order_item_id}`}
-                    inputMode="decimal"
-                    value={qty[l.sales_order_item_id] ?? ''}
-                    onChange={(e) => setQty({ ...qty, [l.sales_order_item_id]: e.target.value })}
-                  />
+                  <div className="field">
+                    <label className="sr-only" htmlFor={`qty-${l.sales_order_item_id}`}>
+                      {t.send} {l.name}
+                    </label>
+                    <input
+                      id={`qty-${l.sales_order_item_id}`}
+                      inputMode="decimal"
+                      value={qty[l.sales_order_item_id] ?? ''}
+                      onChange={(e) => setQty({ ...qty, [l.sales_order_item_id]: e.target.value })}
+                    />
+                  </div>
                 </td>
               </tr>
             ))}
@@ -385,21 +395,25 @@ export function DeliveryCreateView({ orderId }: { orderId: string }) {
   return (
     <Protected permission="delivery.order.create">
       <AppHeader />
-      <PageShell eyebrow="DLV-02" title={t.title}>
-        <p>
-          <Link
-            className="button-link secondary-link"
-            href={{ pathname: `/sales/orders/${orderId}` }}
-          >
-            {t.back}
-          </Link>
-        </p>
-        <p>{t.intro}</p>
-        {!plan && !problem ? <p role="status">{t.loading}</p> : null}
+      <PageShell eyebrow="DLV-02" title={t.title} help={t.intro}>
+        <HeaderActions>
+          <IconLink
+            icon="back"
+            label={t.back}
+            href={{ pathname: orderId ? `/sales/orders/${orderId}` : '/sales/orders' }}
+          />
+        </HeaderActions>
+        {!orderId ? (
+          <Notice>
+            {t.pickSale} <Link href={{ pathname: '/sales/orders' }}>{t.openSales}</Link>
+          </Notice>
+        ) : !plan && !problem ? (
+          <p role="status">{t.loading}</p>
+        ) : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {plan ? (
           <>
-            <dl className="master-definition-grid">
+            <dl className="card fact-row">
               <div>
                 <dt>{t.sale}</dt>
                 <dd className="mono">{plan.sales_order.document_no}</dd>
@@ -649,20 +663,18 @@ export function DeliveryDocumentPanel({
         onDone={() => setTick((n) => n + 1)}
       />
       {doc.status !== 'CANCELLED' && canPrint ? (
-        <p>
-          <Link
-            className="button-link secondary-link compact"
-            href={{ pathname: `/delivery/${doc.id}/print` }}
-          >
+        <HeaderActions>
+          <Link className="button-link" href={{ pathname: `/delivery/${doc.id}/print` }}>
+            <Icon name="print" size={18} />
             {t.printLink}
           </Link>
-        </p>
+        </HeaderActions>
       ) : null}
       {doc.status === 'WAITING' && canCancel ? (
         review ? (
-          <fieldset disabled={busy} aria-busy={busy}>
+          <fieldset className="form-grid" disabled={busy} aria-busy={busy}>
             <legend>{t.cancelTitle}</legend>
-            <p>{t.cancelIntro}</p>
+            <p className="tip-text">{t.cancelIntro}</p>
             {!doc.cancel_reasons.length ? <Notice kind="error">{t.noReasons}</Notice> : null}
             <label className="field">
               <span>{t.reason}</span>
@@ -682,11 +694,15 @@ export function DeliveryDocumentPanel({
             <Button disabled={!reason} onClick={() => void cancel()}>
               {t.confirmCancel}
             </Button>{' '}
-            <Button onClick={() => setReview(false)}>{t.keep}</Button>
+            <Button className="secondary" onClick={() => setReview(false)}>
+              {t.keep}
+            </Button>
           </fieldset>
         ) : (
           <div>
-            <Button onClick={() => setReview(true)}>{t.cancel}</Button>
+            <Button className="secondary" onClick={() => setReview(true)}>
+              {t.cancel}
+            </Button>
           </div>
         )
       ) : null}

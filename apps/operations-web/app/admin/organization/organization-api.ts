@@ -13,7 +13,12 @@ export interface OrganizationContext {
   accessToken: string;
   companyId: string;
 }
-const resources = { branch: 'branches', warehouse: 'warehouses', counter: 'counters' } as const;
+// ORG-PATH-01: these calls lacked the /api/v1 prefix, so the page never reached the API.
+const resources = {
+  branch: 'api/v1/branches',
+  warehouse: 'api/v1/warehouses',
+  counter: 'api/v1/counters',
+} as const;
 export async function listOrganization(
   context: OrganizationContext,
   kind: OrganizationKind,

@@ -23,6 +23,7 @@ import {
 import { useStockLookupText } from '../stock-lookup-i18n';
 import { quantityDifference, typedQuantity } from '../stock-quantity';
 import { useOpnameText } from './opname-i18n';
+import { IconButton } from '../../components/tidy';
 
 type ScopeLine = StockOpnameCreateRequest['lines'][number] & { key: string; item: StockItem };
 type CountLine = StockOpnameCountRequest['lines'][number] & { key: string };
@@ -129,7 +130,7 @@ export function OpnameCreateForm({
           onPick={addItems}
           whole
         />
-        {lines.length === 0 ? <Notice>{lookup('noLines')}</Notice> : null}
+        {lines.length === 0 && warehouseId ? <p className="muted">{lookup('noLines')}</p> : null}
         {lines.length ? (
           <ul className="stock-lines" aria-label={t('goodsToCount')}>
             {lines.map((line) => (
@@ -153,16 +154,13 @@ export function OpnameCreateForm({
                     }
                   />
                 )}
-                <button
-                  type="button"
-                  className="secondary"
-                  aria-label={`${lookup('remove')} ${line.item.name}`}
+                <IconButton
+                  icon="trash"
+                  label={`${lookup('remove')} ${line.item.name}`}
                   onClick={() =>
                     setLines((current) => current.filter((item) => item.key !== line.key))
                   }
-                >
-                  {lookup('remove')}
-                </button>
+                />
               </li>
             ))}
           </ul>
@@ -292,7 +290,7 @@ export function OpnameCountForm({
                     />
                   </label>
                   {difference !== null ? (
-                    <span className="field-hint">
+                    <span className="tip-text">
                       {t('variance')}: <Quantity value={difference} /> {item?.unit}
                     </span>
                   ) : null}

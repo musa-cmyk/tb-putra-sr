@@ -175,7 +175,7 @@ test('PAY-NC-01b kasir mencatat transfer lunas dengan referensi dan halaman dapa
   await page.getByLabel('Rekening tujuan').selectOption({ label: 'BCA (contoh)' });
   await page.getByLabel('Jumlah (Rp)').fill('104.000');
   await page.getByLabel('Nomor referensi transfer / QRIS').fill('TRX-778899');
-  await page.getByRole('button', { name: 'Catat lunas' }).click();
+  await page.getByRole('button', { name: 'Catat lunas', exact: true }).click();
   await expect(
     page.getByText('Pembayaran KW/PST/202611/0009 tercatat', { exact: false }),
   ).toBeVisible();

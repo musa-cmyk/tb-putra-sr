@@ -179,7 +179,7 @@ it.each(['reference', 'supplier'] as const)(
     render(<LookupHarness shape={shape} />, { wrapper: Wrapper });
     await screen.findByRole('option', { name: 'Produk 1' });
     const count = vi.mocked(fetch).mock.calls.length;
-    await user.type(screen.getByLabelText('Cari produk'), '  Produk 101 &  ');
+    await user.type(screen.getByRole('searchbox', { name: 'Cari produk' }), '  Produk 101 &  ');
     expect(vi.mocked(fetch).mock.calls.length).toBe(count);
     await user.click(screen.getByRole('button', { name: 'Cari produk' }));
     await screen.findByRole('option', { name: 'Produk 101' });
@@ -190,7 +190,7 @@ it.each(['reference', 'supplier'] as const)(
     expect(url.searchParams.get('page_size')).toBe('100');
     expect(url.searchParams.get('active')).toBe(shape === 'reference' ? 'true' : null);
     expect(new Headers(init?.headers).get('X-Company-Id')).toBe(context.companyId);
-    expect(screen.getByLabelText('Cari produk')).toHaveAttribute(
+    expect(screen.getByRole('searchbox', { name: 'Cari produk' })).toHaveAttribute(
       'maxlength',
       shape === 'reference' ? '200' : '160',
     );
@@ -216,7 +216,7 @@ it('UX-01 preserves selection across pages and search, resets the cursor and nev
   await user.click(screen.getByRole('button', { name: 'Pilihan produk sebelumnya' }));
   await screen.findByRole('option', { name: 'Produk 100' });
   expect(screen.getByLabelText('Produk')).toHaveValue(item(1).id);
-  await user.type(screen.getByLabelText('Cari produk'), 'tidak ada');
+  await user.type(screen.getByRole('searchbox', { name: 'Cari produk' }), 'tidak ada');
   await user.click(screen.getByRole('button', { name: 'Cari produk' }));
   await screen.findByText('Tidak ada produk yang sesuai pencarian.');
   expect(screen.getByLabelText('Produk')).toHaveValue(item(1).id);
@@ -237,12 +237,12 @@ it('UX-01 an older search response cannot replace a newer result', async () => {
   });
   render(<LookupHarness />, { wrapper: Wrapper });
   await screen.findByRole('option', { name: 'Produk 1' });
-  await user.type(screen.getByLabelText('Cari produk'), 'lama');
+  await user.type(screen.getByRole('searchbox', { name: 'Cari produk' }), 'lama');
   await user.click(screen.getByRole('button', { name: 'Cari produk' }));
   await screen.findByText('Memuat pilihan produk…');
   expect(screen.queryByRole('option', { name: 'Produk 1' })).not.toBeInTheDocument();
-  await user.clear(screen.getByLabelText('Cari produk'));
-  await user.type(screen.getByLabelText('Cari produk'), 'baru');
+  await user.clear(screen.getByRole('searchbox', { name: 'Cari produk' }));
+  await user.type(screen.getByRole('searchbox', { name: 'Cari produk' }), 'baru');
   await user.click(screen.getByRole('button', { name: 'Cari produk' }));
   await screen.findByRole('option', { name: 'Produk 3' });
   await act(async () => {
@@ -262,8 +262,10 @@ it('UX-01 permission removal hides old choices and disables requests', async () 
   view.rerender(<SkuHarness />);
   expect(screen.queryByRole('option', { name: 'Produk 1' })).not.toBeInTheDocument();
   expect(screen.getByLabelText('Produk')).toBeDisabled();
-  expect(screen.getByLabelText('Cari produk')).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Pilihan produk berikutnya' })).toBeDisabled();
+  expect(screen.getByRole('searchbox', { name: 'Cari produk' })).toBeDisabled();
+  expect(
+    screen.queryByRole('button', { name: 'Pilihan produk berikutnya' }),
+  ).not.toBeInTheDocument();
   expect(vi.mocked(fetch).mock.calls.length).toBe(count);
 });
 
@@ -310,7 +312,7 @@ it('UX-01 read errors remove old options, preserve the chosen value and allow ex
       headers: { 'content-type': 'application/json' },
     }),
   );
-  await user.type(screen.getByLabelText('Cari produk'), 'ditolak');
+  await user.type(screen.getByRole('searchbox', { name: 'Cari produk' }), 'ditolak');
   await user.click(screen.getByRole('button', { name: 'Cari produk' }));
   await screen.findByText(/Konteks perusahaan atau gudang di luar kewenangan/);
   expect(screen.queryByRole('option', { name: 'Produk 1' })).not.toBeInTheDocument();

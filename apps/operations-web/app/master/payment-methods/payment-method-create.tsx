@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { Fold } from '../../components/tidy';
 
 // SETUP-02 (Owner decision 2026-11-19, DEMO-B3a): the store creates its own payment methods.
 
@@ -113,15 +114,14 @@ export function PaymentMethodCreate() {
   }
 
   return (
-    <section className="card stack">
-      <h2>{t.title}</h2>
+    <Fold title={t.title}>
       {state === 'done' ? <Notice kind="success">{t.done}</Notice> : null}
       {state !== 'idle' && state !== 'pending' && state !== 'done' ? (
         <Notice kind="error">{t[state]}</Notice>
       ) : null}
       <form
         aria-label={t.title}
-        className="filter-form"
+        className="form-grid"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -138,7 +138,7 @@ export function PaymentMethodCreate() {
             value={draft.code}
             onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })}
           />
-          <small id="method-code-hint" className="muted">
+          <small id="method-code-hint" className="tip-text">
             {t.codeHint}
           </small>
         </div>
@@ -168,12 +168,12 @@ export function PaymentMethodCreate() {
             ))}
           </select>
         </div>
-        <div className="filter-actions">
+        <div className="page-actions">
           <button type="submit" disabled={state === 'pending'}>
             {state === 'pending' ? t.saving : t.create}
           </button>
         </div>
       </form>
-    </section>
+    </Fold>
   );
 }

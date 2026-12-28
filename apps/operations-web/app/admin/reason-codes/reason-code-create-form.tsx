@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { reasonMessages } from './reason-code-i18n';
+import { Fold } from '../../components/tidy';
 type Body = components['schemas']['ReasonCodeCreateRequest'];
 type Created = components['schemas']['ReasonCodeCreated'];
 type Queued = components['schemas']['ReasonCodeCreationQueued'];
@@ -191,9 +192,10 @@ export function ReasonCodeCreateForm({ onCreated }: { onCreated: (record: Create
       </Notice>
     );
   return (
-    <section className="card stack">
-      <h2>{t.createTitle}</h2>
-      <p id="reason-create-help">{t.createHelp}</p>
+    <Fold title={t.createTitle}>
+      <p id="reason-create-help" className="muted">
+        {t.createHelp}
+      </p>
       <form
         aria-label={t.createForm}
         aria-describedby="reason-create-help"
@@ -203,7 +205,7 @@ export function ReasonCodeCreateForm({ onCreated }: { onCreated: (record: Create
           void submit();
         }}
       >
-        <fieldset disabled={locked} className="approval-filter-grid">
+        <fieldset disabled={locked} className="form-grid">
           {(
             [
               ['module', t.module, 48],
@@ -251,19 +253,23 @@ export function ReasonCodeCreateForm({ onCreated }: { onCreated: (record: Create
               aria-describedby="reason-predecessor-help"
               onChange={(e) => setPredecessor(e.target.value)}
             />
-            <p id="reason-predecessor-help">{t.predecessorHelp}</p>
+            <p id="reason-predecessor-help" className="tip-text">
+              {t.predecessorHelp}
+            </p>
           </div>
         </fieldset>
-        {state !== 'success' && state !== 'queued' ? (
-          <button type="submit" disabled={state === 'pending'}>
-            {state === 'pending' ? t.pending : state === 'unknown' ? t.retrySame : t.create}
-          </button>
-        ) : null}
-        {!locked ? (
-          <button type="button" className="secondary" onClick={() => void submit('proposal')}>
-            {t.propose}
-          </button>
-        ) : null}
+        <div className="page-actions">
+          {state !== 'success' && state !== 'queued' ? (
+            <button type="submit" disabled={state === 'pending'}>
+              {state === 'pending' ? t.pending : state === 'unknown' ? t.retrySame : t.create}
+            </button>
+          ) : null}
+          {!locked ? (
+            <button type="button" className="secondary" onClick={() => void submit('proposal')}>
+              {t.propose}
+            </button>
+          ) : null}
+        </div>
         {state === 'unknown' ? (
           <Notice>
             <span role="status">{t.unknown}</span>
@@ -338,6 +344,6 @@ export function ReasonCodeCreateForm({ onCreated }: { onCreated: (record: Create
         ) : null}
         {refreshFailed ? <Notice>{t.refreshError}</Notice> : null}
       </form>
-    </section>
+    </Fold>
   );
 }

@@ -184,8 +184,8 @@ describe('PRD-ADM-008 / AC-GEN-035 stock report localization', () => {
     expect(screen.getByLabelText('Include existing zero balances')).toBeChecked();
     expect(screen.getByLabelText('Negative stock anomalies only')).toBeChecked();
     expect(screen.getByRole('region', { name: 'Report result' })).toBeVisible();
-    expect(screen.getByText(`Data as of: ${stockReport.as_of_at}`)).toBeVisible();
-    expect(screen.getByText(`Generated: ${stockReport.generated_at}`)).toBeVisible();
+    expect(screen.getByText(/^Data as of: 10\/14\/26/)).toBeVisible();
+    expect(screen.getByText(/^Generated: \d+\/\d+\/26/)).toBeVisible();
     expect(screen.getByText('1 stock row')).toBeVisible();
     expect(routes).toHaveBeenCalledTimes(requestsBefore);
     await user.click(screen.getByRole('button', { name: 'Download stock CSV' }));
