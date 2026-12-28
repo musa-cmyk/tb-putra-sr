@@ -4,13 +4,14 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '@tbpsr/api-client';
-import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
+import { Button, Field, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { apiRequest, ApiError } from '../../../lib/api';
 import { withErrorTrace } from '../../../lib/error-feedback';
 import { useSession } from '../../../providers';
 import { usePublicationText } from '../publication-i18n';
+import { whatsappNumber } from '../whatsapp-number';
 import { IconButton } from '../../../components/tidy';
 
 type Candidate = components['schemas']['SitePublicationCandidate'];
@@ -47,7 +48,17 @@ function errorMessage(error: unknown, t: ReturnType<typeof usePublicationText>) 
   return t('siteFailure');
 }
 
+/** First use only: a draft to change, so the page does not start with ten empty fields. */
+const starter = {
+  name: 'TB Putra SR',
+  tagline: 'Toko bahan bangunan',
+  title: 'Bahan bangunan untuk rumah dan proyek Anda',
+  body: 'Lihat barangnya di sini, lalu tanyakan harga dan stok ke toko.',
+};
+const isFirstUse = (state: State) => !state.publication.configured && !state.settings.length;
+
 function initialCandidate(state: State): Candidate {
+  const first = isFirstUse(state) ? starter : null;
   const value = (key: string) => state.settings.find((row) => row.key === key)?.value ?? {};
   const text = (key: string, field: string) => {
     const item = value(key)[field];
@@ -63,16 +74,16 @@ function initialCandidate(state: State): Candidate {
   const target = text('public_site.hero', 'cta_target');
   return {
     profile: {
-      name: text('public_site.profile', 'name') ?? '',
-      tagline: text('public_site.profile', 'tagline'),
+      name: text('public_site.profile', 'name') ?? first?.name ?? '',
+      tagline: text('public_site.profile', 'tagline') ?? first?.tagline ?? null,
       about: text('public_site.profile', 'about'),
       logo_attachment_id: text('public_site.profile', 'logo_attachment_id'),
       seo_title: text('public_site.profile', 'seo_title'),
       seo_description: text('public_site.profile', 'seo_description'),
     },
     hero: {
-      title: text('public_site.hero', 'title'),
-      body: text('public_site.hero', 'body'),
+      title: text('public_site.hero', 'title') ?? first?.title ?? null,
+      body: text('public_site.hero', 'body') ?? first?.body ?? null,
       image_attachment_id: text('public_site.hero', 'image_attachment_id'),
       cta_label: text('public_site.hero', 'cta_label'),
       cta_target: target === '/kontak' || target === '/lokasi' ? target : '/produk',
@@ -184,6 +195,7 @@ function Editor({
     <section className="card">
       <h2>{t('siteCandidate')}</h2>
       {supersedes && <Notice>{t('supersedesHint')}</Notice>}
+      {isFirstUse(state) && <Notice>{t('siteStarter')}</Notice>}
       {state.settings.some((row) => !row.valid) && (
         <Notice kind="error">{t('invalidSettings')}</Notice>
       )}
@@ -263,6 +275,15 @@ function Editor({
               contact: { ...draftRef.current.contact, [key]: event.target.value || null },
             })
           }
+          onBlur={(event) => {
+            if (key !== 'whatsapp') return;
+            const whatsapp = whatsappNumber(event.target.value);
+            if (whatsapp !== draftRef.current.contact.whatsapp)
+              change({
+                ...draftRef.current,
+                contact: { ...draftRef.current.contact, whatsapp },
+              });
+          }}
         />
       ))}
       <p className="tip-text">{t('siteWhatsappHint')}</p>
@@ -400,6 +421,9 @@ function Content({ supersedes }: { supersedes?: string }) {
     queryKey: ['publication-site', context.identity],
     queryFn: () => apiRequest<State>('/api/v1/publication/site', context),
   });
+  const address = state.data?.data.hostname_summary.find(
+    (host) => host.active && host.is_primary && host.verification_status === 'VERIFIED',
+  )?.hostname;
   return (
     <>
       <AppHeader />
@@ -417,7 +441,22 @@ function Content({ supersedes }: { supersedes?: string }) {
         )}
         {state.data && !state.isError && !reloading && (
           <>
-            <p>{state.data.data.publication.enabled ? t('sitePublished') : t('siteHidden')}</p>
+            <div className="page-actions">
+              <StatusBadge tone={state.data.data.publication.enabled ? 'good' : 'off'}>
+                {state.data.data.publication.enabled ? t('sitePublished') : t('siteHidden')}
+              </StatusBadge>
+              {state.data.data.publication.enabled && address && (
+                <a
+                  className="button-link secondary-link"
+                  href={`https://${address}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t('openCatalog')}
+                </a>
+              )}
+            </div>
+            {!state.data.data.publication.enabled && <p>{t('siteSteps')}</p>}
             <Editor
               {...(supersedes ? { supersedes } : {})}
               key={reloadRevision + ':' + JSON.stringify(state.data.data.settings)}

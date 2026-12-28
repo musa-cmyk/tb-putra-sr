@@ -23,8 +23,8 @@ type Contract = {
 const contract = parse(
   readFileSync(resolve('packages/api-contract/openapi/v1/publication-products.yaml'), 'utf8'),
 ) as Contract;
-describe('PUB-ADM-005..010: kontrak publikasi produk/SKU', () => {
-  it('Enam operasi protected sesuai izin dan perintah versioned/idempotent', () => {
+describe('PUB-ADM-005..010, 019, 020: kontrak publikasi produk/SKU', () => {
+  it('Delapan operasi protected sesuai izin dan perintah versioned/idempotent', () => {
     const operations = Object.values(contract.paths).flatMap((path) => Object.values(path));
     expect(operations.map((op) => op.operationId).sort()).toEqual([
       'PUB-ADM-005',
@@ -33,6 +33,8 @@ describe('PUB-ADM-005..010: kontrak publikasi produk/SKU', () => {
       'PUB-ADM-008',
       'PUB-ADM-009',
       'PUB-ADM-010',
+      'PUB-ADM-019',
+      'PUB-ADM-020',
     ]);
     for (const op of operations) {
       expect(op.security).toEqual([{ bearerAuth: [] }]);
@@ -40,11 +42,14 @@ describe('PUB-ADM-005..010: kontrak publikasi produk/SKU', () => {
         /^public\.(product|sku)\.(read|preview|publish)$/,
       );
       expect(op.parameters.some((p) => p.$ref?.endsWith('/CompanyId'))).toBe(true);
-      const mutation = !['PUB-ADM-005', 'PUB-ADM-006'].includes(op.operationId);
+      const mutation = !['PUB-ADM-005', 'PUB-ADM-006', 'PUB-ADM-019'].includes(op.operationId);
       expect(op['x-idempotency-required']).toBe(mutation);
       if (mutation) {
         expect(op.parameters.some((p) => p.$ref?.endsWith('/IdempotencyKey'))).toBe(true);
-        expect(op.parameters.some((p) => p.$ref?.endsWith('/IfMatch'))).toBe(true);
+        // The bulk command (020) names no version: it locks and reads every product itself.
+        expect(op.parameters.some((p) => p.$ref?.endsWith('/IfMatch'))).toBe(
+          op.operationId !== 'PUB-ADM-020',
+        );
       }
       for (const status of ['200', '401', '403', '404', '409', '422'])
         expect(op.responses[status]).toBeDefined();

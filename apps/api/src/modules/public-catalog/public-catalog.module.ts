@@ -13,6 +13,7 @@ import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { SiteApprovalAdapter } from './site-approval.adapter.js';
 import { SiteApprovalRequestService } from './site-approval-request.service.js';
 import {
+  CatalogPublicationController,
   ProductPublicationController,
   SkuPublicationController,
 } from './product-publication.controller.js';
@@ -22,6 +23,7 @@ import {
   controllers: [
     PublicCatalogController,
     ProductPublicationController,
+    CatalogPublicationController,
     SkuPublicationController,
     BranchPublicationController,
     SitePublicationController,

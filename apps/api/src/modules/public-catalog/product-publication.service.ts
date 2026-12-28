@@ -9,7 +9,12 @@ import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { AccessPolicyService } from '../identity-access/access-policy.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { PublicCatalogService, type ProductRow } from './public-catalog.service.js';
-import { productPublication, type ProductPublication } from './publication.schemas.js';
+import {
+  productPublication,
+  type ProductPublication,
+  type PublicationBulk,
+  type PublicationList,
+} from './publication.schemas.js';
 
 type Trx = Transaction<DatabaseSchema>;
 interface State {
@@ -48,7 +53,34 @@ interface SkuState {
   version_no: number;
   base_unit_active: boolean;
 }
+export interface BulkResult {
+  changed: number;
+  skipped: Array<{
+    id: string;
+    name: string;
+    reason: 'UNCHANGED' | 'INACTIVE' | 'NO_SELLABLE_SKU';
+  }>;
+  /** Products that the same command without a list would still change. */
+  remaining: number;
+}
 const json = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue;
+/** PUB-EASY-01: rows per bulk command, so one request stays short. */
+const BULK_SIZE = 25;
+/** A web address from a product name: "Cat Tembok 5 kg" becomes "cat-tembok-5-kg". */
+export function publicSlug(value: string) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .slice(0, 160)
+    .replace(/^-+|-+$/gu, '');
+}
+/** A product that may be shown: itself, its category and at least one sellable SKU are active. */
+const showable = sql<boolean>`(p.active AND c.active AND c.deleted_at IS NULL AND EXISTS(
+  SELECT 1 FROM product_skus s JOIN units u ON u.company_id=s.company_id AND u.id=s.base_unit_id
+  WHERE s.company_id=p.company_id AND s.product_id=p.id AND s.active AND s.deleted_at IS NULL
+    AND s.sales_enabled AND u.active AND u.deleted_at IS NULL))`;
 const notFound = () => new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');
 @Injectable()
 export class ProductPublicationService {
@@ -125,6 +157,172 @@ export class ProductPublicationService {
         await this.authorize(trx, actor, 'public.product.read');
         return { ...(await this.state(trx, actor.companyId, id)), image_classification: null };
       });
+  }
+  /** PUB-ADM-019: what the public catalog shows, and what it could show. */
+  async list(actor: ActorContext, query: PublicationList) {
+    return this.db
+      .transaction()
+      .setIsolationLevel('repeatable read')
+      .execute(async (trx) => {
+        await this.authorize(trx, actor, 'public.product.read');
+        const base = sql`FROM products p JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
+          WHERE p.company_id=${actor.companyId} AND p.deleted_at IS NULL`;
+        const counts = (
+          await sql<{
+            shown: number;
+            hidden: number;
+            unavailable: number;
+          }>`SELECT count(*) FILTER (WHERE p.public_enabled)::int shown,
+            count(*) FILTER (WHERE NOT p.public_enabled AND ${showable})::int hidden,
+            count(*) FILTER (WHERE NOT p.public_enabled AND NOT ${showable})::int unavailable ${base}`.execute(
+            trx,
+          )
+        ).rows[0]!;
+        const like = query.q ? `%${query.q.replace(/[\\%_]/gu, '\\$&')}%` : null;
+        const rows = (
+          await sql<{
+            id: string;
+            code: string;
+            name: string;
+            category_name: string;
+            public_enabled: boolean;
+            showable: boolean;
+            has_photo: boolean;
+          }>`SELECT p.id,p.code,p.name,c.name category_name,p.public_enabled,${showable} showable,
+            (p.image_attachment_id IS NOT NULL) has_photo ${base}
+            AND (${like}::text IS NULL OR p.name ILIKE ${like} OR p.code ILIKE ${like})
+            AND (${query.after ?? null}::text IS NULL OR p.code>${query.after ?? null})
+            ORDER BY p.code LIMIT ${query.page_size + 1}`.execute(trx)
+        ).rows;
+        const items = rows.slice(0, query.page_size);
+        const host = (
+          await sql<{
+            hostname: string;
+          }>`SELECT hostname FROM company_hostnames WHERE company_id=${actor.companyId} AND site_type='PUBLIC'
+            AND is_primary AND active AND deleted_at IS NULL AND verification_status='VERIFIED'`.execute(
+            trx,
+          )
+        ).rows;
+        return {
+          items,
+          counts,
+          next_after: rows.length > items.length ? items.at(-1)!.code : null,
+          public_url: host.length === 1 ? `https://${host[0]!.hostname}` : null,
+        };
+      });
+  }
+  /**
+   * PUB-ADM-020: shows or hides many products in one press (Owner 2026-12-29). Same rules, audit and
+   * events as one product at a time; a product that may not be shown is skipped with its reason.
+   */
+  async bulk(actor: ActorContext, key: string, input: PublicationBulk) {
+    const publish = input.action === 'PUBLISH';
+    return this.db.transaction().execute(async (trx) => {
+      await this.authorize(trx, actor, 'public.product.publish');
+      if (publish) await this.authorize(trx, actor, 'public.sku.publish');
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`public.product:${actor.companyId}`},0))`.execute(
+        trx,
+      );
+      const claim = await this.idempotency.claim(trx, {
+        companyId: actor.companyId,
+        actorId: actor.userId,
+        scope: 'public.product.bulk',
+        key,
+        requestHash: this.idempotency.requestHash(input),
+      });
+      if (claim.replay) return claim.responseJson as unknown as BulkResult;
+      // Without a list: the next products that can still change, oldest code first.
+      const pending = sql`FROM products p JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
+        WHERE p.company_id=${actor.companyId} AND p.deleted_at IS NULL
+        AND ${publish ? sql`NOT p.public_enabled AND ${showable}` : sql`p.public_enabled`}`;
+      const ids = input.product_ids
+        ? [...new Set(input.product_ids)].sort()
+        : (
+            await sql<{
+              id: string;
+            }>`SELECT p.id ${pending} ORDER BY p.code LIMIT ${BULK_SIZE}`.execute(trx)
+          ).rows.map((row) => row.id);
+      const result: BulkResult = { changed: 0, skipped: [], remaining: 0 };
+      for (const id of ids) {
+        const before = await this.state(trx, actor.companyId, id, true);
+        const skip = (reason: BulkResult['skipped'][number]['reason']) =>
+          result.skipped.push({ id, name: before.name, reason });
+        if (before.public_enabled === publish) {
+          skip('UNCHANGED');
+          continue;
+        }
+        if (publish) {
+          const sellable = before.skus.filter(
+            (s) => s.active && s.sales_enabled && s.base_unit_active,
+          );
+          if (!before.active || !before.category_active) {
+            skip('INACTIVE');
+            continue;
+          }
+          if (!sellable.length) {
+            skip('NO_SELLABLE_SKU');
+            continue;
+          }
+          // A choice of variants made earlier stays; otherwise every sellable one is shown.
+          if (!sellable.some((s) => s.public_enabled))
+            for (const sku of sellable) {
+              const { rows } =
+                await sql<SkuState>`UPDATE product_skus SET public_enabled=true,version_no=version_no+1,
+                  updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${sku.id}
+                  RETURNING id,company_id,product_id,active,sales_enabled,public_enabled,version_no`.execute(
+                  trx,
+                );
+              await this.trace(trx, actor, 'sku', sku.id, 'published', sku, rows[0]!);
+            }
+          const slug = before.public_slug ?? (await this.freeSlug(trx, actor.companyId, before));
+          await sql`UPDATE products SET public_enabled=true,public_slug=${slug},version_no=version_no+1,
+            updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}`.execute(
+            trx,
+          );
+        } else
+          await sql`UPDATE products SET public_enabled=false,version_no=version_no+1,updated_at=now(),
+            updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}`.execute(
+            trx,
+          );
+        const after = await this.state(trx, actor.companyId, id);
+        await this.trace(
+          trx,
+          actor,
+          'product',
+          id,
+          publish ? 'published' : 'unpublished',
+          before,
+          after,
+        );
+        result.changed += 1;
+      }
+      result.remaining = (
+        await sql<{ n: number }>`SELECT count(*)::int n ${pending}`.execute(trx)
+      ).rows[0]!.n;
+      await this.idempotency.complete(trx, {
+        id: claim.id,
+        actorId: actor.userId,
+        responseCode: 200,
+        responseJson: json(result),
+        resourceType: 'product',
+        resourceId: actor.companyId,
+      });
+      return result;
+    });
+  }
+  private async freeSlug(trx: Trx, company: string, row: State) {
+    const name = publicSlug(row.public_name ?? row.name);
+    const code = publicSlug(row.code);
+    const wishes = [name, [name, code].filter(Boolean).join('-'), `barang-${row.id}`];
+    for (const slug of wishes) {
+      if (!slug) continue;
+      const taken =
+        await sql`SELECT 1 FROM products WHERE company_id=${company} AND public_slug=${slug} AND id<>${row.id}`.execute(
+          trx,
+        );
+      if (!taken.rows.length) return slug;
+    }
+    throw new AppError(409, 'STATE_CONFLICT', 'Public slug is already assigned');
   }
   async preview(actor: ActorContext, id: string, input: unknown) {
     const candidate = productPublication.parse(input);
@@ -302,10 +500,10 @@ export class ProductPublicationService {
       return after;
     });
   }
-  private async record(
+  /** Audit and event of one changed product or SKU. */
+  private async trace(
     trx: Trx,
     actor: ActorContext,
-    claimId: string,
     type: 'product' | 'sku',
     id: string,
     action: string,
@@ -331,6 +529,18 @@ export class ProductPublicationService {
       requestId: actor.requestId,
       payload: { version_no: (after as { version_no: number }).version_no },
     });
+  }
+  private async record(
+    trx: Trx,
+    actor: ActorContext,
+    claimId: string,
+    type: 'product' | 'sku',
+    id: string,
+    action: string,
+    before: unknown,
+    after: unknown,
+  ) {
+    await this.trace(trx, actor, type, id, action, before, after);
     await this.idempotency.complete(trx, {
       id: claimId,
       actorId: actor.userId,

@@ -151,7 +151,7 @@ export async function publicationBrowser(
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/select-context$/, { timeout: 20000 });
     await page.goto(origin + '/admin/publication/products');
-    await page.locator('#publication-product').selectOption(productId);
+    await page.locator(`button[data-product="${productId}"]`).click();
     await expect(page.locator('#publication-slug')).toBeVisible();
     await page.locator('#publication-slug').fill(slug);
     await page.locator('#publication-name').fill('Produk demo dari admin');

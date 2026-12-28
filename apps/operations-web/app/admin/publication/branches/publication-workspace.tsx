@@ -7,6 +7,7 @@ import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
 import { usePublicationText } from '../publication-i18n';
+import { whatsappNumber } from '../whatsapp-number';
 import { apiRequest, ApiError } from '../../../lib/api';
 import { HeaderActions, IconButton, PageHelp } from '../../../components/tidy';
 const days = {
@@ -160,7 +161,12 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
         id="branch-whatsapp"
         label={t('visitorWhatsapp')}
         value={draft.public_whatsapp ?? ''}
+        inputMode="tel"
         onChange={(e) => change({ public_whatsapp: e.target.value || null })}
+        onBlur={(e) => {
+          const number = whatsappNumber(e.target.value);
+          if (number !== draftRef.current.public_whatsapp) change({ public_whatsapp: number });
+        }}
       />
       <p className="tip-text">{t('whatsappHint')}</p>
       <Field

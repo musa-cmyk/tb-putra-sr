@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -20,7 +21,12 @@ import {
 } from '../../common/contracts.js';
 import { RequireCompanyContext, RequirePermission } from '../../common/decorators.js';
 import { ProductPublicationService } from './product-publication.service.js';
-import { productPublication, publicationVersion } from './publication.schemas.js';
+import {
+  productPublication,
+  publicationBulk,
+  publicationList,
+  publicationVersion,
+} from './publication.schemas.js';
 
 const uuid = z.string().uuid();
 const candidate = productPublication.extend({
@@ -121,6 +127,34 @@ export class ProductPublicationController {
         false,
       ),
     );
+  }
+}
+/** PUB-EASY-01 (Owner 2026-12-29): fill or empty the public catalog in one press. */
+@Controller('publication/products')
+@RequireCompanyContext()
+export class CatalogPublicationController {
+  constructor(@Inject(ProductPublicationService) readonly service: ProductPublicationService) {}
+  @Get()
+  @RequirePermission('public.product.read')
+  async list(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Query() query: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.list(req.actor, publicationList.parse(query)));
+  }
+  @Post('bulk')
+  @HttpCode(200)
+  @RequirePermission('public.product.publish')
+  async bulk(
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Headers('idempotency-key') key: string,
+    @Body() body: unknown,
+  ) {
+    reply.header('Cache-Control', 'no-store');
+    return success(req, await this.service.bulk(req.actor, key, publicationBulk.parse(body)));
   }
 }
 @Controller('skus')
