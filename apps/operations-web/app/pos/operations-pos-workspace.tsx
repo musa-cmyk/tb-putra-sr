@@ -35,6 +35,7 @@ import { FastCashier } from './fast-cashier';
 import { FullModeGuide } from './full-mode-guide';
 import styles from './operations-pos.module.css';
 import fastStyles from './fast-cashier.module.css';
+import { HeaderActions, IconButton } from '../components/tidy';
 
 // POS-FAST-01: the cashier's last choice between Kasir cepat and Mode lengkap, per browser.
 export const POS_MODE_KEY = 'tbpsr-pos-mode-v1';
@@ -121,7 +122,12 @@ export function OperationsPosWorkspace() {
   return (
     <Protected>
       {!allowed ? (
-        <Notice kind="error">Halaman tidak diizinkan</Notice>
+        <>
+          <AppHeader />
+          <PageShell title="Kasir" eyebrow="Penjualan di toko">
+            <Notice kind="error">Halaman tidak diizinkan</Notice>
+          </PageShell>
+        </>
       ) : (
         <>
           <AppHeader />
@@ -454,24 +460,26 @@ function PosLookupSession({
     );
   };
   const modeBar = quickCash ? (
-    <div className={fastStyles.modeBar} role="group" aria-label="Tampilan kasir">
-      <button
-        type="button"
-        className={mode === 'fast' ? undefined : 'secondary'}
-        aria-pressed={mode === 'fast'}
-        onClick={() => chooseMode('fast')}
-      >
-        Kasir cepat
-      </button>
-      <button
-        type="button"
-        className={mode === 'full' ? undefined : 'secondary'}
-        aria-pressed={mode === 'full'}
-        onClick={() => chooseMode('full')}
-      >
-        Mode lengkap
-      </button>
-    </div>
+    <HeaderActions>
+      <div className={fastStyles.modeBar} role="group" aria-label="Tampilan kasir">
+        <button
+          type="button"
+          className={mode === 'fast' ? undefined : 'secondary'}
+          aria-pressed={mode === 'fast'}
+          onClick={() => chooseMode('fast')}
+        >
+          Kasir cepat
+        </button>
+        <button
+          type="button"
+          className={mode === 'full' ? undefined : 'secondary'}
+          aria-pressed={mode === 'full'}
+          onClick={() => chooseMode('full')}
+        >
+          Mode lengkap
+        </button>
+      </div>
+    </HeaderActions>
   ) : null;
   if (mode === 'fast' && quickCash)
     return (
@@ -520,6 +528,7 @@ function PosLookupSession({
       {modeBar}
       <FullModeGuide />
       <form
+        className="card filter-form"
         onSubmit={(e) => {
           e.preventDefault();
           const requestId = ++lookupRequest.current;
@@ -536,9 +545,13 @@ function PosLookupSession({
             });
         }}
       >
-        <label htmlFor="pos-search">Cari nama, SKU atau alias produk</label>
-        <input id="pos-search" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button type="submit">Cari barang</button>
+        <div className="field">
+          <label htmlFor="pos-search">Cari nama, SKU atau alias produk</label>
+          <input id="pos-search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" type="submit" label="Cari barang" />
+        </div>
       </form>
       {error ? <Notice kind="error">{error}</Notice> : null}
       {history ? (

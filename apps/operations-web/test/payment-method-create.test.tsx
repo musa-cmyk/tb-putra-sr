@@ -86,6 +86,7 @@ describe('SETUP-02 tambah metode bayar', () => {
     });
     const user = userEvent.setup();
     mount();
+    await user.click(screen.getByText('Tambah metode bayar'));
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Tambah' }));
     await waitFor(() => expect(screen.getByText(/Metode bayar ditambahkan/)).toBeVisible());
@@ -115,6 +116,7 @@ describe('SETUP-02 tambah metode bayar', () => {
     });
     const user = userEvent.setup();
     mount();
+    await user.click(screen.getByText('Tambah metode bayar'));
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Tambah' }));
     await waitFor(() => expect(screen.getByText(/Hasilnya belum pasti/)).toBeVisible());

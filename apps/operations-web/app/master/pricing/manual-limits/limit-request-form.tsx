@@ -90,16 +90,24 @@ export function LimitRequestForm({
       ) : detail.data ? (
         <>
           <dl className={styles.facts}>
-            <dt>{m.target}</dt>
-            <dd>
-              {m.scopeNames[row.scope_type]} · {row.target_name}
-            </dd>
-            <dt>{m.amount}</dt>
-            <dd>{formatSalesDecimal(detail.data.allowance_amount, locale)}</dd>
-            <dt>{m.from}</dt>
-            <dd>{formatDateTime(detail.data.effective_from, 'medium')}</dd>
-            <dt>{m.version}</dt>
-            <dd>{detail.data.version_no}</dd>
+            <div>
+              <dt>{m.target}</dt>
+              <dd>
+                {m.scopeNames[row.scope_type]} · {row.target_name}
+              </dd>
+            </div>
+            <div>
+              <dt>{m.amount}</dt>
+              <dd>{formatSalesDecimal(detail.data.allowance_amount, locale)}</dd>
+            </div>
+            <div>
+              <dt>{m.from}</dt>
+              <dd>{formatDateTime(detail.data.effective_from, 'medium')}</dd>
+            </div>
+            <div>
+              <dt>{m.version}</dt>
+              <dd>{detail.data.version_no}</dd>
+            </div>
           </dl>
           <Notice>{targetActive ? m.impactActivate : m.impactDeactivate}</Notice>
           {!saved ? (
@@ -111,17 +119,19 @@ export function LimitRequestForm({
                 void submit();
               }}
             >
-              <label htmlFor="limit-request-reason">{m.requestReason}</label>
-              <textarea
-                id="limit-request-reason"
-                maxLength={1000}
-                value={reason}
-                aria-invalid={
-                  error?.fields?.some((field) => field.id === 'limit-request-reason') || undefined
-                }
-                disabled={busy}
-                onChange={(event) => setReason(event.target.value)}
-              />
+              <div className="field">
+                <label htmlFor="limit-request-reason">{m.requestReason}</label>
+                <textarea
+                  id="limit-request-reason"
+                  maxLength={1000}
+                  value={reason}
+                  aria-invalid={
+                    error?.fields?.some((field) => field.id === 'limit-request-reason') || undefined
+                  }
+                  disabled={busy}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </div>
               <Button type="submit" disabled={busy || detail.isFetching}>
                 {m.confirm}
               </Button>

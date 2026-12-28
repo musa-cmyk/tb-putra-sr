@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Notice } from '@tbpsr/ui';
+import { Notice, StatusBadge } from '@tbpsr/ui';
 import { ApiError } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useLocale } from '../../lib/i18n';
@@ -21,6 +20,7 @@ import {
   validCashSessionId,
   type CashFilters,
 } from './cash-session-read';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
 
 function useCashReader(enabled: boolean) {
   const { profile, accessToken, status } = useSession();
@@ -107,7 +107,7 @@ function ReadNotice({ enabled, canRead }: { enabled: boolean; canRead: boolean }
     <>
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
       {!canRead ? <Notice kind="error">{t.forbidden}</Notice> : null}
-      <Notice>{t.coverage}</Notice>
+      <PageHelp>{t.coverage}</PageHelp>
     </>
   );
 }
@@ -146,16 +146,6 @@ function ErrorFeedback({
     </Notice>
   );
 }
-function Capture({ meta }: { meta: { data_as_of: string; request_id: string } }) {
-  const { locale, formatDateTime } = useLocale();
-  const t = cashReadMessages[locale];
-  return (
-    <p className="muted">
-      {t.dataAsOf}: {formatDateTime(meta.data_as_of)}
-    </p>
-  );
-}
-
 export function CashSessionList({ enabled = false }: { enabled?: boolean }) {
   const { boundary } = useCashReader(enabled);
   return <CashList key={boundary} enabled={enabled} />;
@@ -183,7 +173,7 @@ function CashList({ enabled }: { enabled: boolean }) {
       <ReadNotice enabled={enabled} canRead={canRead} />
       <form
         aria-label={t.filterForm}
-        className="card stack"
+        className="card filter-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (!active) return;
@@ -243,30 +233,30 @@ function CashList({ enabled }: { enabled: boolean }) {
             </select>
           </div>
         </fieldset>
-        <div className="page-actions">
-          <button type="submit" disabled={!active}>
-            {t.apply}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+        <div className="filter-actions">
+          <IconButton
+            icon="search"
+            tone="primary"
+            label={t.apply}
+            type="submit"
+            disabled={!active}
+          />
+          <IconButton
+            icon="close"
+            label={t.clear}
             disabled={!active}
             onClick={() => {
               setDraft(emptyCashFilters);
               setView({ filters: emptyCashFilters, cursors: [] });
               setInvalid(false);
             }}
-          >
-            {t.clear}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="refresh"
+            label={t.refresh}
             disabled={!active || list.isFetching}
             onClick={() => void list.refetch()}
-          >
-            {t.refresh}
-          </button>
+          />
         </div>
         {invalid ? <Notice kind="error">{t.invalidFilter}</Notice> : null}
       </form>
@@ -278,7 +268,6 @@ function CashList({ enabled }: { enabled: boolean }) {
           restart={() => setView((v) => ({ ...v, cursors: [] }))}
         />
       ) : null}
-      {data ? <Capture meta={data.meta} /> : null}
       {data?.data.length === 0 ? <Notice>{t.empty}</Notice> : null}
       {data?.data.length ? (
         <div className="table-wrap">
@@ -286,20 +275,26 @@ function CashList({ enabled }: { enabled: boolean }) {
             <caption>{t.title}</caption>
             <thead>
               <tr>
-                {[t.document, t.status, t.branch, t.counter, t.cashier, t.opening, t.detail].map(
-                  (label) => (
-                    <th key={label} scope="col">
-                      {label}
-                    </th>
-                  ),
-                )}
+                {[t.document, t.status, t.branch, t.counter, t.cashier].map((label) => (
+                  <th key={label} scope="col">
+                    {label}
+                  </th>
+                ))}
+                <th scope="col" className="num">
+                  {t.opening}
+                </th>
+                <th scope="col">
+                  <span className="sr-only">{t.detail}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {data.data.map((row) => (
                 <tr key={row.id}>
-                  <td>{row.document_no}</td>
-                  <td>{t.statuses[row.status]}</td>
+                  <td className="nowrap">{row.document_no}</td>
+                  <td>
+                    <StatusBadge>{t.statuses[row.status]}</StatusBadge>
+                  </td>
                   <td>
                     <KnownName
                       name={names.branch(row.branch_id)}
@@ -321,18 +316,16 @@ function CashList({ enabled }: { enabled: boolean }) {
                       other={t.otherPerson}
                     />
                   </td>
-                  <td>
+                  <td className="num">
                     <Quantity value={row.opening_amount} />
                   </td>
                   <td>
-                    <Link
-                      className="button-link secondary-link compact"
+                    <IconLink
+                      icon="open"
+                      label={`${t.detail}: ${row.document_no}`}
                       prefetch={false}
                       href={{ pathname: `/cash/sessions/${encodeURIComponent(row.id)}` }}
-                      aria-label={`${t.detail}: ${row.document_no}`}
-                    >
-                      {t.detail}
-                    </Link>
+                    />
                   </td>
                 </tr>
               ))}
@@ -341,28 +334,24 @@ function CashList({ enabled }: { enabled: boolean }) {
         </div>
       ) : null}
       <nav className="page-actions" aria-label={t.pagination}>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="back"
+          label={t.previous}
           disabled={busy || view.cursors.length === 0}
           onClick={() => setView((v) => ({ ...v, cursors: v.cursors.slice(0, -1) }))}
-        >
-          {t.previous}
-        </button>
+        />
         <span>
           {t.page} {view.cursors.length + 1}
         </span>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="next"
+          label={t.next}
           disabled={busy || !next || view.cursors.includes(next)}
           onClick={() => {
             if (!busy && next && !view.cursors.includes(next))
               setView((v) => ({ ...v, cursors: [...v.cursors, next] }));
           }}
-        >
-          {t.next}
-        </button>
+        />
       </nav>
     </div>
   );
@@ -392,19 +381,25 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
   return (
     <div className="stack">
       <ReadNotice enabled={enabled} canRead={canRead} />
-      <Link
-        className="button-link secondary-link"
-        prefetch={false}
-        href={{ pathname: '/cash/sessions' }}
-      >
-        {t.back}
-      </Link>
+      <HeaderActions>
+        <IconLink
+          icon="back"
+          label={t.back}
+          prefetch={false}
+          href={{ pathname: '/cash/sessions' }}
+        />
+        <IconButton
+          icon="refresh"
+          label={t.refresh}
+          disabled={!active || !valid || detail.isFetching}
+          onClick={() => void detail.refetch()}
+        />
+      </HeaderActions>
       {!valid ? <Notice kind="error">{t.invalidId}</Notice> : null}
       {active && valid && detail.isFetching ? <p role="status">{t.loading}</p> : null}
       {active && valid && detail.isError ? (
         <ErrorFeedback error={detail.error} retry={() => void detail.refetch()} />
       ) : null}
-      {value ? <Capture meta={value.meta} /> : null}
       {row ? (
         <section className="card stack">
           <h2>{row.document_no}</h2>
@@ -458,14 +453,16 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
                     t.notRecorded
                   ),
                 ],
-                [t.reopens, String(row.reopen_count)],
+                ...(row.reopen_count ? [[t.reopens, String(row.reopen_count)] as const] : []),
               ] as const
-            ).map(([label, text]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
+            )
+              .filter(([, text]) => text !== t.notRecorded)
+              .map(([label, text]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
           </dl>
         </section>
       ) : null}
@@ -488,14 +485,6 @@ function CashDetail({ id, enabled }: { id: string; enabled: boolean }) {
           }}
         />
       ) : null}
-      <button
-        type="button"
-        className="secondary"
-        disabled={!active || !valid || detail.isFetching}
-        onClick={() => void detail.refetch()}
-      >
-        {t.refresh}
-      </button>
     </div>
   );
 }

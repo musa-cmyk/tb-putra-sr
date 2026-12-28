@@ -7,6 +7,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useCustomerMessages } from './customer-i18n';
 import { CommandError, useCustomerContext } from './customer-context';
 import styles from './customer-workspace.module.css';
+import { IconButton } from '../../components/tidy';
 type Child = components['schemas']['CustomerContact'] | components['schemas']['CustomerAddress'];
 type Customer = components['schemas']['Customer'];
 type Kind = 'contact' | 'address';
@@ -36,8 +37,20 @@ export function CustomerChildrenPanel({ customer, kind }: { customer: Customer; 
     });
   }
   return (
-    <section className={styles.stack} aria-label={kind === 'contact' ? t.contacts : t.addresses}>
-      <h2>{kind === 'contact' ? t.contacts : t.addresses}</h2>
+    <section
+      className={`card ${styles.stack}`}
+      aria-label={kind === 'contact' ? t.contacts : t.addresses}
+    >
+      <div className="section-head">
+        <h2>{kind === 'contact' ? t.contacts : t.addresses}</h2>
+        {query.isSuccess && customer.active && context.can(`${prefix}.create`) ? (
+          <IconButton
+            icon="plus"
+            label={kind === 'contact' ? t.addContact : t.addAddress}
+            onClick={() => setEditing('new')}
+          />
+        ) : null}
+      </div>
       {!context.can(`${prefix}.read`) ? (
         <Notice>{t.childDenied}</Notice>
       ) : query.isPending ? (
@@ -49,11 +62,6 @@ export function CustomerChildrenPanel({ customer, kind }: { customer: Customer; 
         </>
       ) : (
         <>
-          {customer.active && context.can(`${prefix}.create`) ? (
-            <Button onClick={() => setEditing('new')}>
-              {kind === 'contact' ? t.addContact : t.addAddress}
-            </Button>
-          ) : null}
           {editing ? (
             <ChildForm
               key={editing === 'new' ? 'new' : `${editing.id}:${editing.version_no}`}
@@ -65,12 +73,14 @@ export function CustomerChildrenPanel({ customer, kind }: { customer: Customer; 
             />
           ) : null}
           {!query.data.data.length ? <Notice>{t.childEmpty}</Notice> : null}
-          <div className={styles.cards}>
+          <div className="row-list">
             {query.data.data.map((row) => (
-              <article key={row.id} className={styles.card}>
-                <h3>{'name' in row ? row.name : row.label}</h3>
-                <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
-                <dl className={styles.summary}>
+              <article key={row.id}>
+                <div className="row-title">
+                  <h3>{'name' in row ? row.name : row.label}</h3>
+                  <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
+                </div>
+                <dl>
                   {('name' in row
                     ? [
                         [t.roleTitle, row.role_title],
@@ -88,45 +98,47 @@ export function CustomerChildrenPanel({ customer, kind }: { customer: Customer; 
                         [t.longitude, row.longitude],
                         [t.defaultAddress, row.is_default ? t.defaultAddress : '—'],
                       ]
-                  ).map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value ?? '—'}</dd>
-                    </div>
-                  ))}
-                  <div>
-                    <dt>{t.version}</dt>
-                    <dd>{row.version_no}</dd>
-                  </div>
+                  )
+                    .filter(([, value]) => value && value !== '—')
+                    .map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value ?? '—'}</dd>
+                      </div>
+                    ))}
                 </dl>
                 {customer.active && row.active && context.can(`${prefix}.update`) ? (
-                  <Button onClick={() => setEditing(row)}>
-                    {kind === 'contact' ? t.editContact : t.editAddress}
-                  </Button>
+                  <IconButton
+                    icon="edit"
+                    label={kind === 'contact' ? t.editContact : t.editAddress}
+                    onClick={() => setEditing(row)}
+                  />
                 ) : null}
               </article>
             ))}
           </div>
-          <div className={styles.actions}>
-            <Button
-              disabled={!cursor}
-              onClick={() => {
-                setEditing(null);
-                setCursor(null);
-              }}
-            >
-              {t.back}
-            </Button>
-            <Button
-              disabled={!query.data.meta.next_cursor}
-              onClick={() => {
-                setEditing(null);
-                setCursor(query.data.meta.next_cursor ?? null);
-              }}
-            >
-              {t.next}
-            </Button>
-          </div>
+          {cursor || query.data.meta.next_cursor ? (
+            <div className="pager">
+              <IconButton
+                icon="back"
+                label={t.back}
+                disabled={!cursor}
+                onClick={() => {
+                  setEditing(null);
+                  setCursor(null);
+                }}
+              />
+              <IconButton
+                icon="next"
+                label={t.next}
+                disabled={!query.data.meta.next_cursor}
+                onClick={() => {
+                  setEditing(null);
+                  setCursor(query.data.meta.next_cursor ?? null);
+                }}
+              />
+            </div>
+          ) : null}
         </>
       )}
     </section>

@@ -87,6 +87,7 @@ describe('PAY-NC-01a tambah rekening bank', () => {
     });
     const user = userEvent.setup();
     mount();
+    await user.click(screen.getByText('Tambah rekening bank'));
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Tambah' }));
     await waitFor(() => expect(screen.getByText(/Rekening •••• 7890 ditambahkan/)).toBeVisible());
@@ -107,6 +108,7 @@ describe('PAY-NC-01a tambah rekening bank', () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     const user = userEvent.setup();
     mount();
+    await user.click(screen.getByText('Tambah rekening bank'));
     await user.type(screen.getByLabelText('Kode'), 'X');
     await user.type(screen.getByLabelText('Nama bank'), 'BCA');
     await user.type(screen.getByLabelText('Atas nama'), 'TB');

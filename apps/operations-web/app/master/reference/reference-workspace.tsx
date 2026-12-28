@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
-import Link from 'next/link';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
@@ -26,6 +25,7 @@ import {
 } from '../master-api';
 import { useMasterText } from '../master-i18n';
 import { masterErrorMessage } from '../master-errors';
+import { HeaderActions, IconButton, IconLink } from '../../components/tidy';
 
 type ReferenceItem = Category | Brand | Unit;
 type ReferenceView = {
@@ -136,9 +136,7 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
       eyebrow="F1-A.7 / MST-01"
       title={t('references')}
       actions={
-        <Link className="button-link secondary" href={{ pathname: '/master/products' }}>
-          {t('products')}
-        </Link>
+        <IconLink icon="back" label={t('products')} href={{ pathname: '/master/products' }} />
       }
     >
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
@@ -147,6 +145,19 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
           <Notice kind="error">{masterErrorMessage(error, t('unavailable'), t)}</Notice>
         ) : null}
       </div>
+      <HeaderActions>
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(undefined);
+              setShowForm(true);
+            }}
+          >
+            {t('createReference')}
+          </button>
+        ) : null}
+      </HeaderActions>
       <div className="master-tabs" role="tablist" aria-label={t('referenceData')}>
         {allowedKinds.map((tab) => (
           <button
@@ -166,7 +177,7 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
         ))}
       </div>
       {allowedKinds.length === 0 ? <Notice kind="error">{t('forbidden')}</Notice> : null}
-      <section className="card master-filters">
+      <section className="card master-filters filter-form">
         <div className="master-filter-grid compact">
           <label className="field">
             {t('search')}
@@ -195,17 +206,6 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
             </select>
           </label>
         </div>
-        {canCreate ? (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(undefined);
-              setShowForm(true);
-            }}
-          >
-            {t('createReference')}
-          </button>
-        ) : null}
       </section>
       {showForm ? (
         <ReferenceForm
@@ -257,7 +257,6 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
                     </>
                   ) : null}
                   <th>{t('status')}</th>
-                  <th>{t('version')}</th>
                   <th>{t('action')}</th>
                 </tr>
               </thead>
@@ -275,27 +274,25 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
                     <td>
                       <StatusBadge>{item.active ? t('active') : t('inactive')}</StatusBadge>
                     </td>
-                    <td>v{item.version_no}</td>
                     <td>
                       <div className="compact-actions">
                         {canUpdate ? (
-                          <button
-                            className="secondary"
+                          <IconButton
+                            icon="edit"
+                            label={t('editReference')}
                             onClick={() => {
                               setEditing(item);
                               setShowForm(true);
                             }}
-                          >
-                            {t('editReference')}
-                          </button>
+                          />
                         ) : null}
                         {canLifecycle ? (
-                          <button
-                            className={item.active ? 'danger' : 'secondary'}
+                          <IconButton
+                            icon="stop"
+                            tone={item.active ? 'danger' : 'plain'}
+                            label={item.active ? t('deactivate') : t('activate')}
                             onClick={() => mutation.mutate({ type: 'lifecycle', item })}
-                          >
-                            {item.active ? t('deactivate') : t('activate')}
-                          </button>
+                          />
                         ) : null}
                       </div>
                     </td>
@@ -307,27 +304,23 @@ function ReferenceWorkspace({ scope }: { scope: string }) {
         ) : null}
         {context && canRead ? (
           <div className="page-actions">
-            <button
-              type="button"
-              className="secondary"
+            <IconButton
+              icon="back"
+              label={t('previous')}
               disabled={pagingDisabled || view.cursors.length === 0}
               onClick={() =>
                 setView((current) => ({ ...current, cursors: current.cursors.slice(0, -1) }))
               }
-            >
-              {t('previous')}
-            </button>
-            <button
-              type="button"
-              className="secondary"
+            />
+            <IconButton
+              icon="next"
+              label={t('next')}
               disabled={pagingDisabled || references.isError || !nextCursor}
               onClick={() => {
                 if (nextCursor)
                   setView((current) => ({ ...current, cursors: [...current.cursors, nextCursor] }));
               }}
-            >
-              {t('next')}
-            </button>
+            />
           </div>
         ) : null}
       </section>
@@ -369,7 +362,7 @@ function ReferenceForm({
   return (
     <section className="card master-editor" aria-labelledby="reference-form-heading">
       <h2 id="reference-form-heading">{item ? t('editReference') : t('createReference')}</h2>
-      <p className="muted">{t('normalizeHint')}</p>
+      <p className="tip-text">{t('normalizeHint')}</p>
       <form
         className="form-stack"
         onSubmit={(event: FormEvent<HTMLFormElement>) => {

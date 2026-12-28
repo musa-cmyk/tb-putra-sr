@@ -1,7 +1,6 @@
 'use client';
 import { useInventoryErrorMessage } from '../inventory-errors';
 
-import Link from 'next/link';
 import { useLocale } from '../../lib/i18n';
 import { Quantity } from '../../components/quantity';
 import { useQuery } from '@tanstack/react-query';
@@ -19,6 +18,7 @@ import {
 import { usePlaceNames } from '../../lib/place-names';
 import { useInventoryText } from '../inventory-i18n';
 import { LocationSelect, WarehouseSelect } from '../stock-lookup';
+import { IconButton, IconLink } from '../../components/tidy';
 
 interface StockFilters {
   search: string;
@@ -62,19 +62,18 @@ function StockTrace({ item }: { item: StockBalance }) {
     ...(item.warehouse_id ? { warehouse_id: item.warehouse_id } : {}),
   };
   return (
-    <span className="inventory-source-evidence">
-      <span>
-        {t('balanceUpdated')}: {formatDateTime(item.updated_at, 'medium')}
-      </span>
+    <>
       {profile?.permissions.includes('inventory.ledger.read') ? (
-        <Link
-          className="button-link secondary-link compact"
+        <IconLink
+          icon="ledger"
+          label={`${t('viewLedger')}
+${t('balanceUpdated')}: ${formatDateTime(item.updated_at, 'medium')}`}
           href={{ pathname: '/inventory/ledger', query }}
-        >
-          {t('viewLedger')}
-        </Link>
-      ) : null}
-    </span>
+        />
+      ) : (
+        <span className="muted">{formatDateTime(item.updated_at)}</span>
+      )}
+    </>
   );
 }
 
@@ -85,42 +84,42 @@ function StockTable({ items }: { items: StockBalance[] }) {
       <table aria-label={t('results')}>
         <thead>
           <tr>
-            <th scope="col">{t('sku')}</th>
             <th scope="col">{t('product')}</th>
             <th scope="col">{t('warehouse')}</th>
             <th scope="col">{t('location')}</th>
             <th scope="col">{t('baseUom')}</th>
-            <th scope="col">{t('onHand')}</th>
-            <th scope="col">{t('reserved')}</th>
-            <th scope="col">{t('available')}</th>
+            <th scope="col" className="num">
+              {t('onHand')}
+            </th>
+            <th scope="col" className="num">
+              {t('reserved')}
+            </th>
+            <th scope="col" className="num">
+              {t('available')}
+            </th>
             <th scope="col">{t('stockStatus')}</th>
-            <th scope="col">{t('latestActivity')}</th>
+            <th scope="col">
+              <span className="sr-only">{t('latestActivity')}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={`${item.sku_id}:${item.stock_location_id}`}>
               <td>
-                <strong>{item.sku}</strong>
+                <strong>{item.product_name}</strong>
+                <span className="inventory-secondary">{item.sku}</span>
               </td>
-              <td>
-                {item.product_name}
-                <span className="inventory-secondary">{item.product_code}</span>
-              </td>
-              <td>{displayWarehouse(item, t('noWarehouse'))}</td>
-              <td>
-                {item.location_code} — {item.location_name}
-              </td>
-              <td>
-                {item.base_unit_code} — {item.base_unit_name}
-              </td>
-              <td>
+              <td>{item.warehouse_name ?? displayWarehouse(item, t('noWarehouse'))}</td>
+              <td>{item.location_name}</td>
+              <td>{item.base_unit_name}</td>
+              <td className="num">
                 <Quantity value={item.on_hand} />
               </td>
-              <td>
+              <td className="num">
                 <Quantity value={item.reserved} />
               </td>
-              <td>
+              <td className="num">
                 <Quantity value={item.available} />
               </td>
               <td>
@@ -250,9 +249,8 @@ export function CurrentStockContent() {
 
   return (
     <PageShell eyebrow={t('eyebrow')} title={t('currentStock')}>
-      <section className="card inventory-filters" aria-labelledby="inventory-filter-heading">
-        <h2 id="inventory-filter-heading">{t('filters')}</h2>
-        <form onSubmit={applyFilters}>
+      <section className="card inventory-filters" aria-label={t('filters')}>
+        <form className="filter-form" onSubmit={applyFilters}>
           <div className="inventory-filter-grid">
             <div className="field inventory-search-field">
               <label htmlFor="inventory-search">{t('search')}</label>
@@ -298,11 +296,9 @@ export function CurrentStockContent() {
               onChange={(locationId) => setDraft((current) => ({ ...current, locationId }))}
             />
           </div>
-          <div className="page-actions">
-            <button type="submit">{t('applyFilters')}</button>
-            <button type="button" className="secondary" onClick={clearFilters}>
-              {t('clearFilters')}
-            </button>
+          <div className="filter-actions">
+            <IconButton icon="search" tone="primary" label={t('applyFilters')} type="submit" />
+            <IconButton icon="close" label={t('clearFilters')} onClick={clearFilters} />
           </div>
         </form>
       </section>
@@ -346,30 +342,26 @@ export function CurrentStockContent() {
 
       {stock.isSuccess && stock.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="back"
+            label={t('previousPage')}
             disabled={history.length === 0}
             onClick={() => {
               const previous = history.at(-1);
               setHistory((current) => current.slice(0, -1));
               setCursor(previous || undefined);
             }}
-          >
-            {t('previousPage')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="next"
+            label={t('nextPage')}
             disabled={!stock.data.nextCursor}
             onClick={() => {
               if (!stock.data?.nextCursor) return;
               setHistory((current) => [...current, cursor ?? '']);
               setCursor(stock.data.nextCursor);
             }}
-          >
-            {t('nextPage')}
-          </button>
+          />
         </nav>
       ) : null}
     </PageShell>

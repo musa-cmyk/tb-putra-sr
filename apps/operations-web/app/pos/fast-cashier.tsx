@@ -568,6 +568,10 @@ export function FastCashier({
 
       <section className={styles.till} aria-labelledby={id + '-till'}>
         <h2 id={id + '-till'}>Belanja</h2>
+        <p className="tip-text">
+          Tunai, pelanggan Umum, diambil di toko. Pelanggan lain, kirim, atau tempo: pakai Mode
+          lengkap.
+        </p>
         <p role="status" aria-live="polite" className={styles.note}>
           {notice}
         </p>
@@ -739,10 +743,6 @@ export function FastCashier({
                 ) : null}
               </p>
             ) : null}
-            <p className={styles.note}>
-              Tunai, pelanggan Umum, diambil di toko. Pelanggan lain, kirim, atau tempo: pakai Mode
-              lengkap.
-            </p>
             {cart.lines.length ? (
               <button
                 type="button"

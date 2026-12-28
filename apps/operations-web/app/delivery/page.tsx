@@ -1,4 +1,5 @@
 'use client';
+import type { Route } from 'next';
 import { useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
 import { WarehouseSelect } from '../inventory/stock-lookup';
 import { deliveryMessages, deliveryStatusLabels, type DeliverySummary } from './delivery-read';
+import { IconButton, IconLink } from '../components/tidy';
 
 const emptyFilters = {
   search: '',
@@ -62,10 +64,9 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
   const next = query.data?.meta.next_cursor;
   const busy = !enabled || query.isFetching || query.isError;
   return (
-    <PageShell eyebrow="DLV-01" title={text.title}>
-      <Notice>{text.notice}</Notice>
+    <PageShell eyebrow="DLV-01" title={text.title} help={text.notice}>
       <form
-        className="card stack"
+        className="card filter-form"
         aria-label={text.filters}
         onSubmit={(event) => {
           event.preventDefault();
@@ -139,19 +140,17 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
             {text.invalidDate}
           </p>
         ) : null}
-        <div className="page-actions">
-          <button type="submit">{text.apply}</button>
-          <button
-            type="button"
-            className="secondary"
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" label={text.apply} type="submit" />
+          <IconButton
+            icon="close"
+            label={text.clear}
             onClick={() => {
               setDraft(emptyFilters);
               setView({ filters: emptyFilters, cursors: [] });
               setInvalidDate(false);
             }}
-          >
-            {text.clear}
-          </button>
+          />
         </div>
       </form>
       {query.isFetching ? <p role="status">{text.loading}</p> : null}
@@ -195,12 +194,11 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
                     {row.warehouse_code} — {row.warehouse_name}
                   </td>
                   <td>
-                    <a
-                      href={`/delivery/${encodeURIComponent(row.id)}`}
-                      aria-label={`${text.open}: ${row.document_no}`}
-                    >
-                      {text.open}
-                    </a>
+                    <IconLink
+                      icon="open"
+                      label={`${text.open}: ${row.document_no}`}
+                      href={`/delivery/${encodeURIComponent(row.id)}` as Route}
+                    />
                   </td>
                 </tr>
               ))}
@@ -214,28 +212,24 @@ function DeliveryBoard({ boundary }: { boundary: string }) {
         </p>
       ) : null}
       <nav className="page-actions" aria-label={text.pagination}>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="back"
+          label={text.previous}
           disabled={busy || view.cursors.length === 0}
           onClick={() => setView((v) => ({ ...v, cursors: v.cursors.slice(0, -1) }))}
-        >
-          {text.previous}
-        </button>
+        />
         <span>
           {text.page} {view.cursors.length + 1}
         </span>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="next"
+          label={text.next}
           disabled={busy || !next || next === cursor}
           onClick={() => {
             if (!busy && next && next !== cursor)
               setView((v) => ({ ...v, cursors: [...v.cursors, next] }));
           }}
-        >
-          {text.next}
-        </button>
+        />
       </nav>
     </PageShell>
   );

@@ -125,14 +125,16 @@ export function PriceAttachmentPanel({
         Satu PNG sintetis, maksimal 1 MiB. File disimpan privat dan baru bisa dipakai setelah
         pemeriksaan selesai.
       </p>
-      <label htmlFor="price-proof">Berkas PNG</label>
-      <input
-        id="price-proof"
-        type="file"
-        accept="image/png,.png"
-        disabled={busy}
-        onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-      />
+      <div className="field">
+        <label htmlFor="price-proof">Berkas PNG</label>
+        <input
+          id="price-proof"
+          type="file"
+          accept="image/png,.png"
+          disabled={busy}
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+        />
+      </div>
       <Button type="button" disabled={!file || busy} onClick={() => void upload()}>
         Unggah dan ajukan pemeriksaan berkas
       </Button>
@@ -175,24 +177,26 @@ export function PriceAttachmentPanel({
             Batalkan pengiriman {row.file_name} (file tetap disimpan)
           </Button>
         ))}
-      <label htmlFor="accepted-price-proof">Bukti yang sudah diperiksa</label>
-      <select
-        id="accepted-price-proof"
-        value={selected}
-        onChange={(event) => {
-          setSelected(event.target.value);
-          onSelect(event.target.value || null);
-        }}
-      >
-        <option value="">Pilih bukti untuk pengajuan ini</option>
-        {listing.data
-          ?.filter((row) => row.status === 'CLEAN' && row.attachment_id)
-          .map((row) => (
-            <option key={row.id} value={row.attachment_id!}>
-              {row.file_name}
-            </option>
-          ))}
-      </select>
+      <div className="field">
+        <label htmlFor="accepted-price-proof">Bukti yang sudah diperiksa</label>
+        <select
+          id="accepted-price-proof"
+          value={selected}
+          onChange={(event) => {
+            setSelected(event.target.value);
+            onSelect(event.target.value || null);
+          }}
+        >
+          <option value="">Pilih bukti untuk pengajuan ini</option>
+          {listing.data
+            ?.filter((row) => row.status === 'CLEAN' && row.attachment_id)
+            .map((row) => (
+              <option key={row.id} value={row.attachment_id!}>
+                {row.file_name}
+              </option>
+            ))}
+        </select>
+      </div>
       {selected ? (
         <Button
           type="button"

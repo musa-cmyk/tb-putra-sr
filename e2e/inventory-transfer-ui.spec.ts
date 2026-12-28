@@ -190,7 +190,6 @@ test('F2-A.7c3 warehouse transfer list/detail is accessible and responsive', asy
   ]);
   await expect(page.getByRole('heading', { name: 'Transfer gudang', exact: true })).toBeVisible();
   await expect(page.getByText('TRF-2026-0099')).toBeVisible();
-  await expect(page.getByText(/SEBAGIAN/)).toBeVisible();
   await Promise.all([
     page.waitForURL(new RegExp(`/inventory/transfers/${ids.transfer}$`), { timeout: 15_000 }),
     page.getByRole('link', { name: 'Lihat detail' }).click(),

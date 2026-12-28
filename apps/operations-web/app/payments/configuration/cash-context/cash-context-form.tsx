@@ -25,6 +25,7 @@ import {
   type CashContextBody,
   type CashContextQueued,
 } from './cash-context-api';
+import { IconButton, PageHelp } from '../../../components/tidy';
 type Choice = { id: string; code: string; name: string; version_no: number };
 const choiceKey = (v: Choice) => `${v.id}:${v.version_no}`;
 function MetadataPicker<T extends Choice>({
@@ -80,7 +81,7 @@ function MetadataPicker<T extends Choice>({
     }
   }
   return (
-    <fieldset className="stack" aria-busy={enabled && busy}>
+    <fieldset className="filter-form picker" aria-busy={enabled && busy}>
       <legend>{kind === 'method' ? t.method : t.counter}</legend>
       <label>
         {kind === 'method' ? t.searchMethod : t.searchCounter}
@@ -98,9 +99,12 @@ function MetadataPicker<T extends Choice>({
           }}
         />
       </label>
-      <button type="button" disabled={!enabled || locked || busy} onClick={find}>
-        {kind === 'method' ? t.findMethod : t.findCounter}
-      </button>
+      <IconButton
+        icon="search"
+        label={kind === 'method' ? t.findMethod : t.findCounter}
+        disabled={!enabled || locked || busy}
+        onClick={find}
+      />
       {invalid ? <Notice kind="error">{t.searchInvalid}</Notice> : null}
       {enabled && busy ? <p role="status">{t.loading}</p> : null}
       {enabled && query.isError ? (
@@ -138,22 +142,20 @@ function MetadataPicker<T extends Choice>({
         </select>
       </label>
       <div className="page-actions">
-        <button
-          type="button"
+        <IconButton
+          icon="back"
+          label={kind === 'method' ? t.previousMethod : t.previousCounter}
           disabled={!enabled || locked || busy || cursors.length < 2}
           onClick={() => setCursors(cursors.slice(0, -1))}
-        >
-          {kind === 'method' ? t.previousMethod : t.previousCounter}
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          icon="next"
+          label={kind === 'method' ? t.nextMethod : t.nextCounter}
           disabled={!enabled || locked || busy || !query.isSuccess || !query.data.next}
           onClick={() => {
             if (query.data?.next) setCursors([...cursors, query.data.next]);
           }}
-        >
-          {kind === 'method' ? t.nextMethod : t.nextCounter}
-        </button>
+        />
       </div>
     </fieldset>
   );
@@ -371,7 +373,7 @@ export function CashContextForm({ enabled = false }: { enabled?: boolean }) {
   return (
     <section className="card stack">
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
-      <p>{t.help}</p>
+      <PageHelp>{t.help}</PageHelp>
       {!authorized ? (
         <Notice kind="error">
           <span>{t.forbidden}</span>
@@ -402,7 +404,7 @@ export function CashContextForm({ enabled = false }: { enabled?: boolean }) {
         </Notice>
       ) : null}
       <form
-        className="stack"
+        className="form-grid"
         aria-label={t.form}
         aria-busy={phase === 'checking' || phase === 'pending'}
         noValidate
@@ -463,7 +465,7 @@ export function CashContextForm({ enabled = false }: { enabled?: boolean }) {
             onChange={(e) => edit('until', e.target.value)}
           />
         </label>
-        <label>
+        <label className="inline-check">
           <input
             type="checkbox"
             checked={values.noEnd}

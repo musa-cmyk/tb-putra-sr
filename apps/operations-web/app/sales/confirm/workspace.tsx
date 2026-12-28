@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Button, Notice, PageShell } from '@tbpsr/ui';
+import { Button, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { Protected } from '../../components/protected';
 import { AppHeader } from '../../components/app-header';
 import { useSession } from '../../providers';
@@ -11,6 +11,7 @@ import { SalesPostPanel, salesPostedMessage, type SalesPostReceipt } from './pos
 import { PostedNextSteps } from './posted-next-steps';
 import { formatSalesDecimal } from '../orders/sales-decimal';
 import { salesStateName } from '../orders/sales-i18n';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
 
 export interface Order {
   id: string;
@@ -52,11 +53,10 @@ export function ConfirmWorkspace() {
     <Protected permission="sales.order.read">
       <AppHeader />
       <PageShell title="Konfirmasi dan bukukan pesanan" eyebrow="Penjualan">
-        <Notice>
-          Konfirmasi belum membuat faktur, memproses pembayaran atau mengeluarkan stok. Faktur, stok
-          keluar dan piutang dibuat saat pesanan ambil sendiri dibukukan; ketersediaan stok
-          diperiksa lagi saat itu.
-        </Notice>
+        <PageHelp>
+          Urutannya: pilih pelanggan, cara pelunasan, dan penyerahan; simpan pilihan; konfirmasi;
+          lalu bukukan. Faktur, stok keluar, dan piutang baru dibuat saat dibukukan.
+        </PageHelp>
         <ConfirmSession
           key={JSON.stringify([
             profile?.session.id,
@@ -400,100 +400,115 @@ function ConfirmSession() {
     }
   };
   return (
-    <section aria-label="Konfirmasi pesanan" aria-busy={busy}>
-      <p>
-        Urutannya: pilih pelanggan, cara pelunasan, dan penyerahan; simpan pilihan; konfirmasi; lalu
-        bukukan. Harga dan stok diperiksa ulang oleh server. Penjualan kredit hanya untuk pelanggan
-        terdaftar.
-      </p>
+    <section className="stack" aria-label="Konfirmasi pesanan" aria-busy={busy}>
+      <HeaderActions>
+        <IconLink icon="back" label="Daftar penjualan" href="/sales/orders" />
+        <IconLink icon="cashier" label="Kembali ke kasir" href={{ pathname: '/pos' }} />
+      </HeaderActions>
       {linked && accessToken ? <RunOnce run={() => void load()} /> : null}
-      <div className="filter-line">
-        <div className="field">
-          <label htmlFor="confirm-order-id">Kode pesanan</label>
-          <input
-            id="confirm-order-id"
-            value={id}
-            disabled={busy}
-            onChange={(e) => {
-              setId(e.target.value.trim());
-              setOrder(null);
-              setMessage('');
-              intent.current = null;
-            }}
-          />
+      {linked ? null : (
+        <div className="card filter-form">
+          <div className="field">
+            <label htmlFor="confirm-order-id">Kode pesanan</label>
+            <input
+              id="confirm-order-id"
+              value={id}
+              disabled={busy}
+              onChange={(e) => {
+                setId(e.target.value.trim());
+                setOrder(null);
+                setMessage('');
+                intent.current = null;
+              }}
+            />
+          </div>
+          <div className="filter-actions">
+            <Button disabled={busy || !accessToken} onClick={() => void load()}>
+              Muat pesanan
+            </Button>
+          </div>
         </div>
-        <div className="filter-actions">
-          <Button disabled={busy || !accessToken} onClick={() => void load()}>
-            Muat pesanan
-          </Button>
-        </div>
-      </div>
+      )}
       <div role="status" aria-live="polite">
         {message}
       </div>
       {order && (
         <>
-          <h2>{order.document_no}</h2>
-          <p>
-            Pelanggan tersimpan:{' '}
-            <strong>
-              {order.customer_name ?? (order.customer_id ? 'Pelanggan terdaftar' : 'Walk-in')}
-            </strong>
-            .
-          </p>
-          <p>
-            Penyerahan tersimpan:{' '}
-            <strong>{order.fulfillment_type === 'DELIVERY' ? 'Diantar' : 'Diambil'}</strong>.
-          </p>
-          {order.fulfillment_type === 'DELIVERY' && (
-            <p>
-              Ongkir tersimpan:{' '}
-              <strong>Rp {formatSalesDecimal(feeInput(order.fee_total) || '0', 'id-ID')}</strong>{' '}
-              (sudah termasuk dalam total).
-            </p>
-          )}
-          <p>
-            Status: <strong>{salesStateName(order.status)}</strong> · Total Rp{' '}
-            {formatSalesDecimal(order.grand_total, 'id-ID')}
-          </p>
-          <ul>
-            {order.items.map((l) => (
-              <li key={l.id}>
-                {l.product_name} ({l.sku}): {formatSalesDecimal(l.qty, 'id-ID')} {l.unit_code}
-              </li>
-            ))}
-          </ul>
-          <p>
-            Cara pelunasan tersimpan:{' '}
-            <strong>
-              {order.settlement_intent === 'CASH'
-                ? 'Tunai'
-                : order.settlement_intent === 'CREDIT'
-                  ? 'Kredit'
-                  : 'Belum dipilih'}
-            </strong>
-            . Pilihan ini belum berarti uang diterima.
-          </p>
+          <section className="card stack" aria-label="Ringkasan pesanan">
+            <div className="section-head">
+              <h2>{order.document_no}</h2>
+              <StatusBadge>{salesStateName(order.status)}</StatusBadge>
+            </div>
+            <dl>
+              <div>
+                <dt>Pelanggan</dt>
+                <dd>
+                  {order.customer_name ?? (order.customer_id ? 'Pelanggan terdaftar' : 'Walk-in')}
+                </dd>
+              </div>
+              <div>
+                <dt>Penyerahan</dt>
+                <dd>{order.fulfillment_type === 'DELIVERY' ? 'Diantar' : 'Diambil'}</dd>
+              </div>
+              {order.fulfillment_type === 'DELIVERY' && (
+                <div>
+                  <dt>Ongkir (termasuk total)</dt>
+                  <dd>Rp {formatSalesDecimal(feeInput(order.fee_total) || '0', 'id-ID')}</dd>
+                </div>
+              )}
+              <div data-tip="Pilihan ini belum berarti uang diterima.">
+                <dt>Cara pelunasan</dt>
+                <dd>
+                  {order.settlement_intent === 'CASH'
+                    ? 'Tunai'
+                    : order.settlement_intent === 'CREDIT'
+                      ? 'Kredit'
+                      : 'Belum dipilih'}
+                </dd>
+              </div>
+              <div>
+                <dt>Total</dt>
+                <dd>
+                  <strong>Rp {formatSalesDecimal(order.grand_total, 'id-ID')}</strong>
+                </dd>
+              </div>
+            </dl>
+            <ul className="row-list">
+              {order.items.map((l) => (
+                <li key={l.id}>
+                  <span className="row-title">
+                    <strong>{l.product_name}</strong>
+                    <span className="muted">{l.sku}</span>
+                  </span>
+                  <span className="num">
+                    {formatSalesDecimal(l.qty, 'id-ID')} {l.unit_code}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
           {['DRAFT', 'RETURNED'].includes(order.status) &&
             profile?.permissions.includes('sales.order.update') && (
-              <fieldset disabled={busy}>
+              <fieldset className="card form-grid" disabled={busy}>
                 <legend>Pilihan pelunasan dan penyerahan</legend>
-                <p>
-                  <label htmlFor="confirm-customer-search">Cari pelanggan</label>{' '}
-                  <input
-                    id="confirm-customer-search"
-                    value={customerSearch}
-                    maxLength={100}
-                    onChange={(e) => setCustomerSearch(e.target.value)}
-                  />{' '}
-                  <Button
+                <div className="filter-form wide">
+                  <div className="field">
+                    <label htmlFor="confirm-customer-search">Cari pelanggan</label>{' '}
+                    <input
+                      id="confirm-customer-search"
+                      value={customerSearch}
+                      maxLength={100}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                    />
+                  </div>{' '}
+                  <IconButton
+                    icon="search"
+                    label="Cari pelanggan aktif"
                     disabled={customerSearch.trim().length < 2}
                     onClick={() => void searchCustomers()}
-                  >
-                    Cari pelanggan aktif
-                  </Button>
-                </p>
-                <p>
+                  />
+                </div>
+                <div className="field">
                   <label htmlFor="confirm-customer">Pelanggan pesanan</label>{' '}
                   <select
                     id="confirm-customer"
@@ -513,18 +528,20 @@ function ConfirmSession() {
                       </option>
                     ))}
                   </select>
-                </p>
-                <label htmlFor="confirm-settlement-intent">Cara pelunasan pesanan</label>{' '}
-                <select
-                  id="confirm-settlement-intent"
-                  value={selectedIntent}
-                  onChange={(e) => setSelectedIntent(e.target.value as '' | 'CASH' | 'CREDIT')}
-                >
-                  <option value="">Pilih cara pelunasan</option>
-                  <option value="CASH">Tunai</option>
-                  <option value="CREDIT">Kredit / tempo (bayar nanti)</option>
-                </select>
-                <p>
+                </div>
+                <div className="field">
+                  <label htmlFor="confirm-settlement-intent">Cara pelunasan pesanan</label>{' '}
+                  <select
+                    id="confirm-settlement-intent"
+                    value={selectedIntent}
+                    onChange={(e) => setSelectedIntent(e.target.value as '' | 'CASH' | 'CREDIT')}
+                  >
+                    <option value="">Pilih cara pelunasan</option>
+                    <option value="CASH">Tunai</option>
+                    <option value="CREDIT">Kredit / tempo (bayar nanti)</option>
+                  </select>
+                </div>
+                <div className="field">
                   <label htmlFor="confirm-fulfillment">Penyerahan pesanan</label>{' '}
                   <select
                     id="confirm-fulfillment"
@@ -534,9 +551,9 @@ function ConfirmSession() {
                     <option value="PICKUP">Diambil</option>
                     <option value="DELIVERY">Diantar</option>
                   </select>
-                </p>
+                </div>
                 {selectedFulfillment === 'DELIVERY' && zones.length > 0 && (
-                  <p>
+                  <div className="field">
                     <label htmlFor="confirm-delivery-zone">Zona ongkir</label>{' '}
                     <select
                       id="confirm-delivery-zone"
@@ -553,12 +570,14 @@ function ConfirmSession() {
                           {z.name} - Rp {feeInput(z.fee) || '0'}
                         </option>
                       ))}
-                    </select>{' '}
-                    Ongkir boleh dinaikkan; di bawah tarif zona perlu Pemeriksa.
-                  </p>
+                    </select>
+                    <small className="tip-text">
+                      Ongkir boleh dinaikkan; di bawah tarif zona perlu Pemeriksa.
+                    </small>
+                  </div>
                 )}
                 {selectedFulfillment === 'DELIVERY' && (
-                  <p>
+                  <div className="field">
                     <label htmlFor="confirm-delivery-fee">Ongkir (Rp, kosongkan bila gratis)</label>{' '}
                     <input
                       id="confirm-delivery-fee"
@@ -567,44 +586,46 @@ function ConfirmSession() {
                       value={selectedFee}
                       onChange={(e) => setSelectedFee(e.target.value.replace(/\D/gu, ''))}
                     />
-                  </p>
+                  </div>
                 )}
-                <p>
-                  Menyimpan pilihan menghitung ulang konsep memakai harga standar sesuai waktu
-                  konsep. Pengajuan harga manual versi lama harus ditinjau dan diajukan ulang.
-                </p>
-                <Button disabled={!selectedIntent} onClick={() => void saveIntent()}>
+                <Button
+                  disabled={!selectedIntent}
+                  data-tip="Menyimpan pilihan menghitung ulang konsep memakai harga standar sesuai waktu konsep. Pengajuan harga manual versi lama harus ditinjau dan diajukan ulang."
+                  onClick={() => void saveIntent()}
+                >
                   Hitung ulang konsep dan simpan pilihan
                 </Button>
               </fieldset>
             )}
           {['DRAFT', 'CONFIRMED', 'APPROVED'].includes(order.status) &&
             profile?.permissions.includes('sales.order.cancel') && (
-              <fieldset disabled={busy}>
+              <fieldset className="card form-grid" disabled={busy}>
                 <legend>Pembatalan pesanan</legend>
-                <p>
+                <p className="muted">
                   Pembatalan melepas stok yang dicadangkan pesanan ini. Hanya tersedia sebelum
                   pembayaran, pembukuan, dan pemenuhan.
                 </p>
-                <label htmlFor="confirm-cancel-reason">Alasan pembatalan</label>{' '}
-                <select
-                  id="confirm-cancel-reason"
-                  value={cancelReason}
-                  onChange={(e) => {
-                    setCancelReason(e.target.value);
-                    setCancelReview(false);
-                  }}
-                >
-                  <option value="">Pilih alasan</option>
-                  {cancelReasons.map((r) => (
-                    <option key={r.id} value={r.id} disabled={r.requires_attachment}>
-                      {r.name}
-                      {r.requires_attachment ? ' (memerlukan lampiran)' : ''}
-                    </option>
-                  ))}
-                </select>
+                <div className="field">
+                  <label htmlFor="confirm-cancel-reason">Alasan pembatalan</label>{' '}
+                  <select
+                    id="confirm-cancel-reason"
+                    value={cancelReason}
+                    onChange={(e) => {
+                      setCancelReason(e.target.value);
+                      setCancelReview(false);
+                    }}
+                  >
+                    <option value="">Pilih alasan</option>
+                    {cancelReasons.map((r) => (
+                      <option key={r.id} value={r.id} disabled={r.requires_attachment}>
+                        {r.name}
+                        {r.requires_attachment ? ' (memerlukan lampiran)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 {!cancelReasons.length && <p>Belum ada alasan pembatalan aktif yang tersedia.</p>}
-                <p>
+                <div className="field">
                   <label htmlFor="confirm-cancel-note">Catatan pembatalan</label>{' '}
                   <input
                     id="confirm-cancel-note"
@@ -615,7 +636,7 @@ function ConfirmSession() {
                       setCancelReview(false);
                     }}
                   />
-                </p>
+                </div>
                 {cancelReview ? (
                   <>
                     <Notice>
@@ -623,7 +644,9 @@ function ConfirmSession() {
                       Cadangan stoknya akan dilepas.
                     </Notice>
                     <Button onClick={() => void cancel()}>Ya, batalkan pesanan ini</Button>{' '}
-                    <Button onClick={() => setCancelReview(false)}>Kembali</Button>
+                    <Button className="secondary" onClick={() => setCancelReview(false)}>
+                      Kembali
+                    </Button>
                   </>
                 ) : (
                   <Button
@@ -721,14 +744,6 @@ function ConfirmSession() {
           )}
         </>
       )}
-      <p className="page-actions">
-        <Link className="button-link secondary-link" href="/sales/orders">
-          Daftar penjualan
-        </Link>
-        <Link className="button-link secondary-link" href={{ pathname: '/pos' }}>
-          Kembali ke kasir
-        </Link>
-      </p>
     </section>
   );
 }

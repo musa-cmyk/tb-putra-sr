@@ -25,6 +25,7 @@ import {
   useProductReferenceScope,
   useReferenceOptions,
 } from '../reference-select';
+import { IconButton } from '../../components/tidy';
 
 interface ProductFilters {
   search: string;
@@ -115,7 +116,7 @@ function ProductListWorkspace() {
       title={t('productList')}
       actions={
         <>
-          <Link className="button-link secondary" href={{ pathname: '/master/reference' }}>
+          <Link className="button-link secondary-link" href={{ pathname: '/master/reference' }}>
             {t('referenceData')}
           </Link>
           {permissions.includes('master.product.create') ? (
@@ -142,8 +143,7 @@ function ProductListWorkspace() {
         />
       ) : null}
 
-      <section className="card master-filters" aria-labelledby="product-filter-heading">
-        <h2 id="product-filter-heading">{t('search')}</h2>
+      <section className="card master-filters filter-form" aria-label={t('search')}>
         <div className="master-filter-grid">
           <div className="field">
             <label htmlFor="product-search">{t('searchProducts')}</label>
@@ -191,22 +191,24 @@ function ProductListWorkspace() {
             onChange={(brandId) => setDraft((current) => ({ ...current, brandId }))}
           />
         </div>
-        <div className="page-actions">
-          <button type="button" onClick={applyFilters}>
-            {t('applyFilters')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+        <div className="filter-actions">
+          <IconButton
+            icon="search"
+            tone="primary"
+            label={t('applyFilters')}
+            type="submit"
+            onClick={applyFilters}
+          />
+          <IconButton
+            icon="close"
+            label={t('clear')}
             onClick={() => {
               setDraft(initialFilters);
               setFilters(initialFilters);
               setCursor(undefined);
               setHistory([]);
             }}
-          >
-            {t('clear')}
-          </button>
+          />
         </div>
       </section>
 
@@ -275,30 +277,26 @@ function ProductListWorkspace() {
 
       {products.data?.items.length ? (
         <nav className="master-pagination" aria-label={`${t('products')} pagination`}>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="back"
+            label={t('previous')}
             disabled={history.length === 0}
             onClick={() => {
               const previous = history.at(-1);
               setHistory((current) => current.slice(0, -1));
               setCursor(previous || undefined);
             }}
-          >
-            {t('previous')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="next"
+            label={t('next')}
             disabled={!products.data.nextCursor}
             onClick={() => {
               if (!products.data?.nextCursor) return;
               setHistory((current) => [...current, cursor ?? '']);
               setCursor(products.data.nextCursor);
             }}
-          >
-            {t('next')}
-          </button>
+          />
         </nav>
       ) : null}
     </PageShell>

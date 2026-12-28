@@ -1,5 +1,6 @@
 'use client';
 
+import { reasonGroup } from '../admin/reason-codes/reason-code-i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { formatQuantity } from '../components/quantity';
@@ -19,6 +20,7 @@ import {
   type NameKind,
 } from './approval-view';
 import { useApprovalWords } from './approval-words';
+import { DocumentNumber, shortNumber } from '../components/tidy';
 
 const policy = { staleTime: 60_000, retry: false, refetchOnWindowFocus: false } as const;
 
@@ -113,6 +115,15 @@ const moneyKey = /(^|_)(amount|price|cost|total|subtotal)$/;
 const quantityKey = /(^|_)(qty|quantity)(_|$)|^conversion_to_base$/;
 const numeric = (key: string) => moneyKey.test(key) || quantityKey.test(key);
 
+/** An ID nobody can name yet: its start is enough to compare, the rest is in the bubble. */
+function UnknownName({ id }: { id: string }) {
+  return (
+    <span className="mono" data-tip={id}>
+      {id.slice(0, 8)}…
+    </span>
+  );
+}
+
 function Value({
   field,
   value,
@@ -134,7 +145,7 @@ function Value({
     const kind = nameKinds[field];
     if (kind && isUuid(value)) {
       if (kind === 'item') return <ItemName item={names.item(value)} id={value} />;
-      return names.name(kind, value) ?? <span className="mono">{value}</span>;
+      return names.name(kind, value) ?? <UnknownName id={value} />;
     }
     if (decimal.test(value) && moneyKey.test(field)) {
       const amount = formatQuantity(value.replace(/^-/, ''), locale);
@@ -146,7 +157,8 @@ function Value({
       return `${plus}${formatQuantity(value, locale)}${base ? ` ${unit}` : ''}`;
     }
     if (instant.test(value)) return formatDateTime(value, 'medium');
-    return words.value(field, value);
+    if (shortNumber(value) !== value) return <DocumentNumber value={value} />;
+    return field === 'module' ? reasonGroup(value, locale) : words.value(field, value);
   }
   if (Array.isArray(value)) {
     const rows = value as unknown[];

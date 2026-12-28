@@ -13,6 +13,7 @@ import { useInventoryErrorMessage } from '../inventory-errors';
 import { useTransferText } from './transfer-i18n';
 import { isZeroQuantity } from './transfer-state';
 import styles from './transfer-workspace.module.css';
+import { IconButton } from '../../components/tidy';
 
 export type TransferWorkspace = 'detail' | 'dispatch' | 'receive' | 'discrepancy' | 'complete';
 
@@ -142,7 +143,7 @@ export function TransferCompletionChecks({
           </li>
         ))}
       </ul>
-      <p className={styles.caption}>{t('completionAuthority')}</p>
+      <p className="tip-text">{t('completionAuthority')}</p>
     </section>
   );
 }
@@ -217,28 +218,24 @@ export function TransferAuditTimeline({ transferId }: { transferId: string }) {
             ))}
           </ol>
           <nav className="page-actions" aria-label={t('auditPagination')}>
-            <button
-              type="button"
-              className="secondary"
+            <IconButton
+              icon="back"
+              label={t('previousPage')}
               disabled={history.length === 0}
               onClick={() => {
                 setCursor(history.at(-1) || undefined);
                 setHistory((current) => current.slice(0, -1));
               }}
-            >
-              {t('previousPage')}
-            </button>
-            <button
-              type="button"
-              className="secondary"
+            />
+            <IconButton
+              icon="next"
+              label={t('nextPage')}
               disabled={!audit.data.meta.next_cursor}
               onClick={() => {
                 setHistory((current) => [...current, cursor ?? '']);
                 setCursor(audit.data.meta.next_cursor ?? undefined);
               }}
-            >
-              {t('nextPage')}
-            </button>
+            />
           </nav>
         </>
       ) : null}

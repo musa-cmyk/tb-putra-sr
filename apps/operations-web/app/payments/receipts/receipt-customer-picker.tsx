@@ -13,6 +13,7 @@ import {
   listReceiptCustomers,
   type ReceiptCustomer,
 } from './receipt-customer-api';
+import { IconButton } from '../../components/tidy';
 export function ReceiptCustomerPicker({
   enabled,
   frame,
@@ -72,7 +73,7 @@ export function ReceiptCustomerPicker({
     }
   }
   return (
-    <fieldset className="stack" aria-busy={can && busy}>
+    <fieldset className="filter-form picker" aria-busy={can && busy}>
       <legend>{t.customer}</legend>
       {!can ? <p>{enabled ? t.customerForbidden : t.customerDisabled}</p> : null}
       <label>
@@ -92,9 +93,7 @@ export function ReceiptCustomerPicker({
           }}
         />
       </label>
-      <button type="button" disabled={!can || busy} onClick={find}>
-        {t.findCustomer}
-      </button>
+      <IconButton icon="search" label={t.findCustomer} disabled={!can || busy} onClick={find} />
       {invalid ? <Notice kind="error">{t.customerInvalid}</Notice> : null}
       {can && busy ? <p role="status">{t.customerLoading}</p> : null}
       {can && query.isError ? (
@@ -142,28 +141,24 @@ export function ReceiptCustomerPicker({
       {can && selected ? (
         <p>
           {t.customerSelected}: {label(selected)}{' '}
-          <button type="button" onClick={() => onChange(null)}>
-            {t.customerClear}
-          </button>
+          <IconButton icon="close" label={t.customerClear} onClick={() => onChange(null)} />
         </p>
       ) : null}
       <div>
-        <button
-          type="button"
+        <IconButton
+          icon="back"
+          label={t.customerPrevious}
           disabled={!can || busy || cursors.length < 2}
           onClick={() => setCursors(cursors.slice(0, -1))}
-        >
-          {t.customerPrevious}
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          icon="next"
+          label={t.customerNext}
           disabled={!can || busy || !query.isSuccess || !query.data.next}
           onClick={() => {
             if (query.data?.next) setCursors([...cursors, query.data.next]);
           }}
-        >
-          {t.customerNext}
-        </button>
+        />
       </div>
     </fieldset>
   );

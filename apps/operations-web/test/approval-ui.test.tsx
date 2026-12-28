@@ -329,14 +329,7 @@ describe('APR-01 approval UI', () => {
     await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
 
     expect(await screen.findByText(/VERSION_CONFLICT/)).toBeVisible();
-    await waitFor(() =>
-      expect(
-        screen.getByText(
-          (_text, element) =>
-            element?.tagName === 'DD' && Boolean(element.textContent?.startsWith('v4')),
-        ),
-      ).toBeVisible(),
-    );
+    await waitFor(() => expect(document.querySelector('[data-version="4"]')).toBeVisible());
     expect(posts).toHaveLength(1);
   });
 
@@ -519,7 +512,7 @@ describe('APR-01 approval UI', () => {
       await user.click(await screen.findByRole('button', { name: 'Setujui' }));
       await user.click(screen.getByRole('button', { name: 'Konfirmasi tindakan' }));
       await screen.findByText(new RegExp(code));
-      await waitFor(() => expect(screen.getAllByText(/v4/)[0]).toBeVisible());
+      await waitFor(() => expect(document.querySelector('[data-version="4"]')).toBeVisible());
       expect(screen.queryByRole('button', { name: 'Konfirmasi tindakan' })).not.toBeInTheDocument();
       expect(posts).toHaveLength(1);
     },
@@ -543,14 +536,7 @@ describe('APR-01 approval UI', () => {
     await act(async () => {
       await client.invalidateQueries({ queryKey: ['approval-request'] });
     });
-    await waitFor(() =>
-      expect(
-        screen.getByText(
-          (_text, element) =>
-            element?.tagName === 'DD' && Boolean(element.textContent?.startsWith('v4')),
-        ),
-      ).toBeVisible(),
-    );
+    await waitFor(() => expect(document.querySelector('[data-version="4"]')).toBeVisible());
     expect(screen.queryByRole('button', { name: 'Konfirmasi tindakan' })).not.toBeInTheDocument();
   });
 

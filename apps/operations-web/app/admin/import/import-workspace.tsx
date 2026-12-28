@@ -8,6 +8,8 @@ import { Button, Notice } from '@tbpsr/ui';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { HeaderActions, PageHelp } from '../../components/tidy';
+import { Icon } from '../../components/icons';
 
 // IMP-01 (Owner 2026-12-08): the store's old data comes in from a CSV template. Upload and check,
 // the Pemeriksa approves, then save and match. Nothing is saved before the Pemeriksa approves.
@@ -363,9 +365,15 @@ export function ImportWorkspace() {
 
   return (
     <div className="stack">
-      <p>{t.intro}</p>
+      <PageHelp>{t.intro}</PageHelp>
+      <HeaderActions>
+        <Button className="secondary" disabled={busy} onClick={() => void run(downloadTemplate)}>
+          <Icon name="download" size={18} />
+          {t.template} {COLUMNS[kind].file}
+        </Button>
+      </HeaderActions>
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-      <div className="card stack">
+      <div className="card form-grid">
         <div className="field">
           <label htmlFor="import-kind">{t.kind}</label>
           <select
@@ -385,48 +393,47 @@ export function ImportWorkspace() {
             ))}
           </select>
         </div>
-        <div className="page-actions">
-          <Button disabled={busy} onClick={() => void run(downloadTemplate)}>
-            {t.template} {COLUMNS[kind].file}
-          </Button>
-        </div>
         {can('migration.manage') && can('migration.validate') && editable ? (
-          <div className="field">
-            <label htmlFor="import-file">{t.file}</label>
-            <input
-              id="import-file"
-              type="file"
-              accept=".csv,text/csv"
-              disabled={busy}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
+          <>
+            <div className="field">
+              <label htmlFor="import-file">{t.file}</label>
+              <input
+                id="import-file"
+                type="file"
+                accept=".csv,text/csv"
+                disabled={busy}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
             <Button disabled={busy || !file} onClick={() => void run(uploadAndCheck)}>
               {t.upload}
             </Button>
-          </div>
+          </>
         ) : null}
       </div>
 
-      <div className="field">
-        <label htmlFor="import-batch">{t.batch}</label>
-        <select
-          id="import-batch"
-          value={selected ?? ''}
-          disabled={busy}
-          onChange={(e) => {
-            setSelected(e.target.value || null);
-            setMessage(null);
-          }}
-        >
-          <option value="">{t.choose}</option>
-          {list.data
-            ?.filter((b) => b.import_type === kind)
-            .map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.id.slice(0, 8)} - {statusText(b.status)} ({n(b.summary.total)})
-              </option>
-            ))}
-        </select>
+      <div className="card">
+        <div className="field">
+          <label htmlFor="import-batch">{t.batch}</label>
+          <select
+            id="import-batch"
+            value={selected ?? ''}
+            disabled={busy}
+            onChange={(e) => {
+              setSelected(e.target.value || null);
+              setMessage(null);
+            }}
+          >
+            <option value="">{t.choose}</option>
+            {list.data
+              ?.filter((b) => b.import_type === kind)
+              .map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.id.slice(0, 8)} - {statusText(b.status)} ({n(b.summary.total)})
+                </option>
+              ))}
+          </select>
+        </div>
       </div>
 
       {batch ? (

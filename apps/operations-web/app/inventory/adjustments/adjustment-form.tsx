@@ -21,6 +21,7 @@ import {
 import { useStockLookupText } from '../stock-lookup-i18n';
 import { typedQuantity } from '../stock-quantity';
 import { useAdjustmentText } from './adjustment-i18n';
+import { IconButton } from '../../components/tidy';
 
 type LineInput = StockAdjustmentCreateRequest['lines'][number] & { key: string; item?: StockItem };
 
@@ -203,7 +204,7 @@ export function AdjustmentForm({
           chosen={chosen}
           onPick={addItems}
         />
-        {lines.length === 0 ? <Notice>{lookup('noLines')}</Notice> : null}
+        {lines.length === 0 && warehouseId ? <p className="muted">{lookup('noLines')}</p> : null}
         {lines.map((line, index) => {
           const item = line.item ?? names.item(line.sku_id);
           const title = item?.name ?? `${t('line')} ${index + 1}`;
@@ -218,14 +219,11 @@ export function AdjustmentForm({
                   {index + 1}. {title}
                   {item ? <span className="inventory-secondary">{item.sku}</span> : null}
                 </h3>
-                <button
-                  type="button"
-                  className="secondary"
-                  aria-label={`${lookup('remove')} ${title}`}
+                <IconButton
+                  icon="trash"
+                  label={`${lookup('remove')} ${title}`}
                   onClick={() => setLines((current) => current.filter((_, row) => row !== index))}
-                >
-                  {lookup('remove')}
-                </button>
+                />
               </div>
               <div className="adjustment-line-grid">
                 <LocationSelect
@@ -251,7 +249,7 @@ export function AdjustmentForm({
                       onChange={(event) => changeLine(index, 'quantity_delta', event.target.value)}
                     />
                   </label>
-                  <span className="field-hint">{t('quantityHint')}</span>
+                  <span className="tip-text">{t('quantityHint')}</span>
                 </div>
                 <ReasonSelect
                   label={t('lineReason')}

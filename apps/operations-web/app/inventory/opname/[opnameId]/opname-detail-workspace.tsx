@@ -27,6 +27,7 @@ import { ItemName, Named, TechnicalData, useStockNames } from '../../stock-looku
 import { useStockStatus } from '../../stock-lookup-i18n';
 import { OpnameCountForm } from '../opname-form';
 import { useOpnameText } from '../opname-i18n';
+import { HeaderActions, IconLink, shortNumber } from '../../../components/tidy';
 
 type Command =
   | { kind: 'counts'; body: Omit<StockOpnameCountRequest, 'expected_version'> }
@@ -116,7 +117,7 @@ function OpnameLines({ opname }: { opname: StockOpname }) {
               <h3>
                 {line.line_no}. <ItemName item={names.item(line.sku_id)} id={line.sku_id} />
               </h3>
-              <dl className="adjustment-metadata">
+              <dl>
                 <div>
                   <dt>{t('location')}</dt>
                   <dd>
@@ -297,12 +298,8 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
   return (
     <PageShell
       eyebrow={t('eyebrow')}
-      title={opname?.document_no ?? t('detail')}
-      actions={
-        <Link className="button-link secondary" href={{ pathname: '/inventory/opname' }}>
-          {t('back')}
-        </Link>
-      }
+      title={opname ? shortNumber(opname.document_no) : t('detail')}
+      actions={<IconLink icon="back" label={t('back')} href={{ pathname: '/inventory/opname' }} />}
     >
       <div ref={feedbackRef} tabIndex={-1} className="focus-feedback" aria-live="polite">
         {success ? <Notice kind="success">{success}</Notice> : null}
@@ -333,26 +330,18 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
           <WorkflowNotice opname={opname} />
           <section className="card" aria-labelledby="opname-overview-heading">
             <div className="adjustment-list-heading">
-              <h2 id="opname-overview-heading">{t('document')}</h2>
+              <h2 id="opname-overview-heading">{t('detail')}</h2>
               <StatusBadge>{statusText(opname.effective_workflow_label)}</StatusBadge>
             </div>
-            <p className={`opname-freeze ${opname.freeze_movement ? 'is-frozen' : ''}`}>
-              {opname.freeze_movement ? t('frozen') : t('notFrozen')}
-            </p>
-            <dl className="adjustment-metadata">
-              <div>
-                <dt>{t('document')}</dt>
-                <dd>{opname.document_no}</dd>
-              </div>
+            {opname.freeze_movement ? (
+              <p className="opname-freeze is-frozen">{t('frozen')}</p>
+            ) : null}
+            <dl>
               <div>
                 <dt>{t('warehouse')}</dt>
                 <dd>
                   <Named name={names.warehouse(opname.warehouse_id)} id={opname.warehouse_id} />
                 </dd>
-              </div>
-              <div>
-                <dt>{t('status')}</dt>
-                <dd>{statusText(opname.status)}</dd>
               </div>
               <div>
                 <dt>{t('approvalStatus')}</dt>
@@ -385,7 +374,7 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
             />
             {opname.approval_request_id ? (
               <Link
-                className="button-link secondary"
+                className="button-link secondary-link"
                 href={`/approvals/${opname.approval_request_id}`}
               >
                 {t('approvalRequest')}
@@ -412,49 +401,47 @@ export function StockOpnameDetailContent({ opnameId }: { opnameId: string }) {
           )}
 
           {!editing && (canCount || canReview || canCancel || canPost) ? (
-            <section className="card" aria-label={t('status')}>
-              <div className="page-actions">
-                {canCount ? (
-                  <button type="button" className="secondary" onClick={() => setEditing(true)}>
-                    {t('editCounts')}
-                  </button>
-                ) : null}
-                {canReview ? (
-                  <button
-                    type="button"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confirmSubmit'))) mutation.mutate({ kind: 'review' });
-                    }}
-                  >
-                    {t('submit')}
-                  </button>
-                ) : null}
-                {canCancel ? (
-                  <button
-                    type="button"
-                    className="danger"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confirmCancel'))) mutation.mutate({ kind: 'cancel' });
-                    }}
-                  >
-                    {t('cancel')}
-                  </button>
-                ) : null}
-                {canPost ? (
-                  <button
-                    type="button"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confirmPost'))) mutation.mutate({ kind: 'post' });
-                    }}
-                  >
-                    {t('post')}
-                  </button>
-                ) : null}
-              </div>
-            </section>
+            <HeaderActions>
+              {canCount ? (
+                <button type="button" className="secondary" onClick={() => setEditing(true)}>
+                  {t('editCounts')}
+                </button>
+              ) : null}
+              {canReview ? (
+                <button
+                  type="button"
+                  disabled={mutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('confirmSubmit'))) mutation.mutate({ kind: 'review' });
+                  }}
+                >
+                  {t('submit')}
+                </button>
+              ) : null}
+              {canCancel ? (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={mutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('confirmCancel'))) mutation.mutate({ kind: 'cancel' });
+                  }}
+                >
+                  {t('cancel')}
+                </button>
+              ) : null}
+              {canPost ? (
+                <button
+                  type="button"
+                  disabled={mutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('confirmPost'))) mutation.mutate({ kind: 'post' });
+                  }}
+                >
+                  {t('post')}
+                </button>
+              ) : null}
+            </HeaderActions>
           ) : null}
         </div>
       ) : null}

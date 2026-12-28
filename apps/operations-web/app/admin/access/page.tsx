@@ -11,6 +11,7 @@ import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useAccessText } from './access-i18n';
+import { Fold, IconButton, ShortId } from '../../components/tidy';
 
 interface UserRow {
   id: string;
@@ -339,81 +340,82 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
           </Notice>
         ) : null}
         {canCreateUser || canCreateRole ? (
-          <section className="grid" style={{ marginTop: '1rem' }} aria-label={a('setup')}>
+          <section className="stack" aria-label={a('setup')}>
             {canCreateUser ? (
-              <div className="card stack">
-                <h2>{t('inviteUser')}</h2>
-                <p className="muted">{t('invitedNoDemoPassword')}</p>
-                <Field
-                  id="new-username"
-                  label={t('username')}
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                />
-                <Field
-                  id="new-email"
-                  label={t('optionalEmail')}
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-                <Button
-                  type="button"
-                  disabled={busy || !username.trim()}
-                  onClick={() => {
-                    void command('/api/v1/users', {
-                      body: { username: username.trim(), email: email.trim() || null },
-                      invalidations: ['users'],
-                    }).then((saved) => {
-                      if (saved) {
-                        setUsername('');
-                        setEmail('');
-                      }
-                    });
-                  }}
-                >
-                  {t('createInvitation')}
-                </Button>
-              </div>
+              <Fold title={t('inviteUser')}>
+                <div className="form-grid">
+                  <Field
+                    id="new-username"
+                    label={t('username')}
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                  />
+                  <Field
+                    id="new-email"
+                    label={t('optionalEmail')}
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    disabled={busy || !username.trim()}
+                    onClick={() => {
+                      void command('/api/v1/users', {
+                        body: { username: username.trim(), email: email.trim() || null },
+                        invalidations: ['users'],
+                      }).then((saved) => {
+                        if (saved) {
+                          setUsername('');
+                          setEmail('');
+                        }
+                      });
+                    }}
+                  >
+                    {t('createInvitation')}
+                  </Button>
+                </div>
+              </Fold>
             ) : null}
             {canCreateRole ? (
-              <div className="card stack">
-                <h2>{t('createRole')}</h2>
-                <Field
-                  id="role-code"
-                  label={t('roleCode')}
-                  value={roleCode}
-                  onChange={(event) => setRoleCode(event.target.value.toUpperCase())}
-                />
-                <Field
-                  id="role-name"
-                  label={t('roleName')}
-                  value={roleName}
-                  onChange={(event) => setRoleName(event.target.value)}
-                />
-                <Button
-                  type="button"
-                  disabled={busy || !roleCode.trim() || !roleName.trim()}
-                  onClick={() => {
-                    void command('/api/v1/roles', {
-                      body: { code: roleCode.trim(), name: roleName.trim() },
-                      invalidations: ['roles'],
-                    }).then((saved) => {
-                      if (saved) {
-                        setRoleCode('');
-                        setRoleName('');
-                      }
-                    });
-                  }}
-                >
-                  {t('createRole')}
-                </Button>
-              </div>
+              <Fold title={t('createRole')}>
+                <div className="form-grid">
+                  <Field
+                    id="role-code"
+                    label={t('roleCode')}
+                    value={roleCode}
+                    onChange={(event) => setRoleCode(event.target.value.toUpperCase())}
+                  />
+                  <Field
+                    id="role-name"
+                    label={t('roleName')}
+                    value={roleName}
+                    onChange={(event) => setRoleName(event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    disabled={busy || !roleCode.trim() || !roleName.trim()}
+                    onClick={() => {
+                      void command('/api/v1/roles', {
+                        body: { code: roleCode.trim(), name: roleName.trim() },
+                        invalidations: ['roles'],
+                      }).then((saved) => {
+                        if (saved) {
+                          setRoleCode('');
+                          setRoleName('');
+                        }
+                      });
+                    }}
+                  >
+                    {t('createRole')}
+                  </Button>
+                </div>
+              </Fold>
             ) : null}
           </section>
         ) : null}
 
-        <section className="card stack" style={{ marginTop: '1rem' }}>
+        <section className="card stack">
           <h2>{t('users')}</h2>
           {users.isFetching ? <p role="status">{t('loadingUsers')}</p> : null}
           {users.isError ? (
@@ -452,16 +454,14 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                     </td>
                     <td>{user.email ?? '—'}</td>
                     <td>
-                      <Button
-                        className="secondary"
-                        type="button"
+                      <IconButton
+                        icon="open"
+                        label={t('viewAccess')}
                         onClick={() => {
                           setSelectedUser(user.id);
                           setScopeId(companyId ?? '');
                         }}
-                      >
-                        {t('viewAccess')}
-                      </Button>
+                      />
                     </td>
                   </tr>
                 ))}
@@ -497,7 +497,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
           </Notice>
         ) : null}
         {selectedUser && selectedUserRow ? (
-          <section className="card stack" style={{ marginTop: '1rem' }}>
+          <section className="card stack">
             <h2>{t('effectiveAccessPreview')}</h2>
             <dl className="identity-summary">
               <div>
@@ -562,7 +562,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                       <li key={scope.scope_key ?? `${scope.source}-${index}`}>
                         <span>
                           <strong>{scope.effect}</strong> {scope.scope_type}{' '}
-                          <span className="mono">{scope.scope_id}</span> ({scope.source})
+                          <ShortId value={scope.scope_id ?? ''} /> ({scope.source})
                         </span>
                         {canRevokeScope && scope.source === 'USER' && scope.scope_key ? (
                           <Button
@@ -711,7 +711,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
             {canSetTemporaryPassword && selectedUserRow.active ? (
               <fieldset className="stack" aria-label={a('recoveryEmail')}>
                 <legend>{a('recoveryEmail')}</legend>
-                <p className="muted">{a('recoveryEmailHelp')}</p>
+                <p className="tip-text">{a('recoveryEmailHelp')}</p>
                 <Field
                   id="recovery-email"
                   label={a('email')}
@@ -765,7 +765,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                   <p className="muted">{a('temporaryPasswordSelf')}</p>
                 ) : (
                   <>
-                    <p className="muted">{a('temporaryPasswordHelp')}</p>
+                    <p className="tip-text">{a('temporaryPasswordHelp')}</p>
                     <PasswordField
                       id="temporary-password"
                       label={a('temporaryPassword')}
@@ -844,8 +844,13 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                           <tr key={entry.id}>
                             <td>{formatDateTime(entry.occurred_at, 'short')}</td>
                             <td className="mono">{entry.action}</td>
-                            <td>{entry.actor_user_id ?? entry.actor_type}</td>
-                            <td className="mono">{entry.request_id ?? '—'}</td>
+                            <td>
+                              {entry.actor_user_id
+                                ? (userRows.find((user) => user.id === entry.actor_user_id)
+                                    ?.username ?? <ShortId value={entry.actor_user_id} />)
+                                : entry.actor_type}
+                            </td>
+                            <td>{entry.request_id ? <ShortId value={entry.request_id} /> : '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -858,11 +863,7 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
         ) : null}
 
         {canReadPermissions ? (
-          <section className="card stack" style={{ marginTop: '1rem' }}>
-            <h2>{t('permissionCatalog')}</h2>
-            <p className="muted">
-              {permissionRows?.length ?? 0} {t('canonicalPermissions')}
-            </p>
+          <Fold title={`${t('permissionCatalog')} (${permissionRows?.length ?? 0})`}>
             <div
               className="table-wrap"
               role="region"
@@ -888,11 +889,11 @@ function AccessAdministrationWorkspace({ scope }: { scope: string }) {
                 </tbody>
               </table>
             </div>
-          </section>
+          </Fold>
         ) : null}
 
         {canReadRoles ? (
-          <section className="card stack" style={{ marginTop: '1rem' }}>
+          <section className="card stack">
             <h2>{t('roles')}</h2>
             {roles.isFetching ? <p role="status">{t('accessLoadingRoles')}</p> : null}
             {roles.isError ? (
@@ -1026,24 +1027,18 @@ function AccessPagination({
   const { t } = useLocale();
   return (
     <div className="page-actions">
-      <Button
-        className="secondary"
-        type="button"
-        aria-label={`${t('accessPrevious')} ${label}`}
+      <IconButton
+        icon="back"
+        label={`${t('accessPrevious')} ${label}`}
         disabled={busy || !previous}
         onClick={onPrevious}
-      >
-        {t('accessPrevious')}
-      </Button>
-      <Button
-        className="secondary"
-        type="button"
-        aria-label={`${t('accessNext')} ${label}`}
+      />
+      <IconButton
+        icon="next"
+        label={`${t('accessNext')} ${label}`}
         disabled={busy || !next}
         onClick={onNext}
-      >
-        {t('accessNext')}
-      </Button>
+      />
     </div>
   );
 }

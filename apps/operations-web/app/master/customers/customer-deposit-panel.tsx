@@ -174,7 +174,7 @@ export function CustomerDepositPanel({ customerId }: { customerId: string }) {
         <p>{t.empty}</p>
       )}
       {canTopup ? (
-        <form className="stack" onSubmit={(e) => void submit(e)}>
+        <form className="filter-form" onSubmit={(e) => void submit(e)}>
           <div className="field">
             <label htmlFor="deposit-amount">{t.amount}</label>
             <input
@@ -208,7 +208,7 @@ export function CustomerDepositPanel({ customerId }: { customerId: string }) {
           ) : chosen ? (
             <p>{t.cashNote}</p>
           ) : null}
-          <div className="compact-actions">
+          <div className="filter-actions">
             <Button type="submit" disabled={busy || !ready}>
               {busy ? t.saving : t.submit}
             </Button>

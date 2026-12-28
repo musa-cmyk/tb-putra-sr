@@ -97,15 +97,14 @@ describe('CRD-01c umur piutang', () => {
     expect(rows).toHaveLength(4); // header, 2 customers, totals
     expect(within(rows[1]!).getByText('=Kontraktor Jaya')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('Kredit baru ditahan')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('3 (2 telat)')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('3 (2 telat) faktur')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('Lancar')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('Kelebihan bayar Rp -10.000')).toBeInTheDocument();
     expect(within(rows[3]!).getByText('Rp 390.000')).toBeInTheDocument();
-    expect(within(rows[1]!).getByRole('link', { name: 'Lihat rincian' })).toHaveAttribute(
-      'href',
-      '/finance/receivables/da000000-0000-4000-8000-000000000001',
-    );
-    expect(screen.getByText(/telat lebih dari 7 hari/)).toBeInTheDocument();
+    expect(
+      within(rows[1]!).getByRole('link', { name: 'Lihat rincian =Kontraktor Jaya' }),
+    ).toHaveAttribute('href', '/finance/receivables/da000000-0000-4000-8000-000000000001');
+    expect(screen.getByLabelText(/telat lebih dari 7 hari/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Unduh CSV' })).toBeInTheDocument();
     // Mobile cards show only buckets that hold money.
     const cards = within(screen.getByRole('list', { name: 'Umur piutang' })).getAllByRole(

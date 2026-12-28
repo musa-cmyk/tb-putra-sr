@@ -31,7 +31,7 @@ function places(rows: unknown): NamedPlace[] {
     : [];
 }
 
-export function usePlaceNames(enabled = true) {
+export function usePlaceNames(enabled = true, { places: withPlaces = true } = {}) {
   const { accessToken, profile } = useSession();
   const companyId = profile?.session.context.company_id;
   const own = profile?.user;
@@ -40,7 +40,7 @@ export function usePlaceNames(enabled = true) {
   const context = { accessToken: accessToken!, companyId: companyId! };
   const contexts = useQuery({
     queryKey: ['place-names', ...scope],
-    enabled: ready,
+    enabled: ready && withPlaces,
     queryFn: async () => {
       const { data } = await apiRequest<{ branches?: unknown; counters?: unknown }>(
         '/api/v1/me/contexts',

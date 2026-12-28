@@ -187,7 +187,7 @@ export function ReceiveReturn({
       onSubmit={(e) => void submit(e)}
     >
       <h3>{t.title(d.document_no)}</h3>
-      <p>{t.help}</p>
+      <p className="tip-text">{t.help}</p>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       <fieldset disabled={busy} aria-busy={busy} className="stack">
         {d.items.map((item) => {

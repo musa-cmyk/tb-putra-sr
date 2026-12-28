@@ -15,6 +15,7 @@ import { statusMessageKeys } from '../../approvals/approval-ui';
 import { usePlaceNames } from '../../lib/place-names';
 import { shownPrice, tomorrowMorning, typedPrice } from './price-input';
 import styles from './pricing-workspace.module.css';
+import { HeaderActions, IconButton } from '../../components/tidy';
 type Row = Pick<
   components['schemas']['PriceList'],
   'id' | 'company_id' | 'active' | 'version_no' | 'effective_from' | 'effective_to'
@@ -713,17 +714,15 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
         </div>
       ) : row.active && !ended(row) && context.can('master.price_list.create') ? (
         <div className={styles.actions}>
-          <Button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="edit"
+            label={`${m.replacement}: ${label(row)}`}
             onClick={() => {
               setReplacement(true);
               setEditing(row);
               scrollTo({ top: 0 });
             }}
-          >
-            {m.replacement}
-          </Button>
+          />
         </div>
       ) : (
         <div />
@@ -732,10 +731,8 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
   );
   return (
     <section className={styles.stack} key={context.scope}>
-      <div className={styles.actions}>
-        <Button className="secondary" onClick={onBack}>
-          {m.back}
-        </Button>
+      <HeaderActions>
+        <IconButton icon="back" label={m.back} onClick={onBack} />
         {context.can('master.price_list.create') ? (
           <Button
             onClick={() => {
@@ -746,18 +743,18 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
             {m.item}
           </Button>
         ) : null}
-      </div>
+      </HeaderActions>
       <h2>{list.name}</h2>
-      <p>
-        {m.branch}: {list.branch_id ? (place.branch(list.branch_id) ?? list.branch_id) : m.global}.{' '}
-        {m.source}: {list.customer_id ? m.contract : m.standard}.
+      <p className="tip-text">
+        {m.notice} {m.branch}:{' '}
+        {list.branch_id ? (place.branch(list.branch_id) ?? list.branch_id) : m.global}. {m.source}:{' '}
+        {list.customer_id ? m.contract : m.standard}.
       </p>
       {list.customer_id ? (
         <p>
-          {m.customer}: {list.customer_id} / {m.contractRef}: {list.contract_reference}
+          {m.contractRef}: {list.contract_reference}
         </p>
       ) : null}
-      <Notice>{m.notice}</Notice>
       <ErrorNotice error={items.error ?? request.error} />
       {request.isSuccess ? (
         <Notice>
@@ -796,7 +793,7 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
                 maxLength={1000}
                 aria-describedby="price-reason-hint"
               />
-              <span id="price-reason-hint" className="field-hint">
+              <span id="price-reason-hint" className="tip-text">
                 {m.reasonHint}
               </span>
             </label>
@@ -807,7 +804,7 @@ function Prices({ list, onBack }: { list: Row; onBack: () => void }) {
       {items.data?.some((row) => row.active) ? (
         <section className={styles.stack}>
           <h3>{m.current}</h3>
-          <label className="field">
+          <label className="field card">
             {m.search}
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
@@ -885,26 +882,41 @@ function Content() {
                   .map((row) => (
                     <article className={styles.card} key={row.id}>
                       <h2>{row.name}</h2>
-                      <p>
-                        {m.code}: {row.code}
-                      </p>
-                      <p>
-                        {m.branch}:{' '}
-                        {row.branch_id ? (place.branch(row.branch_id) ?? row.branch_id) : m.global}
-                      </p>
-                      <p>
-                        {m.source}: {row.customer_id ? m.contract : m.standard}
-                      </p>
-                      {row.customer_id ? (
-                        <p>
-                          {m.customer}: {row.customer_id} / {m.contractRef}:{' '}
-                          {row.contract_reference}
-                        </p>
-                      ) : null}
-                      <p>
-                        {m.since} {formatDateTime(row.effective_from)}
-                        {row.effective_to ? ` ${m.until} ${formatDateTime(row.effective_to)}` : ''}
-                      </p>
+                      <dl>
+                        <div>
+                          <dt>{m.code}</dt>
+                          <dd>{row.code}</dd>
+                        </div>
+                        <div>
+                          <dt>{m.branch}</dt>
+                          <dd>
+                            {row.branch_id
+                              ? (place.branch(row.branch_id) ?? row.branch_id)
+                              : m.global}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{m.source}</dt>
+                          <dd>{row.customer_id ? m.contract : m.standard}</dd>
+                        </div>
+                        {row.customer_id ? (
+                          <div>
+                            <dt>{m.contractRef}</dt>
+                            <dd data-tip={`${m.customer}: ${row.customer_id}`}>
+                              {row.contract_reference}
+                            </dd>
+                          </div>
+                        ) : null}
+                        <div>
+                          <dt>{m.since}</dt>
+                          <dd>
+                            {formatDateTime(row.effective_from)}
+                            {row.effective_to
+                              ? ` ${m.until} ${formatDateTime(row.effective_to)}`
+                              : ''}
+                          </dd>
+                        </div>
+                      </dl>
                       <div className={styles.actions}>
                         <Button onClick={() => setSelected(row)}>{m.details}</Button>
                         {context.can('master.price_list.update') ? (

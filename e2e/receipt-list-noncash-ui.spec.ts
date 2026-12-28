@@ -134,7 +134,7 @@ test('PAY-LIST-02 struk transfer/QRIS tampil di daftar dan dapat dibuka', async 
   await signIn(page);
   await page.goto('/payments/receipts');
   await expect(page.getByRole('heading', { name: 'Bukti pembayaran' })).toBeVisible();
-  await expect(page.getByText('QRIS — QRIS statis')).toBeVisible();
+  await expect(page.getByText('QRIS statis')).toBeVisible();
   await page.getByRole('link', { name: 'KW/PST/202611/0002' }).click();
   await expect(page).toHaveURL(new RegExp(`/payments/receipts/${receiptId}\\?kind=noncash$`));
   await expect(page.getByRole('heading', { name: 'Pembayaran transfer / QRIS' })).toBeVisible();

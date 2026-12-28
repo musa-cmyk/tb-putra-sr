@@ -11,6 +11,7 @@ import {
   type OrganizationKind,
 } from './organization-api';
 import { organizationCreateMessages } from './organization-create-i18n';
+import { Fold, IconButton } from '../../components/tidy';
 
 type Queued = components['schemas']['OrganizationCreationQueued'];
 type Body =
@@ -75,16 +76,17 @@ function ParentPicker({
           }
         }}
       />
-      <button
-        type="button"
+      <IconButton
+        icon="search"
+        tone="primary"
+        label={t.apply}
+        type="submit"
         disabled={disabled}
         onClick={() => {
           setSearch(input.trim());
           setCursors([undefined]);
         }}
-      >
-        {t.apply}
-      </button>
+      />
       <label htmlFor={`create-${kind}`}>{label}</label>
       <select
         id={`create-${kind}`}
@@ -113,29 +115,30 @@ function ParentPicker({
       {page.isError ? (
         <p role="alert">
           {t.parentError}
-          <button type="button" disabled={disabled} onClick={() => void page.refetch()}>
-            {t.reload}
-          </button>
+          <IconButton
+            icon="refresh"
+            label={t.reload}
+            disabled={disabled}
+            onClick={() => void page.refetch()}
+          />
         </p>
       ) : null}
       {!page.isError && page.data?.items.length === 0 ? <p>{t.empty}</p> : null}
-      <button
-        type="button"
+      <IconButton
+        icon="back"
+        label={t.previous}
         disabled={disabled || page.isFetching || cursors.length === 1}
         onClick={() => setCursors((v) => v.slice(0, -1))}
-      >
-        {t.previous}
-      </button>
-      <button
-        type="button"
+      />
+      <IconButton
+        icon="next"
+        label={t.next}
         disabled={disabled || page.isFetching || page.isError || !page.data?.nextCursor}
         onClick={() => {
           const c = page.data?.nextCursor;
           if (c) setCursors((v) => [...v, c]);
         }}
-      >
-        {t.next}
-      </button>
+      />
     </div>
   );
 }
@@ -244,9 +247,9 @@ export function OrganizationCreateForm({
     setRequestId(undefined);
     try {
       const resources = {
-        branch: 'branches',
-        warehouse: 'warehouses',
-        counter: 'counters',
+        branch: 'api/v1/branches',
+        warehouse: 'api/v1/warehouses',
+        counter: 'api/v1/counters',
       } as const;
       const result = await apiRequest<Queued>(`/${resources[kind]}`, {
         ...context,
@@ -292,9 +295,10 @@ export function OrganizationCreateForm({
   }
   if (!allowed) return null;
   return (
-    <section className="card stack">
-      <h2>{t.title}</h2>
-      <p id="organization-create-help">{t.help}</p>
+    <Fold title={t.title}>
+      <p id="organization-create-help" className="muted">
+        {t.help}
+      </p>
       {!parentsAllowed ? <Notice kind="error">{t.parentAccess}</Notice> : null}
       <form
         aria-label={t.title}
@@ -304,23 +308,27 @@ export function OrganizationCreateForm({
           void submit();
         }}
       >
-        <fieldset disabled={disabled || locked || !parentsAllowed}>
-          <label htmlFor="org-create-code">{t.code}</label>
-          <input
-            id="org-create-code"
-            required
-            maxLength={32}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-          <label htmlFor="org-create-name">{t.name}</label>
-          <input
-            id="org-create-name"
-            required
-            maxLength={kind === 'counter' ? 96 : 160}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
+        <fieldset className="form-grid" disabled={disabled || locked || !parentsAllowed}>
+          <div className="field">
+            <label htmlFor="org-create-code">{t.code}</label>
+            <input
+              id="org-create-code"
+              required
+              maxLength={32}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="org-create-name">{t.name}</label>
+            <input
+              id="org-create-name"
+              required
+              maxLength={kind === 'counter' ? 96 : 160}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
           {kind !== 'branch' && parentsAllowed ? (
             <ParentPicker
               context={context}
@@ -348,42 +356,52 @@ export function OrganizationCreateForm({
           ) : null}
           {kind !== 'counter' ? (
             <>
-              <label htmlFor="org-create-address">{t.address}</label>
-              <textarea
-                id="org-create-address"
-                required
-                maxLength={2000}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                aria-describedby="org-address-help"
-              />
-              <p id="org-address-help">{t.addressHelp}</p>
+              <div className="field">
+                <label htmlFor="org-create-address">{t.address}</label>
+                <textarea
+                  id="org-create-address"
+                  required
+                  maxLength={2000}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  aria-describedby="org-address-help"
+                />
+                <p className="tip-text" id="org-address-help">
+                  {t.addressHelp}
+                </p>
+              </div>
             </>
           ) : null}
           {kind === 'warehouse' ? (
             <>
-              <label htmlFor="org-create-issue">{t.salesIssue}</label>
-              <select
-                id="org-create-issue"
-                required
-                value={salesIssue}
-                onChange={(e) => setSalesIssue(e.target.value)}
-              >
-                <option value="">{t.choose}</option>
-                <option value="yes">{t.yes}</option>
-                <option value="no">{t.no}</option>
-              </select>
+              <div className="field">
+                <label htmlFor="org-create-issue">{t.salesIssue}</label>
+                <select
+                  id="org-create-issue"
+                  required
+                  value={salesIssue}
+                  onChange={(e) => setSalesIssue(e.target.value)}
+                >
+                  <option value="">{t.choose}</option>
+                  <option value="yes">{t.yes}</option>
+                  <option value="no">{t.no}</option>
+                </select>
+              </div>
             </>
           ) : null}
-          <label htmlFor="org-create-predecessor">{t.predecessor}</label>
-          <input
-            id="org-create-predecessor"
-            maxLength={36}
-            value={predecessor}
-            onChange={(e) => setPredecessor(e.target.value)}
-            aria-describedby="org-predecessor-help"
-          />
-          <p id="org-predecessor-help">{t.predecessorHelp}</p>
+          <div className="field">
+            <label htmlFor="org-create-predecessor">{t.predecessor}</label>
+            <input
+              id="org-create-predecessor"
+              maxLength={36}
+              value={predecessor}
+              onChange={(e) => setPredecessor(e.target.value)}
+              aria-describedby="org-predecessor-help"
+            />
+            <p className="tip-text" id="org-predecessor-help">
+              {t.predecessorHelp}
+            </p>
+          </div>
         </fieldset>
         {status !== 'queued' ? (
           <button
@@ -431,6 +449,6 @@ export function OrganizationCreateForm({
           </div>
         ) : null}
       </form>
-    </section>
+    </Fold>
   );
 }

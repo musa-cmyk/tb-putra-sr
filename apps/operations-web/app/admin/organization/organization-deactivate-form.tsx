@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import type { OrganizationContext, OrganizationKind, OrganizationRecord } from './organization-api';
 import { organizationDeactivateMessages } from './organization-deactivate-i18n';
+import { IconButton } from '../../components/tidy';
 type Queued = components['schemas']['OrganizationDeactivationQueued'];
 type Intent = Readonly<{
   key: string;
@@ -91,7 +92,7 @@ export function OrganizationDeactivateForm({
         counter: 'counters',
       } as const;
       const { data } = await apiRequest<Queued>(
-        `/${resource[kind]}/${encodeURIComponent(record.id)}/deactivate`,
+        `/api/v1/${resource[kind]}/${encodeURIComponent(record.id)}/deactivate`,
         {
           ...context,
           method: 'POST',
@@ -194,14 +195,16 @@ export function OrganizationDeactivateForm({
         }}
       >
         <fieldset disabled={disabled || locked}>
-          <label htmlFor="org-deactivate-comment">{t.comment}</label>
-          <textarea
-            id="org-deactivate-comment"
-            required
-            maxLength={2000}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-          />
+          <div className="field">
+            <label htmlFor="org-deactivate-comment">{t.comment}</label>
+            <textarea
+              id="org-deactivate-comment"
+              required
+              maxLength={2000}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </div>
           <label>
             <input
               type="checkbox"
@@ -233,9 +236,12 @@ export function OrganizationDeactivateForm({
         {status === 'conflict' || (stale && !locked) ? (
           <>
             <p role="alert">{t.conflict}</p>
-            <button type="button" disabled={disabled} onClick={() => void reload()}>
-              {t.reload}
-            </button>
+            <IconButton
+              icon="refresh"
+              label={t.reload}
+              disabled={disabled}
+              onClick={() => void reload()}
+            />
           </>
         ) : null}
         {requestId ? (

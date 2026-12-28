@@ -506,8 +506,10 @@ function DraftSession({
   return (
     <Container className={styles.workspace}>
       <Heading>Konsep penjualan</Heading>
-      <p className={styles.banner}>Konsep belum menjadi penjualan dan belum menahan stok.</p>
-      <p>Cabang dan loket mengikuti pilihan saat masuk.</p>
+      <p className="tip-text">
+        Konsep belum menjadi penjualan dan belum menahan stok. Cabang dan loket mengikuti pilihan
+        saat masuk.
+      </p>
       <p role="status" aria-live="polite">
         {announcement}
       </p>

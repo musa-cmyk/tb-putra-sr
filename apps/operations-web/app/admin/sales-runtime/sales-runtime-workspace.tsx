@@ -8,6 +8,7 @@ import type { components } from '@tbpsr/api-client/src/generated.js';
 import { ApiError, apiRequest } from '../../lib/api';
 import { withErrorTrace } from '../../lib/error-feedback';
 import { useSession } from '../../providers';
+import { Fold } from '../../components/tidy';
 
 export type SalesRuntimeItem = components['schemas']['SalesRuntimeActivationListItem'];
 const PERMISSION = 'sales.runtime.configure';
@@ -103,7 +104,7 @@ export function SalesRuntimeWorkspace() {
             menyimpan transaksi toko sampai ada aktivasi yang disetujui orang kedua.
           </p>
         )}
-        <p>
+        <p className="muted">
           Menyalakan dan mematikan selalu lewat persetujuan pemeriksa lain di menu{' '}
           <Link href={{ pathname: '/approvals' }}>Persetujuan</Link>. Pembuat pengajuan tidak bisa
           menyetujui sendiri.
@@ -116,7 +117,7 @@ export function SalesRuntimeWorkspace() {
         <section className="card stack" aria-label="Riwayat aktivasi">
           <h2>Aktivasi</h2>
           {rows.length ? (
-            <div className="table-scroll">
+            <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
@@ -295,84 +296,85 @@ export function CreateActivation({ onDone }: { onDone: () => void }) {
     }
   }
   return (
-    <form
-      className="card stack"
-      aria-label="Buat konsep aktivasi"
-      aria-busy={busy}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <h2>Buat konsep aktivasi</h2>
-      <p>
-        Aturan hitung tetap: tanpa pajak, total dibulatkan ke Rp100. Nomor dokumen berbentuk
-        AWALAN/KODE_CABANG/TAHUNBULAN/0001. Konsep belum mengubah apa pun sampai diajukan dan
-        disetujui.
-      </p>
-      <label>
-        Awalan nomor pesanan
-        <input
-          value={order}
-          disabled={busy}
-          maxLength={6}
-          onChange={(e) => {
-            setOrder(e.target.value.toUpperCase());
-            setSaved(false);
-          }}
-        />
-      </label>
-      <label>
-        Awalan nomor faktur
-        <input
-          value={invoice}
-          disabled={busy}
-          maxLength={6}
-          onChange={(e) => {
-            setInvoice(e.target.value.toUpperCase());
-            setSaved(false);
-          }}
-        />
-      </label>
-      <label>
-        Mulai berlaku
-        <input
-          type="datetime-local"
-          value={from}
-          disabled={busy}
-          onChange={(e) => {
-            setFrom(e.target.value);
-            setSaved(false);
-          }}
-        />
-      </label>
-      <label>
-        Alasan
-        <textarea
-          value={reason}
-          disabled={busy}
-          onChange={(e) => {
-            setReason(e.target.value);
-            setSaved(false);
-          }}
-        />
-      </label>
-      {problems.length ? (
-        <Notice kind="error">
-          <ul>
-            {problems.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </Notice>
-      ) : null}
-      {error ? <Notice kind="error">{error}</Notice> : null}
-      {saved ? (
-        <p role="status">Konsep tersimpan. Ajukan &quot;nyalakan&quot; dari daftar.</p>
-      ) : null}
-      <button type="submit" disabled={busy || !ready}>
-        Simpan konsep
-      </button>
-    </form>
+    <Fold title="Buat konsep aktivasi">
+      <form
+        className="form-grid"
+        aria-label="Buat konsep aktivasi"
+        aria-busy={busy}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <p className="muted">
+          Aturan hitung tetap: tanpa pajak, total dibulatkan ke Rp100. Nomor dokumen berbentuk
+          AWALAN/KODE_CABANG/TAHUNBULAN/0001. Konsep belum mengubah apa pun sampai diajukan dan
+          disetujui.
+        </p>
+        <label>
+          Awalan nomor pesanan
+          <input
+            value={order}
+            disabled={busy}
+            maxLength={6}
+            onChange={(e) => {
+              setOrder(e.target.value.toUpperCase());
+              setSaved(false);
+            }}
+          />
+        </label>
+        <label>
+          Awalan nomor faktur
+          <input
+            value={invoice}
+            disabled={busy}
+            maxLength={6}
+            onChange={(e) => {
+              setInvoice(e.target.value.toUpperCase());
+              setSaved(false);
+            }}
+          />
+        </label>
+        <label>
+          Mulai berlaku
+          <input
+            type="datetime-local"
+            value={from}
+            disabled={busy}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setSaved(false);
+            }}
+          />
+        </label>
+        <label>
+          Alasan
+          <textarea
+            value={reason}
+            disabled={busy}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setSaved(false);
+            }}
+          />
+        </label>
+        {problems.length ? (
+          <Notice kind="error">
+            <ul>
+              {problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </Notice>
+        ) : null}
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        {saved ? (
+          <p role="status">Konsep tersimpan. Ajukan &quot;nyalakan&quot; dari daftar.</p>
+        ) : null}
+        <button type="submit" disabled={busy || !ready}>
+          Simpan konsep
+        </button>
+      </form>
+    </Fold>
   );
 }

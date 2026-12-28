@@ -9,6 +9,7 @@ import { Protected } from './components/protected';
 import { useLocale } from './lib/i18n';
 import { useSession } from './providers';
 import { Icon, type IconName } from './components/icons';
+import { IconLink } from './components/tidy';
 
 interface Shortcut {
   href: Route;
@@ -145,10 +146,9 @@ export default function HomePage() {
             ? `Welcome, ${profile?.user?.username ?? ''}`
             : `Selamat datang, ${profile?.user?.username ?? ''}`
         }
+        help={branch ? t('contextActiveBranch') : t('contextActiveCompany')}
         actions={
-          <Link className="button-link secondary-link" href="/select-context">
-            {t('chooseOperationalContext')}
-          </Link>
+          <IconLink icon="compass" href="/select-context" label={t('chooseOperationalContext')} />
         }
       >
         {!branch ? (
@@ -171,11 +171,11 @@ export default function HomePage() {
                 const [title, body] = en ? item.en : item.id;
                 return (
                   <li key={item.href}>
-                    <Link className="shortcut" href={item.href}>
+                    <Link className="shortcut" href={item.href} data-tip={body}>
                       <span className="shortcut-icon">
-                        <Icon name={item.icon} size={26} />
+                        <Icon name={item.icon} size={22} />
                       </span>
-                      <strong>{title}</strong> <span className="shortcut-body">{body}</span>
+                      <strong>{title}</strong>
                     </Link>
                   </li>
                 );

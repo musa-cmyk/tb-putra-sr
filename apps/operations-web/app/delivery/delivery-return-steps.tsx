@@ -184,7 +184,7 @@ export function DeliveryReturnSteps({
           >
             <fieldset disabled={busy} aria-busy={busy} className="stack">
               <legend>{t.failOpen}</legend>
-              <p>{t.failIntro}</p>
+              <p className="tip-text">{t.failIntro}</p>
               {!doc.fail_reasons.length ? <Notice kind="error">{t.noReasons}</Notice> : null}
               <label className="field">
                 <span>{t.reason}</span>
@@ -232,7 +232,7 @@ export function DeliveryReturnSteps({
               </li>
             ))}
           </ul>
-          <p>{t.returnHint}</p>
+          <p className="muted">{t.returnHint}</p>
           <div>
             <Button type="button" onClick={() => void run('return-to-warehouse', {})}>
               {t.returnSave}
@@ -243,7 +243,7 @@ export function DeliveryReturnSteps({
       {canClose ? (
         <fieldset disabled={busy} aria-busy={busy} className="stack">
           <legend>{t.close}</legend>
-          <p>{t.closeHint}</p>
+          <p className="muted">{t.closeHint}</p>
           <div>
             <Button type="button" onClick={() => void run('close', {})}>
               {t.close}

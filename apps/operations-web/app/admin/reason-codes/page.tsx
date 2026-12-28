@@ -2,14 +2,15 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '@tbpsr/api-client/src/generated.js';
-import { Notice, PageShell } from '@tbpsr/ui';
+import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
-import { reasonMessages } from './reason-code-i18n';
+import { reasonGroup, reasonMessages } from './reason-code-i18n';
 import { ReasonCodeCreateForm } from './reason-code-create-form';
+import { IconButton } from '../../components/tidy';
 
 type Record = components['schemas']['ReasonCodeRecord'];
 const empty = { search: '', module: '', active: '' };
@@ -101,8 +102,7 @@ function Workspace({ boundary }: { boundary: string }) {
     setView((v) => ({ ...v, cursors }));
   };
   return (
-    <PageShell eyebrow="ADM / Reason codes" title={t.title}>
-      <Notice>{t.notice}</Notice>
+    <PageShell eyebrow="ADM / Reason codes" title={t.title} help={t.notice}>
       <ReasonCodeCreateForm
         onCreated={(r) => {
           setSelected(r.id);
@@ -110,7 +110,7 @@ function Workspace({ boundary }: { boundary: string }) {
         }}
       />
       <form
-        className="card stack"
+        className="card filter-form"
         onSubmit={(e) => {
           e.preventDefault();
           setSelected(null);
@@ -150,24 +150,48 @@ function Workspace({ boundary }: { boundary: string }) {
             <option value="false">{t.inactive}</option>
           </select>
         </div>
-        <div className="page-actions">
-          <button type="submit">{t.apply}</button>
-          <button
-            type="button"
-            className="secondary"
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" label={t.apply} type="submit" />
+          <IconButton
+            icon="close"
+            label={t.clear}
             onClick={() => {
               setDraft(empty);
               setView({ filters: empty, cursors: [] });
               setSelected(null);
             }}
-          >
-            {t.clear}
-          </button>
+          />
         </div>
       </form>
       {list.isFetching ? <p role="status">{t.loading}</p> : null}
       {list.isError ? feedback(list.error, () => void list.refetch(), list.isFetching) : null}
       {rows?.length === 0 ? <Notice>{t.empty}</Notice> : null}
+      {selected && detail.isFetching ? <p role="status">{t.loading}</p> : null}
+      {selected && detail.isError
+        ? feedback(detail.error, () => void detail.refetch(), detail.isFetching)
+        : null}
+      {record ? (
+        <section className="card" aria-label={`${t.detail}: ${record.code}`}>
+          <div className="section-head">
+            <h2>{record.name}</h2>
+            <IconButton icon="close" label={t.close} onClick={() => setSelected(null)} />
+          </div>
+          <dl>
+            {[
+              [t.module, reasonGroup(record.module, locale)],
+              [t.code, record.code],
+              [t.note, record.requires_note ? t.yes : t.no],
+              [t.attachment, record.requires_attachment ? t.yes : t.no],
+              [t.active, record.active ? t.active : t.inactive],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
       {rows?.length ? (
         <div className="table-wrap">
           <table>
@@ -177,25 +201,28 @@ function Workspace({ boundary }: { boundary: string }) {
                 <th>{t.code}</th>
                 <th>{t.name}</th>
                 <th>{t.active}</th>
-                <th>{t.detail}</th>
+                <th>
+                  <span className="sr-only">{t.detail}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.module}</td>
+                  <td>
+                    <span data-tip={r.module}>{reasonGroup(r.module, locale)}</span>
+                  </td>
                   <td>{r.code}</td>
                   <td>{r.name}</td>
-                  <td>{r.active ? t.active : t.inactive}</td>
                   <td>
-                    <button
-                      className="secondary"
-                      type="button"
+                    <StatusBadge>{r.active ? t.active : t.inactive}</StatusBadge>
+                  </td>
+                  <td>
+                    <IconButton
+                      icon="open"
+                      label={`${t.detail}: ${r.module}/${r.code}`}
                       onClick={() => setSelected(r.id)}
-                      aria-label={`${t.detail}: ${r.module}/${r.code}`}
-                    >
-                      {t.detail}
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}
@@ -203,61 +230,25 @@ function Workspace({ boundary }: { boundary: string }) {
           </table>
         </div>
       ) : null}
-      {rows && list.data?.meta.data_as_of ? (
-        <p>
-          {t.asOf}: <time dateTime={list.data.meta.data_as_of}>{list.data.meta.data_as_of}</time>
-        </p>
-      ) : null}
       <nav className="page-actions" aria-label={t.pagination}>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="back"
+          label={t.previous}
           disabled={busy || !view.cursors.length}
           onClick={() => changePage(view.cursors.slice(0, -1))}
-        >
-          {t.previous}
-        </button>
+        />
         <span>
           {t.page} {view.cursors.length + 1}
         </span>
-        <button
-          type="button"
-          className="secondary"
+        <IconButton
+          icon="next"
+          label={t.next}
           disabled={busy || !next || next === cursor}
           onClick={() => {
             if (!busy && next && next !== cursor) changePage([...view.cursors, next]);
           }}
-        >
-          {t.next}
-        </button>
+        />
       </nav>
-      {selected && detail.isFetching ? <p role="status">{t.loading}</p> : null}
-      {selected && detail.isError
-        ? feedback(detail.error, () => void detail.refetch(), detail.isFetching)
-        : null}
-      {record ? (
-        <section className="card" aria-label={`${t.detail}: ${record.code}`}>
-          <h2>
-            {record.module}/{record.code} — {record.name}
-          </h2>
-          <dl>
-            {[
-              [t.note, record.requires_note ? t.yes : t.no],
-              [t.attachment, record.requires_attachment ? t.yes : t.no],
-              [t.active, record.active ? t.active : t.inactive],
-              [t.version, String(record.version_no)],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <button type="button" className="secondary" onClick={() => setSelected(null)}>
-            {t.close}
-          </button>
-        </section>
-      ) : null}
     </PageShell>
   );
 }

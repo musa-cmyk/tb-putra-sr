@@ -1,6 +1,5 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useState } from 'react';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { AppHeader } from '../../components/app-header';
@@ -12,6 +11,7 @@ import { deliveryMessages, deliveryStatusLabels, type DeliveryDetail } from '../
 import { Quantity } from '../../components/quantity';
 import { ItemName, useStockNames } from '../../inventory/stock-lookup';
 import { DeliveryDocumentPanel, type DeliveryDocument } from '../delivery-orders';
+import { Fold, HeaderActions, IconLink, PageHelp } from '../../components/tidy';
 
 export function DeliveryDetailView({ id }: { id: string }) {
   const { accessToken, profile } = useSession();
@@ -58,9 +58,19 @@ export function DeliveryDetailView({ id }: { id: string }) {
   return (
     <Protected permission="delivery.order.read">
       <AppHeader />
-      <PageShell eyebrow="DLV-03" title={text.detail}>
-        <a href="/delivery">{text.back}</a>
-        <Notice>{text.notice}</Notice>
+      <PageShell eyebrow="DLV-03" title={data?.document_no ?? text.detail}>
+        <HeaderActions>
+          {data ? <StatusBadge>{deliveryStatusLabels[locale][data.status]}</StatusBadge> : null}
+          <IconLink icon="back" label={text.back} href={{ pathname: '/delivery' }} />
+          {data ? (
+            <IconLink
+              icon="orders"
+              label={text.openSale}
+              href={{ pathname: `/sales/orders/${data.sales_order_id}` }}
+            />
+          ) : null}
+        </HeaderActions>
+        <PageHelp>{text.notice}</PageHelp>
         {query.isFetching ? <p role="status">{text.loading}</p> : null}
         {missing ? (
           <Notice>{text.missing}</Notice>
@@ -81,133 +91,128 @@ export function DeliveryDetailView({ id }: { id: string }) {
         ) : null}
         {data ? (
           <>
-            <section className="card">
-              <h2>{data.document_no}</h2>
-              <StatusBadge>{deliveryStatusLabels[locale][data.status]}</StatusBadge>
-              <dl>
-                <dt>{text.schedule}</dt>
-                <dd>{data.scheduled_date ?? text.unscheduled}</dd>
-                <dt>{text.warehouse}</dt>
-                <dd>
-                  {data.warehouse_code} — {data.warehouse_name}
-                </dd>
-                <dt>{text.sale}</dt>
-                <dd>
-                  <Link href={{ pathname: `/sales/orders/${data.sales_order_id}` }}>
-                    {text.openSale}
-                  </Link>
-                </dd>
-              </dl>
-            </section>
             {/* DLV-02b: surat jalan content (recipient, address, invoice) and cancel. */}
             <DeliveryDocumentPanel
               key={`${data.id}:${data.version_no}`}
               id={data.id}
               onDocument={setDocument}
             />
-            <section aria-labelledby="delivery-items">
-              <h2 id="delivery-items">{text.items}</h2>
-              <p>{text.quantityNote}</p>
-              {data.items.length ? (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{text.number}</th>
-                        <th>{text.sku}</th>
-                        <th>{text.planned}</th>
-                        <th>{text.dispatched}</th>
-                        <th>{text.delivered}</th>
-                        <th>{text.returned}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.items.map((item) => (
-                        <tr key={item.id}>
-                          <td>{item.line_no}</td>
-                          <td>
-                            <ItemName item={names.item(item.sku_id)} id={item.sku_id} />
-                          </td>
-                          <td>
-                            <Quantity value={item.planned_qty_base} />
-                          </td>
-                          <td>
-                            <Quantity value={item.dispatched_qty_base} />
-                          </td>
-                          <td>
-                            <Quantity value={item.delivered_qty_base} />
-                          </td>
-                          <td>
-                            <Quantity value={item.returned_qty_base} />
-                          </td>
-                        </tr>
+            <Fold title={text.history}>
+              <div className="stack">
+                <section aria-labelledby="delivery-items">
+                  <h2 id="delivery-items">{text.items}</h2>
+                  <p className="tip-text">{text.quantityNote}</p>
+                  {data.items.length ? (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>{text.sku}</th>
+                            <th className="num">{text.planned}</th>
+                            <th className="num">{text.dispatched}</th>
+                            <th className="num">{text.delivered}</th>
+                            <th className="num">{text.returned}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.items.map((item) => (
+                            <tr key={item.id}>
+                              <td>
+                                <ItemName item={names.item(item.sku_id)} id={item.sku_id} />
+                              </td>
+                              <td className="num">
+                                <Quantity value={item.planned_qty_base} />
+                              </td>
+                              <td className="num">
+                                <Quantity value={item.dispatched_qty_base} />
+                              </td>
+                              <td className="num">
+                                <Quantity value={item.delivered_qty_base} />
+                              </td>
+                              <td className="num">
+                                <Quantity value={item.returned_qty_base} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <Notice>{text.noHistory}</Notice>
+                  )}
+                </section>
+                <section aria-labelledby="delivery-assignments">
+                  <h2 id="delivery-assignments">{text.assignments}</h2>
+                  {data.assignments.length ? (
+                    <ul className="row-list">
+                      {data.assignments.map((a) => (
+                        <li key={a.id}>
+                          <dl>
+                            <div>
+                              <dt>{text.time}</dt>
+                              <dd>{time(a.occurred_at)}</dd>
+                            </div>
+                            <div>
+                              <dt>{text.driver}</dt>
+                              <dd>{driver(a.driver_employee_id)}</dd>
+                            </div>
+                            <div>
+                              <dt>{text.vehicle}</dt>
+                              <dd>{a.vehicle_reference ?? '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>{text.status}</dt>
+                              <dd>
+                                {a.unassigned_at
+                                  ? `${text.ended}: ${time(a.unassigned_at)}`
+                                  : text.active}
+                              </dd>
+                            </div>
+                          </dl>
+                        </li>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <Notice>{text.noHistory}</Notice>
-              )}
-            </section>
-            <section aria-labelledby="delivery-assignments">
-              <h2 id="delivery-assignments">{text.assignments}</h2>
-              {data.assignments.length ? (
-                <ul className="stack">
-                  {data.assignments.map((a) => (
-                    <li className="card" key={a.id}>
-                      <dl>
-                        <dt>{text.time}</dt>
-                        <dd>{time(a.occurred_at)}</dd>
-                        <dt>{text.driver}</dt>
-                        <dd>{driver(a.driver_employee_id)}</dd>
-                        <dt>{text.vehicle}</dt>
-                        <dd>{a.vehicle_reference ?? '—'}</dd>
-                        <dt>{text.status}</dt>
-                        <dd>
-                          {a.unassigned_at
-                            ? `${text.ended}: ${time(a.unassigned_at)}`
-                            : text.active}
-                        </dd>
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Notice>{text.noHistory}</Notice>
-              )}
-            </section>
-            <section aria-labelledby="delivery-attempts">
-              <h2 id="delivery-attempts">{text.attempts}</h2>
-              <p>{text.podNote}</p>
-              {data.attempts.length ? (
-                <ol className="stack">
-                  {data.attempts.map((a) => (
-                    <li className="card" key={a.id}>
-                      <h3>
-                        {text.number} {a.attempt_no}
-                      </h3>
-                      <dl>
-                        <dt>{text.outcome}</dt>
-                        <dd>{a.outcome}</dd>
-                        <dt>{text.dispatched}</dt>
-                        <dd>{time(a.dispatch_at)}</dd>
-                        <dt>{text.completed}</dt>
-                        <dd>{time(a.completed_at)}</dd>
-                        <dt>{text.pod}</dt>
-                        <dd>{a.has_pod ? text.recorded : text.notRecorded}</dd>
-                      </dl>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <Notice>{text.noHistory}</Notice>
-              )}
-            </section>
-            {query.data?.meta.data_as_of ? (
-              <p className="muted">
-                {text.captured}: {formatDateTime(query.data.meta.data_as_of, 'medium')}
-              </p>
-            ) : null}
+                    </ul>
+                  ) : (
+                    <Notice>{text.noHistory}</Notice>
+                  )}
+                </section>
+                <section aria-labelledby="delivery-attempts">
+                  <h2 id="delivery-attempts">{text.attempts}</h2>
+                  <p className="tip-text">{text.podNote}</p>
+                  {data.attempts.length ? (
+                    <ol className="row-list">
+                      {data.attempts.map((a) => (
+                        <li key={a.id}>
+                          <h3>
+                            {text.number} {a.attempt_no}
+                          </h3>
+                          <dl>
+                            <div>
+                              <dt>{text.outcome}</dt>
+                              <dd>{text.outcomes[a.outcome] ?? a.outcome}</dd>
+                            </div>
+                            <div>
+                              <dt>{text.dispatched}</dt>
+                              <dd>{time(a.dispatch_at)}</dd>
+                            </div>
+                            <div>
+                              <dt>{text.completed}</dt>
+                              <dd>{time(a.completed_at)}</dd>
+                            </div>
+                            <div>
+                              <dt>{text.pod}</dt>
+                              <dd>{a.has_pod ? text.recorded : text.notRecorded}</dd>
+                            </div>
+                          </dl>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <Notice>{text.noHistory}</Notice>
+                  )}
+                </section>
+              </div>
+            </Fold>
           </>
         ) : null}
       </PageShell>

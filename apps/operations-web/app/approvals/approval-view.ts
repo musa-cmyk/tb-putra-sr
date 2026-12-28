@@ -79,12 +79,15 @@ export function splitRequest(input: { summary: Data; change: Data; current: Data
   current: Data;
 } {
   const requested: Data = { ...input.change };
+  // A request for a new reason carries the ID it will get; it names nothing yet.
+  const own = 'code' in input.change && 'module' in input.change ? 'reason_code_id' : '';
+  if (own) delete requested[own];
   for (const [key, value] of Object.entries(input.summary)) {
-    if (key !== 'status' && !(key in requested)) requested[key] = value;
+    if (key !== 'status' && key !== own && !(key in requested)) requested[key] = value;
   }
   const current = Object.fromEntries(
     Object.entries({ ...input.summary, ...input.current }).filter(
-      ([key, value]) => !same(requested[key], value),
+      ([key, value]) => key !== own && !same(requested[key], value),
     ),
   );
   return { requested, current };

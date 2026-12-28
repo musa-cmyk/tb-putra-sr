@@ -212,10 +212,7 @@ describe('UI-SHELL-02 home shortcuts', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Selamat datang, kasir');
     const shortcuts = within(screen.getByRole('list'));
     expect(shortcuts.getByRole('link', { name: /Kasir/ })).toHaveAttribute('href', '/pos');
-    expect(shortcuts.getByRole('link', { name: /^Kas Buka kas/ })).toHaveAttribute(
-      'href',
-      '/cash/sessions',
-    );
+    expect(shortcuts.getByRole('link', { name: 'Kas' })).toHaveAttribute('href', '/cash/sessions');
     expect(shortcuts.getAllByRole('link')).toHaveLength(2);
     expect(screen.getByText(/Pilih cabang dan loket dulu/)).toBeInTheDocument();
   });

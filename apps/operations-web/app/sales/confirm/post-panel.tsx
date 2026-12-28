@@ -152,7 +152,7 @@ export function SalesPostPanel({
     }
   }
   return (
-    <fieldset disabled={busy} aria-busy={busy}>
+    <fieldset className="card stack" disabled={busy} aria-busy={busy}>
       <legend>Bukukan penjualan</legend>
       {delivery ? (
         <p>
@@ -194,7 +194,9 @@ export function SalesPostPanel({
           </Notice>
           <p className="page-actions">
             <Button onClick={() => void submit()}>Ya, bukukan dan terbitkan faktur</Button>
-            <Button onClick={() => setReview(false)}>Kembali</Button>
+            <Button className="secondary" onClick={() => setReview(false)}>
+              Kembali
+            </Button>
           </p>
         </>
       ) : (

@@ -19,6 +19,7 @@ import {
   type Queued,
 } from './receipt-numbering-api';
 import { numberingMessages } from './receipt-numbering-i18n';
+import { PageHelp } from '../../../components/tidy';
 type Command = { key: string; body: Readonly<SequenceBody>; origin: string; uncertain: boolean };
 type Phase =
   'idle' | 'invalid' | 'pending' | 'unknown' | 'success' | 'conflict' | 'error' | 'forbidden';
@@ -146,8 +147,10 @@ export function ReceiptNumberingForm({ enabled = false }: { enabled?: boolean })
   return (
     <section className="card stack">
       {!enabled ? <Notice>{t.inactive}</Notice> : null}
-      <p>{t.scope}</p>
-      <p id="receipt-numbering-syntax">{t.syntax}</p>
+      <PageHelp>{t.scope}</PageHelp>
+      <p id="receipt-numbering-syntax" className="muted">
+        {t.syntax}
+      </p>
       {!authorized ? (
         <Notice kind="error">
           <span>{t.forbidden}</span>
@@ -176,7 +179,7 @@ export function ReceiptNumberingForm({ enabled = false }: { enabled?: boolean })
         </Notice>
       ) : null}
       <form
-        className="stack"
+        className="form-grid"
         aria-label={t.form}
         aria-busy={phase === 'pending'}
         noValidate
@@ -249,7 +252,7 @@ export function ReceiptNumberingForm({ enabled = false }: { enabled?: boolean })
             onChange={(e) => change('until', e.target.value)}
           />
         </label>
-        <label>
+        <label className="inline-check">
           <input
             type="checkbox"
             checked={values.noEnd}

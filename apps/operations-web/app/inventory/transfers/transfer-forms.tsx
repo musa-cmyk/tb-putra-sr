@@ -26,6 +26,7 @@ import {
 import { useStockLookupText, useStockStatus } from '../stock-lookup-i18n';
 import { typedQuantity } from '../stock-quantity';
 import { useTransferText } from './transfer-i18n';
+import { IconButton } from '../../components/tidy';
 
 function useTransferNames(transfer?: StockTransfer) {
   return useStockNames({
@@ -196,7 +197,9 @@ export function TransferDraftForm({
           chosen={chosen}
           onPick={addItems}
         />
-        {lines.length === 0 ? <Notice>{lookup('noLines')}</Notice> : null}
+        {lines.length === 0 && sourceWarehouse ? (
+          <p className="muted">{lookup('noLines')}</p>
+        ) : null}
         {lines.map((line, index) => {
           const item = line.item ?? names.item(line.sku_id);
           const title = item?.name ?? `${t('line')} ${index + 1}`;
@@ -207,14 +210,11 @@ export function TransferDraftForm({
                   {index + 1}. {title}
                   {item ? <span className="inventory-secondary">{item.sku}</span> : null}
                 </h3>
-                <button
-                  type="button"
-                  className="secondary"
-                  aria-label={`${lookup('remove')} ${title}`}
+                <IconButton
+                  icon="trash"
+                  label={`${lookup('remove')} ${title}`}
                   onClick={() => setLines((current) => current.filter((_, row) => row !== index))}
-                >
-                  {lookup('remove')}
-                </button>
+                />
               </div>
               <div className="adjustment-line-grid">
                 <LocationSelect
@@ -309,7 +309,7 @@ export function TransferDispatchForm({
             <h3>
               {line.line_no}. <ItemName item={names.item(line.sku_id)} id={line.sku_id} />
             </h3>
-            <p className="field-hint">
+            <p className="tip-text">
               {t('sourceLocation')}:{' '}
               <Named
                 name={names.location(line.source_stock_location_id)}
@@ -459,7 +459,7 @@ export function TransferReceiptForm({
               <legend>
                 {line.line_no}. {names.item(line.sku_id)?.name ?? line.sku_id}
               </legend>
-              <p className="field-hint">
+              <p className="tip-text">
                 {t('remainingTransit')}: <Quantity value={line.remaining_in_transit_qty_base} />{' '}
                 {names.item(line.sku_id)?.unit}
                 <br />

@@ -1,10 +1,9 @@
 // POS-GUIDE-01 (Owner 2026-12-25): what Mode lengkap is for and what happens after it.
+import { Fold } from '../components/tidy';
+
 export function FullModeGuide() {
   return (
-    <details className="card" open>
-      <summary>
-        <strong>Kapan memakai Mode lengkap?</strong>
-      </summary>
+    <Fold title="Kapan memakai Mode lengkap?">
       <p>
         Pembeli bayar tunai dan membawa barangnya sendiri? Pakai <strong>Kasir cepat</strong>. Mode
         lengkap dipakai bila:
@@ -31,6 +30,6 @@ export function FullModeGuide() {
         </li>
         <li>Terima pembayarannya, atau buat surat jalan bila barang diantar.</li>
       </ol>
-    </details>
+    </Fold>
   );
 }

@@ -171,7 +171,7 @@ it('contract detail displays source/reference and server pending state', async (
     },
   ];
   mount();
-  expect(await screen.findByText(/Sumber harga: Kontrak pelanggan/)).toBeVisible();
+  expect(await screen.findByText('Kontrak pelanggan')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Lihat harga barang' }));
   expect(await screen.findByText(/Referensi kontrak: SYNTHETIC-REF/)).toBeVisible();
 });
@@ -293,7 +293,7 @@ it('successor draft uses POST and freezes predecessor identity/version without c
   items = [prior];
   mount();
   fireEvent.click(await screen.findByRole('button', { name: 'Lihat harga barang' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Ubah harga' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Ubah harga/ }));
   expect(screen.queryByRole('combobox', { name: /^SKU$/ })).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Berlaku mulai'), {
     target: { value: '2026-10-12T10:00:00' },

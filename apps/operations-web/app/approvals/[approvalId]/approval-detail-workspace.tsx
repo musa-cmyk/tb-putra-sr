@@ -22,6 +22,7 @@ import {
 } from '../approval-ui';
 import { priceRequest, readableEntries, splitRequest } from '../approval-view';
 import { useApprovalWords } from '../approval-words';
+import { IconLink, DocumentNumber } from '../../components/tidy';
 
 function actionConsequenceKey(action: ApprovalAction) {
   return action === 'APPROVE'
@@ -256,9 +257,7 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
       eyebrow="CTL-02 / CTL-03 / APR-01"
       title={actionName ?? detail.data?.document_no ?? t('approvalDetail')}
       actions={
-        <Link className="button-link" href={{ pathname: '/approvals' }}>
-          {t('approvalBackToInbox')}
-        </Link>
+        <IconLink icon="back" label={t('approvalBackToInbox')} href={{ pathname: '/approvals' }} />
       }
     >
       {detail.isLoading ? (
@@ -313,7 +312,7 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
       ) : null}
 
       {detail.data ? (
-        <div className="approval-detail-layout">
+        <div className="approval-detail-layout" data-version={detail.data.version_no}>
           <section
             className="card stack approval-request-data"
             aria-labelledby="approval-change-heading"
@@ -433,9 +432,6 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                     ) : null}
                   </div>
                 ) : null}
-                <p className="muted">
-                  {t('approvalExpectedVersion')}: {choice?.version}
-                </p>
                 <div className="page-actions">
                   <button
                     ref={confirmRef}
@@ -469,7 +465,9 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
             <dl className="approval-metadata">
               <div>
                 <dt>{t('approvalDocumentNumber')}</dt>
-                <dd>{detail.data.document_no}</dd>
+                <dd>
+                  <DocumentNumber value={detail.data.document_no} />
+                </dd>
               </div>
               <div>
                 <dt>{t('approvalScope')}</dt>
@@ -480,10 +478,6 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
                     words.value('scope_type', detail.data.scope.type)
                   )}
                 </dd>
-              </div>
-              <div>
-                <dt>{t('approvalVersion')}</dt>
-                <dd>v{detail.data.version_no}</dd>
               </div>
               {detail.data.sla_due_at ? (
                 <div>
@@ -502,12 +496,9 @@ function ApprovalDetailState({ approvalId }: { approvalId: string }) {
 
           <section className="card stack" aria-labelledby="approval-policy-heading">
             <h2 id="approval-policy-heading">{t('approvalPolicySnapshot')}</h2>
-            <p className="muted">
-              {t('approvalPolicyVersion')} v{detail.data.approval_policy.version_no}
-              {detail.data.approval_policy.expires_after_minutes
-                ? `. ${t('approvalExpiryPolicy')}: ${detail.data.approval_policy.expires_after_minutes}`
-                : ''}
-            </p>
+            {detail.data.approval_policy.expires_after_minutes ? (
+              <p className="muted">{`${t('approvalExpiryPolicy')}: ${detail.data.approval_policy.expires_after_minutes}`}</p>
+            ) : null}
             <ol className="approval-timeline">
               {detail.data.steps.map((step) => (
                 <li key={step.step_no} aria-current={step.is_current ? 'step' : undefined}>

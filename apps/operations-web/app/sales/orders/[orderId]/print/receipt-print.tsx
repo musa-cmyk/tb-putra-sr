@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, Notice, PageShell } from '@tbpsr/ui';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -12,6 +11,7 @@ import { printDocument } from '../../../../lib/print-document';
 import { useSession } from '../../../../providers';
 import { formatSalesDecimal } from '../../sales-decimal';
 import styles from './receipt.module.css';
+import { HeaderActions, IconLink } from '../../../../components/tidy';
 
 // PRINT-01 (Owner decisions 2026-11-19: NEXT-01, NEXT-03 thermal 80 mm). The cashier presses
 // "Cetak struk"; the server records the copy (asli/salinan) and returns the receipt from the posted
@@ -331,17 +331,11 @@ export function ReceiptPrint({ orderId }: { orderId: string }) {
   return (
     <Protected permission="sales.invoice.print">
       <AppHeader />
-      <PageShell eyebrow="PRINT-01" title={t.title}>
-        <p>
-          <Link
-            className="button-link secondary-link"
-            href={{ pathname: `/sales/orders/${orderId}` }}
-          >
-            {t.back}
-          </Link>
-        </p>
+      <PageShell eyebrow="PRINT-01" title={t.title} help={t.intro}>
+        <HeaderActions>
+          <IconLink icon="back" label={t.back} href={{ pathname: `/sales/orders/${orderId}` }} />
+        </HeaderActions>
         <section className="card stack">
-          <p>{t.intro}</p>
           {problem ? <Notice kind="error">{t[problem]}</Notice> : null}
           <div className="field">
             <label htmlFor="reprint-reason">{t.reason}</label>

@@ -21,6 +21,16 @@ const session = vi.hoisted(() => ({
     },
   },
 }));
+// UI-TIDY-01: the branch is picked by name from the places the account may use.
+const branchId = 'c1000000-0000-4000-8000-000000000001';
+vi.mock('../app/lib/place-names', () => ({
+  usePlaceNames: () => ({
+    branches: [{ id: 'c1000000-0000-4000-8000-000000000001', name: 'Cabang Uji' }],
+    counters: [],
+    people: [],
+    nameOf: () => undefined,
+  }),
+}));
 vi.mock('../app/providers', () => ({ useSession: () => session }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock('../app/components/app-header', () => ({ AppHeader: () => <LanguageSwitch /> }));
@@ -68,10 +78,12 @@ function approval() {
 function mountForm(onCreated = vi.fn()) {
   return {
     ...render(
-      <LocaleProvider>
-        <LanguageSwitch />
-        <EmployeeCreateForm onCreated={onCreated} />
-      </LocaleProvider>,
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider>
+          <LanguageSwitch />
+          <EmployeeCreateForm onCreated={onCreated} />
+        </LocaleProvider>
+      </QueryClientProvider>,
     ),
     onCreated,
   };
@@ -128,6 +140,18 @@ describe('PRD-ADM-007 / Master-Admin §11 employee product UI (synthetic)', () =
       job_title: null,
     });
     expect(screen.queryByLabelText(/password|username|role/i)).not.toBeInTheDocument();
+  });
+  it('picks the branch by name and sends its ID', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(success(created, 201));
+    const user = userEvent.setup();
+    mountForm();
+    await fill(user);
+    await user.selectOptions(screen.getByLabelText(/^Cabang/), 'Cabang Uji');
+    await user.click(screen.getByRole('button', { name: 'Simpan profil' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body))).toMatchObject({
+      branch_id: branchId,
+    });
   });
   it('retries an uncertain outcome only explicitly with the same immutable payload and key', async () => {
     const fetch = vi

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Notice } from '@tbpsr/ui';
+import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { AppHeader } from '../../components/app-header';
 import { Protected } from '../../components/protected';
 import { ApiError } from '../../lib/api';
@@ -17,6 +17,7 @@ import { organizationMessages } from './organization-i18n';
 import { OrganizationNameEditor } from './organization-name-editor';
 import { OrganizationCreateForm } from './organization-create-form';
 import { OrganizationDeactivateForm } from './organization-deactivate-form';
+import { IconButton } from '../../components/tidy';
 
 const kinds = ['branch', 'warehouse', 'counter'] as const;
 type Messages = (typeof organizationMessages)[keyof typeof organizationMessages];
@@ -89,12 +90,15 @@ export function OrganizationDirectory({
     setCursors([undefined]);
     setSelected(null);
   };
-  if (!permitted) return <Notice kind="error">{text.forbidden}</Notice>;
+  if (!permitted)
+    return (
+      <PageShell eyebrow="ADM-02" title={text.title}>
+        <Notice kind="error">{text.forbidden}</Notice>
+      </PageShell>
+    );
   return (
-    <main className="page-shell">
-      <h1>{text.title}</h1>
-      <p>{text.description}</p>
-      <div role="group" aria-label={text.title}>
+    <PageShell eyebrow="ADM-02" title={text.title} help={text.description}>
+      <div role="group" className="tab-row" aria-label={text.title}>
         {allowed.map((value) => (
           <button
             key={value}
@@ -120,6 +124,7 @@ export function OrganizationDirectory({
         disabled={nameBusy || deactivateBusy}
       />
       <form
+        className="card filter-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (writeBusy) return;
@@ -127,31 +132,39 @@ export function OrganizationDirectory({
           reset();
         }}
       >
-        <label htmlFor="organization-search">{text.search}</label>
-        <input
-          id="organization-search"
+        <div className="field">
+          <label htmlFor="organization-search">{text.search}</label>
+          <input
+            id="organization-search"
+            disabled={writeBusy}
+            value={searchInput}
+            maxLength={160}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="organization-active">{text.status}</label>
+          <select
+            id="organization-active"
+            disabled={writeBusy}
+            value={active}
+            onChange={(event) => {
+              setActive(event.target.value);
+              reset();
+            }}
+          >
+            <option value="">{text.all}</option>
+            <option value="true">{text.active}</option>
+            <option value="false">{text.inactive}</option>
+          </select>
+        </div>
+        <IconButton
+          icon="search"
+          tone="primary"
+          label={text.apply}
+          type="submit"
           disabled={writeBusy}
-          value={searchInput}
-          maxLength={160}
-          onChange={(event) => setSearchInput(event.target.value)}
         />
-        <label htmlFor="organization-active">{text.status}</label>
-        <select
-          id="organization-active"
-          disabled={writeBusy}
-          value={active}
-          onChange={(event) => {
-            setActive(event.target.value);
-            reset();
-          }}
-        >
-          <option value="">{text.all}</option>
-          <option value="true">{text.active}</option>
-          <option value="false">{text.inactive}</option>
-        </select>
-        <button type="submit" disabled={writeBusy}>
-          {text.apply}
-        </button>
       </form>
       {saved ? <p role="status">{text.nameSaved}</p> : null}
       {page.isFetching ? <p role="status">{text.loading}</p> : null}
@@ -164,85 +177,17 @@ export function OrganizationDirectory({
           text={text}
         />
       ) : null}
-      {!page.isError && page.data ? (
-        <>
-          {page.data.items.length === 0 ? (
-            <p role="status">{text.empty}</p>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table>
-                <caption>{text[kind]}</caption>
-                <thead>
-                  <tr>
-                    <th>{text.code}</th>
-                    <th>{text.name}</th>
-                    <th>{text.branch}</th>
-                    <th>{text.status}</th>
-                    <th>{text.details}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {page.data.items.map((row) => (
-                    <tr key={row.id}>
-                      <th scope="row">{row.code}</th>
-                      <td>{row.name}</td>
-                      <td>{row.branch_name ?? text.none}</td>
-                      <td>{row.active ? text.active : text.inactive}</td>
-                      <td>
-                        <button
-                          type="button"
-                          disabled={writeBusy}
-                          aria-label={`${text.details} ${row.code}`}
-                          onClick={() => setSelected(row.id)}
-                        >
-                          {text.details}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <p>
-            {text.asOf}: <time>{page.data.dataAsOf ?? text.none}</time>
-          </p>
-        </>
-      ) : null}
-      <nav aria-label={text.page}>
-        <button
-          type="button"
-          disabled={cursors.length === 1 || page.isFetching || writeBusy}
-          onClick={() => {
-            setCursors((values) => values.slice(0, -1));
-            setSelected(null);
-          }}
-        >
-          {text.previous}
-        </button>
-        <span aria-live="polite">
-          {text.page} {cursors.length}
-        </span>
-        <button
-          type="button"
-          disabled={!page.data?.nextCursor || page.isFetching || page.isError || writeBusy}
-          onClick={() => {
-            const next = page.data?.nextCursor;
-            if (next) {
-              setCursors((values) => [...values, next]);
-              setSelected(null);
-            }
-          }}
-        >
-          {text.next}
-        </button>
-      </nav>
       {selected ? (
-        <section aria-labelledby="organization-detail-title">
-          <h2 id="organization-detail-title">{text.detailTitle}</h2>
-          <button type="button" disabled={writeBusy} onClick={() => setSelected(null)}>
-            {text.close}
-          </button>
+        <section className="card stack" aria-labelledby="organization-detail-title">
+          <div className="section-head">
+            <h2 id="organization-detail-title">{text.detailTitle}</h2>
+            <IconButton
+              icon="close"
+              label={text.close}
+              disabled={writeBusy}
+              onClick={() => setSelected(null)}
+            />
+          </div>
           {detail.isFetching ? <p role="status">{text.loading}</p> : null}
           {detail.isError ? (
             <Failure
@@ -256,28 +201,36 @@ export function OrganizationDirectory({
           {!detail.isError && detail.data ? (
             <>
               <dl>
-                <dt>{text.id}</dt>
-                <dd>{detail.data.id}</dd>
-                <dt>{text.code}</dt>
-                <dd>{detail.data.code}</dd>
-                <dt>{text.name}</dt>
-                <dd>{detail.data.name}</dd>
-                <dt>{text.status}</dt>
-                <dd>{detail.data.active ? text.active : text.inactive}</dd>
-                <dt>{text.branch}</dt>
-                <dd>{detail.data.branch_name ?? text.none}</dd>
-                <dt>{text.defaultWarehouse}</dt>
-                <dd>{detail.data.warehouse_name ?? text.none}</dd>
-                <dt>{text.salesIssue}</dt>
-                <dd>
-                  {detail.data.allow_sales_issue === null
-                    ? text.none
-                    : detail.data.allow_sales_issue
-                      ? text.yes
-                      : text.no}
-                </dd>
-                <dt>{text.version}</dt>
-                <dd>{detail.data.version_no}</dd>
+                <div>
+                  <dt>{text.code}</dt>
+                  <dd>{detail.data.code}</dd>
+                </div>
+                <div>
+                  <dt>{text.name}</dt>
+                  <dd>{detail.data.name}</dd>
+                </div>
+                <div>
+                  <dt>{text.status}</dt>
+                  <dd>{detail.data.active ? text.active : text.inactive}</dd>
+                </div>
+                <div>
+                  <dt>{text.branch}</dt>
+                  <dd>{detail.data.branch_name ?? text.none}</dd>
+                </div>
+                <div>
+                  <dt>{text.defaultWarehouse}</dt>
+                  <dd>{detail.data.warehouse_name ?? text.none}</dd>
+                </div>
+                <div>
+                  <dt>{text.salesIssue}</dt>
+                  <dd>
+                    {detail.data.allow_sales_issue === null
+                      ? text.none
+                      : detail.data.allow_sales_issue
+                        ? text.yes
+                        : text.no}
+                  </dd>
+                </div>
               </dl>
               {permissions.includes(`admin.${kind}.update`) ? (
                 <fieldset disabled={createBusy || deactivateBusy}>
@@ -324,7 +277,77 @@ export function OrganizationDirectory({
           ) : null}
         </section>
       ) : null}
-    </main>
+      {!page.isError && page.data ? (
+        <>
+          {page.data.items.length === 0 ? (
+            <p role="status">{text.empty}</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <caption>{text[kind]}</caption>
+                <thead>
+                  <tr>
+                    <th>{text.code}</th>
+                    <th>{text.name}</th>
+                    <th>{text.branch}</th>
+                    <th>{text.status}</th>
+                    <th>
+                      <span className="sr-only">{text.details}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.data.items.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">{row.code}</th>
+                      <td>{row.name}</td>
+                      <td>{row.branch_name ?? text.none}</td>
+                      <td>
+                        <StatusBadge>{row.active ? text.active : text.inactive}</StatusBadge>
+                      </td>
+                      <td>
+                        <IconButton
+                          icon="open"
+                          label={`${text.details} ${row.code}`}
+                          disabled={writeBusy}
+                          onClick={() => setSelected(row.id)}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      ) : null}
+      <nav className="pager" aria-label={text.page}>
+        <IconButton
+          icon="back"
+          label={text.previous}
+          disabled={cursors.length === 1 || page.isFetching || writeBusy}
+          onClick={() => {
+            setCursors((values) => values.slice(0, -1));
+            setSelected(null);
+          }}
+        />
+        <span aria-live="polite">
+          {text.page} {cursors.length}
+        </span>
+        <IconButton
+          icon="next"
+          label={text.next}
+          disabled={!page.data?.nextCursor || page.isFetching || page.isError || writeBusy}
+          onClick={() => {
+            const next = page.data?.nextCursor;
+            if (next) {
+              setCursors((values) => [...values, next]);
+              setSelected(null);
+            }
+          }}
+        />
+      </nav>
+    </PageShell>
   );
 }
 

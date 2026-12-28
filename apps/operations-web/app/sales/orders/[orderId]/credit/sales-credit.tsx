@@ -9,6 +9,7 @@ import { ApiError, apiRequest } from '../../../../lib/api';
 import { useLocale, type Locale } from '../../../../lib/i18n';
 import { useSession } from '../../../../providers';
 import { formatSalesDecimal } from '../../sales-decimal';
+import { HeaderActions, IconLink } from '../../../../components/tidy';
 
 // CRD-01b (Owner decisions 2026-11-22 CR-01..CR-03). Before a credit sale is posted the cashier
 // sees the customer's limit, current debt and late invoices. A sale over the limit, or for a
@@ -390,16 +391,10 @@ export function SalesCredit({ orderId }: { orderId: string }) {
   return (
     <Protected permission="sales.order.post">
       <AppHeader />
-      <PageShell eyebrow="CRD-01b" title={t.title}>
-        <p>
-          <Link
-            className="button-link secondary-link"
-            href={{ pathname: `/sales/orders/${orderId}` }}
-          >
-            {t.back}
-          </Link>
-        </p>
-        <p>{t.intro}</p>
+      <PageShell eyebrow="CRD-01b" title={t.title} help={t.intro}>
+        <HeaderActions>
+          <IconLink icon="back" label={t.back} href={{ pathname: `/sales/orders/${orderId}` }} />
+        </HeaderActions>
         {!ready ? (
           <Notice kind="error">
             {t.context}{' '}

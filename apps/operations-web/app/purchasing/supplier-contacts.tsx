@@ -1,7 +1,9 @@
 'use client';
+import { StatusBadge } from '@tbpsr/ui';
 import { useState } from 'react';
 import { useLocale } from '../lib/i18n';
 import { purchasingText, type PurchasingRow } from './purchasing-api';
+import { IconButton } from '../components/tidy';
 const idLabels = {
   title: 'Kontak pemasok',
   empty: 'Belum ada kontak pemasok.',
@@ -73,35 +75,49 @@ export function SupplierContacts({
   }
   return (
     <section className="card">
-      <h2>{text.title}</h2>
+      <div className="section-head">
+        <h2>{text.title}</h2>
+        {canCreate ? (
+          <IconButton icon="plus" label={text.add} disabled={pending} onClick={() => edit()} />
+        ) : null}
+      </div>
       {!rows.length ? <p>{text.empty}</p> : null}
-      <ul>
+      <ul className="row-list">
         {rows.map((row) => (
           <li key={row.id}>
-            {row.name} {row.is_primary ? `· ${text.primaryStatus}` : ''}{' '}
-            {row.active === false ? `· ${text.inactive}` : ''}
-            <p>
-              {purchasingText(row.role_title ?? '—')} · {purchasingText(row.phone ?? '—')} ·{' '}
-              {purchasingText(row.email ?? '—')}
-            </p>
-            {canUpdate ? (
-              <button disabled={pending} onClick={() => edit(row)}>
-                {text.edit}
-              </button>
-            ) : null}
-            {canDeactivate && row.active !== false ? (
-              <button disabled={pending} onClick={() => onDeactivate(row)}>
-                {text.deactivate}
-              </button>
-            ) : null}
+            <div className="row-title">
+              <strong>{row.name}</strong>
+              {row.is_primary ? <StatusBadge>{text.primaryStatus}</StatusBadge> : null}
+              {row.active === false ? <StatusBadge>{text.inactive}</StatusBadge> : null}
+            </div>
+            <span className="muted">
+              {[row.role_title, row.phone, row.email]
+                .filter(Boolean)
+                .map((value) => purchasingText(value))
+                .join(' · ')}
+            </span>
+            <span className="row-actions">
+              {canUpdate ? (
+                <IconButton
+                  icon="edit"
+                  label={text.edit}
+                  disabled={pending}
+                  onClick={() => edit(row)}
+                />
+              ) : null}
+              {canDeactivate && row.active !== false ? (
+                <IconButton
+                  icon="stop"
+                  tone="danger"
+                  label={text.deactivate}
+                  disabled={pending}
+                  onClick={() => onDeactivate(row)}
+                />
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>
-      {canCreate ? (
-        <button disabled={pending} onClick={() => edit()}>
-          {text.add}
-        </button>
-      ) : null}
       {editing && (selected ? canUpdate : canCreate) ? (
         <form
           onSubmit={(event) => {
@@ -118,7 +134,7 @@ export function SupplierContacts({
             );
           }}
         >
-          <fieldset disabled={pending}>
+          <fieldset className="form-grid" disabled={pending}>
             <legend>{selected ? text.edit : text.newContact}</legend>
             {[
               ['name', text.name],

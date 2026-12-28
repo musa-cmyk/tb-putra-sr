@@ -222,7 +222,7 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     expect(request!.body).toBeUndefined();
     expect(new Headers(request!.headers).get('X-Company-Id')).toBe(ids.company);
     expect(new Headers(request!.headers).has('Idempotency-Key')).toBe(false);
-    expect(screen.getByText(t.coverage)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.coverage)).toBeInTheDocument();
     expect(screen.getByTitle('99999999999999999.99')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: `${t.detail}: CASH-SYNTHETIC-01` })).toHaveAttribute(
       'href',
@@ -417,7 +417,7 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Bahasa' }), 'en-US');
     expect(screen.getByLabelText(en.counter)).toHaveValue(ids.counter);
     expect(screen.getByLabelText(en.status)).toHaveValue('REOPENED');
-    expect(screen.getByText(en.coverage)).toBeInTheDocument();
+    expect(screen.getByLabelText(en.coverage)).toBeInTheDocument();
     expect(screen.getByText('CASH-SYNTHETIC-01')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -430,10 +430,12 @@ describe('CSH-01/03 header-only cash reader, synthetic API', () => {
     await screen.findByRole('heading', { name: 'CASH-SYNTHETIC-01' });
     expect(fetch.mock.calls[0]![0]).toBe(`/api/v1/cash-sessions/${ids.session}`);
     expect(screen.getByTitle('-9007199254740993.01')).toBeInTheDocument();
-    expect(screen.getAllByText(t.notRecorded)).toHaveLength(4);
+    // UI-TIDY-01: a fact that is not recorded is left out, so it can never read as zero.
+    expect(screen.queryByText(t.notRecorded)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.actual)).not.toBeInTheDocument();
     expect(screen.queryByText('0.00')).not.toBeInTheDocument();
     expect(screen.getByText(t.statuses.CLOSED)).toBeInTheDocument();
-    expect(screen.getByText(t.coverage)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.coverage)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.back })).toHaveAttribute('href', '/cash/sessions');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Bahasa' }), 'en-US');

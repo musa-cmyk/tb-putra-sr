@@ -15,6 +15,7 @@ import type {
   LimitCreateInput,
 } from './limit-types';
 import styles from './limit-workspace.module.css';
+import { IconButton } from '../../../components/tidy';
 
 export function LimitCreateForm({
   allowed,
@@ -30,19 +31,21 @@ export function LimitCreateForm({
   return (
     <section className="card">
       <h2>{m.create}</h2>
-      <label htmlFor="limit-scope">{m.scope}</label>
-      <select
-        id="limit-scope"
-        value={scope}
-        onChange={(event) => setScope(event.target.value as LimitScope | '')}
-      >
-        <option value="">{m.chooseScope}</option>
-        {allowed.map((type) => (
-          <option value={type} key={type}>
-            {m.scopeNames[type]}
-          </option>
-        ))}
-      </select>
+      <div className="field">
+        <label htmlFor="limit-scope">{m.scope}</label>
+        <select
+          id="limit-scope"
+          value={scope}
+          onChange={(event) => setScope(event.target.value as LimitScope | '')}
+        >
+          <option value="">{m.chooseScope}</option>
+          {allowed.map((type) => (
+            <option value={type} key={type}>
+              {m.scopeNames[type]}
+            </option>
+          ))}
+        </select>
+      </div>
       {scope ? <TargetForm key={scope} scope={scope} request={request} onSaved={onSaved} /> : null}
     </section>
   );
@@ -151,14 +154,16 @@ function TargetForm({
           setPicked(null);
         }}
       >
-        <label htmlFor="limit-target-search">{m.search}</label>
-        <input
-          id="limit-target-search"
-          maxLength={160}
-          value={search}
-          disabled={Boolean(preview) || busy}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+        <div className="field">
+          <label htmlFor="limit-target-search">{m.search}</label>
+          <input
+            id="limit-target-search"
+            maxLength={160}
+            value={search}
+            disabled={Boolean(preview) || busy}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
         <Button type="submit" disabled={targets.isFetching || Boolean(preview) || busy}>
           {m.find}
         </Button>
@@ -178,28 +183,34 @@ function TargetForm({
       >
         <fieldset disabled={busy || Boolean(preview)}>
           <legend>{m.scopeNames[scope]}</legend>
-          <label htmlFor="limit-target">{m.target}</label>
-          <select
-            id="limit-target"
-            aria-invalid={error?.fields?.some((field) => field.id === 'limit-target') || undefined}
-            value={picked?.id ?? ''}
-            disabled={targets.isFetching}
-            onChange={(event) =>
-              setPicked(targets.data?.items.find((item) => item.id === event.target.value) ?? null)
-            }
-          >
-            <option value="">{m.chooseTarget}</option>
-            {picked && !targets.data?.items.some((row) => row.id === picked.id) ? (
-              <option value={picked.id}>
-                {picked.name} ({picked.code})
-              </option>
-            ) : null}
-            {targets.data?.items.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name} ({item.code})
-              </option>
-            ))}
-          </select>
+          <div className="field">
+            <label htmlFor="limit-target">{m.target}</label>
+            <select
+              id="limit-target"
+              aria-invalid={
+                error?.fields?.some((field) => field.id === 'limit-target') || undefined
+              }
+              value={picked?.id ?? ''}
+              disabled={targets.isFetching}
+              onChange={(event) =>
+                setPicked(
+                  targets.data?.items.find((item) => item.id === event.target.value) ?? null,
+                )
+              }
+            >
+              <option value="">{m.chooseTarget}</option>
+              {picked && !targets.data?.items.some((row) => row.id === picked.id) ? (
+                <option value={picked.id}>
+                  {picked.name} ({picked.code})
+                </option>
+              ) : null}
+              {targets.data?.items.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name} ({item.code})
+                </option>
+              ))}
+            </select>
+          </div>
           {targets.isSuccess && !targets.data.items.length ? (
             <p role="status">{m.targetEmpty}</p>
           ) : null}
@@ -209,46 +220,58 @@ function TargetForm({
             </Button>
           ) : null}
           {cursor ? (
-            <Button type="button" onClick={() => setCursor(null)}>
-              {m.previous}
-            </Button>
+            <IconButton icon="back" label={m.previous} onClick={() => setCursor(null)} />
           ) : null}
-          <label htmlFor="limit-amount">{m.amount}</label>
-          <input
-            id="limit-amount"
-            inputMode="decimal"
-            value={amount}
-            aria-invalid={error?.fields?.some((field) => field.id === 'limit-amount') || undefined}
-            onChange={(event) => setAmount(event.target.value)}
-            aria-describedby="limit-amount-hint"
-          />
-          <p id="limit-amount-hint">{m.amountHint}</p>
-          <label htmlFor="limit-from">{m.from}</label>
-          <input
-            id="limit-from"
-            type="datetime-local"
-            step={1}
-            value={from}
-            aria-invalid={error?.fields?.some((field) => field.id === 'limit-from') || undefined}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-          <label htmlFor="limit-to">{m.to}</label>
-          <input
-            id="limit-to"
-            type="datetime-local"
-            step={1}
-            value={to}
-            aria-invalid={error?.fields?.some((field) => field.id === 'limit-to') || undefined}
-            onChange={(event) => setTo(event.target.value)}
-          />
-          <label htmlFor="limit-reason">{m.reason}</label>
-          <textarea
-            id="limit-reason"
-            maxLength={1000}
-            value={reason}
-            aria-invalid={error?.fields?.some((field) => field.id === 'limit-reason') || undefined}
-            onChange={(event) => setReason(event.target.value)}
-          />
+          <div className="field">
+            <label htmlFor="limit-amount">{m.amount}</label>
+            <input
+              id="limit-amount"
+              inputMode="decimal"
+              value={amount}
+              aria-invalid={
+                error?.fields?.some((field) => field.id === 'limit-amount') || undefined
+              }
+              onChange={(event) => setAmount(event.target.value)}
+              aria-describedby="limit-amount-hint"
+            />
+            <p className="tip-text" id="limit-amount-hint">
+              {m.amountHint}
+            </p>
+          </div>
+          <div className="field">
+            <label htmlFor="limit-from">{m.from}</label>
+            <input
+              id="limit-from"
+              type="datetime-local"
+              step={1}
+              value={from}
+              aria-invalid={error?.fields?.some((field) => field.id === 'limit-from') || undefined}
+              onChange={(event) => setFrom(event.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="limit-to">{m.to}</label>
+            <input
+              id="limit-to"
+              type="datetime-local"
+              step={1}
+              value={to}
+              aria-invalid={error?.fields?.some((field) => field.id === 'limit-to') || undefined}
+              onChange={(event) => setTo(event.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="limit-reason">{m.reason}</label>
+            <textarea
+              id="limit-reason"
+              maxLength={1000}
+              value={reason}
+              aria-invalid={
+                error?.fields?.some((field) => field.id === 'limit-reason') || undefined
+              }
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </div>
           <Button type="submit" disabled={!targets.isSuccess}>
             {m.review}
           </Button>
@@ -259,20 +282,30 @@ function TargetForm({
         <section className={styles.preview} aria-label={m.summary}>
           <h3>{m.summary}</h3>
           <dl className={styles.facts}>
-            <dt>{m.target}</dt>
-            <dd>
-              {m.scopeNames[scope]} · {picked?.name}
-            </dd>
-            <dt>{m.amount}</dt>
-            <dd>{formatSalesDecimal(preview.allowance_amount, locale)}</dd>
-            <dt>{m.from}</dt>
-            <dd>{formatDateTime(preview.effective_from, 'medium')}</dd>
-            <dt>{m.to}</dt>
-            <dd>
-              {preview.effective_to ? formatDateTime(preview.effective_to, 'medium') : m.noEnd}
-            </dd>
-            <dt>{m.reason}</dt>
-            <dd>{preview.reason}</dd>
+            <div>
+              <dt>{m.target}</dt>
+              <dd>
+                {m.scopeNames[scope]} · {picked?.name}
+              </dd>
+            </div>
+            <div>
+              <dt>{m.amount}</dt>
+              <dd>{formatSalesDecimal(preview.allowance_amount, locale)}</dd>
+            </div>
+            <div>
+              <dt>{m.from}</dt>
+              <dd>{formatDateTime(preview.effective_from, 'medium')}</dd>
+            </div>
+            <div>
+              <dt>{m.to}</dt>
+              <dd>
+                {preview.effective_to ? formatDateTime(preview.effective_to, 'medium') : m.noEnd}
+              </dd>
+            </div>
+            <div>
+              <dt>{m.reason}</dt>
+              <dd>{preview.reason}</dd>
+            </div>
           </dl>
           <Notice>{m.draftNotice}</Notice>
           <div className={styles.actions}>

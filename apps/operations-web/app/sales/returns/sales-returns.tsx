@@ -298,10 +298,10 @@ export function SalesReturns({
       {can('return.sales.create') ? (
         <section className="card stack" aria-label={t.findTitle}>
           <h2>{t.findTitle}</h2>
-          <p>{t.rules}</p>
+          <p className="tip-text">{t.rules}</p>
           {done ? <Notice kind="success">{done}</Notice> : null}
           {problem ? <Notice kind="error">{problem}</Notice> : null}
-          <form className="filter-line" aria-label={t.find} onSubmit={(e) => void find(e)}>
+          <form className="filter-form" aria-label={t.find} onSubmit={(e) => void find(e)}>
             <label className="field">
               <span>{t.invoiceNo}</span>
               <input
@@ -358,7 +358,7 @@ export function SalesReturns({
                     {l.blocked_reason ? (
                       <p>{l.blocked_reason}</p>
                     ) : (
-                      <div className="compact-actions">
+                      <div className="form-grid">
                         <label className="field">
                           <span>{t.qty(l.description)}</span>
                           <input
@@ -496,7 +496,9 @@ export function SalesReturns({
                     <th scope="col">{t.colNo}</th>
                     <th scope="col">{t.colInvoice}</th>
                     <th scope="col">{t.colCustomer}</th>
-                    <th scope="col">{t.colValue}</th>
+                    <th scope="col" className="num">
+                      {t.colValue}
+                    </th>
                     <th scope="col">{t.colStatus}</th>
                     {canAct ? <th scope="col">{t.colAction}</th> : null}
                   </tr>
@@ -505,61 +507,64 @@ export function SalesReturns({
                   {list.data.data.items.map((r) => (
                     <tr key={r.id}>
                       <td>
-                        {r.document_no}
-                        <br />
-                        <small>{formatDateTime(r.requested_at, 'medium')}</small>
+                        <span className="nowrap">{r.document_no}</span>
+                        <span className="inventory-secondary">
+                          {formatDateTime(r.requested_at, 'medium')}
+                        </span>
                       </td>
-                      <td>{r.invoice_no}</td>
+                      <td className="nowrap">{r.invoice_no}</td>
                       <td>{r.customer_name ?? '—'}</td>
-                      <td>{rupiah(locale, r.return_value)}</td>
+                      <td className="num">{rupiah(locale, r.return_value)}</td>
                       <td>
                         <StatusBadge>{t.status[r.status] ?? r.status}</StatusBadge>
                       </td>
                       {canAct ? (
                         <td>
-                          {canReceive && (r.status === 'APPROVED' || r.status === 'RECEIVING') ? (
-                            <Button
-                              type="button"
-                              aria-label={t.receive(r.document_no)}
-                              onClick={() => {
-                                setReceived('');
-                                setSettling(null);
-                                setCancelling(null);
-                                setReceiving(r.id);
-                              }}
-                            >
-                              {t.receive('').trim()}
-                            </Button>
-                          ) : null}
-                          {canCancel && r.status === 'APPROVED' ? (
-                            <Button
-                              type="button"
-                              className="secondary"
-                              aria-label={t.cancel(r.document_no)}
-                              onClick={() => {
-                                setReceived('');
-                                setReceiving(null);
-                                setSettling(null);
-                                setCancelling(r.id);
-                              }}
-                            >
-                              {t.cancel('').trim()}
-                            </Button>
-                          ) : null}
-                          {(canSettle || canPayTransfer) && r.status === 'RECEIVED' ? (
-                            <Button
-                              type="button"
-                              aria-label={t.settle(r.document_no)}
-                              onClick={() => {
-                                setReceived('');
-                                setReceiving(null);
-                                setCancelling(null);
-                                setSettling(r.id);
-                              }}
-                            >
-                              {t.settle('').trim()}
-                            </Button>
-                          ) : null}
+                          <div className="compact-actions">
+                            {canReceive && (r.status === 'APPROVED' || r.status === 'RECEIVING') ? (
+                              <Button
+                                type="button"
+                                aria-label={t.receive(r.document_no)}
+                                onClick={() => {
+                                  setReceived('');
+                                  setSettling(null);
+                                  setCancelling(null);
+                                  setReceiving(r.id);
+                                }}
+                              >
+                                {t.receive('').trim()}
+                              </Button>
+                            ) : null}
+                            {canCancel && r.status === 'APPROVED' ? (
+                              <Button
+                                type="button"
+                                className="secondary"
+                                aria-label={t.cancel(r.document_no)}
+                                onClick={() => {
+                                  setReceived('');
+                                  setReceiving(null);
+                                  setSettling(null);
+                                  setCancelling(r.id);
+                                }}
+                              >
+                                {t.cancel('').trim()}
+                              </Button>
+                            ) : null}
+                            {(canSettle || canPayTransfer) && r.status === 'RECEIVED' ? (
+                              <Button
+                                type="button"
+                                aria-label={t.settle(r.document_no)}
+                                onClick={() => {
+                                  setReceived('');
+                                  setReceiving(null);
+                                  setCancelling(null);
+                                  setSettling(r.id);
+                                }}
+                              >
+                                {t.settle('').trim()}
+                              </Button>
+                            ) : null}
+                          </div>
                         </td>
                       ) : null}
                     </tr>

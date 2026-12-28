@@ -11,6 +11,7 @@ import {
   type PurchasingContext,
   type PurchasingRow,
 } from './purchasing-api';
+import { IconButton } from '../components/tidy';
 
 interface LookupProps {
   locale?: Locale;
@@ -100,26 +101,7 @@ function LookupPage({
   const text = supplierMessages(locale).purchase.lookup;
   const message = (key: keyof typeof text) => text[key].replace('{label}', lower);
   return (
-    <div className="field">
-      <label className="field">
-        {message('search')}
-        <input
-          type="search"
-          maxLength={shape === 'reference' ? 200 : 160}
-          value={input}
-          disabled={!allowed}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              searchPage();
-            }
-          }}
-        />
-      </label>
-      <button type="button" disabled={!allowed} onClick={searchPage}>
-        {message('search')}
-      </button>
+    <div className="lookup">
       <div className="field">
         <label htmlFor={selectId}>{label}</label>
         <select
@@ -148,35 +130,62 @@ function LookupPage({
           ))}
         </select>
       </div>
-      {allowed && page.isFetching ? <Notice>{message('loading')}</Notice> : null}
+      <div className="lookup-search">
+        <input
+          type="search"
+          aria-label={message('search')}
+          placeholder={message('search')}
+          maxLength={shape === 'reference' ? 200 : 160}
+          value={input}
+          disabled={!allowed}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              searchPage();
+            }
+          }}
+        />
+        <IconButton
+          icon="search"
+          label={message('search')}
+          disabled={!allowed}
+          onClick={searchPage}
+        />
+        {next || previous.length ? (
+          <div className="lookup-search" role="group" aria-label={message('pages')}>
+            <IconButton
+              icon="back"
+              label={message('previous')}
+              disabled={!allowed || page.isFetching || previous.length === 0}
+              onClick={() => {
+                setCursor(previous.at(-1) ?? null);
+                setPrevious((history) => history.slice(0, -1));
+              }}
+            />
+            <IconButton
+              icon="next"
+              label={message('next')}
+              disabled={!allowed || page.isFetching || !next || next === cursor}
+              onClick={() => {
+                setPrevious((history) => [...history, cursor]);
+                setCursor(next);
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+      {allowed && page.isFetching ? (
+        <p role="status" className="muted">
+          {message('loading')}
+        </p>
+      ) : null}
       {allowed && page.isError ? (
         <Notice kind="error">{purchasingError(page.error, locale)}</Notice>
       ) : null}
       {allowed && page.isSuccess && !page.isFetching && rows.length === 0 ? (
         <Notice>{message('empty')}</Notice>
       ) : null}
-      <div role="group" aria-label={message('pages')}>
-        <button
-          type="button"
-          disabled={!allowed || page.isFetching || previous.length === 0}
-          onClick={() => {
-            setCursor(previous.at(-1) ?? null);
-            setPrevious((history) => history.slice(0, -1));
-          }}
-        >
-          {message('previous')}
-        </button>
-        <button
-          type="button"
-          disabled={!allowed || page.isFetching || !next || next === cursor}
-          onClick={() => {
-            setPrevious((history) => [...history, cursor]);
-            setCursor(next);
-          }}
-        >
-          {message('next')}
-        </button>
-      </div>
     </div>
   );
   function searchPage() {

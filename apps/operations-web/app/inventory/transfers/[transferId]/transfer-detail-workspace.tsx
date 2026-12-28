@@ -47,7 +47,6 @@ import { useTransferText } from '../transfer-i18n';
 import {
   TransferAuditTimeline,
   TransferCompletionChecks,
-  TransferMetrics,
   TransferNavigation,
   TransferWorkflowRail,
   type TransferWorkspace,
@@ -59,6 +58,13 @@ import {
   isZeroQuantity,
   reservationState,
 } from '../transfer-state';
+import {
+  HeaderActions,
+  IconButton,
+  IconLink,
+  PageHelp,
+  shortNumber,
+} from '../../../components/tidy';
 
 type Editor = 'draft' | 'dispatch' | 'receipt' | 'discrepancy' | null;
 type Command =
@@ -181,7 +187,7 @@ function TransferLines({ transfer }: { transfer: StockTransfer }) {
             <h3>
               {line.line_no}. {line.item}
             </h3>
-            <dl className="adjustment-metadata">
+            <dl>
               {columns.map((column) => (
                 <div key={column}>
                   <dt>{t(column)}</dt>
@@ -228,7 +234,7 @@ function DiscrepancyList({
             <h3>{statusText(item.category)}</h3>
             <StatusBadge>{statusText(item.status)}</StatusBadge>
           </div>
-          <dl className="adjustment-metadata">
+          <dl>
             <div>
               <dt>{t('line')}</dt>
               <dd>
@@ -259,7 +265,10 @@ function DiscrepancyList({
             </div>
           </dl>
           {item.approval_request_id ? (
-            <Link className="button-link secondary" href={`/approvals/${item.approval_request_id}`}>
+            <Link
+              className="button-link secondary-link"
+              href={`/approvals/${item.approval_request_id}`}
+            >
               {t('discrepancyApproval')}
             </Link>
           ) : null}
@@ -532,12 +541,12 @@ export function StockTransferDetailContent({
   return (
     <PageShell
       eyebrow={t('eyebrow')}
-      title={transfer?.document_no ?? t('detail')}
+      title={transfer ? shortNumber(transfer.document_no) : t('detail')}
       actions={
         <>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="refresh"
+            label={t('refresh')}
             disabled={detail.isFetching || mutation.isPending}
             onClick={() => {
               void Promise.all([
@@ -549,12 +558,8 @@ export function StockTransferDetailContent({
                 }),
               ]);
             }}
-          >
-            {t('refresh')}
-          </button>
-          <Link className="button-link secondary" href={{ pathname: '/inventory/transfers' }}>
-            {t('back')}
-          </Link>
+          />
+          <IconLink icon="back" label={t('back')} href={{ pathname: '/inventory/transfers' }} />
         </>
       }
     >
@@ -583,46 +588,20 @@ export function StockTransferDetailContent({
       {transfer ? (
         <div className={styles.workspace}>
           <TransferNavigation transferId={transfer.id} workspace={workspace} />
-          <TransferMetrics
-            items={[
-              { label: t('serverState'), value: statusText(transfer.effective_workflow_status) },
-              {
-                label: t('approvalStatus'),
-                value: transfer.approval_status ? statusText(transfer.approval_status) : t('none'),
-              },
-              { label: t('lines'), value: transfer.lines.length },
-              { label: t('version'), value: 'v' + transfer.version_no },
-            ]}
-          />
           <TransferWorkflowRail transfer={transfer} />
-          <section className={styles.panel} aria-labelledby="transfer-workspace-heading">
-            <h2 id="transfer-workspace-heading">
-              {t(
-                workspace === 'dispatch'
-                  ? 'workspaceDispatch'
-                  : workspace === 'receive'
-                    ? 'workspaceReceive'
-                    : workspace === 'discrepancy'
-                      ? 'workspaceDiscrepancy'
-                      : workspace === 'complete'
-                        ? 'workspaceComplete'
-                        : 'workspaceDetail',
-              )}
-            </h2>
-            <p className={styles.caption}>
-              {t(
-                workspace === 'dispatch'
-                  ? 'dispatchGuide'
-                  : workspace === 'receive'
-                    ? 'receiptGuide'
-                    : workspace === 'discrepancy'
-                      ? 'discrepancyGuide'
-                      : workspace === 'complete'
-                        ? 'completeGuide'
-                        : 'quantitySemantics',
-              )}
-            </p>
-          </section>
+          <PageHelp>
+            {t(
+              workspace === 'dispatch'
+                ? 'dispatchGuide'
+                : workspace === 'receive'
+                  ? 'receiptGuide'
+                  : workspace === 'discrepancy'
+                    ? 'discrepancyGuide'
+                    : workspace === 'complete'
+                      ? 'completeGuide'
+                      : 'quantitySemantics',
+            )}
+          </PageHelp>
           <WorkflowNotice transfer={transfer} />
           {workspace === 'discrepancy' ? discrepancyPanel : null}
           {hasPhysicalDispatch(transfer) &&
@@ -638,19 +617,12 @@ export function StockTransferDetailContent({
           {editor === 'dispatch' && canDispatch ? (
             <section className="card adjustment-editor" aria-labelledby="transfer-dispatch-heading">
               <h2 id="transfer-dispatch-heading">{t('dispatch')}</h2>
-              <div className={styles.split}>
-                <TransferDispatchForm
-                  transfer={transfer}
-                  pending={mutation.isPending}
-                  onCancel={() => setEditor(null)}
-                  onSubmit={(body) => mutation.mutate({ kind: 'dispatch', body })}
-                />
-                <aside className={styles.panel}>
-                  <h3>{t('serverState')}</h3>
-                  <p>{statusText(transfer.effective_workflow_status)}</p>
-                  <p className={styles.caption}>{t('dispatchGuide')}</p>
-                </aside>
-              </div>
+              <TransferDispatchForm
+                transfer={transfer}
+                pending={mutation.isPending}
+                onCancel={() => setEditor(null)}
+                onSubmit={(body) => mutation.mutate({ kind: 'dispatch', body })}
+              />
             </section>
           ) : null}
           {workspace === 'receive' && !canReceive ? (
@@ -659,19 +631,12 @@ export function StockTransferDetailContent({
           {editor === 'receipt' && canReceive ? (
             <section className="card adjustment-editor" aria-labelledby="transfer-receipt-heading">
               <h2 id="transfer-receipt-heading">{t('receive')}</h2>
-              <div className={styles.split}>
-                <TransferReceiptForm
-                  transfer={transfer}
-                  pending={mutation.isPending}
-                  onCancel={() => setEditor(null)}
-                  onSubmit={(body) => mutation.mutate({ kind: 'receipt', body })}
-                />
-                <aside className={styles.panel}>
-                  <h3>{t('serverState')}</h3>
-                  <p>{statusText(transfer.effective_workflow_status)}</p>
-                  <p className={styles.caption}>{t('receiptGuide')}</p>
-                </aside>
-              </div>
+              <TransferReceiptForm
+                transfer={transfer}
+                pending={mutation.isPending}
+                onCancel={() => setEditor(null)}
+                onSubmit={(body) => mutation.mutate({ kind: 'receipt', body })}
+              />
             </section>
           ) : null}
 
@@ -679,10 +644,10 @@ export function StockTransferDetailContent({
             <div className={styles.column}>
               <section className="card" aria-labelledby="transfer-overview-heading">
                 <div className="adjustment-list-heading">
-                  <h2 id="transfer-overview-heading">{t('document')}</h2>
+                  <h2 id="transfer-overview-heading">{t('detail')}</h2>
                   <StatusBadge>{statusText(transfer.effective_workflow_status)}</StatusBadge>
                 </div>
-                <dl className="adjustment-metadata">
+                <dl>
                   <div>
                     <dt>{t('sourceWarehouse')}</dt>
                     <dd>
@@ -700,10 +665,6 @@ export function StockTransferDetailContent({
                         id={transfer.destination_warehouse_id}
                       />
                     </dd>
-                  </div>
-                  <div>
-                    <dt>{t('status')}</dt>
-                    <dd>{statusText(transfer.status)}</dd>
                   </div>
                   <div>
                     <dt>{t('approvalStatus')}</dt>
@@ -740,7 +701,7 @@ export function StockTransferDetailContent({
                 <TechnicalData rows={[[t('version'), `v${transfer.version_no}`]]} />
                 {transfer.approval_request_id ? (
                   <Link
-                    className="button-link secondary"
+                    className="button-link secondary-link"
                     href={`/approvals/${transfer.approval_request_id}`}
                   >
                     {t('approvalRequest')}
@@ -791,7 +752,7 @@ export function StockTransferDetailContent({
                 ) : null}
                 {canReadPostingEvidence && reconciliation.isSuccess && reconciliation.data ? (
                   <>
-                    <dl className="adjustment-metadata">
+                    <dl>
                       <div>
                         <dt>{t('postingCount')}</dt>
                         <dd>{reconciliation.data.posting_count}</dd>
@@ -831,69 +792,67 @@ export function StockTransferDetailContent({
             (editor === 'dispatch' && !canDispatch) ||
             (editor === 'receipt' && !canReceive)) &&
           (canEdit || canRequest || canCancel || canDispatch || canReceive || canComplete) ? (
-            <section className="card" aria-label={t('status')}>
-              <div className="page-actions">
-                {canEdit ? (
-                  <button type="button" className="secondary" onClick={() => setEditor('draft')}>
-                    {t('editDraft')}
+            <HeaderActions>
+              {canEdit ? (
+                <button type="button" className="secondary" onClick={() => setEditor('draft')}>
+                  {t('editDraft')}
+                </button>
+              ) : null}
+              {canRequest ? (
+                <button
+                  type="button"
+                  disabled={mutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('confirmRequest'))) mutation.mutate({ kind: 'request' });
+                  }}
+                >
+                  {t('requestApproval')}
+                </button>
+              ) : null}
+              {canCancel ? (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={mutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('confirmCancel'))) mutation.mutate({ kind: 'cancel' });
+                  }}
+                >
+                  {t('cancel')}
+                </button>
+              ) : null}
+              {canDispatch ? (
+                <button type="button" onClick={() => setEditor('dispatch')}>
+                  {t('dispatch')}
+                </button>
+              ) : null}
+              {canReceive ? (
+                <>
+                  <button type="button" onClick={() => setEditor('receipt')}>
+                    {t('receive')}
                   </button>
-                ) : null}
-                {canRequest ? (
-                  <button
-                    type="button"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confirmRequest'))) mutation.mutate({ kind: 'request' });
-                    }}
+                  <Link
+                    className="button-link secondary-link"
+                    href={`/inventory/transfers/${transfer.id}/receive` as Route}
                   >
-                    {t('requestApproval')}
-                  </button>
-                ) : null}
-                {canCancel ? (
-                  <button
-                    type="button"
-                    className="danger"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confirmCancel'))) mutation.mutate({ kind: 'cancel' });
-                    }}
-                  >
-                    {t('cancel')}
-                  </button>
-                ) : null}
-                {canDispatch ? (
-                  <button type="button" onClick={() => setEditor('dispatch')}>
-                    {t('dispatch')}
-                  </button>
-                ) : null}
-                {canReceive ? (
-                  <>
-                    <button type="button" onClick={() => setEditor('receipt')}>
-                      {t('receive')}
-                    </button>
-                    <Link
-                      className="button-link secondary"
-                      href={`/inventory/transfers/${transfer.id}/receive` as Route}
-                    >
-                      {t('receivingWorkspace')}
-                    </Link>
-                  </>
-                ) : null}
-                {canComplete ? (
-                  <button
-                    type="button"
-                    disabled={mutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confirmComplete'))) {
-                        mutation.mutate({ kind: 'complete' });
-                      }
-                    }}
-                  >
-                    {t('complete')}
-                  </button>
-                ) : null}
-              </div>
-            </section>
+                    {t('receivingWorkspace')}
+                  </Link>
+                </>
+              ) : null}
+              {canComplete ? (
+                <button
+                  type="button"
+                  disabled={mutation.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('confirmComplete'))) {
+                      mutation.mutate({ kind: 'complete' });
+                    }
+                  }}
+                >
+                  {t('complete')}
+                </button>
+              ) : null}
+            </HeaderActions>
           ) : null}
         </div>
       ) : null}

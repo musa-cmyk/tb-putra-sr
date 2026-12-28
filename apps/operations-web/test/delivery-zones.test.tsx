@@ -68,8 +68,10 @@ describe('ZONE-01 pengaturan zona ongkir', () => {
         init?.method === 'POST' ? respond({ ...zone2, name: 'Zona 3' }) : respond([zone2]),
       );
     render(<DeliveryZoneWorkspace />, { wrapper });
-    expect(await screen.findByText(/Zona 2 · Rp 50\.000/u)).toBeInTheDocument();
+    expect(await screen.findByText('Zona 2')).toBeInTheDocument();
+    expect(screen.getByText('Rp 50.000')).toBeInTheDocument();
     expect(screen.getByText('Desa Sambi, Desa Demangan')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Tambah zona'));
     const save = screen.getByRole('button', { name: 'Simpan zona' });
     fireEvent.change(screen.getByLabelText('Nama zona'), { target: { value: 'Zona 3' } });
     expect(save).toBeDisabled();

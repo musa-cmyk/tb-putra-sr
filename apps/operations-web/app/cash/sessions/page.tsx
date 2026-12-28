@@ -7,6 +7,7 @@ import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
 import { cashReadMessages } from './cash-session-read-i18n';
 import { CashSessionList } from './cash-session-read-workspace';
+import { HeaderActions } from '../../components/tidy';
 
 export default function CashSessionsPage() {
   const { locale } = useLocale();
@@ -21,11 +22,11 @@ export default function CashSessionsPage() {
         title={cashReadMessages[locale].title}
       >
         {canOpen ? (
-          <p>
+          <HeaderActions>
             <Link className="button-link" href={{ pathname: '/cash/sessions/new' }}>
               {locale === 'en-US' ? 'Open cash drawer' : 'Buka kas'}
             </Link>
-          </p>
+          </HeaderActions>
         ) : null}
         <CashSessionList enabled />
       </PageShell>

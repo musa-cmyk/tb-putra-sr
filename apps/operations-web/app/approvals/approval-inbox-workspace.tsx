@@ -22,8 +22,24 @@ import {
   type ApprovalVisibility,
 } from './approval-ui';
 import { approvalActionCodes, useApprovalWords } from './approval-words';
+import { IconButton } from '../components/tidy';
+import { readableEntries } from './approval-view';
 
 const visibilityModes: ApprovalVisibility[] = ['ASSIGNED', 'REQUESTED_BY_ME', 'ALL_VISIBLE'];
+
+/** The inbox shows a few short facts per request; the lists and notes are on the request page. */
+function shortFacts(summary: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    readableEntries(summary)
+      .filter(
+        ([key, value]) =>
+          !['status', 'reason_code_id', 'notes', 'note', 'reason'].includes(key) &&
+          ['string', 'number'].includes(typeof value) &&
+          String(value).length <= 60,
+      )
+      .slice(0, 3),
+  );
+}
 
 export function ApprovalInboxContent() {
   const { accessToken, profile } = useSession();
@@ -110,8 +126,7 @@ export function ApprovalInboxContent() {
         ))}
       </div>
 
-      <details className="card approval-filters">
-        <summary>{t('approvalFilters')}</summary>
+      <section className="card approval-filters filter-form" aria-label={t('approvalFilters')}>
         {filterError ? (
           <Notice kind="error">
             <span id="approval-filter-error">{filterError}</span>
@@ -180,7 +195,17 @@ export function ApprovalInboxContent() {
             />
           </div>
         </div>
-        <details className="stock-technical">
+        <div className="filter-actions">
+          <IconButton
+            icon="search"
+            tone="primary"
+            label={t('approvalApplyFilters')}
+            type="submit"
+            onClick={applyFilters}
+          />
+          <IconButton icon="close" label={t('approvalClearFilters')} onClick={clearFilters} />
+        </div>
+        <details className="filter-more">
           <summary>{t('approvalTechnicalFilter')}</summary>
           <div className="field">
             <label htmlFor="approval-subject-filter">{t('approvalSubjectType')}</label>
@@ -193,15 +218,7 @@ export function ApprovalInboxContent() {
             />
           </div>
         </details>
-        <div className="page-actions">
-          <button type="button" onClick={applyFilters}>
-            {t('approvalApplyFilters')}
-          </button>
-          <button type="button" className="secondary" onClick={clearFilters}>
-            {t('approvalClearFilters')}
-          </button>
-        </div>
-      </details>
+      </section>
 
       <section className="approval-results" aria-live="polite" aria-busy={inbox.isLoading}>
         {inbox.isLoading ? (
@@ -230,10 +247,10 @@ export function ApprovalInboxContent() {
           </Notice>
         ) : null}
         {inbox.data?.items.length ? (
-          <ul className="approval-list" aria-label={t('approvalInbox')}>
+          <ul className="row-list approval-rows" aria-label={t('approvalInbox')}>
             {inbox.data.items.map((item) => (
-              <li className="card approval-list-item" key={item.id}>
-                <div className="approval-list-heading">
+              <li key={item.id}>
+                <div className="row-title">
                   <div>
                     {words.action(item.action_code) ? null : (
                       <p className="eyebrow">{item.action_code}</p>
@@ -246,19 +263,15 @@ export function ApprovalInboxContent() {
                   </div>
                   <StatusBadge>{t(statusMessageKeys[item.effective_status])}</StatusBadge>
                 </div>
-                <ApprovalData
-                  data={{ ...item.subject_summary, status: undefined }}
-                  names={names}
-                  empty={<p className="muted">{t('approvalOpenForDetail')}</p>}
-                />
-                <dl className="approval-metadata">
+                <ApprovalData data={shortFacts(item.subject_summary)} names={names} empty={null} />
+                <dl className="approval-who">
                   <div>
                     <dt>{t('approvalMaker')}</dt>
                     <dd>{item.maker.full_name ?? item.maker.username}</dd>
                   </div>
                   <div>
                     <dt>{t('approvalRequestedAt')}</dt>
-                    <dd>{formatDateTime(item.requested_at, 'medium')}</dd>
+                    <dd>{formatDateTime(item.requested_at)}</dd>
                   </div>
                   {item.expires_at ? (
                     <div>
@@ -285,30 +298,26 @@ export function ApprovalInboxContent() {
 
       {inbox.data?.items.length ? (
         <nav className="approval-pagination" aria-label={t('approvalPagination')}>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="back"
+            label={t('approvalPreviousPage')}
             disabled={cursorHistory.length === 0}
             onClick={() => {
               const previous = cursorHistory.at(-1);
               setCursorHistory((current) => current.slice(0, -1));
               setCursor(previous || undefined);
             }}
-          >
-            {t('approvalPreviousPage')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="next"
+            label={t('approvalNextPage')}
             disabled={!inbox.data.nextCursor}
             onClick={() => {
               if (!inbox.data?.nextCursor) return;
               setCursorHistory((current) => [...current, cursor ?? '']);
               setCursor(inbox.data.nextCursor);
             }}
-          >
-            {t('approvalNextPage')}
-          </button>
+          />
         </nav>
       ) : null}
     </PageShell>

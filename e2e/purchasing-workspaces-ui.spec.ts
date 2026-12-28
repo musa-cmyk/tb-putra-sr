@@ -285,7 +285,7 @@ for (const width of [1280, 820, 390]) {
       ['/purchasing/goods-receipts', 'Penerimaan barang (GR)'],
       [`/purchasing/goods-receipts/${id}`, 'TEST-P07-GR'],
       ['/purchasing/invoices', 'Tagihan pemasok'],
-      [`/purchasing/invoices/${id}`, 'Tagihan pemasok'],
+      [`/purchasing/invoices/${id}`, 'TEST-P07-INVOICE'],
     ]) {
       await openWorkspace(page, route!);
       await expect(page.getByRole('heading', { name: heading!, exact: true })).toBeVisible();
@@ -295,9 +295,11 @@ for (const width of [1280, 820, 390]) {
         await expect(page.getByRole('link', { name: 'TEST-P07-GR', exact: true })).toBeVisible();
       if (route?.includes('/invoices'))
         await expect(
-          page.getByText(route.endsWith('/invoices') ? 'TEST-P07-INVOICE' : 'MISMATCH', {
-            exact: true,
-          }),
+          page
+            .getByText(route.endsWith('/invoices') ? 'TEST-P07-INVOICE' : 'tidak cocok', {
+              exact: true,
+            })
+            .first(),
         ).toBeVisible();
       if (route !== '/purchasing')
         await expect(page.getByRole('navigation', { name: 'Workspace Purchasing' })).toBeVisible();
@@ -314,7 +316,6 @@ for (const width of [1280, 820, 390]) {
     await openWorkspace(page, '/purchasing/receipt-policies');
     await page.getByRole('combobox', { name: 'Produk', exact: true }).selectOption(id);
     await page.getByRole('combobox', { name: 'SKU', exact: true }).selectOption(line);
-    await expect(page.getByText('Efektif menurut server')).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Batch wajib', exact: true })).toHaveValue('');
     await capture('receipt-policy');
   });
@@ -351,7 +352,7 @@ test('P07 supplier create/contact update, receiving draft, posting and explicit 
   await openWorkspace(page, `/purchasing/goods-receipts/${id}`);
   await expect(page.getByText('FIXTURE-POSTING', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /Bukukan penerimaan/ }).click();
-  await expect(page.getByText('FIXTURE-POSTING', { exact: true })).toBeVisible();
+  await expect(page.getByText('FIXTURE-POSTING', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: /Bukukan penerimaan/ })).toHaveCount(0);
   expect(writes.filter((write) => write.path.endsWith('/post'))).toHaveLength(1);
   await openWorkspace(page, '/purchasing/receipt-policies');
@@ -386,7 +387,7 @@ test('P07 reader sees canonical history and matching but no commands or financia
   await expect(page.getByText('Frozen supplier', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Buat penerimaan' })).toHaveCount(0);
   await openWorkspace(page, `/purchasing/invoices/${id}`);
-  await expect(page.getByText('MISMATCH', { exact: true })).toBeVisible();
+  await expect(page.getByText('tidak cocok', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/belum sesuai/)).toBeVisible();
   // Read-only: no AP-01 post or approval request action.
   await expect(

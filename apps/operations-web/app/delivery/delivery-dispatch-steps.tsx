@@ -133,7 +133,7 @@ export function DeliveryDispatchSteps({
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       {beforeLeaving && can('delivery.assign') ? (
         doc.drivers.length ? (
-          <fieldset disabled={busy} aria-busy={busy}>
+          <fieldset className="form-grid" disabled={busy} aria-busy={busy}>
             <legend>{doc.assignment ? t.reassign : t.assign}</legend>
             <label className="field">
               <span>{t.pickDriver}</span>
@@ -168,7 +168,7 @@ export function DeliveryDispatchSteps({
       ) : null}
       {['WAITING', 'PREPARING'].includes(doc.status) && can('delivery.prepare') ? (
         <div>
-          <p>{t.readyHint}</p>
+          <p className="muted">{t.readyHint}</p>
           <Button disabled={busy} onClick={() => void run('ready', {})}>
             {t.ready}
           </Button>

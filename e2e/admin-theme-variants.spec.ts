@@ -81,7 +81,7 @@ test('PRD-ADM-008 tema editor PO: loading/error/input/disabled tanpa menyimpan',
       await page.getByRole('combobox', { name: 'Pemasok', exact: true }).focus();
       await page.keyboard.press('Tab');
       await expect(
-        page.getByRole('combobox', { name: 'Gudang tujuan', exact: true }),
+        page.getByRole('searchbox', { name: 'Cari pemasok', exact: true }),
       ).toBeFocused();
       proof.push(await checkThemeState(page, info, 'form-disabled', theme, true));
     }
@@ -148,6 +148,9 @@ test('PRD-ADM-008 tema akses: loading/error/formulir nonaktif tanpa undangan/gra
     });
     for (const theme of ['light', 'dark'])
       proof.push(await checkThemeState(page, info, 'error-disabled', theme));
+    // UI-TIDY-01: both forms are folded until someone needs them.
+    await page.locator('summary', { hasText: 'Undang pengguna' }).click();
+    await page.locator('summary', { hasText: 'Buat peran' }).click();
     for (const theme of ['light', 'dark']) {
       await expect(page.getByRole('button', { name: 'Buat undangan', exact: true })).toBeDisabled();
       await expect(page.getByRole('button', { name: 'Buat peran', exact: true })).toBeDisabled();

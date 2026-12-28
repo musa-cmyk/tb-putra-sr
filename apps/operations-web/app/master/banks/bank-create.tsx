@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ApiError, apiRequest } from '../../lib/api';
 import { useLocale } from '../../lib/i18n';
 import { useSession } from '../../providers';
+import { Fold } from '../../components/tidy';
 
 // PAY-NC-01a (Owner decision 2026-11-22, NC-02): the Owner adds the store's destination bank
 // accounts. Only the last four digits are kept (•••• 1234); the full number is never stored.
@@ -113,14 +114,12 @@ export function BankCreate() {
   }
 
   return (
-    <section className="card stack">
-      <h2>{t.title}</h2>
-      <p className="muted">{t.intro}</p>
+    <Fold title={t.title}>
       {masked ? <Notice kind="success">{t.done(masked)}</Notice> : null}
       {state !== 'idle' && state !== 'pending' ? <Notice kind="error">{t[state]}</Notice> : null}
       <form
         aria-label={t.title}
-        className="filter-form"
+        className="form-grid"
         autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
@@ -138,7 +137,7 @@ export function BankCreate() {
             value={draft.code}
             onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })}
           />
-          <small id="bank-code-hint" className="muted">
+          <small id="bank-code-hint" className="tip-text">
             {t.codeHint}
           </small>
         </div>
@@ -174,16 +173,16 @@ export function BankCreate() {
             value={draft.account_no}
             onChange={(e) => setDraft({ ...draft, account_no: e.target.value })}
           />
-          <small id="bank-account-hint" className="muted">
+          <small id="bank-account-hint" className="tip-text">
             {t.accountNoHint}
           </small>
         </div>
-        <div className="filter-actions">
+        <div className="page-actions">
           <button type="submit" disabled={state === 'pending'}>
             {state === 'pending' ? t.saving : t.create}
           </button>
         </div>
       </form>
-    </section>
+    </Fold>
   );
 }

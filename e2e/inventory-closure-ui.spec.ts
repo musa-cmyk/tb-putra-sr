@@ -120,10 +120,9 @@ test('F2-A closure overview and read-only reservation lineage are responsive and
   await expect(page.getByRole('heading', { name: 'Ringkasan persediaan' })).toBeVisible();
   await expect(page.getByText('900.719.925.474.099,1234')).toBeVisible();
   await expect(
-    page.getByText(/Stok yang sedang dikirim antar gudang tidak dihitung/),
+    page.getByLabel(/Stok yang sedang dikirim antar gudang tidak dihitung/),
   ).toBeVisible();
-  // The header and workspace both offer the permission-aware reservation link.
-  await page.getByRole('link', { name: 'Stok dicadangkan', exact: true }).last().click();
+  await openPrimaryLink(page, 'Stok dicadangkan');
   await expect(page).toHaveURL(/\/inventory\/reservations$/);
   await expect(page.getByRole('link', { name: 'TRF-BROWSER' })).toHaveAttribute(
     'href',

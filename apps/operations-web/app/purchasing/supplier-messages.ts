@@ -4,7 +4,8 @@ const id = {
   title: 'Pemasok',
   create: 'Buat konsep',
   draftTitle: 'Konsep Pemasok',
-  scopeNotice: 'Status, snapshot dan scope mengikuti dokumen kanonis.',
+  supplierLabel: 'Pemasok',
+  scopeNotice: 'Klik nomor untuk membuka rincian.',
   pageCount: 'Dokumen di halaman ini',
   pageCountHint: 'Bukan total seluruh perusahaan',
   statusFilter: 'Filter status',
@@ -66,7 +67,8 @@ const en: typeof id = {
   title: 'Suppliers',
   create: 'Create draft',
   draftTitle: 'Supplier draft',
-  scopeNotice: 'Status, snapshots and scope follow canonical records.',
+  supplierLabel: 'Supplier',
+  scopeNotice: 'Click a number to open its details.',
   pageCount: 'Documents on this page',
   pageCountHint: 'Not the company-wide total',
   statusFilter: 'Status filter',
@@ -221,6 +223,9 @@ const purchaseId = {
   baseRemaining: 'Sisa dasar',
   condition: 'Kondisi',
   good: 'Baik',
+  goods: 'Barang',
+  openOrder: 'Buka PO',
+  openApproval: 'Lihat persetujuan',
   damaged: 'Rusak / karantina',
   removeLine: 'Hapus baris',
   addLine: 'Tambah baris',
@@ -231,7 +236,6 @@ const purchaseId = {
     'Berlaku untuk perusahaan yang sedang dipilih. Tanggal mulai ikut dihitung, tanggal akhir tidak. Kedua pilihan boleh Tidak; aturan tetap harus dipilih jelas dan tidak boleh tumpang tindih.',
   reloadPolicy: 'Muat ulang aturan',
   selectedPolicies: 'Aturan SKU terpilih',
-  serverEffective: 'Efektif menurut server',
   loadingPolicy: 'Memuat aturan…',
   emptyPolicy: 'Aturan belum diatur. Pembukuan penerimaan barang (GR) akan ditahan.',
   noEnd: 'tanpa akhir',
@@ -420,6 +424,9 @@ const purchaseEn: typeof purchaseId = {
   baseRemaining: 'Remaining base quantity',
   condition: 'Condition',
   good: 'Good',
+  goods: 'Goods',
+  openOrder: 'Open PO',
+  openApproval: 'View approval',
   damaged: 'Damaged / quarantine',
   removeLine: 'Remove line',
   addLine: 'Add line',
@@ -430,7 +437,6 @@ const purchaseEn: typeof purchaseId = {
     'Company scope follows the active session. The effective interval includes its start and excludes its end. Both choices may be No; policies must still be explicit and must not overlap.',
   reloadPolicy: 'Reload policies',
   selectedPolicies: 'Policies for selected SKU',
-  serverEffective: 'Effective according to server',
   loadingPolicy: 'Loading policies.',
   emptyPolicy: 'No policy exists. GR posting will be blocked.',
   noEnd: 'no end',
@@ -584,7 +590,7 @@ const invoiceId = {
   postMismatch: 'Ajukan ke Pemeriksa',
   mismatchNotice:
     'Tagihan tidak cocok dengan PO/penerimaan barang. Pemeriksa harus menyetujui selisihnya; setelah disetujui tagihan otomatis menjadi hutang.',
-  postedNotice: (amount: string) => `Sudah menjadi hutang. Sisa hutang tagihan ini: Rp ${amount}.`,
+  postedNotice: (amount: string) => `Sudah menjadi hutang. Sisa hutang tagihan ini: ${amount}.`,
   fields: {
     branch_id: 'Cabang',
     purchase_order_id: 'PO asal',
@@ -609,6 +615,7 @@ const invoiceId = {
   commercialVerification: 'Verifikasi komersial',
   verified: 'sesuai',
   unverified: 'belum sesuai / konfigurasi belum lengkap',
+  mismatch: 'tidak cocok',
   variance: 'Selisih nilai',
 };
 const invoiceEn: typeof invoiceId = {
@@ -621,7 +628,7 @@ const invoiceEn: typeof invoiceId = {
   mismatchNotice:
     'This invoice does not match the PO/goods receipt. The checker must approve the variance; once approved it becomes a payable automatically.',
   postedNotice: (amount: string) =>
-    `Posted as payable. Remaining payable on this invoice: Rp ${amount}.`,
+    `Posted as payable. Remaining payable on this invoice: ${amount}.`,
   fields: {
     branch_id: 'Branch',
     purchase_order_id: 'Source PO',
@@ -646,6 +653,7 @@ const invoiceEn: typeof invoiceId = {
   commercialVerification: 'Commercial verification',
   verified: 'matches',
   unverified: 'not yet matching / configuration incomplete',
+  mismatch: 'mismatch',
   variance: 'Amount variance',
 };
 const allId = { ...id, purchase: purchaseId, overviewPage: overviewId, invoice: invoiceId };

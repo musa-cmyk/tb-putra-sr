@@ -184,7 +184,7 @@ export function CustomerDepositWithdrawals({ customerId }: { customerId: string 
   return (
     <div className="stack" aria-label={t.title}>
       <h4>{t.title}</h4>
-      <p>{t.intro}</p>
+      <p className="tip-text">{t.intro}</p>
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       <form className="stack" onSubmit={(e) => void request(e)}>
         <div className="field">

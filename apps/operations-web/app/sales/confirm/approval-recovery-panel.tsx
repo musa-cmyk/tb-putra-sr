@@ -82,7 +82,7 @@ export function ApprovalRecoveryPanel({
     }
   }
   return (
-    <section aria-label="Pemeriksaan dan pemulihan pesanan">
+    <section className="card stack" aria-label="Pemeriksaan dan pemulihan pesanan">
       <h3>Pemeriksaan pesanan</h3>
       <p>
         Keputusan pemeriksaan: <strong>{labels[approval.status] ?? approval.status}</strong>.
@@ -105,26 +105,28 @@ export function ApprovalRecoveryPanel({
         </Notice>
       )}
       {order.status === 'PENDING_APPROVAL' && terminal && (canRevise || canCancel) && (
-        <fieldset disabled={busy}>
+        <fieldset className="card stack" disabled={busy}>
           <legend>Pulihkan pesanan</legend>
           <p>
             Permintaan sebelumnya sudah berakhir. Riwayatnya tetap tersimpan. Pilih revisi atau
             pembatalan sebelum melanjutkan.
           </p>
-          <label htmlFor="approval-recovery-resolution">Tindakan pemulihan</label>{' '}
-          <select
-            id="approval-recovery-resolution"
-            value={selected}
-            onChange={(e) => {
-              setResolution(e.target.value as 'REVISE' | 'CANCEL');
-              setReview(false);
-            }}
-          >
-            {canRevise && <option value="REVISE">Kembalikan untuk revisi</option>}
-            {canCancel && <option value="CANCEL">Batalkan pesanan</option>}
-          </select>
+          <div className="field">
+            <label htmlFor="approval-recovery-resolution">Tindakan pemulihan</label>{' '}
+            <select
+              id="approval-recovery-resolution"
+              value={selected}
+              onChange={(e) => {
+                setResolution(e.target.value as 'REVISE' | 'CANCEL');
+                setReview(false);
+              }}
+            >
+              {canRevise && <option value="REVISE">Kembalikan untuk revisi</option>}
+              {canCancel && <option value="CANCEL">Batalkan pesanan</option>}
+            </select>
+          </div>
           {selected === 'CANCEL' && (
-            <p>
+            <div className="field">
               <label htmlFor="approval-recovery-reason">Alasan pembatalan pemulihan</label>{' '}
               <select
                 id="approval-recovery-reason"
@@ -142,9 +144,9 @@ export function ApprovalRecoveryPanel({
                   </option>
                 ))}
               </select>
-            </p>
+            </div>
           )}
-          <p>
+          <div className="field">
             <label htmlFor="approval-recovery-note">Catatan pemulihan</label>{' '}
             <textarea
               id="approval-recovery-note"
@@ -156,7 +158,7 @@ export function ApprovalRecoveryPanel({
                 setReview(false);
               }}
             />
-          </p>
+          </div>
           {review ? (
             <>
               <Notice>

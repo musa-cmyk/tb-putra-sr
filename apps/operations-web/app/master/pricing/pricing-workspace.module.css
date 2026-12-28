@@ -15,9 +15,12 @@
 .cards {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
 }
 .card {
+  display: grid;
+  gap: 0.75rem;
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 1rem;
@@ -29,29 +32,27 @@
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.card dl {
-  display: grid;
-  gap: 0.5rem;
-}
 .card dd {
   margin: 0;
 }
 .list {
-  display: grid;
-  gap: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.item + .item {
+  border-top: 1px solid var(--line);
 }
 .item {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 2fr) auto;
   align-items: center;
-  gap: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  padding: 0.75rem 1rem;
+  gap: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
   overflow-wrap: anywhere;
 }
-.item dl {
+article.item > dl:has(> div) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
@@ -79,5 +80,8 @@
 @media (max-width: 600px) {
   .item {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .item > .actions {
+    justify-self: end;
   }
 }

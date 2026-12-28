@@ -13,6 +13,7 @@ import {
   type ReferenceKind,
 } from './master-api';
 import { useMasterText } from './master-i18n';
+import { IconButton } from '../components/tidy';
 
 type ReferenceOption = { id: string; code: string; name: string; active: boolean };
 
@@ -103,6 +104,8 @@ function ReferenceSelectInput({
   const nextCursor = options.data?.nextCursor;
   const cyclic = Boolean(nextCursor && view.cursors.includes(nextCursor));
   const failed = options.isError || cyclic;
+  // Searching and paging only help when the list does not fit in the dropdown.
+  const paged = Boolean(nextCursor || view.cursors.length || view.search);
   const rows = failed ? [] : (options.data?.items ?? []);
   const selectedRow = rows.find((item) => item.id === selectedId);
   useEffect(() => {
@@ -139,15 +142,16 @@ function ReferenceSelectInput({
           </option>
         ))}
       </select>
-      <label htmlFor={`${selectId}-search`}>
-        {t('search')} {label}
-      </label>
-      <input
-        id={`${selectId}-search`}
-        value={view.search}
-        maxLength={200}
-        onChange={(event) => setView({ search: event.target.value, cursors: [] })}
-      />
+      {paged ? (
+        <input
+          id={`${selectId}-search`}
+          aria-label={`${t('search')} ${label}`}
+          placeholder={`${t('search')} ${label}`}
+          value={view.search}
+          maxLength={200}
+          onChange={(event) => setView({ search: event.target.value, cursors: [] })}
+        />
+      ) : null}
       {options.isFetching ? <span role="status">{t('loading')}</span> : null}
       {failed ? (
         <Notice kind="error">
@@ -163,31 +167,27 @@ function ReferenceSelectInput({
           </button>
         </Notice>
       ) : null}
-      <div className="reference-pager">
-        <button
-          type="button"
-          className="secondary"
-          aria-label={`${t('previous')} ${label}`}
-          disabled={options.isFetching || view.cursors.length === 0}
-          onClick={() =>
-            setView((current) => ({ ...current, cursors: current.cursors.slice(0, -1) }))
-          }
-        >
-          {t('previous')}
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-label={`${t('next')} ${label}`}
-          disabled={options.isFetching || failed || !nextCursor}
-          onClick={() => {
-            if (nextCursor)
-              setView((current) => ({ ...current, cursors: [...current.cursors, nextCursor] }));
-          }}
-        >
-          {t('next')}
-        </button>
-      </div>
+      {paged ? (
+        <div className="reference-pager">
+          <IconButton
+            icon="back"
+            label={`${t('previous')} ${label}`}
+            disabled={options.isFetching || view.cursors.length === 0}
+            onClick={() =>
+              setView((current) => ({ ...current, cursors: current.cursors.slice(0, -1) }))
+            }
+          />
+          <IconButton
+            icon="next"
+            label={`${t('next')} ${label}`}
+            disabled={options.isFetching || failed || !nextCursor}
+            onClick={() => {
+              if (nextCursor)
+                setView((current) => ({ ...current, cursors: [...current.cursors, nextCursor] }));
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { Protected } from '../components/protected';
 import { ApiError, apiRequest } from '../lib/api';
 import { useLocale } from '../lib/i18n';
 import { useSession } from '../providers';
+import { IconButton } from '../components/tidy';
 
 interface SessionRow {
   id: string;
@@ -150,11 +151,13 @@ export default function SecurityPage() {
         ) : null}
         {!reauthenticationRequired ? (
           <>
-            <section className="card stack" style={{ marginTop: '1rem' }}>
+            <section className="card stack">
               <h2>{t('multiFactorAuthentication')}</h2>
               <p>
                 {t('status')}:{' '}
-                <StatusBadge>{profile?.user.mfa_enabled ? 'ACTIVE' : t('notEnabled')}</StatusBadge>
+                <StatusBadge>
+                  {profile?.user.mfa_enabled ? t('sessionActive') : t('notEnabled')}
+                </StatusBadge>
               </p>
               {!profile?.user.mfa_enabled && !enrollment ? (
                 <Button
@@ -190,7 +193,7 @@ export default function SecurityPage() {
                 </div>
               ) : null}
             </section>
-            <section className="card stack" style={{ marginTop: '1rem' }}>
+            <section className="card stack">
               <h2>{t('activeSessions')}</h2>
               {sessions.isLoading ? <p role="status">{t('loadingSessions')}</p> : null}
               {sessions.isError ? <Notice kind="error">{t('sessionsUnavailable')}</Notice> : null}
@@ -220,21 +223,27 @@ export default function SecurityPage() {
                           ) : null}
                         </td>
                         <td>
-                          <StatusBadge>{session.status}</StatusBadge>
+                          <StatusBadge>
+                            {session.status === 'ACTIVE'
+                              ? t('sessionActive')
+                              : session.status === 'REVOKED'
+                                ? t('sessionRevoked')
+                                : t('sessionExpired')}
+                          </StatusBadge>
                         </td>
                         <td>{formatDateTime(session.auth_time)}</td>
                         <td>{formatDateTime(session.idle_expires_at)}</td>
                         <td>
-                          <Button
-                            className="danger"
-                            type="button"
-                            disabled={session.status !== 'ACTIVE'}
-                            onClick={() => {
-                              void revoke(session);
-                            }}
-                          >
-                            {t('revokeSession')}
-                          </Button>
+                          {session.status === 'ACTIVE' ? (
+                            <IconButton
+                              icon="stop"
+                              tone="danger"
+                              label={t('revokeSession')}
+                              onClick={() => {
+                                void revoke(session);
+                              }}
+                            />
+                          ) : null}
                         </td>
                       </tr>
                     ))}

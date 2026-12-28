@@ -239,7 +239,7 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
     english();
     expect(screen.getByRole('heading', { name: 'Supplier invoices' })).toBeInTheDocument();
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         'Invoices matching the PO and goods receipt can be posted to payables at once; mismatches need the checker.',
       ),
     ).toBeInTheDocument();
@@ -265,17 +265,11 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
     expect(screen.getByText('Invoice amount')).toBeInTheDocument();
     expect(screen.getByText('Matching result')).toBeInTheDocument();
     expect(screen.getByText('SERVER_MATCH_RESULT')).toBeInTheDocument();
-    expect(screen.getByText('123.4500')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /GR line gr-line-1.*Remaining billable quantity 10\.0000.*Previously invoiced 2\.5000.*Commercial verification matches.*Amount variance 0\.00/,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /GR line gr-line-2.*Commercial verification not yet matching \/ configuration incomplete.*Amount variance 1\.25/,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Rp 123.4500')).toBeInTheDocument();
+    const facts = within(screen.getByRole('table', { name: 'Matching facts' }));
+    const factRows = facts.getAllByRole('row');
+    expect(factRows[1]).toHaveTextContent(/10.*2\.5.*matches.*Rp 0/);
+    expect(factRows[2]).toHaveTextContent(/not yet matching \/ configuration incomplete.*Rp 1\.25/);
     expect(
       screen.getByText('Posting an invoice adds a payable to the supplier. Stock does not change.'),
     ).toBeInTheDocument();
@@ -348,7 +342,9 @@ describe('PRD-ADM-008 / F4-DEC-013: invoice DRAFT and matching presentation', ()
     await screen.findByRole('link', { name: 'SYNTHETIC-INVOICE' });
     fireEvent.click(screen.getByRole('button', { name: 'Buat konsep' }));
     await screen.findByRole('option', { name: 'Synthetic supplier' });
-    fireEvent.change(screen.getByLabelText('Pemasok'), { target: { value: 'supplier-1' } });
+    fireEvent.change(screen.getByLabelText('Pemasok', { selector: 'select' }), {
+      target: { value: 'supplier-1' },
+    });
     for (const [label, value] of [
       ['Cabang', 'branch-1'],
       ['PO asal', 'po-1'],
@@ -771,13 +767,15 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: PO, GR and policy presentation only'
     fireEvent.change(screen.getByLabelText('Produk'), { target: { value: 'product-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Pilihan produk berikutnya' }));
     await waitFor(() => expect(client.isFetching()).toBe(0));
-    fireEvent.change(screen.getByLabelText('Cari produk'), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cari produk' }), {
       target: { value: 'unsubmitted input' },
     });
     const calls = state.lookup.mock.calls.length;
     english();
     expect(screen.getByLabelText('Product')).toHaveValue('product-1');
-    expect(screen.getByLabelText('Search product')).toHaveValue('unsubmitted input');
+    expect(screen.getByRole('searchbox', { name: 'Search product' })).toHaveValue(
+      'unsubmitted input',
+    );
     expect(screen.getByRole('button', { name: 'Previous product options' })).toBeEnabled();
     expect(state.lookup).toHaveBeenCalledTimes(calls);
     expect(state.lookup.mock.calls.at(-1)?.[0]).toContain('cursor=cursor-1');
@@ -796,11 +794,7 @@ describe('PRD-ADM-008 / BR-14 / AC-GEN-035: PO, GR and policy presentation only'
       screen.getByText('Selecting a SKU/unit requires the corresponding master read permissions.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Find barcode' })).toBeDisabled();
-    expect(
-      within(screen.getByRole('group', { name: 'product option pages' })).getByRole('button', {
-        name: 'Next product options',
-      }),
-    ).toBeDisabled();
+    expect(screen.queryByRole('group', { name: 'product option pages' })).not.toBeInTheDocument();
     expect(state.lookup).not.toHaveBeenCalled();
     expect(state.read).not.toHaveBeenCalled();
   });

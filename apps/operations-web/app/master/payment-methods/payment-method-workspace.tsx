@@ -1,8 +1,7 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Notice } from '@tbpsr/ui';
+import { Notice, StatusBadge } from '@tbpsr/ui';
 import { useSession } from '../../providers';
 import { useLocale } from '../../lib/i18n';
 import { ApiError } from '../../lib/api';
@@ -18,6 +17,7 @@ import {
 } from './payment-method-api';
 import { paymentMethodMessages } from './payment-method-i18n';
 import { PaymentMethodNameEditor } from './payment-method-name-editor';
+import { HeaderActions, IconButton, IconLink, PageHelp } from '../../components/tidy';
 function useBoundary(enabled: boolean) {
   const s = useSession(),
     context = s.profile?.session.context,
@@ -86,10 +86,10 @@ function List({ enabled }: { enabled: boolean }) {
   return (
     <section className="card stack" aria-busy={enabled && b.allowed && busy}>
       {!enabled ? <Notice>{t.inactiveFeature}</Notice> : null}
-      <p>{t.boundary}</p>
+      <PageHelp>{t.boundary}</PageHelp>
       {!b.allowed ? <Notice kind="error">{t.forbidden}</Notice> : null}
       <form
-        className="stack"
+        className="filter-form"
         aria-label={t.filter}
         onSubmit={(e) => {
           e.preventDefault();
@@ -141,12 +141,11 @@ function List({ enabled }: { enabled: boolean }) {
             ))}
           </select>
         </label>
-        <div>
-          <button type="submit" disabled={!can}>
-            {t.apply}
-          </button>
-          <button
-            type="button"
+        <div className="filter-actions">
+          <IconButton icon="search" tone="primary" label={t.apply} type="submit" disabled={!can} />
+          <IconButton
+            icon="close"
+            label={t.clear}
             disabled={!can}
             onClick={() => {
               if (!can) return;
@@ -157,9 +156,7 @@ function List({ enabled }: { enabled: boolean }) {
               setInvalid(false);
               if (same && !busy) void query.refetch();
             }}
-          >
-            {t.clear}
-          </button>
+          />
         </div>
       </form>
       {invalid ? <Notice kind="error">{t.invalidFilter}</Notice> : null}
@@ -178,21 +175,21 @@ function List({ enabled }: { enabled: boolean }) {
       ) : null}
       {visible ? (
         <>
-          <p>
-            {t.asOf}: {query.data.dataAsOf}
-          </p>
-          <p>{query.data.freshness === 'STALE' ? t.stale : t.current}</p>
+          {query.data.freshness === 'STALE' ? <Notice>{t.stale}</Notice> : null}
           {query.data.items.length ? (
-            <div className="table-scroll">
+            <div className="table-wrap">
               <table>
                 <caption>{t.title}</caption>
                 <thead>
                   <tr>
-                    {[t.code, t.name, t.type, t.status, t.version, t.detail].map((v) => (
+                    {[t.code, t.name, t.type, t.status].map((v) => (
                       <th key={v} scope="col">
                         {v}
                       </th>
                     ))}
+                    <th scope="col">
+                      <span className="sr-only">{t.detail}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -201,16 +198,15 @@ function List({ enabled }: { enabled: boolean }) {
                       <td>{row.code}</td>
                       <td>{row.name}</td>
                       <td>{t.types[row.method_type]}</td>
-                      <td>{row.active ? t.active : t.inactive}</td>
-                      <td>{row.version_no}</td>
                       <td>
-                        <Link
-                          className="button-link secondary-link compact"
+                        <StatusBadge>{row.active ? t.active : t.inactive}</StatusBadge>
+                      </td>
+                      <td>
+                        <IconLink
+                          icon="open"
+                          label={`${t.detail}: ${row.code}`}
                           href={{ pathname: `/master/payment-methods/${row.id}` }}
-                          aria-label={`${t.detail}: ${row.code}`}
-                        >
-                          {t.detail}
-                        </Link>
+                        />
                       </td>
                     </tr>
                   ))}
@@ -223,25 +219,23 @@ function List({ enabled }: { enabled: boolean }) {
         </>
       ) : null}
       <nav className="page-actions" aria-label={t.pagination}>
-        <button
-          type="button"
+        <IconButton
+          icon="back"
+          label={t.previous}
           disabled={!can || busy || cursors.length < 2}
           onClick={() => setCursors(cursors.slice(0, -1))}
-        >
-          {t.previous}
-        </button>
+        />
         <span>
           {t.page} {cursors.length}
         </span>
-        <button
-          type="button"
+        <IconButton
+          icon="next"
+          label={t.next}
           disabled={!can || busy || !query.isSuccess || !query.data.next}
           onClick={() => {
             if (can && !busy && query.data?.next) setCursors([...cursors, query.data.next]);
           }}
-        >
-          {t.next}
-        </button>
+        />
       </nav>
     </section>
   );
@@ -274,10 +268,10 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
       : t.unavailable;
   return (
     <section className="card stack" aria-busy={enabled && b.allowed && query.isFetching}>
-      <Link className="button-link secondary-link" href={{ pathname: '/master/payment-methods' }}>
-        {t.back}
-      </Link>
-      <p>{t.boundary}</p>
+      <HeaderActions>
+        <IconLink icon="back" label={t.back} href={{ pathname: '/master/payment-methods' }} />
+      </HeaderActions>
+      <PageHelp>{t.boundary}</PageHelp>
       {!enabled ? <Notice>{t.inactiveFeature}</Notice> : null}
       {!b.allowed ? <Notice kind="error">{t.forbidden}</Notice> : null}
       {!valid ? <Notice kind="error">{t.invalidLink}</Notice> : null}
@@ -302,10 +296,7 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
           <h2>
             {item.code} — {item.name}
           </h2>
-          <p>
-            {t.asOf}: {query.data.dataAsOf}
-          </p>
-          <p>{query.data.freshness === 'STALE' ? t.stale : t.current}</p>
+          {query.data.freshness === 'STALE' ? <Notice>{t.stale}</Notice> : null}
           <dl>
             {(
               [
@@ -313,7 +304,6 @@ function Detail({ id, enabled }: { id: string; enabled: boolean }) {
                 [t.name, item.name],
                 [t.type, t.types[item.method_type]],
                 [t.status, item.active ? t.active : t.inactive],
-                [t.version, String(item.version_no)],
                 [t.reference, item.requires_reference ? t.yes : t.no],
                 [t.receivable, item.creates_receivable ? t.yes : t.no],
                 [t.deposit, item.creates_deposit ? t.yes : t.no],

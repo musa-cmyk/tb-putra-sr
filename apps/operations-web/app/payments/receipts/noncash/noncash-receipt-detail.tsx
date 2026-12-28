@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { Notice, StatusBadge } from '@tbpsr/ui';
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '../../../lib/api';
 import { useLocale, type Locale } from '../../../lib/i18n';
 import { useSession } from '../../../providers';
 import { formatSalesDecimal } from '../../../sales/orders/sales-decimal';
+import { HeaderActions, IconLink } from '../../../components/tidy';
 
 // PAY-LIST-02: read one transfer/QRIS receipt (PAY-NC-01b) opened from the payment list.
 // GET /api/v1/payment-receipts/{id} returns kind NONCASH for these receipts.
@@ -158,11 +158,9 @@ export function NonCashReceiptDetail({ id }: { id: string }) {
   }, [accessToken, companyId, id, t.notNoncash, t.unknown]);
   return (
     <div className="stack">
-      <p>
-        <Link className="button-link secondary-link" href="/payments/receipts">
-          {t.back}
-        </Link>
-      </p>
+      <HeaderActions>
+        <IconLink icon="back" label={t.back} href="/payments/receipts" />
+      </HeaderActions>
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       {!data && !problem ? <p role="status">{t.loading}</p> : null}
       {data ? (

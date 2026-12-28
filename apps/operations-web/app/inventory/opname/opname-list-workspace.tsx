@@ -5,7 +5,6 @@ import { useInventoryErrorMessage } from '../inventory-errors';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import type { Route } from 'next';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from '../../components/app-header';
@@ -23,6 +22,7 @@ import {
 } from '../inventory-api';
 import { OpnameCreateForm } from './opname-form';
 import { useOpnameText } from './opname-i18n';
+import { DocumentNumber, IconButton, IconLink } from '../../components/tidy';
 
 const statuses: StockOpnameStatus[] = [
   'DRAFT',
@@ -113,9 +113,8 @@ export function StockOpnameListContent() {
         </section>
       ) : null}
 
-      <section className="card inventory-filters" aria-labelledby="opname-filter-heading">
-        <h2 id="opname-filter-heading">{t('filters')}</h2>
-        <form onSubmit={applyFilters}>
+      <section className="card inventory-filters" aria-label={t('filters')}>
+        <form className="filter-form" onSubmit={applyFilters}>
           <div className="grid">
             <label className="field">
               {t('status')}
@@ -138,11 +137,11 @@ export function StockOpnameListContent() {
               onChange={setDraftWarehouse}
             />
           </div>
-          <div className="page-actions">
-            <button type="submit">{t('applyFilters')}</button>
-            <button
-              type="button"
-              className="secondary"
+          <div className="filter-actions">
+            <IconButton icon="search" tone="primary" label={t('applyFilters')} type="submit" />
+            <IconButton
+              icon="close"
+              label={t('clearFilters')}
               onClick={() => {
                 setDraftStatus('');
                 setDraftWarehouse('');
@@ -151,9 +150,7 @@ export function StockOpnameListContent() {
                 setCursor(undefined);
                 setHistory([]);
               }}
-            >
-              {t('clearFilters')}
-            </button>
+            />
           </div>
         </form>
       </section>
@@ -177,17 +174,17 @@ export function StockOpnameListContent() {
           <Notice>{hasFilters ? t('filteredEmpty') : t('empty')}</Notice>
         ) : null}
         {opnames.isSuccess && opnames.data?.items.length ? (
-          <ul className="adjustment-list" aria-label={t('title')}>
+          <ul className="row-list" aria-label={t('title')}>
             {opnames.data.items.map((item) => (
-              <li className="card adjustment-list-item" key={item.id}>
-                <div className="adjustment-list-heading">
-                  <h2>{item.document_no}</h2>
+              <li key={item.id}>
+                <div className="row-title">
+                  <h2>
+                    <DocumentNumber value={item.document_no} />
+                  </h2>
                   <StatusBadge>{statusText(item.effective_workflow_label)}</StatusBadge>
                 </div>
-                <p className={`opname-freeze ${item.freeze_movement ? 'is-frozen' : ''}`}>
-                  {item.freeze_movement ? t('frozen') : t('notFrozen')}
-                </p>
-                <dl className="adjustment-metadata">
+                {item.freeze_movement ? <StatusBadge>{t('frozen')}</StatusBadge> : null}
+                <dl>
                   <div>
                     <dt>{t('warehouse')}</dt>
                     <dd>
@@ -195,20 +192,15 @@ export function StockOpnameListContent() {
                     </dd>
                   </div>
                   <div>
-                    <dt>{t('approvalStatus')}</dt>
-                    <dd>{item.approval_status ? statusText(item.approval_status) : t('none')}</dd>
-                  </div>
-                  <div>
                     <dt>{t('lines')}</dt>
                     <dd>{item.lines.length}</dd>
                   </div>
                 </dl>
-                <Link
-                  className="button-link secondary"
+                <IconLink
+                  icon="open"
+                  label={t('viewDetail')}
                   href={`/inventory/opname/${item.id}` as Route}
-                >
-                  {t('viewDetail')}
-                </Link>
+                />
               </li>
             ))}
           </ul>
@@ -217,30 +209,26 @@ export function StockOpnameListContent() {
 
       {opnames.isSuccess && opnames.data?.items.length ? (
         <nav className="inventory-pagination" aria-label={t('pagination')}>
-          <button
-            type="button"
-            className="secondary"
+          <IconButton
+            icon="back"
+            label={t('previousPage')}
             disabled={history.length === 0}
             onClick={() => {
               const previous = history.at(-1);
               setHistory((current) => current.slice(0, -1));
               setCursor(previous || undefined);
             }}
-          >
-            {t('previousPage')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
+          />
+          <IconButton
+            icon="next"
+            label={t('nextPage')}
             disabled={!opnames.data.nextCursor}
             onClick={() => {
               if (!opnames.data?.nextCursor) return;
               setHistory((current) => [...current, cursor ?? '']);
               setCursor(opnames.data.nextCursor);
             }}
-          >
-            {t('nextPage')}
-          </button>
+          />
         </nav>
       ) : null}
     </PageShell>

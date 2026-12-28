@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, Notice, PageShell, StatusBadge } from '@tbpsr/ui';
+import { Notice, PageShell, StatusBadge } from '@tbpsr/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { AppHeader } from '../../../components/app-header';
 import { Protected } from '../../../components/protected';
@@ -10,6 +10,7 @@ import { useLocale, type Locale } from '../../../lib/i18n';
 import { useSession } from '../../../providers';
 import { receivableMessages, rupiah, type CustomerLedger } from '../receivables-model';
 import { DepositPay } from './deposit-pay';
+import { HeaderActions, IconButton, IconLink } from '../../../components/tidy';
 
 // CRD-01c (Lock API PAY-08): one customer's immutable receivable sub-ledger with open invoices.
 
@@ -28,7 +29,7 @@ export function LedgerView({
   const money = (v: string) => rupiah(v, locale);
   return (
     <section className="stack">
-      <dl className="master-definition-grid">
+      <dl className="card fact-row">
         <div>
           <dt>{t.customer}</dt>
           <dd>
@@ -51,15 +52,12 @@ export function LedgerView({
           <dd>{data.credit ? `${data.credit.payment_term_days} ${t.days}` : t.noProfile}</dd>
         </div>
       </dl>
-      <p className="muted">
-        {t.asOf} {data.as_of_date}.
-      </p>
       {canPay && data.open_invoices.length ? (
-        <div className="page-actions">
+        <HeaderActions>
           <Link className="button-link" href={{ pathname: '/payments/receipts/new' }}>
             {t.pay}
           </Link>
-        </div>
+        </HeaderActions>
       ) : null}
 
       <h2 className="section-title">{t.openInvoices}</h2>
@@ -71,19 +69,23 @@ export function LedgerView({
                 <th scope="col">{t.invoice}</th>
                 <th scope="col">{t.invoiceDate}</th>
                 <th scope="col">{t.dueDate}</th>
-                <th scope="col">{t.original}</th>
-                <th scope="col">{t.remaining}</th>
+                <th scope="col" className="num">
+                  {t.original}
+                </th>
+                <th scope="col" className="num">
+                  {t.remaining}
+                </th>
                 <th scope="col">{t.daysLate}</th>
               </tr>
             </thead>
             <tbody>
               {data.open_invoices.map((i) => (
                 <tr key={i.id}>
-                  <td className="mono">{i.document_no}</td>
+                  <td className="nowrap">{i.document_no}</td>
                   <td>{i.invoice_date}</td>
                   <td>{i.due_date}</td>
-                  <td>{money(i.original_amount)}</td>
-                  <td>
+                  <td className="num">{money(i.original_amount)}</td>
+                  <td className="num">
                     <strong>{money(i.balance)}</strong>
                   </td>
                   <td>
@@ -100,7 +102,7 @@ export function LedgerView({
       )}
 
       <h2 className="section-title">{t.history}</h2>
-      <p className="muted">{t.historyNote}</p>
+      <p className="tip-text">{t.historyNote}</p>
       {data.entries.length ? (
         <div className="table-wrap" tabIndex={0}>
           <table aria-label={t.history}>
@@ -110,8 +112,12 @@ export function LedgerView({
                 <th scope="col">{t.kind}</th>
                 <th scope="col">{t.invoice}</th>
                 <th scope="col">{t.receipt}</th>
-                <th scope="col">{t.change}</th>
-                <th scope="col">{t.after}</th>
+                <th scope="col" className="num">
+                  {t.change}
+                </th>
+                <th scope="col" className="num">
+                  {t.after}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -119,10 +125,10 @@ export function LedgerView({
                 <tr key={e.id}>
                   <td>{formatDateTime(e.occurred_at)}</td>
                   <td>{t.entries[e.entry_type] ?? e.entry_type}</td>
-                  <td className="mono">{e.invoice_document_no ?? '–'}</td>
-                  <td className="mono">{e.receipt_document_no ?? '–'}</td>
-                  <td>{money(e.amount_delta)}</td>
-                  <td>
+                  <td className="nowrap">{e.invoice_document_no ?? '–'}</td>
+                  <td className="nowrap">{e.receipt_document_no ?? '–'}</td>
+                  <td className="num">{money(e.amount_delta)}</td>
+                  <td className="num">
                     <strong>{money(e.running_balance)}</strong>
                   </td>
                 </tr>
@@ -176,16 +182,15 @@ export function CustomerReceivableLedger({ customerId }: { customerId: string })
     <Protected permission="finance.receivable.read">
       <AppHeader />
       <PageShell eyebrow="PAY-08" title={data ? data.customer.name : t.title}>
-        <p>
-          <Link className="button-link secondary-link" href="/finance/receivables">
-            {t.back}
-          </Link>
-        </p>
-        <div className="page-actions">
-          <Button type="button" disabled={loading} onClick={() => void load()}>
-            {t.refresh}
-          </Button>
-        </div>
+        <HeaderActions>
+          <IconLink icon="back" label={t.back} href="/finance/receivables" />
+          <IconButton
+            icon="refresh"
+            label={t.refresh}
+            disabled={loading}
+            onClick={() => void load()}
+          />
+        </HeaderActions>
         {loading ? <p role="status">{t.loading}</p> : null}
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         {data ? (
