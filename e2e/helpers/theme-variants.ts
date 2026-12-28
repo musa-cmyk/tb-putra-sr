@@ -235,6 +235,11 @@ export async function openThemeWorkspace(page: Page, path: string) {
   await expect(page).toHaveURL(new RegExp(path + '$'));
 }
 
+async function setTheme(page: Page, theme: string) {
+  if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+    await page.locator('#theme-switch').click();
+}
+
 export async function checkThemeState(
   page: Page,
   info: TestInfo,
@@ -242,8 +247,8 @@ export async function checkThemeState(
   theme: string,
   screenshot = false,
 ) {
-  const opened = await openPrimaryNav(page);
-  await page.locator('#theme-select').selectOption(theme);
+  // The switch sits in the top bar, which the open menu covers on a phone.
+  await setTheme(page, theme);
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(page.locator('#language-select')).toHaveValue('id-ID');
   expect(
@@ -251,13 +256,16 @@ export async function checkThemeState(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBe(true);
-  await page.locator('#theme-select').focus();
-  await expect(page.locator('#theme-select')).toBeFocused();
+  // By keyboard, the way the focus ring is meant to be seen (a pointer press shows none).
+  await page.locator('#language-select').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#theme-switch')).toBeFocused();
   expect(
     await page
-      .locator('#theme-select')
+      .locator('#theme-switch')
       .evaluate((element) => getComputedStyle(element).outlineStyle),
   ).toBe('solid');
+  const opened = await openPrimaryNav(page);
   const violations = (await new AxeBuilder({ page }).analyze()).violations;
   expect(violations).toEqual([]);
   if (screenshot)
@@ -277,8 +285,8 @@ export async function finishThemeCase(
   const palettes = [];
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ media: 'screen' });
+    await setTheme(page, theme);
     await openPrimaryNav(page);
-    await page.locator('#theme-select').selectOption(theme);
     await page.emulateMedia({ media: 'print' });
     palettes.push(
       await page.getByRole('main').evaluate((element) => ({
@@ -288,11 +296,11 @@ export async function finishThemeCase(
         scheme: getComputedStyle(document.documentElement).colorScheme,
       })),
     );
-    await expect(page.locator('#theme-select')).toBeHidden();
+    await expect(page.locator('#theme-switch')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await closePrimaryNav(page);
   }
   expect(palettes[1]).toEqual(palettes[0]);
-  await page.emulateMedia({ media: 'screen' });
-  await closePrimaryNav(page);
   await writeFile(
     info.outputPath('theme-variants-proof.json'),
     JSON.stringify(

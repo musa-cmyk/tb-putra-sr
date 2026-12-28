@@ -134,9 +134,9 @@ export function TopBar({
       <div className="topbar-end">
         <StoreClock en={en} />
         {bell}
-        {/* UI-TOP-02: language and theme sit beside the clock, as icons with their own select. */}
+        {/* UI-TOP-02: language and theme sit beside the clock, the theme as a sun or moon only. */}
         <LanguageSwitch compact />
-        <ThemeSwitch compact />
+        <ThemeSwitch />
       </div>
     </section>
   );

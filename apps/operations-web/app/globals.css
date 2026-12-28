@@ -504,7 +504,11 @@ button.sidebar-toggle {
   overflow-wrap: anywhere;
 }
 .sidebar-context {
-  color: #a9a39c;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+  color: #c9c3bc;
   font-size: 0.86rem;
 }
 .sidebar-nav {
@@ -2160,7 +2164,7 @@ div:not([class]):has(> button + button):not(:has(> :not(button, .button-link, sp
   min-width: 1.3rem;
   padding: 0.05rem 0.3rem;
   border-radius: 99px;
-  background: var(--brand);
+  background: #c8102e;
   color: #ffffff;
   font-size: 0.72rem;
   line-height: 1.2rem;
@@ -2998,7 +3002,7 @@ fieldset.card > legend + * {
   display: contents;
 }
 
-button:has(> svg):not(.icon-button, .shortcut, .bell-button),
+button:has(> svg):not(.icon-button, .shortcut, .bell-button, .theme-switch),
 .button-link:has(> svg):not(.icon-button) {
   display: inline-flex;
   align-items: center;
@@ -3553,11 +3557,11 @@ button.refuse:hover:not(:disabled) {
   .notice {
     animation: enter 220ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
-  .bell-button:has(.bell-badge) > .ui-icon {
+  .bell-button[data-ring] > .ui-icon {
     transform-origin: 50% 10%;
     animation: ring 600ms 400ms ease-in-out;
   }
-  .bell-badge {
+  .bell-button[data-ring] > .bell-badge {
     animation: pop 220ms 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
 
@@ -3617,4 +3621,45 @@ button.refuse:hover:not(:disabled) {
   .row-list > :hover {
     background: color-mix(in srgb, var(--move) 5%, transparent);
   }
+}
+
+/* UI-BADGE-01 (Owner 2026-12-28): numbers in the side menu, theme as one icon, branch by name. */
+.sidebar-context .ui-icon {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.menu-badge {
+  flex: none;
+  min-width: 1.45rem;
+  margin-left: auto;
+  padding: 0 0.4rem;
+  border-radius: 99px;
+  background: #f2b84b;
+  color: #1a1302;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45rem;
+  text-align: center;
+}
+.menu-badge[data-tone='bad'] {
+  background: #c8102e;
+  color: #ffffff;
+}
+button.theme-switch {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+button.theme-switch:hover {
+  border-color: var(--brand);
+  background: var(--error-paper);
+}
+.bell-panel [data-tone='wait'] > a .ui-icon {
+  color: var(--wait);
 }

@@ -25,15 +25,29 @@ describe('PRD-ADM-008/AC-GEN-035 preferensi tema aplikasi', () => {
     const user = userEvent.setup();
     view();
     await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'light'));
-    await user.selectOptions(screen.getByLabelText('Tema'), 'dark');
+    await user.click(screen.getByRole('switch', { name: 'Tema gelap' }));
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(localStorage.getItem(themePreferenceKey)).toBe('dark');
     expect(fetch).not.toHaveBeenCalled();
   });
+  it('UI-BADGE-01 hanya ikon tanpa tulisan, dan tekan lagi kembali terang', async () => {
+    const user = userEvent.setup();
+    view();
+    const button = screen.getByRole('switch', { name: 'Tema gelap' });
+    expect(button).toHaveTextContent('');
+    expect(button.querySelector('svg.ui-icon')).not.toBeNull();
+    expect(button).not.toBeChecked();
+    const sun = button.innerHTML;
+    await user.click(button);
+    expect(button.innerHTML).not.toBe(sun);
+    expect(button).toHaveAttribute('data-tip', 'Ganti ke tema terang');
+    await user.click(button);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+  });
   it('memulihkan gelap yang tersimpan', async () => {
     localStorage.setItem(themePreferenceKey, 'dark');
     view();
-    await waitFor(() => expect(screen.getByLabelText('Tema')).toHaveValue('dark'));
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Tema gelap' })).toBeChecked());
   });
   it('nilai tersimpan tak dikenal kembali terang', async () => {
     localStorage.setItem(themePreferenceKey, 'unexpected');
@@ -53,20 +67,19 @@ describe('PRD-ADM-008/AC-GEN-035 preferensi tema aplikasi', () => {
     });
     const user = userEvent.setup();
     view();
-    await user.selectOptions(screen.getByLabelText('Tema'), 'dark');
-    expect(screen.getByLabelText('Tema')).toHaveValue('dark');
+    await user.click(screen.getByRole('switch', { name: 'Tema gelap' }));
+    expect(screen.getByRole('switch', { name: 'Tema gelap' })).toBeChecked();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     await user.selectOptions(screen.getByLabelText('Bahasa'), 'en-US');
-    expect(screen.getByLabelText('Theme')).toHaveValue('dark');
+    expect(screen.getByRole('switch', { name: 'Dark theme' })).toBeChecked();
     expect(document.documentElement.lang).toBe('en-US');
   });
   it('bahasa berubah tanpa mengubah tema atau key bahasa', async () => {
     const user = userEvent.setup();
     view();
-    await user.selectOptions(screen.getByLabelText('Tema'), 'dark');
+    await user.click(screen.getByRole('switch', { name: 'Tema gelap' }));
     await user.selectOptions(screen.getByLabelText('Bahasa'), 'en-US');
-    expect(screen.getByLabelText('Theme')).toHaveValue('dark');
-    expect(screen.getByRole('option', { name: 'Dark' })).toHaveAttribute('value', 'dark');
+    expect(screen.getByRole('switch', { name: 'Dark theme' })).toBeChecked();
     expect(localStorage.getItem('tbpsr-locale')).toBe('en-US');
   });
   it('perubahan tab lain hanya mengikuti key tema', async () => {
@@ -77,11 +90,11 @@ describe('PRD-ADM-008/AC-GEN-035 preferensi tema aplikasi', () => {
         new StorageEvent('storage', { key: themePreferenceKey, newValue: 'dark' }),
       ),
     );
-    expect(screen.getByLabelText('Tema')).toHaveValue('dark');
+    expect(screen.getByRole('switch', { name: 'Tema gelap' })).toBeChecked();
     await act(() =>
       window.dispatchEvent(new StorageEvent('storage', { key: 'tbpsr-locale', newValue: 'en-US' })),
     );
-    expect(screen.getByLabelText('Tema')).toHaveValue('dark');
+    expect(screen.getByRole('switch', { name: 'Tema gelap' })).toBeChecked();
   });
   it('unmount membersihkan listener preference', async () => {
     const current = view();
