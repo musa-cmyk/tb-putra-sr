@@ -31,7 +31,10 @@ function places(rows: unknown): NamedPlace[] {
     : [];
 }
 
-export function usePlaceNames(enabled = true, { places: withPlaces = true } = {}) {
+export function usePlaceNames(
+  enabled = true,
+  { places: withPlaces = true, people: withPeople = true } = {},
+) {
   const { accessToken, profile } = useSession();
   const companyId = profile?.session.context.company_id;
   const own = profile?.user;
@@ -52,7 +55,7 @@ export function usePlaceNames(enabled = true, { places: withPlaces = true } = {}
   });
   const users = useQuery({
     queryKey: ['people-names', ...scope],
-    enabled: ready && Boolean(profile?.permissions.includes('admin.user.read')),
+    enabled: ready && withPeople && Boolean(profile?.permissions.includes('admin.user.read')),
     queryFn: async () => {
       const { data } = await apiRequest<unknown>('/api/v1/users?limit=100', context);
       return Array.isArray(data)

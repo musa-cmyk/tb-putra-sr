@@ -44,6 +44,9 @@ vi.mock('../app/lib/i18n', () => ({
   }),
   LanguageSwitch: () => <span>Bahasa</span>,
 }));
+vi.mock('../app/lib/place-names', () => ({
+  usePlaceNames: () => ({ branch: () => 'Toko Pusat', counter: () => undefined }),
+}));
 vi.mock('../app/lib/theme', () => ({ ThemeSwitch: () => <span>Tema</span> }));
 vi.mock('../app/master/customers/customer-i18n', () => ({
   useCustomerMessages: () => ({ title: 'Pelanggan' }),

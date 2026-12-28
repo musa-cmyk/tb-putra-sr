@@ -16,9 +16,6 @@ export type Locale = 'id-ID' | 'en-US';
 const messages = {
   'id-ID': {
     language: 'Bahasa',
-    theme: 'Tema',
-    lightTheme: 'Terang',
-    darkTheme: 'Gelap',
     indonesian: 'Indonesia',
     english: 'English',
     home: 'Beranda',
@@ -290,9 +287,6 @@ const messages = {
   },
   'en-US': {
     language: 'Language',
-    theme: 'Theme',
-    lightTheme: 'Light',
-    darkTheme: 'Dark',
     indonesian: 'Indonesia',
     english: 'English',
     home: 'Home',

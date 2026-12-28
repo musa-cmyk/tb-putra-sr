@@ -4,7 +4,9 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { badgeText, menuBadges, useAttention } from '../lib/attention';
 import { useLocale } from '../lib/i18n';
+import { usePlaceNames } from '../lib/place-names';
 import { areaOf } from './areas';
 import { Icon, type IconName } from './icons';
 import { MakerCredit } from './maker-credit';
@@ -92,12 +94,23 @@ export function useSidebarScroll() {
   return ref;
 }
 
+/** UI-BADGE-01: names the branch (and counter) in use, not just "selected branch". */
+function PlaceInUse({ branchId, counterId }: { branchId: string; counterId?: string | null }) {
+  const { t } = useLocale();
+  const places = usePlaceNames(true, { people: false });
+  const branch = places.branch(branchId) ?? t('selectedBranch');
+  const counter = places.counter(counterId);
+  return <span>{counter ? `${branch}, ${counter}` : branch}</span>;
+}
+
 export function AppHeader() {
   const sidebarNav = useSidebarScroll();
   const { profile, logout } = useSession();
   const { t, locale } = useLocale();
   const customerMessages = useCustomerMessages();
   const pathname = usePathname();
+  const attention = useAttention();
+  const badges = menuBadges(attention.entries);
   const [open, setOpen] = useState(false);
   const context = profile?.session.context;
   const permissions = profile?.permissions ?? [];
@@ -407,20 +420,36 @@ export function AppHeader() {
     ...visibleGroups.flatMap((group) => group.items.map((item) => item.href)),
     ...accountLinks.map((item) => item.href),
   ]);
-  const link = (item: { href: Route; label: string; icon: IconName }) => (
-    <Link
-      key={item.href}
-      href={item.href}
-      className="sidebar-link"
-      data-area={item.href === '/' ? undefined : areaOf(item.href)}
-      aria-current={active === item.href ? 'page' : undefined}
-      data-tip={menuHelp[item.href]?.[en ? 1 : 0]}
-      data-tip-side="right"
-    >
-      <Icon name={item.icon} size={18} />
-      <span>{item.label}</span>
-    </Link>
-  );
+  const link = (item: { href: Route; label: string; icon: IconName }) => {
+    const badge = badges.get(item.href);
+    const note = badge ? `menu-note${item.href.replaceAll('/', '-')}` : undefined;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className="sidebar-link"
+        data-area={item.href === '/' ? undefined : areaOf(item.href)}
+        aria-current={active === item.href ? 'page' : undefined}
+        data-tip={menuHelp[item.href]?.[en ? 1 : 0]}
+        data-tip-side="right"
+        aria-describedby={note}
+      >
+        <Icon name={item.icon} size={18} />
+        <span>{item.label}</span>
+        {badge ? (
+          <>
+            <span className="menu-badge" data-tone={badge.tone} aria-hidden="true">
+              {badgeText(badge.count)}
+            </span>
+            {/* Hidden from view and from the link's name, read as its description. */}
+            <span id={note} hidden>
+              {badge.text}
+            </span>
+          </>
+        ) : null}
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -453,7 +482,12 @@ export function AppHeader() {
           <div className="sidebar-who">
             <strong className="sidebar-user">{profile?.user?.username}</strong>
             <span className="sidebar-context" aria-label={t('context')}>
-              {context?.branch_id ? t('selectedBranch') : t('company')}
+              <Icon name={context?.branch_id ? 'storefront' : 'building'} size={16} />
+              {context?.branch_id ? (
+                <PlaceInUse branchId={context.branch_id} counterId={context.counter_id} />
+              ) : (
+                <span>{t('company')}</span>
+              )}
             </span>
           </div>
           <nav aria-label="Primary navigation" className="sidebar-nav" ref={sidebarNav}>
@@ -485,7 +519,7 @@ export function AppHeader() {
           </div>
         </div>
       </header>
-      <TopBar permissions={permissions} en={en} bell={<NotificationBell />} />
+      <TopBar permissions={permissions} en={en} bell={<NotificationBell {...attention} />} />
     </>
   );
 }

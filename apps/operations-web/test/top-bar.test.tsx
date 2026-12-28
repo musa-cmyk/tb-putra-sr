@@ -44,7 +44,7 @@ describe('UI-TOP-01 menu cepat dan jam toko', () => {
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['ID', 'EN']);
-    expect(screen.getByRole('combobox', { name: 'Tema' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Tema gelap' })).toBeInTheDocument();
     expect(language.closest('.language-switch')?.querySelector('svg.ui-icon')).not.toBeNull();
   });
 

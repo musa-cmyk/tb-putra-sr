@@ -46,27 +46,32 @@ export function ThemeInitializer() {
   }, []);
   return null;
 }
-export function ThemeSwitch({ compact = false }: { compact?: boolean } = {}) {
-  const theme = useSyncExternalStore(subscribe, snapshot, serverSnapshot),
-    { t } = useLocale();
+/** Sun or moon only (Owner 2026-12-28): the icon shows the theme in use, a press changes it. */
+export function ThemeSwitch() {
+  const theme = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const { locale } = useLocale();
+  const en = locale === 'en-US';
+  const dark = theme === 'dark';
   return (
-    <div
-      className={
-        compact ? 'language-switch theme-switch compact-switch' : 'language-switch theme-switch'
+    <button
+      id="theme-switch"
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label={en ? 'Dark theme' : 'Tema gelap'}
+      className="theme-switch"
+      data-tip={
+        dark
+          ? en
+            ? 'Switch to the light theme'
+            : 'Ganti ke tema terang'
+          : en
+            ? 'Switch to the dark theme'
+            : 'Ganti ke tema gelap'
       }
+      onClick={() => setThemePreference(dark ? 'light' : 'dark')}
     >
-      {compact ? <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={18} /> : null}
-      <label htmlFor="theme-select" className={compact ? 'sr-only' : undefined}>
-        {t('theme')}
-      </label>
-      <select
-        id="theme-select"
-        value={theme}
-        onChange={(event) => setThemePreference(normalize(event.target.value))}
-      >
-        <option value="light">{t('lightTheme')}</option>
-        <option value="dark">{t('darkTheme')}</option>
-      </select>
-    </div>
+      <Icon name={dark ? 'moon' : 'sun'} size={20} />
+    </button>
   );
 }

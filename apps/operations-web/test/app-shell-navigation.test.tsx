@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeNavHref, AppHeader } from '../app/components/app-header';
+import { resetAttention } from '../app/lib/attention';
 import { LocaleProvider } from '../app/lib/i18n';
 import HomePage from '../app/page';
 
@@ -59,6 +60,54 @@ beforeEach(() => {
   state.logout.mockReset();
 });
 afterEach(() => cleanup());
+
+describe('UI-BADGE-01 angka menu dan nama cabang', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    resetAttention();
+  });
+  it('numbers the entries that need work, keeps their names, and names the branch in use', async () => {
+    vi.useFakeTimers();
+    state.permissions = [
+      'inventory.balance.read',
+      'inventory.opname.read',
+      'inventory.opname.post',
+    ];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      const data = url.includes('/me/contexts')
+        ? {
+            branches: [
+              { id: 'branch-1', name: 'Toko Pusat' },
+              { id: 'branch-2', name: 'TB SMU' },
+            ],
+            counters: [],
+          }
+        : url.includes('/low-stock')
+          ? { total: 12 }
+          : [{ id: 'o1' }];
+      return new Response(JSON.stringify({ data, meta: { request_id: 'x', server_time: 'x' } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    render(<AppHeader />, { wrapper: Wrapper });
+    expect(screen.getByLabelText('Konteks')).toHaveTextContent('Cabang terpilih');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_700);
+    });
+    expect(screen.getByLabelText('Konteks')).toHaveTextContent('Toko Pusat');
+    const stock = nav().getByRole('link', { name: 'Persediaan' });
+    expect(stock.querySelector('.menu-badge')).toHaveTextContent('12');
+    expect(stock.querySelector('.menu-badge')).toHaveAttribute('data-tone', 'bad');
+    expect(stock).toHaveAccessibleDescription('12 barang di bawah stok minimum');
+    expect(
+      nav().getByRole('link', { name: 'Stok opname' }).querySelector('.menu-badge'),
+    ).toHaveTextContent('1');
+    expect(nav().getByRole('link', { name: 'Beranda' }).querySelector('.menu-badge')).toBeNull();
+  });
+});
 
 describe('UI-SHELL-01 app navigation', () => {
   it('shows only links allowed by the session permissions, grouped by work area', () => {
