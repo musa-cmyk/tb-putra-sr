@@ -79,7 +79,7 @@ describe('Organization deactivation UI with mocked API, no browser/database acce
     await u.click(screen.getByRole('button', { name: 'Ajukan penonaktifan' }));
     await screen.findByText(/Pengajuan penonaktifan tersimpan:/);
     expect(api.post).toHaveBeenCalledWith(
-      `/branches/${row.id}/deactivate`,
+      `/api/v1/branches/${row.id}/deactivate`,
       expect.objectContaining({
         method: 'POST',
         expectedVersion: 1,

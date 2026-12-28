@@ -92,7 +92,7 @@ export function OrganizationDeactivateForm({
         counter: 'counters',
       } as const;
       const { data } = await apiRequest<Queued>(
-        `/${resource[kind]}/${encodeURIComponent(record.id)}/deactivate`,
+        `/api/v1/${resource[kind]}/${encodeURIComponent(record.id)}/deactivate`,
         {
           ...context,
           method: 'POST',
