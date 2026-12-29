@@ -3688,6 +3688,39 @@ button.theme-switch:hover {
 .search-row button {
   flex: none;
   width: auto;
+  margin: 0;
+}
+.search-row select {
+  flex: none;
+  width: auto;
+  max-width: 45%;
+}
+.minimum-table .minimum-input {
+  width: 7.5rem;
+  min-width: 5rem;
+  text-align: right;
+}
+.minimum-table .field-error {
+  display: block;
+}
+@media (max-width: 640px) {
+  .search-row:has(select) {
+    flex-wrap: wrap;
+  }
+  .search-row:has(select) input {
+    flex-basis: 100%;
+  }
+  .search-row select {
+    flex: 1;
+    max-width: none;
+  }
+  .minimum-table .minimum-input {
+    width: 5rem;
+  }
+  .minimum-table th,
+  .minimum-table td {
+    padding-inline: 0.5rem;
+  }
 }
 .page-actions + [aria-live] .notice {
   margin-top: 0.8rem;

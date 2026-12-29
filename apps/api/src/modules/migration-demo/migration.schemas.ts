@@ -12,7 +12,7 @@ export const MAX_SOURCE_BYTES = 1_048_576;
 export const sourceKey = z.string().regex(/^DEMO-[A-Za-z0-9_-]{1,64}$/);
 export const sourceProduct = productCreateSchema.extend({ source_record_id: sourceKey }).strict();
 export const sourceSku = skuCreateSchema
-  .omit({ purchase_enabled: true, sales_enabled: true })
+  .omit({ purchase_enabled: true, sales_enabled: true, min_stock_default: true })
   .extend({ source_record_id: sourceKey, product_source_record_id: sourceKey })
   .strict();
 export const sourceSchema = z

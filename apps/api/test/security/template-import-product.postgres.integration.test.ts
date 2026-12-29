@@ -12,7 +12,7 @@ import { parseMoney } from '../../src/modules/template-import/product.handler.js
 // IMP-02 (Owner 2026-12-08): products, SKUs and selling prices from barang.csv. One Pemeriksa
 // approval for the file and one action for all its prices; every price keeps its own F0-B evidence.
 const HEADER =
-  'kode_barang;nama_barang;kategori;merek;alias;bisa_diretur;sku;satuan;harga_jual;harga_minimum;daftar_harga';
+  'kode_barang;nama_barang;kategori;merek;alias;bisa_diretur;sku;satuan;harga_jual;harga_minimum;daftar_harga;stok_minimum';
 const csv = (...lines: string[]) =>
   Buffer.from('﻿' + [HEADER, ...lines].join('\r\n') + '\r\n', 'utf8').toString('base64');
 
@@ -109,9 +109,9 @@ describe.skipIf(
   }
   const good = () =>
     csv(
-      `SMN;Semen Gresik;PRICE;;Semen;ya;SMN-50;PCS;65.000;;${list}`,
-      `SMN;Semen Gresik;PRICE;;Semen;ya;SMN-40;Pricing test pieces;52000;50000;${list}`,
-      `PKU;Paku 5 cm;PRICE;;;tidak;PKU-5;PCS;;;`,
+      `SMN;Semen Gresik;PRICE;;Semen;ya;SMN-50;PCS;65.000;;${list};1.000`,
+      `SMN;Semen Gresik;PRICE;;Semen;ya;SMN-40;Pricing test pieces;52000;50000;${list};2,5`,
+      `PKU;Paku 5 cm;PRICE;;;tidak;PKU-5;PCS;;;;`,
     );
 
   it('marks every wrong cell and never stages a request for a file with errors', async () => {
@@ -120,9 +120,9 @@ describe.skipIf(
       b.id,
       b.version_no,
       csv(
-        `PSR;Pasir;TIDAKADA;;;mungkin;PSR-1;PCS;abc;;${list}`,
-        `PSR;Pasir Lain;PRICE;;;;PSR-2;KG;1000;2000;`,
-        `${String(f.product.code)};Kode bentrok;PRICE;;;;BARU-1;PCS;;;`,
+        `PSR;Pasir;TIDAKADA;;;mungkin;PSR-1;PCS;abc;;${list};banyak`,
+        `PSR;Pasir Lain;PRICE;;;;PSR-2;KG;1000;2000;;`,
+        `${String(f.product.code)};Kode bentrok;PRICE;;;;BARU-1;PCS;;;;`,
       ),
     );
     expect(result.status).toBe('VALIDATED');
@@ -131,6 +131,7 @@ describe.skipIf(
     expect(rows[0]).toMatch(/kategori "TIDAKADA" belum ada/u);
     expect(rows[0]).toMatch(/bisa_diretur/u);
     expect(rows[0]).toMatch(/harga_jual tidak valid/u);
+    expect(rows[0]).toMatch(/stok_minimum tidak valid/u);
     expect(rows[1]).toMatch(/satuan "KG" belum ada/u);
     expect(rows[1]).toMatch(/harga_minimum lebih besar/u);
     expect(rows[1]).toMatch(/daftar_harga wajib/u);
@@ -147,16 +148,21 @@ describe.skipIf(
     const committed = await service.commit(f.actor, randomUUID(), b.id, approved.version_no);
     expect(committed.status).toBe('COMMITTED');
     const skus = (
-      await sql<{ sku: string; code: string; returnable: boolean }>`SELECT s.sku,p.code,p.returnable
+      await sql<{
+        sku: string;
+        code: string;
+        returnable: boolean;
+        min: string;
+      }>`SELECT s.sku,p.code,p.returnable,s.min_stock_default::text min
         FROM product_skus s JOIN products p ON p.id=s.product_id
         WHERE s.company_id=${f.company} AND s.sku IN('SMN-50','SMN-40','PKU-5') ORDER BY s.sku`.execute(
         f.db,
       )
     ).rows;
     expect(skus).toEqual([
-      { sku: 'PKU-5', code: 'PKU', returnable: false },
-      { sku: 'SMN-40', code: 'SMN', returnable: true },
-      { sku: 'SMN-50', code: 'SMN', returnable: true },
+      { sku: 'PKU-5', code: 'PKU', returnable: false, min: '0.0000' },
+      { sku: 'SMN-40', code: 'SMN', returnable: true, min: '2.5000' },
+      { sku: 'SMN-50', code: 'SMN', returnable: true, min: '1000.0000' },
     ]);
     const prices = async () =>
       (

@@ -3418,6 +3418,44 @@ paths:
                             on_hand: { type: string }
                   meta: { $ref: '#/components/schemas/Meta' }
         '403': { $ref: '#/components/responses/Error' }
+  /api/v1/stock-minimums:
+    get:
+      operationId: stockMinimums
+      x-required-permission: inventory.balance.read
+      x-scope-enforcement: verified-company-branch-warehouse-deny-wins
+      tags: [Inventory]
+      description:
+        'STOK-MIN-01: semua barang aktif, stok minimumnya, dan stok di gudang yang boleh dilihat
+        pengguna. Yang di bawah minimum lebih dulu, lalu urut nama. Minimum disimpan lewat
+        PATCH /api/v1/master/skus/{id}.'
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - {
+            name: page_size,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 160 } }
+        - {
+            name: status,
+            in: query,
+            description: BELOW = di bawah minimum; SET = minimum sudah diisi; UNSET = belum diisi.,
+            schema: { enum: [BELOW, SET, UNSET] },
+          }
+      responses:
+        '200':
+          description: Stok minimum per barang
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockMinimum' } }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/v1/inventory-reconciliation:
     get:
       operationId: inventoryReconciliation
@@ -7696,6 +7734,31 @@ components:
         version_no: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    StockMinimum:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sku_id,
+          sku,
+          product_id,
+          product_name,
+          category_name,
+          base_unit_code,
+          min_stock,
+          on_hand,
+          sku_version_no,
+        ]
+      properties:
+        sku_id: { type: string, format: uuid }
+        sku: { type: string }
+        product_id: { type: string, format: uuid }
+        product_name: { type: string }
+        category_name: { type: string }
+        base_unit_code: { type: string }
+        min_stock: { type: string }
+        on_hand: { type: string }
+        sku_version_no: { type: integer, minimum: 1 }
     StockReservationListEnvelope:
       type: object
       required: [data, meta]
@@ -8406,6 +8469,11 @@ components:
         base_unit_id: { type: string, format: uuid }
         purchase_enabled: { type: boolean }
         sales_enabled: { type: boolean }
+        min_stock_default:
+          {
+            type: string,
+            description: 'STOK-MIN-01: stok minimum dalam satuan dasar, 4 desimal; 0 = tidak dipantau.',
+          }
         active: { type: boolean }
         version_no: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
@@ -8475,6 +8543,7 @@ components:
         base_unit_id: { type: string, format: uuid }
         purchase_enabled: { type: boolean, default: true }
         sales_enabled: { type: boolean, default: true }
+        min_stock_default: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
     ProductSkuUpdateRequest:
       type: object
       additionalProperties: false
@@ -8494,6 +8563,7 @@ components:
           description: Trimmed and uppercased by the server before uniqueness enforcement.
         purchase_enabled: { type: boolean }
         sales_enabled: { type: boolean }
+        min_stock_default: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
         expected_version: { type: integer, minimum: 1 }
     SkuUnitRevision:
       type: object

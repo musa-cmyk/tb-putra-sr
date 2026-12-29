@@ -222,7 +222,7 @@ export function OwnerDashboard() {
       title: t.lowStock,
       value: String(lowStock.data.total),
       note: t.lowStockCount(lowStock.data.total),
-      href: '/inventory',
+      href: '/inventory/minimum',
       icon: 'boxes',
       tone: lowStock.data.total ? 'bad' : 'good',
     });

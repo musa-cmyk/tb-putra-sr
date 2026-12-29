@@ -37,6 +37,7 @@ import { SalesVoidService } from '../../src/modules/sales/sales-void.service.js'
 import { SalesSummaryService } from '../../src/modules/sales-report/sales-summary.service.js';
 import { NonCashPaymentService } from '../../src/modules/payments/noncash-payment.service.js';
 import { InventoryReadService } from '../../src/modules/inventory/inventory-read.service.js';
+import { ProductSkuService } from '../../src/modules/reference-master/product-sku.service.js';
 import { ReturnFeeService } from '../../src/modules/returns/return-fee.service.js';
 import { DeliveryZoneService } from '../../src/modules/delivery/delivery-zone.service.js';
 import { SalesReturnRefundService } from '../../src/modules/returns/sales-return-refund.service.js';
@@ -1793,6 +1794,9 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
       ).rows[0]!.min;
       try {
         await expect(reader.lowStock(f.cashier)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+        await expect(reader.minimums(f.cashier, { pageSize: 1 })).rejects.toMatchObject({
+          code: 'FORBIDDEN',
+        });
         await sql`INSERT INTO role_permissions(company_id,role_id,permission_id,effect,created_by)
           SELECT ${f.company},${cashierRole},id,'ALLOW',${f.actor.userId} FROM permissions
           WHERE code='inventory.balance.read' ON CONFLICT DO NOTHING`.execute(f.db);
@@ -1807,6 +1811,54 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== 'true')(
         expect(low.total).toBe(1);
         expect(low.items[0]).toMatchObject({ sku_id: f.draftSku.id, min_stock: '1000000.0000' });
         expect(Number(low.items[0]!.on_hand)).toBeLessThan(1000000);
+        // STOK-MIN-01: the list puts it first, pages without gaps, and the minimum is set through
+        // the SKU command (audited, version checked).
+        const list = (more: object = {}) => reader.minimums(f.cashier, { pageSize: 100, ...more });
+        const all = await list();
+        expect(all.items[0]).toMatchObject({
+          sku_id: f.draftSku.id,
+          min_stock: '1000000.0000',
+          on_hand: low.items[0]!.on_hand,
+        });
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        do {
+          const step: Awaited<ReturnType<typeof list>> = await list({
+            pageSize: 1,
+            ...(cursor ? { cursor } : {}),
+          });
+          seen.push(...step.items.map((row) => row.sku_id));
+          cursor = step.next;
+        } while (cursor);
+        expect(seen).toEqual(all.items.map((row) => row.sku_id));
+        expect((await list({ status: 'BELOW' })).items).toHaveLength(1);
+        expect((await list({ status: 'SET' })).items).toHaveLength(1);
+        expect((await list({ status: 'UNSET' })).items).toHaveLength(all.items.length - 1);
+        expect((await list({ q: all.items[0]!.sku })).items[0]!.sku_id).toBe(f.draftSku.id);
+        const master = new ProductSkuService(f.db, f.audit, f.idempotency, f.outbox);
+        const version = all.items[0]!.sku_version_no;
+        const saved = await master.updateSku(f.actor, randomUUID(), f.draftSku.id, version, {
+          min_stock_default: '2.5',
+        });
+        expect(saved).toMatchObject({ min_stock_default: '2.5000', version_no: version + 1 });
+        await expect(
+          master.updateSku(f.actor, randomUUID(), f.draftSku.id, version, {
+            min_stock_default: '3',
+          }),
+        ).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+        const audit = (
+          await sql<{ before: string; after: string }>`SELECT
+              before_json->>'min_stock_default' before,after_json->>'min_stock_default' after
+            FROM audit_logs WHERE company_id=${f.company} AND entity_id=${f.draftSku.id}
+              AND action='master.sku.updated' ORDER BY created_at DESC LIMIT 1`.execute(f.db)
+        ).rows[0];
+        expect(audit).toEqual({ before: '1000000.0000', after: '2.5000' });
+        // Another change leaves the minimum alone.
+        expect(
+          await master.updateSku(f.actor, randomUUID(), f.draftSku.id, version + 1, {
+            purchase_enabled: true,
+          }),
+        ).toMatchObject({ min_stock_default: '2.5000' });
       } finally {
         await sql`UPDATE product_skus SET min_stock_default=${before}::numeric,version_no=version_no+1
           WHERE id=${f.draftSku.id}::uuid`.execute(f.db);

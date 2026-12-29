@@ -34,6 +34,7 @@ export interface SkuInput {
   base_unit_id: string;
   purchase_enabled?: boolean | undefined;
   sales_enabled?: boolean | undefined;
+  min_stock_default?: string | undefined;
 }
 
 export interface SkuUpdate {
@@ -41,6 +42,7 @@ export interface SkuUpdate {
   base_unit_id?: string | undefined;
   purchase_enabled?: boolean | undefined;
   sales_enabled?: boolean | undefined;
+  min_stock_default?: string | undefined;
 }
 
 export interface ProductPageInput {
@@ -273,7 +275,7 @@ export class ProductSkuService {
     const search = page.search ? `%${page.search.trim()}%` : undefined;
     const result = await sql<MasterRow>`SELECT
       s.id,s.company_id,s.product_id,s.sku,s.barcode,s.base_unit_id,s.purchase_enabled,s.sales_enabled,
-      s.active,s.version_no,s.created_at,s.created_by,s.updated_at,s.updated_by,s.deleted_at
+      s.min_stock_default::text AS min_stock_default,      s.active,s.version_no,s.created_at,s.created_by,s.updated_at,s.updated_by,s.deleted_at
       FROM product_skus s
       WHERE s.company_id=${companyId} AND s.product_id=${productId} AND s.deleted_at IS NULL
         ${page.active === undefined ? sql`` : sql`AND s.active=${page.active}`}
@@ -286,7 +288,7 @@ export class ProductSkuService {
   async sku(companyId: string, id: string): Promise<MasterRow> {
     const result = await sql<MasterRow>`SELECT
       s.id,s.company_id,s.product_id,s.sku,s.barcode,s.base_unit_id,s.purchase_enabled,s.sales_enabled,
-      s.active,s.version_no,s.created_at,s.created_by,s.updated_at,s.updated_by,s.deleted_at,
+      s.min_stock_default::text AS min_stock_default,      s.active,s.version_no,s.created_at,s.created_by,s.updated_at,s.updated_by,s.deleted_at,
       jsonb_build_object(
         'id',u.id,'unit_id',u.unit_id,'barcode',u.barcode,
         'conversion_to_base',u.conversion_to_base::text,
@@ -308,11 +310,14 @@ export class ProductSkuService {
     input: SkuInput,
     transaction?: Transaction<DatabaseSchema>,
   ): Promise<MasterRow> {
-    const value: Required<SkuInput> = {
+    const value = {
       sku: normalizeCode(input.sku),
       base_unit_id: input.base_unit_id,
       purchase_enabled: input.purchase_enabled ?? true,
       sales_enabled: input.sales_enabled ?? true,
+      ...(input.min_stock_default === undefined
+        ? {}
+        : { min_stock_default: input.min_stock_default }),
     };
     const requestHash = this.idempotency.requestHash({ productId, ...value });
     const execute = async (trx: Transaction<DatabaseSchema>) => {
@@ -321,12 +326,15 @@ export class ProductSkuService {
       await this.assertSkuReferences(trx, actor.companyId, productId, value.base_unit_id);
       const skuId = randomUUID();
       const skuResult = await sql<MasterRow>`INSERT INTO product_skus(
-        id,company_id,product_id,sku,base_unit_id,purchase_enabled,sales_enabled,created_by
+        id,company_id,product_id,sku,base_unit_id,purchase_enabled,sales_enabled,min_stock_default,created_by
       ) VALUES (
         ${skuId},${actor.companyId},${productId},${value.sku},${value.base_unit_id},
-        ${value.purchase_enabled},${value.sales_enabled},${actor.userId}
+        ${value.purchase_enabled},${value.sales_enabled},
+        ${value.min_stock_default ?? '0'}::numeric,${actor.userId}
       ) RETURNING id,company_id,product_id,sku,barcode,base_unit_id,purchase_enabled,sales_enabled,
-        active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
+        min_stock_default::text AS min_stock_default,active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(
+        trx,
+      );
       const baseId = randomUUID();
       const baseResult = await sql<MasterRow>`INSERT INTO sku_units(
         id,company_id,sku_id,unit_id,conversion_to_base,allow_sales,allow_purchase,
@@ -392,10 +400,13 @@ export class ProductSkuService {
         sku=COALESCE(${value.sku ?? null},sku),
         purchase_enabled=COALESCE(${value.purchase_enabled ?? null},purchase_enabled),
         sales_enabled=COALESCE(${value.sales_enabled ?? null},sales_enabled),
+        min_stock_default=COALESCE(${value.min_stock_default ?? null}::numeric,min_stock_default),
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
         WHERE id=${id} AND company_id=${actor.companyId}
         RETURNING id,company_id,product_id,sku,barcode,base_unit_id,purchase_enabled,sales_enabled,
-          active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
+          min_stock_default::text AS min_stock_default,active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(
+        trx,
+      );
       const response = this.serialize(result.rows[0]!);
       await this.record(trx, actor, claim.id, 200, 'sku', id, 'UPDATED', before, response);
       return response;
@@ -435,7 +446,9 @@ export class ProductSkuService {
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId}
         WHERE id=${id} AND company_id=${actor.companyId}
         RETURNING id,company_id,product_id,sku,barcode,base_unit_id,purchase_enabled,sales_enabled,
-          active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(trx);
+          min_stock_default::text AS min_stock_default,active,version_no,created_at,created_by,updated_at,updated_by,deleted_at`.execute(
+        trx,
+      );
       const response = this.serialize(result.rows[0]!);
       await this.record(
         trx,
@@ -523,7 +536,7 @@ export class ProductSkuService {
     id: string,
   ): Promise<MasterRow> {
     const result = await sql<MasterRow>`SELECT id,company_id,product_id,sku,barcode,base_unit_id,
-      purchase_enabled,sales_enabled,active,version_no,created_at,created_by,updated_at,updated_by,deleted_at
+      purchase_enabled,sales_enabled,min_stock_default::text AS min_stock_default,active,version_no,created_at,created_by,updated_at,updated_by,deleted_at
       FROM product_skus
       WHERE id=${id} AND company_id=${companyId} AND deleted_at IS NULL FOR UPDATE`.execute(trx);
     if (!result.rows[0]) throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Resource not found');

@@ -4086,6 +4086,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-minimums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description STOK-MIN-01: semua barang aktif, stok minimumnya, dan stok di gudang yang boleh dilihat pengguna. Yang di bawah minimum lebih dulu, lalu urut nama. Minimum disimpan lewat PATCH /api/v1/master/skus/{id}. */
+        get: operations["stockMinimums"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-reconciliation": {
         parameters: {
             query?: never;
@@ -6702,6 +6719,19 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        StockMinimum: {
+            /** Format: uuid */
+            sku_id: string;
+            sku: string;
+            /** Format: uuid */
+            product_id: string;
+            product_name: string;
+            category_name: string;
+            base_unit_code: string;
+            min_stock: string;
+            on_hand: string;
+            sku_version_no: number;
+        };
         StockReservationListEnvelope: {
             data: components["schemas"]["StockReservationRead"][];
             meta: components["schemas"]["Meta"];
@@ -7080,6 +7110,8 @@ export interface components {
             base_unit_id: string;
             purchase_enabled: boolean;
             sales_enabled: boolean;
+            /** @description STOK-MIN-01: stok minimum dalam satuan dasar, 4 desimal; 0 = tidak dipantau. */
+            min_stock_default?: string;
             active: boolean;
             version_no: number;
             /** Format: date-time */
@@ -7131,6 +7163,7 @@ export interface components {
             purchase_enabled: boolean;
             /** @default true */
             sales_enabled: boolean;
+            min_stock_default?: string;
         };
         /** @description base_unit_id is immutable and intentionally absent; base-unit replacement/rebase is outside F1-A. */
         ProductSkuUpdateRequest: {
@@ -7138,6 +7171,7 @@ export interface components {
             sku?: string;
             purchase_enabled?: boolean;
             sales_enabled?: boolean;
+            min_stock_default?: string;
             expected_version?: number;
         };
         /** @description Immutable effective-dated revision. currently_effective is true only for the active revision selected at database time; pending proposals are never included here. */
@@ -22955,6 +22989,39 @@ export interface operations {
                 };
             };
             403: components["responses"]["Error"];
+        };
+    };
+    stockMinimums: {
+        parameters: {
+            query?: {
+                page_size?: number;
+                cursor?: string;
+                q?: string;
+                /** @description BELOW = di bawah minimum; SET = minimum sudah diisi; UNSET = belum diisi. */
+                status?: "BELOW" | "SET" | "UNSET";
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stok minimum per barang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockMinimum"][];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     inventoryReconciliation: {

@@ -71,7 +71,7 @@ describe('NOTIF-01 daftar yang perlu perhatian', () => {
     );
     expect(entries.map((e) => [e.key, e.count, e.href, e.tone])).toEqual([
       ['approvals', 2, '/approvals', 'wait'],
-      ['low-stock', 3, '/inventory', 'bad'],
+      ['low-stock', 3, '/inventory/minimum', 'bad'],
       ['overdue', 4, '/finance/receivables', 'bad'],
     ]);
     expect(entries[0]!.text).toBe('2 permintaan menunggu keputusan Anda');

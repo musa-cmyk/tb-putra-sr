@@ -24,6 +24,13 @@ const balanceQuery = z
     anomaly_only: queryBoolean.default(false),
   })
   .strict();
+const minimumQuery = z
+  .object({
+    ...page,
+    q: z.string().trim().min(1).max(160).optional(),
+    status: z.enum(['BELOW', 'SET', 'UNSET']).optional(),
+  })
+  .strict();
 const ledgerQuery = z
   .object({
     ...page,
@@ -164,6 +171,20 @@ export class InventoryReadController {
         data_as_of: result.dataAsOf,
       },
     );
+  }
+
+  // STOK-MIN-01: the list where minimums are filled in (saved through PATCH /master/skus/{id}).
+  @Get('stock-minimums')
+  @RequirePermission('inventory.balance.read')
+  async minimums(@Req() request: AuthenticatedRequest, @Query() query: unknown) {
+    const input = minimumQuery.parse(query);
+    const result = await this.service.minimums(request.actor, {
+      pageSize: input.page_size,
+      ...(input.cursor ? { cursor: input.cursor } : {}),
+      ...(input.q ? { q: input.q } : {}),
+      ...(input.status ? { status: input.status } : {}),
+    });
+    return success(request, result.items, this.meta(result));
   }
 
   @Get('inventory-summary')

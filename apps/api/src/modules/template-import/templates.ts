@@ -131,6 +131,12 @@ export const PRODUCT_TEMPLATE: ImportTemplate = {
       example: 'UMUM',
       help: 'Kode daftar harga tujuan; wajib bila harga_jual diisi.',
     },
+    {
+      name: 'stok_minimum',
+      required: false,
+      example: '20',
+      help: 'Aplikasi memberi tanda "stok menipis" bila stok di bawah angka ini. Dalam satuan dasar. Kosong = tidak dipantau.',
+    },
   ],
 };
 
