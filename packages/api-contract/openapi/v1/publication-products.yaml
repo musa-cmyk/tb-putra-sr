@@ -638,6 +638,7 @@ components:
               - code
               - name
               - category_name
+              - brand_name
               - public_enabled
               - showable
               - has_photo
@@ -651,6 +652,10 @@ components:
                 type: string
               category_name:
                 type: string
+              brand_name:
+                type:
+                  - string
+                  - 'null'
               public_enabled:
                 type: boolean
               showable:

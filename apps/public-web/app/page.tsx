@@ -1,6 +1,6 @@
 import Link from './public-link';
-import { catalog, type PublicProduct, type PublicSite } from './catalog-api';
-import { PublicFrame, ProductCard } from './catalog-components';
+import { catalog, type PublicBrand, type PublicProduct, type PublicSite } from './catalog-api';
+import { BrandList, PublicFrame, ProductCard } from './catalog-components';
 
 export async function generateMetadata() {
   const { data: site } = await catalog<PublicSite>('site');
@@ -11,9 +11,10 @@ export async function generateMetadata() {
   };
 }
 export default async function Home() {
-  const [{ data: site }, { data: products }] = await Promise.all([
+  const [{ data: site }, { data: products }, { data: brands }] = await Promise.all([
     catalog<PublicSite>('site'),
     catalog<PublicProduct[]>('products?page_size=6'),
+    catalog<PublicBrand[]>('brands'),
   ]);
   return (
     <PublicFrame>
@@ -40,6 +41,7 @@ export default async function Home() {
           <p className="empty-state">Belum ada produk yang ditampilkan. Silakan hubungi toko.</p>
         )}
       </section>
+      <BrandList brands={brands} />
       <section className="section-intro">
         <div>
           <h2>Butuh informasi lebih lanjut?</h2>

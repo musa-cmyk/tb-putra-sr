@@ -200,6 +200,47 @@ p {
   height: 60px;
   width: auto;
 }
+.brand-name {
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 26px;
+  font-stretch: 112%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.brand-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  margin: 0;
+}
+.brand-list > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.brand-list dt {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.brand-list dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+}
+.brand-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.brand-list a:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
 .card-body {
   padding: 16px 18px;
 }
@@ -369,6 +410,7 @@ footer a {
     padding: 28px 23px;
   }
   .branch-grid,
+  .brand-list,
   .detail {
     grid-template-columns: 1fr;
   }
@@ -377,6 +419,9 @@ footer a {
   }
   .product-visual {
     height: 130px;
+  }
+  .brand-name {
+    font-size: 20px;
   }
   .card-body {
     padding: 12px;

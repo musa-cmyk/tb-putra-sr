@@ -2,7 +2,7 @@ import Link from '../public-link';
 import Form from 'next/form';
 import { Fragment } from 'react';
 import SearchSubmit from '../search-submit';
-import { catalog, type PublicProduct, type PublicSite } from '../catalog-api';
+import { catalog, type PublicBrand, type PublicProduct, type PublicSite } from '../catalog-api';
 import { PublicFrame, ProductCard } from '../catalog-components';
 export async function generateMetadata() {
   const { data: site } = await catalog<PublicSite>('site');
@@ -19,18 +19,19 @@ export default async function Products({
 }) {
   const params = await searchParams,
     query = new URLSearchParams();
-  for (const key of ['q', 'category', 'branch', 'sort', 'cursor'])
+  for (const key of ['q', 'category', 'brand', 'branch', 'sort', 'cursor'])
     if (typeof params[key] === 'string' && params[key].trim()) query.set(key, params[key]);
-  const [{ data: products, meta }, { data: categories }] = await Promise.all([
+  const [{ data: products, meta }, { data: categories }, { data: brands }] = await Promise.all([
     catalog<PublicProduct[]>(`products?${query}`),
     catalog<Array<{ code: string; name: string }>>('categories'),
+    catalog<PublicBrand[]>('brands'),
   ]);
   const next = new URLSearchParams(query);
   if (meta.next_cursor) next.set('cursor', meta.next_cursor);
   const emptyMessage = query.has('cursor')
     ? 'Tidak ada produk pada halaman ini. Gunakan pencarian untuk kembali ke halaman pertama.'
-    : query.has('q') || query.has('category')
-      ? 'Tidak ada produk yang cocok. Coba kata pencarian atau kategori lain.'
+    : query.has('q') || query.has('category') || query.has('brand')
+      ? 'Tidak ada produk yang cocok. Coba kata pencarian, kategori, atau merek lain.'
       : 'Belum ada produk yang ditampilkan. Silakan hubungi toko.';
   return (
     <PublicFrame>
@@ -45,7 +46,7 @@ export default async function Products({
               name="q"
               maxLength={100}
               defaultValue={query.get('q') ?? ''}
-              placeholder="Nama produk"
+              placeholder="Nama produk atau merek"
             />
           </label>
           <label>
@@ -59,6 +60,19 @@ export default async function Products({
               ))}
             </select>
           </label>
+          {brands.length > 0 && (
+            <label>
+              Merek
+              <select name="brand" defaultValue={query.get('brand') ?? ''}>
+                <option value="">Semua merek</option>
+                {brands.map((brand) => (
+                  <option value={brand.code} key={brand.code}>
+                    {brand.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Urutkan
             <select name="sort" defaultValue={query.get('sort') ?? 'public_sort_order'}>

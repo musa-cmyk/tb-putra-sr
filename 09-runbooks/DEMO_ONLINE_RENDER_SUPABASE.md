@@ -204,3 +204,16 @@ berikutnya mengembalikannya ke kata sandi tetap ini.
   dan loket lewat permintaan pembuatan F0-B; lokasi stok lewat API `stock-locations` (LOC-01); kasir cabang
   = izin perusahaan + DENY cabang lain (DEMO-B6).
 - Tes: `pnpm demo:test`.
+
+## Mengisi katalog publik dengan data contoh (CATALOG-BRAND-01)
+
+Hanya untuk demo. Syarat: situs publik sudah diterbitkan dan versi yang memuat PUB-BRAND-01 sudah
+terpasang. Docker Desktop harus menyala. Jalankan dari PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra/demo/isi-katalog-demo.ps1
+```
+
+Skrip masuk lewat API demo online, menambah merek dan barang contoh, lalu menampilkannya. Aman
+diulang: barang yang sudah pernah tampil dilewati, termasuk yang sudah disembunyikan pemilik.
+Barang contoh tidak punya harga dan stok. Keputusan: `00-governance/PUBLIC_CATALOG_BRANDS_2026-12-29.md`.

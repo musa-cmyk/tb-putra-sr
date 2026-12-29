@@ -11,13 +11,13 @@ interface CatalogDocument {
   components: { schemas: { Product: Schema; Site: Schema } };
 }
 
-describe('PUB-API-001..005 + IMG-01: kontrak katalog baca', () => {
-  it('Keenam endpoint anonim hanya GET dengan identitas stabil dan respons tertutup', async () => {
+describe('PUB-API-001..006 + IMG-01: kontrak katalog baca', () => {
+  it('Ketujuh endpoint anonim hanya GET dengan identitas stabil dan respons tertutup', async () => {
     const document = YAML.parse(
       await readFile(new URL('../openapi/v1/public-catalog.yaml', import.meta.url), 'utf8'),
     ) as CatalogDocument;
     // IMG-01 (Owner 2026-11-26) adds the public product photo (PUB-API-003-IMG).
-    expect(Object.keys(document.paths)).toHaveLength(6);
+    expect(Object.keys(document.paths)).toHaveLength(7);
     const ids = [];
     for (const path of Object.values(document.paths)) {
       expect(Object.keys(path)).toEqual(['get']);
@@ -31,6 +31,7 @@ describe('PUB-API-001..005 + IMG-01: kontrak katalog baca', () => {
       'PUB-API-003-IMG',
       'PUB-API-004',
       'PUB-API-005',
+      'PUB-API-006',
     ]);
     const product = document.components.schemas.Product;
     expect(product.additionalProperties).toBe(false);
@@ -68,6 +69,7 @@ describe('PUB-API-001..005 + IMG-01: kontrak katalog baca', () => {
     ) as { paths: Record<string, { $ref: string }> };
     const paths = [
       'site',
+      'brands',
       'products',
       'products/{slug}',
       'products/{slug}/image',

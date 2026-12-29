@@ -177,6 +177,46 @@ describe.skipIf(!ready)('PUB-ADM-019/020 isi katalog sekaligus', () => {
       );
     }
   });
+  it('PUB-BRAND-01 merek hanya dari barang yang tampil; bisa disaring dan dicari', async () => {
+    const shown = await fresh();
+    const hidden = await fresh();
+    for (const [id, code, name] of [
+      [shown.id, 'CATKU', 'Catku Jaya'],
+      [hidden.id, 'RAHASIA', 'Merek Tersembunyi'],
+    ]) {
+      const brand = randomUUID();
+      await sql`INSERT INTO brands(id,company_id,code,name,created_by,updated_by)
+        VALUES (${brand},${f.company},${code},${name},${f.actor.userId},${f.actor.userId})`.execute(
+        f.db,
+      );
+      await sql`UPDATE products SET brand_id=${brand},version_no=version_no+1 WHERE id=${id}`.execute(
+        f.db,
+      );
+    }
+    expect((await bulk({ action: 'PUBLISH', product_ids: [shown.id] })).statusCode).toBe(200);
+    const visit = async (path: string) => {
+      const answer = await app.inject({
+        method: 'GET',
+        url: `/api/v1/public/${path}`,
+        headers: { 'x-tbpsr-routed-host': f.host },
+        remoteAddress: '127.0.0.1',
+      });
+      expect(answer.statusCode, answer.body).toBe(200);
+      return answer.json().data;
+    };
+    const brands = await visit('brands');
+    const mine = brands.filter((b: { code: string }) => ['CATKU', 'RAHASIA'].includes(b.code));
+    expect(mine).toEqual([
+      { code: 'CATKU', name: 'Catku Jaya', categories: [expect.objectContaining({})] },
+    ]);
+    const slugs = (rows: Array<{ slug: string }>) => rows.map((row) => row.slug);
+    const slug = shown.state.code.toLowerCase();
+    expect(slugs(await visit('products?brand=CATKU'))).toEqual([slug]);
+    expect(slugs(await visit('products?q=catku'))).toEqual([slug]);
+    expect(await visit('products?brand=RAHASIA')).toEqual([]);
+    const listed = (await catalogList('?q=catku')).json().data.items;
+    expect(listed).toEqual([expect.objectContaining({ id: shown.id, brand_name: 'Catku Jaya' })]);
+  });
   it('PUB-FIRST-01 toko yang belum pernah terbit bisa menerbitkan situs; harga tetap "tanya toko"', async () => {
     const site = app.get(SitePublicationService);
     await sql`UPDATE company_settings SET active=false,version_no=version_no+1

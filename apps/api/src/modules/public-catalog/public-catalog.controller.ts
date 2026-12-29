@@ -78,6 +78,16 @@ export class PublicCatalogController {
     if (request.headers['if-none-match'] === etag) return reply.status(304).send();
     return reply.status(200).send(photo.bytes);
   }
+  @Get('brands')
+  @RouteConfig({ rateLimit: { max: 300, timeWindow: '1 minute' } })
+  async brands(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Query() query: unknown,
+  ) {
+    this.readOnly(reply, query);
+    return success(request, await this.service.brands(request));
+  }
   @Get('categories')
   @RouteConfig({ rateLimit: { max: 300, timeWindow: '1 minute' } })
   async categories(

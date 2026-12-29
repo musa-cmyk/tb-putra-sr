@@ -37,6 +37,12 @@ paths:
             schema: { type: string, minLength: 1, maxLength: 48 },
           }
         - {
+            name: brand,
+            in: query,
+            description: Kode merek publik,
+            schema: { type: string, minLength: 1, maxLength: 48 },
+          }
+        - {
             name: branch,
             in: query,
             description: Kode cabang yang dipublikasikan,
@@ -140,6 +146,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/NamedEnvelope' }
+        '404': { $ref: '#/components/responses/Hidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/v1/public/brands:
+    get:
+      operationId: PUB-API-006
+      tags: [Public Catalog]
+      summary: Merek yang mempunyai produk publik, beserta kategorinya
+      security: []
+      responses:
+        '200':
+          description: Merek dari produk eligible saja
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BrandsEnvelope' }
         '404': { $ref: '#/components/responses/Hidden' }
         '422': { $ref: '#/components/responses/Invalid' }
         '429': { $ref: '#/components/responses/Limited' }
@@ -357,6 +378,21 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        meta: { $ref: '#/components/schemas/Meta' }
+    Brand:
+      type: object
+      additionalProperties: false
+      required: [code, name, categories]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        categories: { type: array, items: { $ref: '#/components/schemas/Named' } }
+    BrandsEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Brand' } }
         meta: { $ref: '#/components/schemas/Meta' }
     BranchesEnvelope:
       type: object

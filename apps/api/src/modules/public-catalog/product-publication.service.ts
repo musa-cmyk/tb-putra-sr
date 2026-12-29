@@ -166,6 +166,7 @@ export class ProductPublicationService {
       .execute(async (trx) => {
         await this.authorize(trx, actor, 'public.product.read');
         const base = sql`FROM products p JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
+          LEFT JOIN brands b ON b.company_id=p.company_id AND b.id=p.brand_id AND b.active AND b.deleted_at IS NULL
           WHERE p.company_id=${actor.companyId} AND p.deleted_at IS NULL`;
         const counts = (
           await sql<{
@@ -185,12 +186,13 @@ export class ProductPublicationService {
             code: string;
             name: string;
             category_name: string;
+            brand_name: string | null;
             public_enabled: boolean;
             showable: boolean;
             has_photo: boolean;
-          }>`SELECT p.id,p.code,p.name,c.name category_name,p.public_enabled,${showable} showable,
+          }>`SELECT p.id,p.code,p.name,c.name category_name,b.name brand_name,p.public_enabled,${showable} showable,
             (p.image_attachment_id IS NOT NULL) has_photo ${base}
-            AND (${like}::text IS NULL OR p.name ILIKE ${like} OR p.code ILIKE ${like})
+            AND (${like}::text IS NULL OR p.name ILIKE ${like} OR p.code ILIKE ${like} OR b.name ILIKE ${like})
             AND (${query.after ?? null}::text IS NULL OR p.code>${query.after ?? null})
             ORDER BY p.code LIMIT ${query.page_size + 1}`.execute(trx)
         ).rows;

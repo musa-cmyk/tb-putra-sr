@@ -539,3 +539,23 @@ test('operations hostnames: each listed name registered as OPERATIONS STAGING, a
   assert.ok(statements[0].includes('OPERATIONS'));
   assert.equal(audits[0].action, 'demo.operations_hostname.verified');
 });
+
+test('CATALOG-BRAND-01 sample brands are complete, unique and marked as sample data', async () => {
+  const { BRANDS, EXTRA_CATEGORIES, EXTRA_UNITS, SAMPLE_NOTE } =
+    await import('../seed/katalog-merek.mjs');
+  const categories = new Set([...CATEGORIES, ...EXTRA_CATEGORIES].map(([code]) => code));
+  const units = new Set([...UNITS, ...EXTRA_UNITS].map(([code]) => code));
+  assert.equal(categories.size, CATEGORIES.length + EXTRA_CATEGORIES.length);
+  assert.equal(new Set(BRANDS.map(([code]) => code)).size, BRANDS.length);
+  const goods = BRANDS.flatMap(([, brand, rows]) => rows.map((row) => [brand, ...row]));
+  const codes = [...PRODUCTS.map(([code]) => code), ...goods.map(([, code]) => code)];
+  assert.equal(new Set(codes).size, codes.length);
+  for (const [brand, code, name, category, unit, ...more] of goods) {
+    assert.match(code, /^[A-Z0-9-]{3,20}$/);
+    assert.ok(name.includes(brand), `${name} names ${brand}`);
+    assert.ok(categories.has(category), `${code}: ${category}`);
+    assert.ok(units.has(unit), `${code}: ${unit}`);
+    assert.deepEqual(more, [], `${code}: no price or stock`);
+  }
+  assert.match(SAMPLE_NOTE, /contoh/);
+});

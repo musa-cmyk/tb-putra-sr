@@ -23,8 +23,12 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
         <section>
           <p className="eyebrow">{product.category.name}</p>
           <h1>{product.name}</h1>
-          {product.brand && <p>{product.brand.name}</p>}
-          <p>{product.description}</p>
+          {product.brand && (
+            <p>
+              Merek <strong>{product.brand.name}</strong>
+            </p>
+          )}
+          {product.description && <p>{product.description}</p>}
           {product.price.mode === 'CONTACT_FOR_PRICE' && (
             <p>
               <strong>Hubungi toko untuk harga</strong>
