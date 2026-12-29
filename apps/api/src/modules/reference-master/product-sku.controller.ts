@@ -55,12 +55,15 @@ export const productUpdateSchema = productCreateSchema
   .refine((value) => Object.keys(value).some((key) => key !== 'expected_version'), {
     message: 'At least one mutable field is required',
   });
+/** STOK-MIN-01: minimum stock in the base unit, up to 4 decimals; 0 = not watched. */
+const minStock = z.string().regex(/^\d{1,15}(\.\d{1,4})?$/u, 'Use digits, for example 10 or 2.5');
 export const skuCreateSchema = z
   .object({
     sku: z.string().trim().min(1).max(64),
     base_unit_id: uuid,
     purchase_enabled: z.boolean().optional(),
     sales_enabled: z.boolean().optional(),
+    min_stock_default: minStock.optional(),
   })
   .strict();
 export const skuUpdateSchema = z
@@ -69,6 +72,7 @@ export const skuUpdateSchema = z
     base_unit_id: uuid.optional(),
     purchase_enabled: z.boolean().optional(),
     sales_enabled: z.boolean().optional(),
+    min_stock_default: minStock.optional(),
     expected_version: z.number().int().positive().optional(),
   })
   .strict()

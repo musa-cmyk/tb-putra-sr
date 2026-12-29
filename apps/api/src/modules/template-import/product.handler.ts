@@ -15,6 +15,7 @@ import {
   type TemplateRow,
   type Trx,
 } from './handler.js';
+import { parseQuantity } from './opening-stock.handler.js';
 
 // IMP-02 (Owner 2026-12-08): products, SKUs (base unit) and selling prices from barang.csv.
 // One row = one SKU; rows with the same kode_barang share one product. Prices never bypass the
@@ -68,7 +69,8 @@ type Cells = Record<
   | 'unit'
   | 'selling_price'
   | 'minimum_price'
-  | 'price_list',
+  | 'price_list'
+  | 'min_stock',
   string | null
 >;
 const DERIVED = new Set([
@@ -80,6 +82,7 @@ const DERIVED = new Set([
   'selling_amount',
   'minimum_amount',
   'price_list_id',
+  'min_stock_amount',
 ]);
 
 export class ProductImportHandler implements ImportHandler {
@@ -107,6 +110,7 @@ export class ProductImportHandler implements ImportHandler {
         selling_price: get('harga_jual'),
         minimum_price: get('harga_minimum'),
         price_list: get('daftar_harga')?.toUpperCase() ?? null,
+        min_stock: get('stok_minimum'),
       };
       return {
         id: randomUUID(),
@@ -218,6 +222,10 @@ export class ProductImportHandler implements ImportHandler {
             issues.push(`daftar_harga "${n.price_list}" belum ada atau tidak berlaku mulai besok`);
         }
       }
+      // Batches staged before STOK-MIN-01 have no such cell.
+      const minStock = parseQuantity(n.min_stock ?? null);
+      if (n.min_stock && minStock === null)
+        issues.push('stok_minimum tidak valid (contoh: 20 atau 2,5)');
       // Same legacy SKU imported before -> replay (nothing new, not even a price).
       const known = n.sku
         ? (
@@ -266,6 +274,7 @@ export class ProductImportHandler implements ImportHandler {
         selling_amount: selling,
         minimum_amount: minimum,
         price_list_id: list?.id ?? null,
+        min_stock_amount: minStock,
       };
       r.issues_json = issues;
       r.validation_status = issues.length ? 'ERROR' : 'VALID';
@@ -352,7 +361,11 @@ export class ProductImportHandler implements ImportHandler {
       actor,
       'imp-s-' + digest(batchId + '|' + r.source_record_id),
       productId,
-      { sku: n.sku!, base_unit_id: n.unit_id! },
+      {
+        sku: n.sku!,
+        base_unit_id: n.unit_id!,
+        ...(n.min_stock_amount ? { min_stock_default: n.min_stock_amount } : {}),
+      },
       trx,
     );
     await this.identity(trx, actor, batchId, 'sku', r.source_record_id, r.source_hash, sku.id);
@@ -401,7 +414,11 @@ export class ProductImportHandler implements ImportHandler {
   async reconcile(trx: Trx, companyId: string, r: TemplateRow): Promise<string | null> {
     const n = r.normalized_json;
     const s = (
-      await sql<{ sku: string; code: string }>`SELECT s.sku,p.code FROM product_skus s
+      await sql<{
+        sku: string;
+        code: string;
+        minimum_ok: boolean;
+      }>`SELECT s.sku,p.code,s.min_stock_default=${n.min_stock_amount ?? '0'}::numeric minimum_ok FROM product_skus s
         JOIN products p ON p.company_id=s.company_id AND p.id=s.product_id
         JOIN external_identifiers e ON e.company_id=s.company_id AND e.target_id=s.id AND e.active
           AND e.source_system='TEMPLATE' AND e.entity_type='sku' AND e.source_record_id=${r.source_record_id}
@@ -411,6 +428,7 @@ export class ProductImportHandler implements ImportHandler {
       return 'barang tidak ditemukan';
     if (r.validation_status !== 'COMMITTED') return null;
     if (s.sku !== n.sku || s.code !== n.product_code) return 'kode barang/SKU berbeda dari file';
+    if (!s.minimum_ok) return 'stok minimum berbeda dari file';
     if (n.selling_amount) {
       const price = (
         await sql`SELECT 1 FROM price_list_items WHERE company_id=${companyId} AND sku_id=${r.target_id}::uuid

@@ -99,7 +99,7 @@ const SOURCES: Source[] = [
     key: 'low-stock',
     quick: true,
     icon: 'boxes',
-    href: '/inventory',
+    href: '/inventory/minimum',
     tone: 'bad',
     may: (can) => can('inventory.balance.read'),
     read: async ({ get }) => {

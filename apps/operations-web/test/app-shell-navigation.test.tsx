@@ -98,7 +98,7 @@ describe('UI-BADGE-01 angka menu dan nama cabang', () => {
       await vi.advanceTimersByTimeAsync(1_700);
     });
     expect(screen.getByLabelText('Konteks')).toHaveTextContent('Toko Pusat');
-    const stock = nav().getByRole('link', { name: 'Persediaan' });
+    const stock = nav().getByRole('link', { name: 'Stok minimum' });
     expect(stock.querySelector('.menu-badge')).toHaveTextContent('12');
     expect(stock.querySelector('.menu-badge')).toHaveAttribute('data-tone', 'bad');
     expect(stock).toHaveAccessibleDescription('12 barang di bawah stok minimum');
@@ -177,6 +177,7 @@ describe('UI-SHELL-01 app navigation', () => {
         '/cash/sessions',
         '/payments/receipts',
         '/inventory',
+        '/inventory/minimum',
         '/inventory/ledger',
         '/inventory/reservations',
         '/inventory/adjustments',

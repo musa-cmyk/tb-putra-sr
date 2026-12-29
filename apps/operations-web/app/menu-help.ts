@@ -32,6 +32,10 @@ export const menuHelp: Record<string, [string, string]> = {
     'Who still owes and how many days late.',
   ],
   '/inventory': ['Stok barang per gudang.', 'Stock per warehouse.'],
+  '/inventory/minimum': [
+    'Batas stok tiap barang. Di bawah batas ini, aplikasi memberi tanda stok menipis.',
+    'The stock limit of each item. Below it, the app warns that stock is low.',
+  ],
   '/inventory/ledger': ['Riwayat barang masuk dan keluar.', 'History of goods in and out.'],
   '/inventory/reservations': [
     'Barang yang sudah dipesan tetapi belum keluar.',

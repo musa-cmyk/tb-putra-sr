@@ -40,6 +40,7 @@ import {
   useProductReferenceScope,
   useReferenceOptions,
 } from '../../reference-select';
+import { Quantity } from '../../../components/quantity';
 import { HeaderActions, IconLink } from '../../../components/tidy';
 
 export function ProductDetailContent({ productId }: { productId: string }) {
@@ -562,6 +563,25 @@ function SkuWorkspace({
         <div>
           <dt>{t('purchaseEnabled')}</dt>
           <dd>{sku.purchase_enabled ? t('active') : t('inactive')}</dd>
+        </div>
+        <div>
+          <dt>{t('minimumStock')}</dt>
+          <dd>
+            {/^0*(\.0*)?$/.test(sku.min_stock_default ?? '0') ? (
+              t('minimumUnset')
+            ) : (
+              <Quantity value={sku.min_stock_default!} />
+            )}
+            {permissions.includes('inventory.balance.read') &&
+            permissions.includes('master.sku.update') ? (
+              <>
+                {' '}
+                <Link href={{ pathname: '/inventory/minimum', query: { q: sku.sku } }}>
+                  {t('minimumEdit')}
+                </Link>
+              </>
+            ) : null}
+          </dd>
         </div>
         <div>
           <dt>{t('etag')}</dt>

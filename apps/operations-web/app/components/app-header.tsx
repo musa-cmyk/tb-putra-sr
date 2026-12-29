@@ -203,6 +203,12 @@ export function AppHeader() {
           visible: has('inventory.balance.read'),
         },
         {
+          href: '/inventory/minimum',
+          icon: 'restock',
+          label: en ? 'Minimum stock' : 'Stok minimum',
+          visible: has('inventory.balance.read'),
+        },
+        {
           href: '/inventory/ledger',
           icon: 'ledger',
           label: t('inventoryLedger'),

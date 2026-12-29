@@ -69,6 +69,9 @@ const id = {
   returnableHint:
     'Hapus centang untuk cat tinting/segel dibuka, barang yang dipotong atau ditekuk, barang per meter, dan pesanan khusus. Kondisi barang tetap diperiksa saat retur diterima.',
   purchaseEnabled: 'Diizinkan untuk pembelian',
+  minimumStock: 'Stok minimum',
+  minimumUnset: 'Belum diisi',
+  minimumEdit: 'Ubah',
   baseUnitImmutable: 'Unit dasar tidak dapat diganti. Konversi dasar selalu 1.00000000.',
   barcode: 'Barcode',
   noBarcode: 'Belum ada barcode',
@@ -181,6 +184,9 @@ const en: Record<MasterKey, string> = {
   returnableHint:
     'Untick for tinted or unsealed paint, goods cut or bent to size, goods sold per metre and special orders. The condition is still checked when a return is received.',
   purchaseEnabled: 'Allowed for purchasing',
+  minimumStock: 'Minimum stock',
+  minimumUnset: 'Not filled in',
+  minimumEdit: 'Change',
   baseUnitImmutable: 'The base unit cannot be replaced. Its conversion is always 1.00000000.',
   barcode: 'Barcode',
   noBarcode: 'No barcode assigned',

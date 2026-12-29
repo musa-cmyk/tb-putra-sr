@@ -12,6 +12,25 @@ export interface Page<T> {
   dataAsOf: string;
 }
 
+export interface MinimumFilters {
+  pageSize: number;
+  cursor?: string;
+  q?: string;
+  status?: 'BELOW' | 'SET' | 'UNSET';
+}
+
+export interface MinimumRow {
+  sku_id: string;
+  sku: string;
+  product_id: string;
+  product_name: string;
+  category_name: string;
+  base_unit_code: string;
+  min_stock: string;
+  on_hand: string;
+  sku_version_no: number;
+}
+
 export interface BalanceFilters {
   pageSize: number;
   cursor?: string;
@@ -329,12 +348,7 @@ export class InventoryReadService {
         min_stock: string;
         on_hand: string;
         total: number;
-      }>`WITH visible AS (
-          SELECT balance.sku_id,sum(balance.qty_balance) qty FROM stock_balances balance
-          JOIN stock_locations location ON location.company_id=balance.company_id
-            AND location.id=balance.stock_location_id AND location.active=true AND location.deleted_at IS NULL
-          WHERE balance.company_id=${actor.companyId} AND ${this.locationScope('location', scope)}
-          GROUP BY balance.sku_id),
+      }>`WITH visible AS (${this.visibleStock(actor, scope)}),
         low AS (
           SELECT sku.id sku_id,sku.sku,product.name product_name,unit.code base_unit_code,
             sku.min_stock_default min_stock,coalesce(visible.qty,0) on_hand
@@ -352,6 +366,65 @@ export class InventoryReadService {
     return {
       total: rows[0]?.total ?? 0,
       items: rows.map(({ total: _total, ...row }) => row),
+      dataAsOf: await this.databaseTime(),
+    };
+  }
+
+  /** STOK-MIN-01: every active SKU with its minimum and the stock the actor may see. Read only. */
+  async minimums(actor: ActorContext, filters: MinimumFilters): Promise<Page<MinimumRow>> {
+    await this.requirePermission(actor, 'inventory.balance.read');
+    const scope = await this.warehouseScope(actor);
+    // Rows below their minimum come first, then by name.
+    const enough = sql<boolean>`(coalesce(visible.qty,0)>=sku.min_stock_default)`;
+    const conditions: RawBuilder<boolean>[] = [];
+    if (filters.q) {
+      const q = `%${filters.q.trim()}%`;
+      conditions.push(
+        sql<boolean>`(sku.sku ILIKE ${q} OR product.code ILIKE ${q} OR product.name ILIKE ${q})`,
+      );
+    }
+    if (filters.status === 'UNSET') conditions.push(sql<boolean>`sku.min_stock_default=0`);
+    else if (filters.status) conditions.push(sql<boolean>`sku.min_stock_default>0`);
+    if (filters.status === 'BELOW') conditions.push(sql<boolean>`NOT ${enough}`);
+    if (filters.cursor) {
+      const cursor = this.decodeCursor<{ enough: string; name: string; id: string }>(
+        filters.cursor,
+        ['enough', 'name', 'id'],
+      );
+      conditions.push(
+        sql<boolean>`(${enough},product.name,sku.id)>(${cursor.enough}::boolean,${cursor.name},${cursor.id}::uuid)`,
+      );
+    }
+    const found = (
+      await sql<
+        MinimumRow & { enough: boolean }
+      >`WITH visible AS (${this.visibleStock(actor, scope)})
+        SELECT sku.id sku_id,sku.sku,product.id product_id,product.name product_name,
+          category.name category_name,unit.code base_unit_code,sku.min_stock_default::text min_stock,
+          coalesce(visible.qty,0)::text on_hand,sku.version_no sku_version_no,
+          ${enough} enough
+        FROM product_skus sku
+        JOIN products product ON product.company_id=sku.company_id AND product.id=sku.product_id
+          AND product.active=true AND product.deleted_at IS NULL
+        JOIN categories category ON category.company_id=product.company_id AND category.id=product.category_id
+        JOIN units unit ON unit.company_id=sku.company_id AND unit.id=sku.base_unit_id
+        LEFT JOIN visible ON visible.sku_id=sku.id
+        WHERE sku.company_id=${actor.companyId} AND sku.active=true AND sku.deleted_at IS NULL
+          ${conditions.length ? sql`AND ${sql.join(conditions, sql` AND `)}` : sql``}
+        ORDER BY enough,product.name,sku.id LIMIT ${filters.pageSize + 1}`.execute(this.db)
+    ).rows;
+    const items = found.slice(0, filters.pageSize);
+    const last = items.at(-1);
+    return {
+      items: items.map(({ enough: _enough, ...row }) => row),
+      next:
+        found.length > filters.pageSize && last
+          ? this.encodeCursor({
+              enough: String(last.enough),
+              name: last.product_name,
+              id: last.sku_id,
+            })
+          : null,
       dataAsOf: await this.databaseTime(),
     };
   }
@@ -626,6 +699,15 @@ export class InventoryReadService {
       (scope) => scope.effect === 'DENY' && scope.scope_type !== 'COMPANY',
     );
     return { warehouseIds, systemLocationsAllowed: companyAllowed && !narrowerDeny };
+  }
+
+  /** On-hand quantity per SKU in the locations the actor may see. */
+  private visibleStock(actor: ActorContext, scope: WarehouseScope): RawBuilder<unknown> {
+    return sql`SELECT balance.sku_id,sum(balance.qty_balance) qty FROM stock_balances balance
+      JOIN stock_locations location ON location.company_id=balance.company_id
+        AND location.id=balance.stock_location_id AND location.active=true AND location.deleted_at IS NULL
+      WHERE balance.company_id=${actor.companyId} AND ${this.locationScope('location', scope)}
+      GROUP BY balance.sku_id`;
   }
 
   private locationScope(alias: 'location', scope: WarehouseScope): RawBuilder<boolean> {

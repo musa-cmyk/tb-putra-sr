@@ -12,6 +12,7 @@ import {
   productCreateSchema,
   productUpdateSchema,
   skuCreateSchema,
+  skuUpdateSchema,
 } from '../../src/modules/reference-master/product-sku.controller.js';
 import { ProductSkuService } from '../../src/modules/reference-master/product-sku.service.js';
 
@@ -231,6 +232,11 @@ describe('F1-A.3 Product and SKU master', () => {
 
   it('rejects duplicate SKU, missing/cross-company references, and absent base unit input', async () => {
     expect(skuCreateSchema.safeParse({ sku: 'NO-UNIT' }).success).toBe(false);
+    // STOK-MIN-01: a plain decimal in the base unit; nothing negative, grouped or too precise.
+    for (const min_stock_default of ['0', '20', '2.5', '1000.0000'])
+      expect(skuUpdateSchema.safeParse({ min_stock_default }).success).toBe(true);
+    for (const min_stock_default of ['-1', '1,5', '1.23456', '', 'abc', 20])
+      expect(skuUpdateSchema.safeParse({ min_stock_default }).success).toBe(false);
     await expect(
       service.createSku(actor, 'sku-duplicate', productId, {
         sku: 'sku-001',
