@@ -418,6 +418,146 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PublicationVersion'
+  /api/v1/publication/products:
+    get:
+      operationId: PUB-ADM-019
+      tags:
+        - Publication Administration
+      summary: Daftar barang dan status tampilnya di katalog publik
+      security:
+        - bearerAuth: []
+      x-required-permission: public.product.read
+      x-idempotency-required: false
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: after
+          in: query
+          required: false
+          description: Kode barang terakhir dari halaman sebelumnya
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Daftar barang; Cache-Control no-store
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPublicationListEnvelope'
+        '401':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+  /api/v1/publication/products/bulk:
+    post:
+      operationId: PUB-ADM-020
+      tags:
+        - Publication Administration
+      summary: Tampilkan atau sembunyikan banyak barang sekaligus
+      description: Aturan, audit dan event sama dengan penerbitan satu barang. Menampilkan
+        juga memerlukan izin public.sku.publish. Barang yang tidak boleh tampil dilewati
+        dengan alasannya.
+      security:
+        - bearerAuth: []
+      x-required-permission: public.product.publish
+      x-idempotency-required: true
+      parameters:
+        - $ref: ./openapi.yaml#/components/parameters/CompanyId
+        - $ref: ./openapi.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPublicationBulk'
+      responses:
+        '200':
+          description: Hasil per barang; Cache-Control no-store
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPublicationBulkEnvelope'
+        '401':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '404':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
+        '422':
+          description: Kesalahan aman dengan envelope standar
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/ErrorEnvelope
 components:
   securitySchemes:
     bearerAuth:
@@ -425,6 +565,145 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ProductPublicationBulk:
+      type: object
+      additionalProperties: false
+      required:
+        - action
+      properties:
+        action:
+          type: string
+          enum:
+            - PUBLISH
+            - UNPUBLISH
+        product_ids:
+          type: array
+          description: Bila kosong, 25 barang berikutnya yang masih bisa diubah
+          minItems: 1
+          maxItems: 25
+          items:
+            type: string
+            format: uuid
+    ProductPublicationBulkResult:
+      type: object
+      additionalProperties: false
+      required:
+        - changed
+        - skipped
+        - remaining
+      properties:
+        changed:
+          type: integer
+          minimum: 0
+        skipped:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - reason
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              reason:
+                type: string
+                enum:
+                  - UNCHANGED
+                  - INACTIVE
+                  - NO_SELLABLE_SKU
+        remaining:
+          type: integer
+          minimum: 0
+    ProductPublicationList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - counts
+        - next_after
+        - public_url
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - code
+              - name
+              - category_name
+              - public_enabled
+              - showable
+              - has_photo
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              name:
+                type: string
+              category_name:
+                type: string
+              public_enabled:
+                type: boolean
+              showable:
+                type: boolean
+              has_photo:
+                type: boolean
+        counts:
+          type: object
+          additionalProperties: false
+          required:
+            - shown
+            - hidden
+            - unavailable
+          properties:
+            shown:
+              type: integer
+              minimum: 0
+            hidden:
+              type: integer
+              minimum: 0
+            unavailable:
+              type: integer
+              minimum: 0
+        next_after:
+          type:
+            - string
+            - 'null'
+        public_url:
+          type:
+            - string
+            - 'null'
+    ProductPublicationListEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/ProductPublicationList'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
+    ProductPublicationBulkEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/ProductPublicationBulkResult'
+        meta:
+          $ref: ./openapi.yaml#/components/schemas/Meta
     ProductPublicationCandidate:
       type: object
       additionalProperties: false

@@ -474,6 +474,9 @@ export class SitePublicationService {
         raw && typeof raw === 'object' && !Array.isArray(raw)
           ? (raw as Record<string, unknown>)
           : {};
+      // PUB-FIRST-01: a store that never published has no stored policy. PUB-CFG-02 says what then
+      // applies (ask the store for the price), so the first publication may keep exactly that; without
+      // this rule no store could ever publish. An empty object parses to those defaults.
       const prior = sitePublication.shape.price_policy.safeParse(
         Object.fromEntries(
           allowed.price_policy
@@ -491,7 +494,6 @@ export class SitePublicationService {
         branch_ids: [...new Set(policy.branch_ids.map((id) => id.toLowerCase()))].sort(),
       });
       if (
-        !policyRow ||
         !prior.success ||
         this.idempotency.requestHash(canonical(prior.data)) !==
           this.idempotency.requestHash(canonical(candidate.price_policy))

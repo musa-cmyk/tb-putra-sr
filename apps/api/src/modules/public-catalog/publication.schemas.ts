@@ -36,6 +36,23 @@ export const productPublication = z
     public_sort_order: z.number().int().min(-2147483648).max(2147483647).default(0),
   })
   .strict();
+/** PUB-EASY-01: list and bulk command of the product catalog page. */
+export const publicationList = z
+  .object({
+    q: z.string().trim().max(100).optional(),
+    after: z.string().min(1).max(100).optional(),
+    page_size: z.coerce.number().int().min(1).max(100).default(50),
+  })
+  .strict();
+export type PublicationList = z.infer<typeof publicationList>;
+export const publicationBulk = z
+  .object({
+    action: z.enum(['PUBLISH', 'UNPUBLISH']),
+    /** Left out: the next 25 products the action can still change. */
+    product_ids: z.array(z.string().uuid()).min(1).max(25).optional(),
+  })
+  .strict();
+export type PublicationBulk = z.infer<typeof publicationBulk>;
 export const sitePublication = z
   .object({
     profile: z

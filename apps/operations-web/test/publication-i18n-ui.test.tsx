@@ -9,6 +9,7 @@ import { LanguageSwitch, LocaleProvider } from '../app/lib/i18n';
 import { ProductPublicationWorkspace } from '../app/admin/publication/products/publication-workspace';
 import { BranchPublicationWorkspace } from '../app/admin/publication/branches/publication-workspace';
 import { SitePublicationWorkspace } from '../app/admin/publication/site/publication-workspace';
+import { whatsappNumber } from '../app/admin/publication/whatsapp-number';
 import { bindAuthenticatedApiSession } from './helpers/api-session';
 
 const session = vi.hoisted(() => ({
@@ -143,6 +144,29 @@ const siteState: SiteState = {
     version_no: 3,
   },
 };
+type ListState = components['schemas']['ProductPublicationList'];
+const listOf = (items: ListState['items']): ListState => ({
+  items,
+  counts: {
+    shown: items.filter((row) => row.public_enabled).length,
+    hidden: items.filter((row) => !row.public_enabled && row.showable).length,
+    unavailable: items.filter((row) => !row.public_enabled && !row.showable).length,
+  },
+  next_after: null,
+  public_url: 'https://katalog.invalid',
+});
+const listRow = (id: string, name: string, more: Partial<ListState['items'][number]> = {}) => ({
+  id,
+  code: 'PUB-1',
+  name,
+  category_name: 'Cat',
+  public_enabled: false,
+  showable: true,
+  has_photo: true,
+  ...more,
+});
+let listState = listOf([]);
+let bulkReplies: Array<components['schemas']['ProductPublicationBulkResult']>;
 let requests: Request[];
 let failPublish: boolean;
 let emptyChoices: boolean;
@@ -159,10 +183,7 @@ function json(data: unknown) {
 async function read(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname;
   if (request.method === 'GET') {
-    if (path.endsWith('/master/products'))
-      return json(
-        emptyChoices ? [] : [{ id: productId, code: productState.code, name: productState.name }],
-      );
+    if (path === '/api/v1/publication/products') return json(emptyChoices ? listOf([]) : listState);
     if (path.endsWith('/me/contexts'))
       return json({
         branches: emptyChoices
@@ -207,6 +228,7 @@ async function read(request: Request): Promise<Response> {
         opening_status: 'OPEN',
         preview: true,
       });
+    if (path === '/api/v1/publication/products/bulk') return json(bulkReplies.shift());
     if (path === '/api/v1/publication/site/preview') {
       const candidate = (await request
         .clone()
@@ -252,6 +274,8 @@ beforeEach(() => {
   localStorage.clear();
   session.profile.permissions = [...allPermissions];
   requests = [];
+  bulkReplies = [];
+  listState = listOf([listRow(productId, productState.name)]);
   failPublish = false;
   emptyChoices = false;
   previewError = null;
@@ -300,10 +324,7 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
   it('keeps product draft/preview/content and retry intent unchanged across language changes', async () => {
     const user = userEvent.setup();
     mount(ProductPublicationWorkspace);
-    await screen.findByRole('option', {
-      name: (_name, element) => element.getAttribute('value') === productId,
-    });
-    await user.selectOptions(await screen.findByLabelText('Pilih produk'), productId);
+    await user.click(await screen.findByRole('button', { name: 'Atur Nama produk pengguna' }));
     const name = await screen.findByLabelText('Nama untuk katalog (opsional)');
     await user.clear(name);
     await user.type(name, 'Nama publik pengguna');
@@ -414,6 +435,59 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
     ).toBeVisible();
   });
 
+  it('PUB-EASY-01 accepts a WhatsApp number the way people write it', () => {
+    expect(whatsappNumber('0812-0000 0000')).toBe('6281200000000');
+    expect(whatsappNumber('+62 812 0000 0000')).toBe('6281200000000');
+    expect(whatsappNumber('  ')).toBeNull();
+  });
+
+  it('PUB-EASY-01 shows everything in steps and names what was skipped', async () => {
+    const user = userEvent.setup();
+    const skipped = { id: branchId, name: 'Barang lama', reason: 'NO_SELLABLE_SKU' as const };
+    bulkReplies = [
+      { changed: 25, skipped: [], remaining: 5 },
+      { changed: 5, skipped: [skipped], remaining: 0 },
+    ];
+    mount(ProductPublicationWorkspace);
+    expect(await screen.findByRole('link', { name: 'Buka katalog' })).toHaveAttribute(
+      'href',
+      'https://katalog.invalid',
+    );
+    await user.click(screen.getByRole('button', { name: 'Tampilkan semua' }));
+    expect(await screen.findByText(/^30 barang sekarang tampil/u)).toBeVisible();
+    expect(screen.getByText(/tidak aktif: Barang lama/u)).toBeVisible();
+    const sent = command('/api/v1/publication/products/bulk');
+    expect(sent).toHaveLength(2);
+    for (const request of sent) {
+      await expect(request.clone().json()).resolves.toEqual({ action: 'PUBLISH' });
+      expect(request.headers.get('Idempotency-Key')).toBeTruthy();
+    }
+    expect(sent[0]!.headers.get('Idempotency-Key')).not.toBe(
+      sent[1]!.headers.get('Idempotency-Key'),
+    );
+  });
+
+  it('PUB-EASY-01 changes only the ticked products and never one that cannot be shown', async () => {
+    const user = userEvent.setup();
+    listState = listOf([
+      listRow(productId, 'Paku'),
+      listRow(branchId, 'Semen', { public_enabled: true }),
+      listRow(receiptId, 'Rusak', { showable: false }),
+    ]);
+    bulkReplies = [{ changed: 1, skipped: [], remaining: 0 }];
+    mount(ProductPublicationWorkspace);
+    expect(await screen.findByRole('checkbox', { name: 'Pilih Rusak' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tampilkan yang dipilih (0)' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'Pilih semua di halaman ini' }));
+    expect(screen.getByRole('button', { name: 'Tampilkan yang dipilih (1)' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Sembunyikan yang dipilih (1)' }));
+    expect(await screen.findByText(/^1 barang disembunyikan/u)).toBeVisible();
+    await expect(command('/api/v1/publication/products/bulk')[0]!.clone().json()).resolves.toEqual({
+      action: 'UNPUBLISH',
+      product_ids: [branchId],
+    });
+  });
+
   it.each(workspaces)(
     'localizes denied read access without querying protected data: $name',
     async ({ Component, name }) => {
@@ -434,7 +508,7 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
   it.each([
     {
       Component: ProductPublicationWorkspace,
-      label: 'Pilih produk',
+      label: 'Atur Nama produk pengguna',
       id: productId,
       button: 'Create preview',
       code: 'VERSION_CONFLICT',
@@ -464,7 +538,9 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
     async ({ Component, label, id, button, code, status, message }) => {
       const user = userEvent.setup();
       mount(Component);
-      if (label) {
+      if (Component === ProductPublicationWorkspace)
+        await user.click(await screen.findByRole('button', { name: label }));
+      else if (label) {
         const select = await screen.findByLabelText(label);
         await screen.findByRole('option', {
           name: (_name, element) => element.getAttribute('value') === id,
@@ -482,9 +558,9 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
   it.each([
     {
       Component: ProductPublicationWorkspace,
-      path: '/api/v1/master/products',
+      path: '/api/v1/publication/products',
       loading: 'Loading products.',
-      data: [{ id: productId, code: productState.code, name: productState.name }],
+      data: listOf([]),
     },
     {
       Component: BranchPublicationWorkspace,
@@ -523,10 +599,7 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
     },
   );
 
-  it.each([
-    { Component: ProductPublicationWorkspace, label: 'Choose a product' },
-    { Component: BranchPublicationWorkspace, label: 'Choose a branch' },
-  ])(
+  it.each([{ Component: BranchPublicationWorkspace, label: 'Choose a branch' }])(
     'localizes the existing empty selection without fabricating content: $label',
     async ({ Component, label }) => {
       emptyChoices = true;

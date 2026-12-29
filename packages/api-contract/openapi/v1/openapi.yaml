@@ -433,6 +433,10 @@ paths:
     $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication~1publish'
   /api/v1/branches/{branchId}/publication/unpublish:
     $ref: './publication-branches.yaml#/paths/~1api~1v1~1branches~1{branchId}~1publication~1unpublish'
+  /api/v1/publication/products:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1publication~1products'
+  /api/v1/publication/products/bulk:
+    $ref: './publication-products.yaml#/paths/~1api~1v1~1publication~1products~1bulk'
   /api/v1/products/{productId}/publication:
     $ref: './publication-products.yaml#/paths/~1api~1v1~1products~1{productId}~1publication'
   /api/v1/products/{productId}/publication/preview:

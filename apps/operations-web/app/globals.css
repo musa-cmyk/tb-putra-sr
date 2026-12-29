@@ -3663,3 +3663,32 @@ button.theme-switch:hover {
 .bell-panel [data-tone='wait'] > a .ui-icon {
   color: var(--wait);
 }
+
+/* PUB-EASY-01: fill the public catalog. */
+.card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.card-heading h2 {
+  margin: 0;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.search-row input {
+  flex: 1;
+  min-width: 0;
+}
+.search-row button {
+  flex: none;
+  width: auto;
+}
+.page-actions + [aria-live] .notice {
+  margin-top: 0.8rem;
+}

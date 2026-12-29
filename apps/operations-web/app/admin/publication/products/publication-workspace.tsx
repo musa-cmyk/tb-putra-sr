@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Field, Notice, PageShell } from '@tbpsr/ui';
 import { AppHeader } from '../../../components/app-header';
@@ -7,6 +7,7 @@ import { Protected } from '../../../components/protected';
 import { useSession } from '../../../providers';
 import { usePublicationText } from '../publication-i18n';
 import { ApiError, apiRequest } from '../../../lib/api';
+import { CatalogFill } from './catalog-fill';
 import { IconButton } from '../../../components/tidy';
 
 interface Candidate {
@@ -124,6 +125,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
       });
       setPreview(null);
       setNotice(true);
+      await cache.invalidateQueries({ queryKey: ['publication-list', context.scope] });
       await cache.invalidateQueries({ queryKey: ['publication-state', context.scope, state.id] });
     },
     onError: () => setPreview(null),
@@ -271,78 +273,46 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
 function Content() {
   const t = usePublicationText();
   const context = useContext(),
-    [selected, setSelected] = useState(''),
-    [cursor, setCursor] = useState<string | null>(null);
-  const products = useQuery({
-    queryKey: ['publication-products', context.scope, cursor],
-    enabled: context.can('master.product.read'),
-    queryFn: () =>
-      apiRequest<Array<{ id: string; name: string; code: string }>>(
-        '/api/v1/master/products?page_size=100' +
-          (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
-        context,
-      ),
-  });
+    [selected, setSelected] = useState('');
+  const editor = useRef<HTMLDivElement>(null);
   const state = useQuery({
     queryKey: ['publication-state', context.scope, selected],
     enabled: Boolean(selected),
     queryFn: () => apiRequest<State>(`/api/v1/products/${selected}/publication`, context),
   });
+  const ready = state.data?.data.id;
+  // The form opens below a long list: take the person to it.
+  useEffect(() => {
+    if (!ready) return;
+    editor.current?.scrollIntoView?.({ block: 'start' });
+    editor.current?.focus({ preventScroll: true });
+  }, [ready]);
   return (
     <>
       <AppHeader />
       <PageShell eyebrow={t('catalog')} title={t('products')} help={t('productPreviewHint')}>
-        {!context.can('master.product.read') ? (
-          <Notice kind="error">{t('masterReadRequired')}</Notice>
-        ) : (
-          <div className="card field">
-            <label htmlFor="publication-product">{t('chooseProduct')}</label>
-            <select
-              id="publication-product"
-              value={selected}
-              onChange={(e) => setSelected(e.target.value)}
-            >
-              <option value="">{t('chooseProduct')}</option>
-              {products.data?.data.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code} — {p.name}
-                </option>
-              ))}
-            </select>
-            {products.isPending && <p>{t('loadingProducts')}</p>}
-            {products.isError && <Notice kind="error">{errorMessage(products.error, t)}</Notice>}
-            {products.data?.meta.next_cursor && (
-              <Button
-                onClick={() => {
-                  setSelected('');
-                  setCursor(products.data.meta.next_cursor ?? null);
-                }}
-              >
-                {t('nextProducts')}
-              </Button>
-            )}
-            {cursor && (
-              <Button
-                className="secondary"
-                onClick={() => {
-                  setSelected('');
-                  setCursor(null);
-                }}
-              >
-                {t('firstPage')}
-              </Button>
-            )}
-          </div>
-        )}
+        <CatalogFill
+          request={{
+            ...(context.accessToken ? { accessToken: context.accessToken } : {}),
+            ...(context.companyId ? { companyId: context.companyId } : {}),
+          }}
+          scope={context.scope}
+          canPublish={context.can('public.product.publish') && context.can('public.sku.publish')}
+          canHide={context.can('public.product.publish')}
+          selected={selected}
+          onSelect={setSelected}
+        />
         {selected && state.isPending && <p>{t('loadingPublication')}</p>}
         {state.isError && <Notice kind="error">{errorMessage(state.error, t)}</Notice>}
-        {state.data && (
-          <Editor
-            key={state.data.data.id + ':' + state.data.data.version_no}
-            state={state.data.data}
-            onReload={() => state.refetch()}
-          />
-        )}
+        <div ref={editor} tabIndex={-1}>
+          {state.data && (
+            <Editor
+              key={state.data.data.id + ':' + state.data.data.version_no}
+              state={state.data.data}
+              onReload={() => state.refetch()}
+            />
+          )}
+        </div>
       </PageShell>
     </>
   );

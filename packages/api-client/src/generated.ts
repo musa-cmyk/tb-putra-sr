@@ -2285,6 +2285,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publication/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar barang dan status tampilnya di katalog publik */
+        get: operations["PUB-ADM-019"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publication/products/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tampilkan atau sembunyikan banyak barang sekaligus
+         * @description Aturan, audit dan event sama dengan penerbitan satu barang. Menampilkan juga memerlukan izin public.sku.publish. Barang yang tidak boleh tampil dilewati dengan alasannya.
+         */
+        post: operations["PUB-ADM-020"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{productId}/publication": {
         parameters: {
             query?: never;
@@ -10853,6 +10890,50 @@ export interface components {
         BranchPublicationVersion: {
             expected_version?: number;
         };
+        ProductPublicationList: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                category_name: string;
+                public_enabled: boolean;
+                showable: boolean;
+                has_photo: boolean;
+            }[];
+            counts: {
+                shown: number;
+                hidden: number;
+                unavailable: number;
+            };
+            next_after: string | null;
+            public_url: string | null;
+        };
+        ProductPublicationListEnvelope: {
+            data: components["schemas"]["ProductPublicationList"];
+            meta: components["schemas"]["Meta"];
+        };
+        ProductPublicationBulk: {
+            /** @enum {string} */
+            action: "PUBLISH" | "UNPUBLISH";
+            /** @description Bila kosong, 25 barang berikutnya yang masih bisa diubah */
+            product_ids?: string[];
+        };
+        ProductPublicationBulkResult: {
+            changed: number;
+            skipped: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                reason: "UNCHANGED" | "INACTIVE" | "NO_SELLABLE_SKU";
+            }[];
+            remaining: number;
+        };
+        ProductPublicationBulkEnvelope: {
+            data: components["schemas"]["ProductPublicationBulkResult"];
+            meta: components["schemas"]["Meta"];
+        };
         ProductPublicationState: {
             /** Format: uuid */
             id: string;
@@ -19050,6 +19131,152 @@ export interface operations {
                 };
             };
             /** @description Galat aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-019": {
+        parameters: {
+            query?: {
+                q?: string;
+                /** @description Kode barang terakhir dari halaman sebelumnya */
+                after?: string;
+                page_size?: number;
+            };
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar barang; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPublicationListEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    "PUB-ADM-020": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": components["parameters"]["CompanyId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductPublicationBulk"];
+            };
+        };
+        responses: {
+            /** @description Hasil per barang; Cache-Control no-store */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPublicationBulkEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Kesalahan aman dengan envelope standar */
             422: {
                 headers: {
                     [name: string]: unknown;
