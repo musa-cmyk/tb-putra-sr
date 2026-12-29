@@ -1,7 +1,13 @@
 import Link from './public-link';
 import type { ReactNode } from 'react';
 import { maker } from './maker';
-import { catalog, statusLabel, type PublicProduct, type PublicSite } from './catalog-api';
+import {
+  catalog,
+  statusLabel,
+  type PublicBrand,
+  type PublicProduct,
+  type PublicSite,
+} from './catalog-api';
 
 export async function PublicFrame({ children }: { children: ReactNode }) {
   const { data: site } = await catalog<PublicSite>('site');
@@ -89,7 +95,11 @@ export function ProductVisual({
     </div>
   ) : (
     <div className="product-visual placeholder" aria-hidden="true">
-      <img src="/brand/logo-putra-sr.png" alt="" width="48" height="60" />
+      {product.brand?.name ? (
+        <strong className="brand-name">{product.brand.name}</strong>
+      ) : (
+        <img src="/brand/logo-putra-sr.png" alt="" width="48" height="60" />
+      )}
       <span>Foto belum tersedia</span>
     </div>
   );
@@ -99,11 +109,12 @@ export function ProductCard({ product }: { product: PublicProduct }) {
     <article className="product-card">
       <ProductVisual product={product} />
       <div className="card-body">
-        <p className="eyebrow">{product.category.name}</p>
+        <p className="eyebrow">
+          {[product.category.name, product.brand?.name].filter(Boolean).join(', ')}
+        </p>
         <h2>
           <Link href={`/produk/${product.slug}`}>{product.name}</Link>
         </h2>
-        {product.brand && <p>{product.brand.name}</p>}
         <p>
           {product.price.mode === 'CONTACT_FOR_PRICE'
             ? 'Hubungi toko untuk harga'
@@ -116,6 +127,43 @@ export function ProductCard({ product }: { product: PublicProduct }) {
         </Link>
       </div>
     </article>
+  );
+}
+/** PUB-BRAND-01: the brands the store shows, grouped by kind of goods. */
+export function BrandList({ brands }: { brands: PublicBrand[] }) {
+  const groups = new Map<string, { code: string; name: string; brands: PublicBrand[] }>();
+  for (const brand of brands)
+    for (const category of brand.categories) {
+      const group = groups.get(category.code) ?? { ...category, brands: [] };
+      group.brands.push(brand);
+      groups.set(category.code, group);
+    }
+  if (!groups.size) return null;
+  return (
+    <section aria-labelledby="merek-title">
+      <div className="section-intro">
+        <h2 id="merek-title">Merek yang tersedia</h2>
+      </div>
+      <dl className="brand-list">
+        {[...groups.values()]
+          .sort((a, b) => a.name.localeCompare(b.name, 'id'))
+          .map((group) => (
+            <div key={group.code}>
+              <dt>{group.name}</dt>
+              <dd>
+                {group.brands.map((brand) => (
+                  <Link
+                    key={brand.code}
+                    href={`/produk?${new URLSearchParams({ category: group.code, brand: brand.code })}`}
+                  >
+                    {brand.name}
+                  </Link>
+                ))}
+              </dd>
+            </div>
+          ))}
+      </dl>
+    </section>
   );
 }
 export function Inquiry({

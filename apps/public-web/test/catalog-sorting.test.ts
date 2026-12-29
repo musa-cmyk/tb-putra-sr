@@ -45,6 +45,11 @@ beforeEach(() => {
       return Promise.resolve({ data: [], meta: { next_cursor: 'halaman-berikutnya' } });
     if (path === 'categories')
       return Promise.resolve({ data: [{ code: 'BAHAN', name: 'Bahan bangunan' }], meta: {} });
+    if (path === 'brands')
+      return Promise.resolve({
+        data: [{ code: 'CATKU', name: 'Catku', categories: [{ code: 'BAHAN', name: 'Bahan' }] }],
+        meta: {},
+      });
     throw new Error('Unexpected catalog call');
   });
 });
@@ -61,12 +66,12 @@ describe('PUB-AC-015 / PRD 15.2 empty public catalog', () => {
     );
   });
 
-  it.each([{ q: 'Semen' }, { category: 'BAHAN' }])(
+  it.each([{ q: 'Semen' }, { category: 'BAHAN' }, { brand: 'CATKU' }])(
     'hasil filter %o kosong memberi arahan untuk mengubah pencarian',
     async (params) => {
       await show(params);
       expect(screen.getByRole('status', { name: 'Hasil katalog' }).textContent).toBe(
-        'Tidak ada produk yang cocok. Coba kata pencarian atau kategori lain.',
+        'Tidak ada produk yang cocok. Coba kata pencarian, kategori, atau merek lain.',
       );
     },
   );
@@ -115,17 +120,25 @@ describe('PUB-FR-002 / PUB-API-002 / PUB-AC-015 urutan katalog', () => {
   });
 
   it.each(['name', '-name'])('%s dipulihkan dari URL dan diteruskan ke API', async (sort) => {
-    const form = await show({ q: 'Semen', category: 'BAHAN', branch: 'CAB-01', sort });
+    const form = await show({
+      q: 'Semen',
+      category: 'BAHAN',
+      brand: 'CATKU',
+      branch: 'CAB-01',
+      sort,
+    });
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Urutkan' }).value).toBe(sort);
     expect(Object.fromEntries(productQuery())).toEqual({
       q: 'Semen',
       category: 'BAHAN',
+      brand: 'CATKU',
       branch: 'CAB-01',
       sort,
     });
     expect(Object.fromEntries(new FormData(form))).toEqual({
       q: 'Semen',
       category: 'BAHAN',
+      brand: 'CATKU',
       sort,
       branch: 'CAB-01',
     });
@@ -135,6 +148,7 @@ describe('PUB-FR-002 / PUB-API-002 / PUB-AC-015 urutan katalog', () => {
     const form = await show({
       q: 'Semen',
       category: 'BAHAN',
+      brand: 'CATKU',
       branch: 'CAB-01',
       sort: '-name',
       cursor: 'cursor-lama',
@@ -143,7 +157,13 @@ describe('PUB-FR-002 / PUB-API-002 / PUB-AC-015 urutan katalog', () => {
       target: { value: 'name' },
     });
     const submitted = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    expect(submitted).toEqual({ q: 'Semen', category: 'BAHAN', sort: 'name', branch: 'CAB-01' });
+    expect(submitted).toEqual({
+      q: 'Semen',
+      category: 'BAHAN',
+      brand: 'CATKU',
+      sort: 'name',
+      branch: 'CAB-01',
+    });
     expect(submitted).not.toHaveProperty('cursor');
     cleanup();
     source.mockClear();
@@ -155,6 +175,7 @@ describe('PUB-FR-002 / PUB-API-002 / PUB-AC-015 urutan katalog', () => {
     await show({
       q: 'Pasir & batu',
       category: 'BAHAN',
+      brand: 'CATKU',
       branch: 'CAB-01',
       sort: '-name',
       cursor: 'lama',
@@ -164,6 +185,7 @@ describe('PUB-FR-002 / PUB-API-002 / PUB-AC-015 urutan katalog', () => {
     expect(Object.fromEntries(query)).toEqual({
       q: 'Pasir & batu',
       category: 'BAHAN',
+      brand: 'CATKU',
       branch: 'CAB-01',
       sort: '-name',
       cursor: 'halaman-berikutnya',
@@ -188,8 +210,14 @@ describe('PUB-FR-002 / PUB-API-002 / PUB-AC-015 urutan katalog', () => {
   });
 
   it('query kembali/maju memulihkan field dari URL tanpa mengganti Form, termasuk setelah input diubah', async () => {
-    const original = { q: 'Semen', category: 'BAHAN', sort: 'name', branch: 'CAB-01' };
-    const next = { q: 'Bata', category: 'BAHAN', sort: '-name', branch: 'CAB-01' };
+    const original = {
+      q: 'Semen',
+      category: 'BAHAN',
+      brand: 'CATKU',
+      sort: 'name',
+      branch: 'CAB-01',
+    };
+    const next = { q: 'Bata', category: 'BAHAN', brand: 'CATKU', sort: '-name', branch: 'CAB-01' };
     const view = render(await Products({ searchParams: Promise.resolve(original) }));
     const first = screen.getByRole('button', { name: 'Cari' }).closest('form')!;
     fireEvent.change(screen.getByRole('textbox', { name: 'Cari produk' }), {

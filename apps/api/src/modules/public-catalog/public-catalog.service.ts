@@ -21,6 +21,7 @@ export const publicQuerySchema = z
   .object({
     q: z.string().trim().max(100).optional(),
     category: z.string().min(1).max(48).optional(),
+    brand: z.string().min(1).max(48).optional(),
     branch: z.string().min(1).max(32).optional(),
     sort: z.enum(['public_sort_order', 'name', '-name']).default('public_sort_order'),
     page_size: z.coerce.number().int().min(1).max(100).default(25),
@@ -143,6 +144,32 @@ export class PublicCatalogService {
     );
   }
 
+  /** PUB-BRAND-01: brands that have a shown product, with the categories they are shown in. */
+  async brands(request: FastifyRequest) {
+    return this.read(request, async (trx, company) => {
+      const { rows } = await sql<{
+        code: string;
+        name: string;
+        category_code: string;
+        category_name: string;
+      }>`SELECT DISTINCT b.code,b.name,c.code category_code,c.name category_name
+        FROM products p JOIN categories c ON c.company_id=p.company_id AND c.id=p.category_id
+        JOIN brands b ON b.company_id=p.company_id AND b.id=p.brand_id AND b.active AND b.deleted_at IS NULL
+        WHERE p.company_id=${company} AND ${eligible}
+        ORDER BY b.name,b.code,c.name,c.code`.execute(trx);
+      const brands = new Map<
+        string,
+        { code: string; name: string; categories: Array<{ code: string; name: string }> }
+      >();
+      for (const row of rows) {
+        const brand = brands.get(row.code) ?? { code: row.code, name: row.name, categories: [] };
+        brand.categories.push({ code: row.category_code, name: row.category_name });
+        brands.set(row.code, brand);
+      }
+      return [...brands.values()];
+    });
+  }
+
   private sign(value: string) {
     return createHmac('sha256', this.config.tokenHmac.key).update(value).digest('base64url');
   }
@@ -152,6 +179,7 @@ export class PublicCatalogService {
         company,
         query.q ?? '',
         query.category ?? '',
+        query.brand ?? '',
         query.branch ?? '',
         query.sort,
         query.page_size,
@@ -215,8 +243,9 @@ export class PublicCatalogService {
         LEFT JOIN brands b ON b.company_id=p.company_id AND b.id=p.brand_id AND b.active AND b.deleted_at IS NULL
         ${photoJoin}
         WHERE p.company_id=${company} AND ${eligible}
-          ${q ? sql`AND COALESCE(p.public_name,p.name) ILIKE ${'%' + q + '%'}` : sql``}
-          ${query.category ? sql`AND c.code=${query.category}` : sql``} ${anchor}
+          ${q ? sql`AND (COALESCE(p.public_name,p.name) ILIKE ${'%' + q + '%'} OR b.name ILIKE ${'%' + q + '%'})` : sql``}
+          ${query.category ? sql`AND c.code=${query.category}` : sql``}
+          ${query.brand ? sql`AND b.code=${query.brand}` : sql``} ${anchor}
         ORDER BY ${field} ${descending ? sql`DESC` : sql`ASC`},p.public_slug COLLATE "C" ${descending ? sql`DESC` : sql`ASC`} LIMIT ${query.page_size + 1}`.execute(
           trx,
         );

@@ -2512,6 +2512,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Merek yang mempunyai produk publik, beserta kategorinya */
+        get: operations["PUB-API-006"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/branches": {
         parameters: {
             query?: never;
@@ -10897,6 +10914,7 @@ export interface components {
                 code: string;
                 name: string;
                 category_name: string;
+                brand_name: string | null;
                 public_enabled: boolean;
                 showable: boolean;
                 has_photo: boolean;
@@ -11163,6 +11181,15 @@ export interface components {
         };
         NamedEnvelope: {
             data: components["schemas"]["Named"][];
+            meta: components["schemas"]["schemas-Meta"];
+        };
+        "schemas-Brand": {
+            code: string;
+            name: string;
+            categories: components["schemas"]["Named"][];
+        };
+        BrandsEnvelope: {
+            data: components["schemas"]["schemas-Brand"][];
             meta: components["schemas"]["schemas-Meta"];
         };
         Branch: {
@@ -19773,6 +19800,8 @@ export interface operations {
                 q?: string;
                 /** @description Kode kategori publik */
                 category?: string;
+                /** @description Kode merek publik */
+                brand?: string;
                 /** @description Kode cabang yang dipublikasikan */
                 branch?: string;
                 sort?: "public_sort_order" | "name" | "-name";
@@ -19879,6 +19908,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NamedEnvelope"];
+                };
+            };
+            404: components["responses"]["Hidden"];
+            422: components["responses"]["Invalid"];
+            429: components["responses"]["Limited"];
+        };
+    };
+    "PUB-API-006": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Merek dari produk eligible saja */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandsEnvelope"];
                 };
             };
             404: components["responses"]["Hidden"];

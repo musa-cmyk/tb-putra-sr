@@ -32,6 +32,12 @@ export interface PublicProduct {
   inquiry_url: string | null;
   seo: { title: string | null; description: string | null };
 }
+/** PUB-BRAND-01: a brand with shown products, and the categories it is shown in. */
+export interface PublicBrand {
+  code: string;
+  name: string;
+  categories: Array<{ code: string; name: string }>;
+}
 export interface PublicBranch {
   code: string;
   name: string;

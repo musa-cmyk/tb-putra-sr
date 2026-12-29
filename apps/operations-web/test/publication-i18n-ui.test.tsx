@@ -160,6 +160,7 @@ const listRow = (id: string, name: string, more: Partial<ListState['items'][numb
   code: 'PUB-1',
   name,
   category_name: 'Cat',
+  brand_name: null,
   public_enabled: false,
   showable: true,
   has_photo: true,

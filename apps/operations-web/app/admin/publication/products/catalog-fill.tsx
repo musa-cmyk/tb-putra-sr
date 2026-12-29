@@ -220,6 +220,7 @@ export function CatalogFill({
                 </th>
                 <th scope="col">{t('product')}</th>
                 <th scope="col">{t('category')}</th>
+                <th scope="col">{t('brand')}</th>
                 <th scope="col">{t('photo')}</th>
                 <th scope="col">{t('status')}</th>
                 <th scope="col">
@@ -250,6 +251,7 @@ export function CatalogFill({
                     <span className="muted">{row.code}</span>
                   </td>
                   <td>{row.category_name}</td>
+                  <td>{row.brand_name ?? '-'}</td>
                   <td>{row.has_photo ? t('hasPhoto') : t('noPhoto')}</td>
                   <td>
                     <StatusBadge tone={row.public_enabled ? 'good' : row.showable ? 'off' : 'bad'}>
