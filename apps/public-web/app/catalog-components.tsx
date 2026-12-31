@@ -185,8 +185,7 @@ export function GoodsIndex({
                     key={brand.code}
                     href={`/produk?${new URLSearchParams({ category: code, brand: brand.code })}`}
                   >
-                    {brand.name}
-                    <span className="sr-only"> untuk {name}</span>
+                    {brand.name} <span className="sr-only">untuk {name}</span>
                   </Link>
                 ))}
             </div>
