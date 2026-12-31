@@ -7,7 +7,7 @@ export default function PublicError({
   retry: () => void;
 }) {
   return (
-    <main id="konten" className="container">
+    <main id="konten" className="notice">
       <section role="alert" aria-labelledby="public-load-error">
         <h1 id="public-load-error">Informasi toko belum dapat dimuat</h1>
         <p>Silakan coba lagi dalam beberapa saat.</p>

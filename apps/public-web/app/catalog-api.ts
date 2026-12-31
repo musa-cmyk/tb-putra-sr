@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 export interface PublicSite {
   name: string;
@@ -51,7 +52,7 @@ export interface PublicBranch {
     weekly: Record<string, Array<{ open: string; close: string }>>;
   } | null;
 }
-export async function catalog<T>(path: string) {
+async function load<T>(path: string) {
   // Establish request-time rendering before evaluating missing runtime configuration.
   const rawHost = (await headers()).get('host');
   const base = process.env.INTERNAL_API_BASE;
@@ -85,8 +86,11 @@ export async function catalog<T>(path: string) {
     throw new Error('PUBLIC_CATALOG_UNAVAILABLE');
   }
 }
+/** One API call per path and page view: metadata, frame and page share it. Nothing is kept between
+ * visits, and route handlers (sitemap, robots) still read the API every time. */
+export const catalog = cache(load);
 export const statusLabel = {
   OPEN: 'Buka sekarang',
   CLOSED: 'Sedang tutup',
-  CONTACT_STORE: 'Hubungi toko untuk jadwal',
+  CONTACT_STORE: 'Jam buka: tanyakan ke toko',
 };
