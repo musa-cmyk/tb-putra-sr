@@ -3,6 +3,6 @@
 export const maker: { name: string; github: string; website: string } = {
   name: 'musa-cmyk',
   github: 'https://github.com/musa-cmyk',
-  /** Full https:// address of Ruang Digital (temporary address for now). Empty: not shown. */
-  website: 'https://ruang-digital-eta.vercel.app',
+  /** Full https:// address of Ruang Digital. Empty: not shown. */
+  website: 'https://ruangdigital-id.pages.dev',
 };
