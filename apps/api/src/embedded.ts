@@ -12,6 +12,7 @@ import { DEMO_KEY_ID_DEFAULTS } from './embedded-defaults.js';
 type Environment = Record<string, string | undefined>;
 
 const SUPABASE_URL = /^postgres(ql)?:\/\/[^/]*\.supabase\.com[:/]/;
+const SESSION_POOLER = /^(postgres(?:ql)?:\/\/[^/]*\.pooler\.supabase\.com):5432(?=[/?]|$)/;
 const hostnamePattern =
   /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -35,8 +36,13 @@ export function prepareEmbeddedEnvironment(env: Environment = process.env): stri
   if (!hostnamePattern.test(host))
     throw new Error('Embedded demo: missing DEMO_HOSTNAME (or Vercel production hostname)');
 
+  // DEMO-ONLINE-9: a sleeping function instance keeps its session-pooler clients, so a handful of
+  // instances used up all 15 and every next request failed (EMAXCONNSESSION). The transaction
+  // pooler (same host, port 6543) holds a server connection only while a transaction runs. The API
+  // keeps no session state; migrations need a session lock and never run through this file.
+  env.DATABASE_URL = env.DATABASE_URL!.replace(SESSION_POOLER, '$1:6543');
   // Supabase pooler: encrypt the connection unless the URL says otherwise (as render-start.sh).
-  const url = env.DATABASE_URL!;
+  const url = env.DATABASE_URL;
   if (SUPABASE_URL.test(url) && !url.includes('sslmode='))
     env.DATABASE_URL = `${url}${url.includes('?') ? '&' : '?'}sslmode=require&uselibpqcompat=true`;
   env.NODE_ENV = 'production';

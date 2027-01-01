@@ -189,6 +189,8 @@ berikutnya mengembalikannya ke kata sandi tetap ini.
   menyalakan).
 - `APP_ENV` wajib `staging`. Cookie selalu `Secure`; Render menyediakan HTTPS.
 - `DATABASE_URL`: Supabase **session pooler** (port 5432; migrasi memakai advisory lock sesi).
+  Di Vercel, API memakai host yang sama lewat **transaction pooler** (port 6543); `embedded.ts`
+  mengganti portnya sendiri, jadi isi `DATABASE_URL` tidak perlu diubah (DEMO-ONLINE-9).
   Peluncur menambahkan `sslmode=require&uselibpqcompat=true` untuk host `*.supabase.com` bila URL
   belum menyebut `sslmode`. `DEMO_DRY_RUN=1` mencetak ringkasan tanpa rahasia lalu berhenti.
 - Supabase (project `tbpsr-demo`, 15 Nov 2026, sebelum migrasi pertama): `REVOKE ALL ON SCHEMA

@@ -35,6 +35,25 @@ describe('embedded demo API', () => {
     expect(env.TOKEN_HMAC_KEY_ID && env.ENCRYPTION_KEY_ID && env.PASSWORD_PEPPER_ID).toBeTruthy();
   });
 
+  it('moves the Supabase session pooler to the transaction pooler and nothing else', () => {
+    const shaped = (url: string) => {
+      const env: Record<string, string | undefined> = { ...base(), DATABASE_URL: url };
+      prepareEmbeddedEnvironment(env);
+      return new URL(env.DATABASE_URL!);
+    };
+    const pooled = shaped('postgresql://u.ref:5432@region.pooler.supabase.com:5432/postgres');
+    expect(pooled.port).toBe('6543');
+    expect(pooled.password).toBe('5432');
+    expect(pooled.pathname).toBe('/postgres');
+    expect(pooled.searchParams.get('sslmode')).toBe('require');
+    for (const url of [
+      'postgresql://u:x@db.ref.supabase.com:5432/postgres',
+      'postgresql://u:x@127.0.0.1:5432/postgres',
+    ])
+      expect(shaped(url).port).toBe('5432');
+    expect(shaped('postgresql://u:x@r.pooler.supabase.com:6543/postgres').port).toBe('6543');
+  });
+
   it('refuses anything but staging and a missing secret or hostname', () => {
     expect(() => prepareEmbeddedEnvironment({ ...base(), APP_ENV: 'production' })).toThrow(
       /staging/,
