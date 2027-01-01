@@ -120,15 +120,30 @@ const messages = {
   branchPublished: ['Cabang tampil di katalog', 'Branch is shown in the catalog'],
   branchHidden: ['Cabang belum tampil di katalog', 'Branch is not shown in the catalog'],
   branchMasterHint: [
-    'Alamat dan telepon memakai data master cabang. Formulir ini mengatur informasi yang akan ditampilkan kepada pengunjung.',
-    'Address and phone use branch master data. This form controls the information displayed to visitors.',
+    'Alamat di sini juga dipakai pada struk cabang ini. Teleponnya memakai data master cabang.',
+    'This address is also printed on receipts of this branch. The phone number uses branch master data.',
   ],
   visitorWhatsapp: ['WhatsApp untuk pengunjung (opsional)', 'Visitor WhatsApp (optional)'],
   whatsappHint: [
     'Boleh ditulis 0812…, akan diubah sendiri menjadi 62812…. Pratinjau tidak mengirim pesan.',
     '0812… is fine, it becomes 62812… by itself. Preview does not send messages.',
   ],
+  addressLine: ['Jalan dan dusun', 'Street'],
+  addressVillage: ['Desa atau kelurahan', 'Village'],
+  addressDistrict: ['Kecamatan', 'District'],
+  addressCity: ['Kabupaten atau kota', 'City or regency'],
+  addressProvince: ['Provinsi', 'Province'],
+  addressPostalCode: ['Kode pos', 'Postal code'],
   map: ['Tautan lokasi Maps (opsional)', 'Maps location link (optional)'],
+  mapHint: [
+    'Supaya gambar petanya tampil, buka toko ini di Google Maps lewat komputer, lalu salin alamat panjang dari kolom alamat browser. Tautan pendek dari tombol Bagikan tetap bisa dibuka, tetapi tanpa gambar peta.',
+    'To show a map picture, open this store in Google Maps on a computer and copy the long address from the address bar. A short link from the Share button still works, but without a map picture.',
+  ],
+  mapShown: ['Gambar peta akan tampil di katalog.', 'The catalog will show a map picture.'],
+  mapNotShown: [
+    'Gambar peta tidak tampil, karena tautan ini tidak memuat titik lokasinya.',
+    'No map picture will be shown, because this link does not contain the exact location.',
+  ],
   hoursConfigured: ['Jam buka telah ditetapkan', 'Opening hours are configured'],
   noHours: [
     'Jadwal belum ditetapkan; pengunjung diarahkan untuk menghubungi toko.',

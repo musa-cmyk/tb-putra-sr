@@ -158,8 +158,21 @@ export const publicMapUrl = z
   })
   .nullable()
   .default(null);
+/** Address parts the branch page can edit; they live in the branch's canonical address_json. */
+export const branchAddress = z
+  .object({
+    line1: text(240).min(1),
+    village: optionalText(120),
+    district: optionalText(120),
+    city: optionalText(120),
+    province: optionalText(120),
+    postal_code: optionalText(16),
+  })
+  .strict();
 export const branchPublication = z
   .object({
+    /** Left out: the stored address stays as it is. */
+    address: branchAddress.optional(),
     public_whatsapp: destination,
     public_map_url: publicMapUrl,
     business_hours_json: hoursSchema.nullable().default(null),

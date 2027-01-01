@@ -31,7 +31,20 @@ type Hours = {
     intervals?: Interval[];
   }>;
 };
+const addressFields = {
+  line1: 'addressLine',
+  village: 'addressVillage',
+  district: 'addressDistrict',
+  city: 'addressCity',
+  province: 'addressProvince',
+  postal_code: 'addressPostalCode',
+} as const;
+type AddressPart = keyof typeof addressFields;
+const addressParts = Object.keys(addressFields) as AddressPart[];
+type Address = Record<AddressPart, string | null>;
 type Candidate = {
+  /** Left out until someone edits it, so publishing never rewrites the stored address. */
+  address?: Address;
   public_whatsapp: string | null;
   public_map_url: string | null;
   business_hours_json: Hours | null;
@@ -52,6 +65,7 @@ type Preview = {
   phone: string | null;
   whatsapp: string | null;
   map_url: string | null;
+  map_point: { latitude: number; longitude: number } | null;
   business_hours: Hours | null;
   opening_status: string;
   preview: true;
@@ -77,6 +91,11 @@ function errorMessage(error: unknown, t: ReturnType<typeof usePublicationText>) 
     if (error.status === 422) return t('branchValidation');
   }
   return t('branchFailure');
+}
+function storedAddress(value: Record<string, unknown>) {
+  return Object.fromEntries(
+    addressParts.map((part) => [part, typeof value[part] === 'string' ? value[part] : null]),
+  ) as Address;
 }
 const emptyHours = (): Hours => ({
   timezone: 'Asia/Jakarta',
@@ -109,6 +128,7 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     setPreview(null);
   };
   const hours = draft.business_hours_json;
+  const address = draft.address ?? storedAddress(state.address_json);
   const setDay = (day: Day, intervals: Interval[]) => {
     if (hours)
       change({ business_hours_json: { ...hours, weekly: { ...hours.weekly, [day]: intervals } } });
@@ -156,6 +176,17 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
     <section className="card">
       <h2>{state.name}</h2>
       <p>{state.public_enabled ? t('branchPublished') : t('branchHidden')}</p>
+      {addressParts.map((part) => (
+        <Field
+          key={part}
+          id={`branch-address-${part}`}
+          label={t(addressFields[part])}
+          value={address[part] ?? ''}
+          maxLength={part === 'line1' ? 240 : part === 'postal_code' ? 16 : 120}
+          required={part === 'line1'}
+          onChange={(e) => change({ address: { ...address, [part]: e.target.value || null } })}
+        />
+      ))}
       <p className="tip-text">{t('branchMasterHint')}</p>
       <Field
         id="branch-whatsapp"
@@ -173,8 +204,9 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
         id="branch-map"
         label={t('map')}
         value={draft.public_map_url ?? ''}
-        onChange={(e) => change({ public_map_url: e.target.value || null })}
+        onChange={(e) => change({ public_map_url: e.target.value.trim() || null })}
       />
+      <p className="tip-text">{t('mapHint')}</p>
       <label>
         <input
           type="checkbox"
@@ -440,9 +472,12 @@ function Editor({ state, onReload }: { state: State; onReload: () => Promise<unk
           <p>{Object.values(preview.address).filter(Boolean).join(', ')}</p>
           <p>{preview.whatsapp ? `WhatsApp: ${preview.whatsapp}` : t('noWhatsapp')}</p>
           {preview.map_url && (
-            <a href={preview.map_url} target="_blank" rel="noopener noreferrer">
-              {t('viewMap')}
-            </a>
+            <>
+              <a href={preview.map_url} target="_blank" rel="noopener noreferrer">
+                {t('viewMap')}
+              </a>
+              <p>{preview.map_point ? t('mapShown') : t('mapNotShown')}</p>
+            </>
           )}
           <p>
             {preview.opening_status === 'OPEN'

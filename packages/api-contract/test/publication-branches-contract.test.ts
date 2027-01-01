@@ -50,6 +50,7 @@ describe('PUB-ADM-011..014: kontrak cabang', () => {
       'public_whatsapp',
       'public_map_url',
       'business_hours_json',
+      'address',
     ]);
     expect(preview.additionalProperties).toBe(false);
     expect(preview.required).toContain('preview');

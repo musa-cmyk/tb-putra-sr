@@ -187,6 +187,50 @@ describe.skipIf(
     const product = await publicGet('bata-demo');
     expect(product.json<{ data: { branches: unknown[] } }>().data.branches).toEqual([]);
   });
+  it('PUB-MAP-01: alamat diubah saat terbit, bagian lain tetap, dan tanpa isian tidak berubah', async () => {
+    const row = await branches.read(f.actor, f.branch),
+      stored = row.address_json as Record<string, unknown>;
+    const edited = {
+      ...(await branchCandidate()),
+      public_map_url: 'https://www.google.com/maps?q=-7.5,110.7',
+      address: {
+        line1: 'Jalan Uji 1',
+        village: 'Desa Uji',
+        district: null,
+        city: 'Kota Uji',
+        province: null,
+        postal_code: null,
+      },
+    };
+    const preview = await branches.preview(f.actor, f.branch, edited);
+    expect(preview).toMatchObject({
+      address: { line1: 'Jalan Uji 1', line2: 'Desa Uji', city: 'Kota Uji', postal_code: null },
+      map_point: { latitude: -7.5, longitude: 110.7 },
+    });
+    expect((await branches.read(f.actor, f.branch)).address_json).toEqual(stored);
+    const saved = await branches.command(
+      f.actor,
+      randomUUID(),
+      f.branch,
+      row.version_no,
+      true,
+      edited,
+    );
+    expect(saved.address_json).toEqual({
+      private_note: stored.private_note,
+      line1: 'Jalan Uji 1',
+      village: 'Desa Uji',
+      city: 'Kota Uji',
+    });
+    const again = await branches.command(f.actor, randomUUID(), f.branch, saved.version_no, true, {
+      ...(await branchCandidate()),
+    });
+    expect(again.address_json).toEqual(saved.address_json);
+    await sql`UPDATE branches SET address_json=${JSON.stringify(stored)}::jsonb,public_map_url=${row.public_map_url},
+      public_enabled=${row.public_enabled},version_no=version_no+1 WHERE id=${f.branch}`.execute(
+      f.db,
+    );
+  });
   it.each(['read', 'preview', 'publish', 'unpublish'])(
     'PUB-ADM-011..014: tanpa sesi/izin menolak cabang %s',
     async (action) => {

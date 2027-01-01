@@ -46,6 +46,8 @@ export interface PublicBranch {
   phone: string | null;
   whatsapp: string | null;
   map_url: string | null;
+  /** PUB-MAP-01: exact place read from map_url; null = the link names no exact place. */
+  map_point: { latitude: number; longitude: number } | null;
   opening_status: 'OPEN' | 'CLOSED' | 'CONTACT_STORE';
   business_hours: {
     timezone: string;

@@ -7,7 +7,7 @@ import { AccessPolicyService } from '../identity-access/access-policy.service.js
 import { IdempotencyService } from '../idempotency/idempotency.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
-import { branchPublication } from './publication.schemas.js';
+import { branchPublication, type BranchPublication } from './publication.schemas.js';
 import { projectPublicBranch, type PublicBranchRow } from './branch-projection.js';
 
 type Trx = Transaction<DatabaseSchema>;
@@ -17,6 +17,14 @@ interface BranchState extends PublicBranchRow {
   active: boolean;
   public_enabled: boolean;
   version_no: number;
+}
+/** The stored address with the edited parts; parts this page does not know (plus code) stay. */
+function editedAddress(stored: unknown, edited: BranchPublication['address']) {
+  if (!edited) return stored;
+  const base = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  return Object.fromEntries(
+    Object.entries({ ...base, ...edited }).filter(([, value]) => value !== null),
+  );
 }
 @Injectable()
 export class BranchPublicationService {
@@ -63,7 +71,8 @@ export class BranchPublicationService {
         await this.authorize(trx, actor, id, 'public.branch.preview');
         const row = await this.state(trx, actor.companyId, id);
         if (!row.active) throw new AppError(409, 'STATE_CONFLICT', 'Branch must be active');
-        return { ...projectPublicBranch({ ...row, ...candidate }), preview: true };
+        const address_json = editedAddress(row.address_json, candidate.address);
+        return { ...projectPublicBranch({ ...row, ...candidate, address_json }), preview: true };
       });
   }
   async command(
@@ -96,6 +105,7 @@ export class BranchPublicationService {
         throw new AppError(409, 'STATE_CONFLICT', 'Branch must be active');
       if (candidate)
         await sql`UPDATE branches SET public_enabled=true,public_whatsapp=${candidate.public_whatsapp},public_map_url=${candidate.public_map_url},business_hours_json=${JSON.stringify(candidate.business_hours_json)}::jsonb,
+        address_json=${JSON.stringify(editedAddress(before.address_json, candidate.address))}::jsonb,
         version_no=version_no+1,updated_at=now(),updated_by=${actor.userId} WHERE company_id=${actor.companyId} AND id=${id}`.execute(
           trx,
         );

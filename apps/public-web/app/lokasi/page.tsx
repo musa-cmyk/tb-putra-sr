@@ -1,5 +1,6 @@
 import Link from '../public-link';
 import { catalog, statusLabel, type PublicSite, type PublicBranch } from '../catalog-api';
+import { BranchMap } from '../branch-map';
 import { branchAddress, PublicFrame } from '../catalog-components';
 import { openingHours } from '../opening-hours';
 import { pageMetadata } from '../page-metadata';
@@ -22,16 +23,7 @@ export default async function Locations() {
             <section key={branch.code}>
               <h2>{branch.name}</h2>
               <p>{branchAddress(branch)}</p>
-              {branch.map_url && (
-                <a
-                  className="button secondary"
-                  href={branch.map_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Lihat di Maps<span className="sr-only"> (membuka tab baru)</span>
-                </a>
-              )}
+              <BranchMap branch={branch} />
               <dl className="facts">
                 <div>
                   <dt>Hari ini</dt>
