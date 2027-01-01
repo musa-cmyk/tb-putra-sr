@@ -225,6 +225,9 @@ async function read(request: Request): Promise<Response> {
         phone: null,
         whatsapp: body.public_whatsapp,
         map_url: body.public_map_url,
+        map_point: String(body.public_map_url).includes('query=')
+          ? { latitude: -7.5, longitude: 110.7 }
+          : null,
         business_hours: body.business_hours_json,
         opening_status: 'OPEN',
         preview: true,
@@ -390,6 +393,38 @@ describe('PRD-ADM-008 / AC-GEN-035 / PUB-FR-012 publication localization', () =>
     await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'id-ID');
     expect(screen.getByLabelText('Buka Senin 1')).toHaveValue('09:00');
     expect(screen.getByRole('region', { name: 'Pratinjau cabang' })).toBeVisible();
+  });
+
+  it('PUB-MAP-01: alamat dikirim lengkap setelah diubah, dan pratinjau memberi tahu soal gambar peta', async () => {
+    const user = userEvent.setup();
+    mount(BranchPublicationWorkspace);
+    await screen.findByRole('option', {
+      name: (_name, element) => element.getAttribute('value') === branchId,
+    });
+    await user.selectOptions(await screen.findByLabelText('Pilih cabang'), branchId);
+    await user.type(await screen.findByLabelText('Jalan dan dusun'), 'Jalan Uji 1');
+    await user.type(screen.getByLabelText('Kecamatan'), 'Uji');
+    const map = screen.getByLabelText('Tautan lokasi Maps (opsional)');
+    await user.type(map, 'https://maps.app.goo.gl/Contoh123');
+    await user.click(screen.getByRole('button', { name: 'Pratinjau cabang' }));
+    expect(await screen.findByText(/^Gambar peta tidak tampil/)).toBeVisible();
+    await user.clear(map);
+    await user.type(map, 'https://www.google.com/maps/search/?api=1&query=-7.5,110.7');
+    await user.click(screen.getByRole('button', { name: 'Pratinjau cabang' }));
+    expect(await screen.findByText('Gambar peta akan tampil di katalog.')).toBeVisible();
+    await expect(
+      command(`/api/v1/branches/${branchId}/publication/preview`).at(-1)!.clone().json(),
+    ).resolves.toMatchObject({
+      public_map_url: 'https://www.google.com/maps/search/?api=1&query=-7.5,110.7',
+      address: {
+        line1: 'Jalan Uji 1',
+        village: null,
+        district: 'Uji',
+        city: null,
+        province: null,
+        postal_code: null,
+      },
+    });
   });
 
   it('keeps site candidate/enums/preview and approval receipt/version metadata through locale changes', async () => {

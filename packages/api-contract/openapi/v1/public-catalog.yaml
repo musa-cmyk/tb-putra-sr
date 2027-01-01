@@ -332,7 +332,16 @@ components:
     Branch:
       type: object
       additionalProperties: false
-      required: [code, name, address, phone, whatsapp, map_url, business_hours, opening_status]
+      required:
+        - code
+        - name
+        - address
+        - phone
+        - whatsapp
+        - map_url
+        - map_point
+        - business_hours
+        - opening_status
       properties:
         code: { type: string }
         name: { type: string }
@@ -349,6 +358,13 @@ components:
         phone: { type: [string, 'null'] }
         whatsapp: { type: [string, 'null'] }
         map_url: { type: [string, 'null'], format: uri }
+        map_point:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [latitude, longitude]
+          properties:
+            latitude: { type: number, minimum: -85, maximum: 85 }
+            longitude: { type: number, minimum: -180, maximum: 180 }
         business_hours: { type: [object, 'null'], additionalProperties: true }
         opening_status: { type: string, enum: [OPEN, CLOSED, CONTACT_STORE] }
     SiteEnvelope:

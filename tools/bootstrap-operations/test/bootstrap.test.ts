@@ -136,6 +136,14 @@ describe('STG-2 minimum operational bootstrap', () => {
     const created = await bootstrapOperations(db, operationsConfig, input);
     const replayed = await bootstrapOperations(db, operationsConfig, input);
     expect(replayed).toEqual({ ...created, replayed: true });
+    // PUB-MAP-01: an address that the owner corrected in the app does not stop the next start.
+    await sql`UPDATE branches SET address_json='{"line1":"Jalan Uji"}'::jsonb WHERE id=${created.branch_id}`.execute(
+      db,
+    );
+    await expect(bootstrapOperations(db, operationsConfig, input)).resolves.toEqual({
+      ...created,
+      replayed: true,
+    });
 
     await expect(
       bootstrapOperations(db, operationsConfig, {

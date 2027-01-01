@@ -10901,6 +10901,14 @@ export interface components {
              */
             public_map_url?: string | null;
             business_hours_json?: components["schemas"]["PublicationBusinessHours"] | null;
+            address?: {
+                line1: string;
+                village: string | null;
+                district: string | null;
+                city: string | null;
+                province: string | null;
+                postal_code: string | null;
+            };
         };
         BranchPublicationPreview: {
             code: string;
@@ -10916,6 +10924,10 @@ export interface components {
             whatsapp: string | null;
             /** Format: uri */
             map_url: string | null;
+            map_point: {
+                latitude: number;
+                longitude: number;
+            } | null;
             business_hours: {
                 [key: string]: unknown;
             } | null;
@@ -10936,6 +10948,14 @@ export interface components {
              */
             public_map_url?: string | null;
             business_hours_json?: components["schemas"]["PublicationBusinessHours"] | null;
+            address?: {
+                line1: string;
+                village: string | null;
+                district: string | null;
+                city: string | null;
+                province: string | null;
+                postal_code: string | null;
+            };
             expected_version?: number;
         };
         BranchPublicationVersion: {
@@ -11240,6 +11260,10 @@ export interface components {
             whatsapp: string | null;
             /** Format: uri */
             map_url: string | null;
+            map_point: {
+                latitude: number;
+                longitude: number;
+            } | null;
             business_hours: {
                 [key: string]: unknown;
             } | null;

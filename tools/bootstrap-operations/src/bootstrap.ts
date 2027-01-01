@@ -79,6 +79,7 @@ function storedResult(value: JsonValue | null): Omit<OperationsBootstrapResult, 
   };
 }
 
+/** The branch address is left out: the owner edits it in the app (PUB-MAP-01). */
 async function assertExactReplay(
   trx: Transaction<DatabaseSchema>,
   input: OperationsBootstrapInput,
@@ -99,7 +100,6 @@ async function assertExactReplay(
       WHERE company.id=${result.company_id} AND company.code=${input.companyCode}
         AND company.active=true
         AND branch.code=${input.branchCode} AND branch.name=${input.branchName}
-        AND branch.address_json=${JSON.stringify(input.branchAddress)}::jsonb
         AND branch.active=true AND branch.deleted_at IS NULL
         AND branch.created_by=${result.actor_user_id} AND branch.updated_by=${result.actor_user_id}
         AND warehouse.code=${input.warehouseCode} AND warehouse.name=${input.warehouseName}
